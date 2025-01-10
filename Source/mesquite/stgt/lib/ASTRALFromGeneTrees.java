@@ -20,6 +20,9 @@ import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
+import mesquite.lib.taxa.Taxa;
+import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.TreeVector;
 import mesquite.stgt.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
 import mesquite.stgt.lib.ASTRALLiaison;
 import mesquite.stgt.lib.SpeciesTreeGeneTreeAnalysis;
