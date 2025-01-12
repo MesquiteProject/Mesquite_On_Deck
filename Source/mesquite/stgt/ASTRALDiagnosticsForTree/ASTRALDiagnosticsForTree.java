@@ -36,7 +36,7 @@ import mesquite.stgt.lib.ASTRALLiaison;
 public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 	/*.................................................................................................................*/
 	public boolean loadModule() {
-		return false;
+		return true;
 	}
 	ASTRALLiaison liaison;
 	TreeSource treeSourceTask;
