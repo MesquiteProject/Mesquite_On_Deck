@@ -45,7 +45,7 @@ public class BPPRunsFromGuideTree extends TreeWindowAssistantSGA {
 		bppExporter.exportFile(null, null);
 
 		if (runBPP) {
-			//bppRunner.executeBPPInAllSubfolders(analysisFolderPath);
+			bppRunner.executeBPPInAllSubfolders(analysisFolderPath);
 		}
 		
 		iQuit();
