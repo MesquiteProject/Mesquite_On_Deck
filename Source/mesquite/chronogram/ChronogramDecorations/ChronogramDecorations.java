@@ -27,6 +27,8 @@ import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.GraphicsUtil;
+import mesquite.lib.ui.TextRotator;
 
 /* ======================================================================== */
 public class ChronogramDecorations extends TreeDisplayAssistantD {
@@ -111,20 +113,36 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	boolean drawGrayTimeBars = true;
 	int nodeCircleSize = 10;
 	int HPDBarHeight = 6;
+	int interval = 10;
+	TextRotator textRotator;
 
 
 	public ChonogramDecorExtra (ChronogramDecorations ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
 		this.treeDisplay = treeDisplay;
+		textRotator = new TextRotator();
+
 	}
 
+	double pixelsPerTime = MesquiteDouble.unassigned;
+	double startXValue = MesquiteDouble.unassigned;
+	
+
+	/*.................................................................................................................*/
+	void reset() {
+		pixelsPerTime = MesquiteDouble.unassigned;
+		startXValue = MesquiteDouble.unassigned;
+	}
 	/*.................................................................................................................*/
 	double getXFromTime(double time) {
-		double[] scale = treeDisplay.getScale();
-		double totalScale = scale[endScaleValue] - scale[startScaleValue];
-		double pixelsPerTime = (scale[startX]-scale[endX])/totalScale;
-		return scale[startX]-pixelsPerTime*time;
+		if (pixelsPerTime==MesquiteDouble.unassigned || startXValue==MesquiteDouble.unassigned) {
+			double[] scale = treeDisplay.getScale();
+			startXValue=scale[startX];
+			double totalScale = scale[endScaleValue] - scale[startScaleValue];
+			pixelsPerTime = (scale[startX]-scale[endX])/totalScale;
+		}
+		return startXValue-pixelsPerTime*time;
 	}
 	/*.................................................................................................................*/
 	public   void drawNodes(MesquiteTree tree, int node, Graphics g) {
@@ -136,7 +154,6 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		double y = treeDisplay.getTreeDrawing().getY(node);
 
 		//getting array at node
-
 
 		Taxa taxa = tree.getTaxa();
 		if (!tree.nodeIsTerminal(node)) {
@@ -182,7 +199,6 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		}
 		return MesquiteDouble.unassigned;
 	}
-	int interval = 10;
 	static int startX = 0;
 	static int startY = 1;
 	static int endX = 2;
@@ -190,6 +206,54 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	static int startScaleValue = 4;
 	static int endScaleValue = 5;
 	
+	int epochHeight = 60;
+	int periodHeight = 40;
+	/*.................................................................................................................*/
+	public void drawPeriodBox(String name, int top, double oldestTime, double youngestTime,Graphics g, Color color) {
+		int textYPos = top+epochHeight+periodHeight/2;
+		g.setColor(color);
+		double oldestX = getXFromTime(oldestTime);
+		double youngestX = getXFromTime(youngestTime);
+		g.fillRect((int)oldestX,top+epochHeight,(int)(youngestX-oldestX),periodHeight);
+		g.setColor(Color.black);
+		g.drawRect((int)oldestX,top+epochHeight,(int)(youngestX-oldestX),periodHeight);
+		g.drawString(name, (int)(oldestX+(youngestX-oldestX - GraphicsUtil.stringWidth(g, name))/2), textYPos);
+
+	}
+	/*.................................................................................................................*/
+	public void drawEpochBox(String name, int top, double oldestTime, double youngestTime,Graphics g, Color color) {
+		int textYPos = top + ((epochHeight - GraphicsUtil.stringWidth(g, name))/2);
+		//textYPos = top+epochHeight;
+		//textYPos = top;
+		g.setColor(color);
+		double oldestX = getXFromTime(oldestTime);
+		double youngestX = getXFromTime(youngestTime);
+		g.fillRect((int)oldestX,top,(int)(youngestX-oldestX),epochHeight);
+		g.setColor(Color.black);
+		g.drawRect((int)oldestX,top,(int)(youngestX-oldestX),epochHeight);
+	//	g.drawString(name, (int)(oldestX+(youngestX-oldestX - GraphicsUtil.stringWidth(g, name))/2), textYPos);
+		textRotator.drawRotatedText(name, g, (int)(oldestX+(youngestX-oldestX-GraphicsUtil.stringHeight(g, name))/2), textYPos);
+
+	}
+	/*.................................................................................................................*/
+	public void drawEras(int top, Graphics g) {
+		Color t = g.getColor();
+		drawEpochBox("",top,2.58, 0,g, new Color(0xfff1ae)); 
+		drawEpochBox("Pliocene",top,5.33,2.58, g, new Color(0xfaf19c)); 
+		drawEpochBox("Miocene",top,23.04,5.33, g, new Color(0xffe625)); 
+		drawEpochBox("Oligocene", top,33.9,23.04, g, new Color(0xfbc07c));
+		drawEpochBox("Eocene", top,56,33.9, g, new Color(0xf9b470));
+		drawEpochBox("Paleocene", top,66,56, g, new Color(0xf7a664));
+		drawEpochBox("Upper", top,100.5,66, g, new Color(0xa9ca54));
+		drawEpochBox("Lower", top,143.1,100.5, g, new Color(0x90c25d));
+		
+		drawPeriodBox("", top,2.6,0, g, new Color(0xf4ed84));
+		drawPeriodBox("Neogene", top,23,2.6, g, new Color(0xffe625));
+		drawPeriodBox("Paleogene", top,66,23, g, new Color(0xf59a5a));
+		drawPeriodBox("Cretaceous", top,143.1, 66, g, new Color(0x86be56));
+		g.setColor(t);
+
+	}
 	/*.................................................................................................................*/
 	public   void drawGrayBars(Tree tree, int node, Graphics g) {
 
@@ -200,21 +264,28 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 			double totalScale = scale[endScaleValue] - scale[startScaleValue];
 			int numBars = (int)(totalScale / interval) + 1;
 			double intervalPixels = (interval*((scale[startX]-scale[endX])/totalScale));
+			int height = (int)scale[endY];
 
 			g.setColor(ColorDistribution.veryVeryLightGray);
 			for (int iX = 1; iX<=numBars; iX++)
 				if (iX % 2 == 1)
-					g.fillRect((int)(scale[startX]-iX*intervalPixels)+1, 0, (int) intervalPixels, treeDisplay.getHeight());
+					g.fillRect((int)(scale[startX]-iX*intervalPixels)+1, 0, (int) intervalPixels, height);
 			g.setColor(t);
 		}
 	}
 
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
+		reset();
 
 		if (drawGrayTimeBars) {
 			drawGrayBars(tree,node,g);
 		}
+		
+		double[] scale = treeDisplay.getScale();
+		int top = (int)scale[endY];
+		drawEras(top,g);
+
 		
 		Color t = g.getColor();
 		g.setColor(Color.blue);
@@ -224,6 +295,7 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 
 	/*.................................................................................................................*/
 	void update(){
+		reset();
 		treeDisplay.pleaseUpdate(false);
 	}
 	void setOn(boolean a){
@@ -250,8 +322,14 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 
 	@Override
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
-		// TODO Auto-generated method stub
-
+		if (drawGrayTimeBars) {
+			drawGrayBars(tree,drawnRoot,g);
+		}
+		
+		Color t = g.getColor();
+		g.setColor(Color.blue);
+		drawNodes((MesquiteTree)tree, drawnRoot, g);
+		g.setColor(t);
 	}
 }
 
