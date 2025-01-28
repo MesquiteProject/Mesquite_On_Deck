@@ -15,6 +15,7 @@ package mesquite.stgt.lib;
 /*~~  */
 
 import java.util.*;
+
 import java.awt.*;
 import java.awt.image.ImageObserver;
 
@@ -25,7 +26,6 @@ import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.SingleLineTextField;
 import mesquite.distance.lib.*;
 import mesquite.externalCommunication.lib.AppChooser;
-import mesquite.io.lib.IOUtil;
 
 /* ======================================================================== */
 public class ASTRALLiaison {  

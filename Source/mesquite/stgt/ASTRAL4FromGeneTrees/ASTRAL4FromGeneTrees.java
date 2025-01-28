@@ -15,6 +15,7 @@ package mesquite.stgt.ASTRAL4FromGeneTrees;
 /*~~  */
 
 import java.util.*;
+
 import java.awt.*;
 import java.awt.image.ImageObserver;
 
@@ -26,7 +27,6 @@ import mesquite.stgt.lib.ASTRALLiaison;
 import mesquite.stgt.lib.SpeciesTreeGeneTreeAnalysis;
 import mesquite.distance.lib.*;
 import mesquite.externalCommunication.lib.AppChooser;
-import mesquite.io.lib.IOUtil;
 
 /* ======================================================================== */
 public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {  

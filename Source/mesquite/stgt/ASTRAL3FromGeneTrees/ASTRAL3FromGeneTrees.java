@@ -14,19 +14,9 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.stgt.ASTRAL3FromGeneTrees;
 /*~~  */
 
-import java.util.*;
-import java.awt.*;
-import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
-import mesquite.lib.duties.*;
-import mesquite.stgt.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
 import mesquite.stgt.lib.ASTRALFromGeneTrees;
-import mesquite.stgt.lib.ASTRALLiaison;
-import mesquite.stgt.lib.SpeciesTreeGeneTreeAnalysis;
-import mesquite.distance.lib.*;
-import mesquite.externalCommunication.lib.AppChooser;
-import mesquite.io.lib.IOUtil;
 
 /* ======================================================================== */
 public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {  

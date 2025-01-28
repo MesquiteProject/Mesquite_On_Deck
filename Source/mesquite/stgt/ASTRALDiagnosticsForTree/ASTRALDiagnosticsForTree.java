@@ -15,10 +15,10 @@ package mesquite.stgt.ASTRALDiagnosticsForTree;
 /*~~  */
 
 import java.util.*;
+
 import java.awt.*;
 import java.awt.event.KeyEvent;
 
-import mesquite.io.lib.IOUtil;
 import mesquite.lib.*;
 import mesquite.lib.characters.*;
 import mesquite.lib.duties.*;
@@ -28,6 +28,7 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.pairwise.lib.*;
 import mesquite.stgt.lib.ASTRALLiaison;
@@ -161,7 +162,7 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = IOUtil.readPhylipTrees(this,getProject(), outputFile, null, null, taxa, true, null, "ASTRAL", false, true);
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "ASTRAL");
 				if (trees != null) {
 					for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree treeO = (MesquiteTree)trees.elementAt(itr);

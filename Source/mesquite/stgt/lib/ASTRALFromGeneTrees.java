@@ -15,20 +15,14 @@ package mesquite.stgt.lib;
 /*~~  */
 
 import java.util.*;
-import java.awt.*;
-import java.awt.image.ImageObserver;
+
 
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
-import mesquite.stgt.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
-import mesquite.stgt.lib.ASTRALLiaison;
-import mesquite.stgt.lib.SpeciesTreeGeneTreeAnalysis;
-import mesquite.distance.lib.*;
-import mesquite.externalCommunication.lib.AppChooser;
-import mesquite.io.lib.IOUtil;
 
 /* ======================================================================== */
 public abstract class ASTRALFromGeneTrees extends TreeSearcher implements SpeciesTreeGeneTreeAnalysis {  
@@ -105,12 +99,12 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	/*.................................................................................................................*/
  	public int fillTreeBlock(TreeVector treeList) {
 		if (treeList==null)
-			return NULLVALUE;
+			return ResultCodes.INPUT_NULL;
 		Taxa taxa = treeList.getTaxa();
 		treeSourceTask.setPreferredTaxa(taxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(taxa);
 		if (numGTrees==0)
-			return -3;
+			return ResultCodes.INPUT_NULL;
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 
@@ -125,6 +119,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		String scriptPath = rootDir + "astralScipt" + unique + ".bat";
 		String outputPath = rootDir + unique + "output.tre";
 
+		Debugg.println("FOR ASTRAL TO WORK, the taxon names need to be simplified");
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		//if (liaison.usingASTRAL_III())
@@ -138,15 +133,15 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		if (success){
 
 			if (!MesquiteFile.fileExists(outputPath)) {
-				deleteSupportDirectory();
-				return -4;
+			//Debugg.println	deleteSupportDirectory();
+	
+				return ResultCodes.NOTHING_RETURNED;
 			}
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = IOUtil.readPhylipTrees(this,getProject(), outputFile, null, null, taxa, true, null, "ASTRAL", false, true);
-				if (trees != null)
-					for (int itr = 0; itr<trees.size(); itr++) {
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "ASTRAL");
+				for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
 						
 						tree = liaison.moveASTRALSupportToAssociated(tree);
@@ -156,11 +151,11 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			}
 
 		}
-		deleteSupportDirectory();
+		//deleteSupportDirectory();
 
 		treeList.setName("Trees from " + getProgramNameForDisplay());
 		treeList.setAnnotation ("Parameters:  ", false);
-		return NOERROR;
+		return ResultCodes.NO_ERROR;
 	}
 	/*.................................................................................................................*/
 	
