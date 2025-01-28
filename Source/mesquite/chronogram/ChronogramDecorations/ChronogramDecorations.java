@@ -20,11 +20,13 @@ import java.util.*;
 import java.awt.*;
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
+import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.ui.ColorDistribution;
 
 /* ======================================================================== */
 public class ChronogramDecorations extends TreeDisplayAssistantD {
@@ -103,9 +105,14 @@ public class ChronogramDecorations extends TreeDisplayAssistantD {
 /* ======================================================================== */
 class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	ChronogramDecorations ownerModule;
-	NameReference errorBarNameRef = NameReference.getNameReference("height_95%_HPD");
+	NameReference errorBarNameRef = NameReference.getNameReference("height 95% HPD");
 	TreeDisplay treeDisplay;
 	//	StringInABox
+	boolean drawGrayTimeBars = true;
+	int nodeCircleSize = 10;
+	int HPDBarHeight = 6;
+
+
 	public ChonogramDecorExtra (ChronogramDecorations ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
@@ -113,9 +120,16 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	}
 
 	/*.................................................................................................................*/
-	public   void myDraw(MesquiteTree tree, int node, Graphics g) {
+	double getXFromTime(double time) {
+		double[] scale = treeDisplay.getScale();
+		double totalScale = scale[endScaleValue] - scale[startScaleValue];
+		double pixelsPerTime = (scale[startX]-scale[endX])/totalScale;
+		return scale[startX]-pixelsPerTime*time;
+	}
+	/*.................................................................................................................*/
+	public   void drawNodes(MesquiteTree tree, int node, Graphics g) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			myDraw(tree, d, g);
+			drawNodes(tree, d, g);
 
 		//getting node positions
 		double x= treeDisplay.getTreeDrawing().getX(node);
@@ -123,15 +137,32 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 
 		//getting array at node
 
-		double v1 = getLower(tree, node);
-		double v2 = getUpper(tree, node);
 
-		g.fillOval((int)(x-10), (int)(y-10), 10, 10);
+		Taxa taxa = tree.getTaxa();
+		if (!tree.nodeIsTerminal(node)) {
+			double v1 = getLower(tree, node);
+			double v2 = getUpper(tree, node);
+			int lowerX = (int)getXFromTime(v1);
+			int upperX = (int)getXFromTime(v2);
+
+			int halfBar = (int)(HPDBarHeight/2.0);
+
+			Composite composite = ColorDistribution.getComposite(g);
+			ColorDistribution.setTransparentGraphics(g,0.3f);		
+			g.fillRoundRect(upperX, (int)(y-halfBar), (int)(lowerX-upperX), HPDBarHeight, HPDBarHeight, HPDBarHeight);
+			ColorDistribution.setComposite(g, composite);		
+
+			g.fillOval((int)(x-nodeCircleSize/2), (int)(y-nodeCircleSize/2), nodeCircleSize, nodeCircleSize);
+		}
+		else {
+			//Debugg.println(taxa.getTaxonName(node)+" x="+x +", y="+y);
+		}
 
 	}
 
+	/*.................................................................................................................*/
 	double getLower(MesquiteTree tree, int node){
-		Object obj = tree.getAssociatedDouble(errorBarNameRef, node);
+		Object obj = tree.getAssociatedObject(errorBarNameRef, node);
 		if(obj != null && obj instanceof DoubleArray){
 			DoubleArray bar = (DoubleArray)obj;
 			if (bar.getSize() == 2){
@@ -140,8 +171,9 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		}
 		return MesquiteDouble.unassigned;
 	}
+	/*.................................................................................................................*/
 	double getUpper(MesquiteTree tree, int node){
-		Object obj = tree.getAssociatedDouble(errorBarNameRef, node);
+		Object obj = tree.getAssociatedObject(errorBarNameRef, node);
 		if(obj != null && obj instanceof DoubleArray){
 			DoubleArray bar = (DoubleArray)obj;
 			if (bar.getSize() == 2){
@@ -150,20 +182,47 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		}
 		return MesquiteDouble.unassigned;
 	}
-	int interval = 50;
-/*.................................................................................................................*/
+	int interval = 10;
+	static int startX = 0;
+	static int startY = 1;
+	static int endX = 2;
+	static int endY = 3;
+	static int startScaleValue = 4;
+	static int endScaleValue = 5;
+	
+	/*.................................................................................................................*/
+	public   void drawGrayBars(Tree tree, int node, Graphics g) {
+
+		if (drawGrayTimeBars) {
+			Color t = g.getColor();
+			
+			double[] scale = treeDisplay.getScale();
+			double totalScale = scale[endScaleValue] - scale[startScaleValue];
+			int numBars = (int)(totalScale / interval) + 1;
+			double intervalPixels = (interval*((scale[startX]-scale[endX])/totalScale));
+
+			g.setColor(ColorDistribution.veryVeryLightGray);
+			for (int iX = 1; iX<=numBars; iX++)
+				if (iX % 2 == 1)
+					g.fillRect((int)(scale[startX]-iX*intervalPixels)+1, 0, (int) intervalPixels, treeDisplay.getHeight());
+			g.setColor(t);
+		}
+	}
+
+	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
 
+		if (drawGrayTimeBars) {
+			drawGrayBars(tree,node,g);
+		}
+		
 		Color t = g.getColor();
-		g.setColor(Color.lightGray);
-
-		for (int iX = 0; (iX-1) * interval<treeDisplay.getWidth(); iX+=2)
-			g.fillRect(iX*interval, 0, interval, treeDisplay.getHeight());
 		g.setColor(Color.blue);
-	myDraw((MesquiteTree)tree, node, g);
+		drawNodes((MesquiteTree)tree, node, g);
 		g.setColor(t);
 	}
 
+	/*.................................................................................................................*/
 	void update(){
 		treeDisplay.pleaseUpdate(false);
 	}
