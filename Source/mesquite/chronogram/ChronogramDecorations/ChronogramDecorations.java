@@ -109,12 +109,14 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	ChronogramDecorations ownerModule;
 	NameReference errorBarNameRef = NameReference.getNameReference("height 95% HPD");
 	TreeDisplay treeDisplay;
-	//	StringInABox
+	TextRotator textRotator;
+
 	boolean drawGrayTimeBars = true;
 	int nodeCircleSize = 10;
 	int HPDBarHeight = 6;
 	int interval = 10;
-	TextRotator textRotator;
+	boolean yearsAsIntegers = true;
+	int gapBetweenScaleAndGeologicalTimeScale = 30;
 
 
 	public ChonogramDecorExtra (ChronogramDecorations ownerModule, TreeDisplay treeDisplay) {
@@ -220,6 +222,7 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 			GraphicsUtil.fillRect(g,oldestX,top+epochHeight,(youngestX-oldestX),periodHeight);
 			g.setColor(Color.black);
 			GraphicsUtil.drawRect(g,oldestX,top+epochHeight,(youngestX-oldestX),periodHeight);
+			GraphicsUtil.setFontSize(12, g);
 			g.drawString(name, (int)(oldestX+(youngestX-oldestX - GraphicsUtil.stringWidth(g, name))/2), textYPos);
 		}
 
@@ -236,6 +239,7 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 			GraphicsUtil.fillRect(g,oldestX,top,(youngestX-oldestX),epochHeight);
 			g.setColor(Color.black);
 			GraphicsUtil.drawRect(g,oldestX,top,(youngestX-oldestX),epochHeight);
+			GraphicsUtil.setFontSize(10, g);
 			textRotator.drawRotatedText(name, g, (int)(oldestX+(youngestX-oldestX-GraphicsUtil.stringHeight(g, name))/2), textYPos);
 		}
 
@@ -248,11 +252,11 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		drawEpochBox("",top,2.58, 0,g2, new Color(0xfff1ae)); 
 		drawEpochBox("Pliocene",top,5.33,2.58, g2, new Color(0xffffa6)); 
 		drawEpochBox("Miocene",top,23.04,5.33, g2, new Color(0xffff54)); 
-		drawEpochBox("Oligocene", top,33.9,23.04, g2, new Color(0xfbc07c));
-		drawEpochBox("Eocene", top,56,33.9, g2, new Color(0xf9b470));
-		drawEpochBox("Paleocene", top,66,56, g2, new Color(0xf7a664));
-		drawEpochBox("Upper", top,100.5,66, g2, new Color(0xa9ca54));  // Cretaceous
-		drawEpochBox("Lower", top,143.1,100.5, g2, new Color(0x90c25d));  // Cretaceous
+		drawEpochBox("Oligocene", top,33.9,23.04, g2, new Color(0xf4c284));
+		drawEpochBox("Eocene", top,56,33.9, g2, new Color(0xf2b778));
+		drawEpochBox("Paleocene", top,66,56, g2, new Color(0xf1ab6c));
+		drawEpochBox("Upper", top,100.5,66, g2, new Color(0xb0d761));  // Cretaceous
+		drawEpochBox("Lower", top,143.1,100.5, g2, new Color(0x9acb67));  // Cretaceous
 		
 		drawEpochBox("Upper", top,161.5,143.1, g2, new Color(0xbde2ec));  // Jurassic
 		drawEpochBox("Middle", top,174.7,161.5, g2, new Color(0x92cdd6));  // Jurassic
@@ -266,20 +270,23 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		drawEpochBox("Guadalupian", top,274.4,259.51, g2, new Color(0xea7c64));  // Permian
 		drawEpochBox("Cisuralian", top,298.9,274.4, g2, new Color(0xde624e));  // Permian
 
+		drawEpochBox("Pennsylvanian", top,323.4,298.9, g2, new Color(0xa1c1b6));  // Carboniferous
+		drawEpochBox("Mississipian", top,358.86,323.4, g2, new Color(0x6f8e6a));  // Carboniferous
+
 		drawPeriodBox("", top,2.6,0, g2, new Color(0xf4ed84));
-		drawPeriodBox("Neogene", top,23,2.6, g2, new Color(0xffe625));
-		drawPeriodBox("Paleogene", top,66,23, g2, new Color(0xf59a5a));
-		drawPeriodBox("Cretaceous", top,143.1, 66, g2, new Color(0x86be56));
+		drawPeriodBox("Neogene", top,23,2.6, g2, new Color(0xfbe751));
+		drawPeriodBox("Paleogene", top,66,23, g2, new Color(0xef9f60));
+		drawPeriodBox("Cretaceous", top,143.1, 66, g2, new Color(0x8fc45f));
 		drawPeriodBox("Jurassic", top,201.4,143.1, g2, new Color(0x5cafc6));
 		drawPeriodBox("Triassic", top,251.9,201.4, g2, new Color(0x77318d));
 		drawPeriodBox("Permian", top,298.9,251.9, g2, new Color(0xdd4f37));
+		drawPeriodBox("Carboniferous", top,358.86,298.9, g2, new Color(0x75a399));
 		}
 		g.setColor(t);
 
 	}
 	/*.................................................................................................................*/
 	public   void drawGrayBars(Tree tree, int node, Graphics g) {
-		boolean yearsAsIntegers = true;
 
 		if (drawGrayTimeBars) {
 			Color t = g.getColor();
@@ -309,7 +316,6 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		}
 	}
 
-	int gapBetweenScaleAndGeologicalTimeScale = 30;
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
 		reset();
