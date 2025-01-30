@@ -234,6 +234,7 @@ public class ChronogramDecorations extends TreeDisplayAssistantD {
 					cDE.turnOff();
 				}
 			}
+			iQuit();
 		}
 		else
 			return  super.doCommand(commandName, arguments, checker);
