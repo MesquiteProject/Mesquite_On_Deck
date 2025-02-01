@@ -28,6 +28,7 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
@@ -253,7 +254,7 @@ public class ChronogramDecorations extends TreeDisplayAssistantD {
 }
 
 /* ======================================================================== */
-class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
+class ChonogramDecorExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 	ChronogramDecorations ownerModule;
 	NameReference errorBarNameRef = NameReference.getNameReference("height 95% HPD");
 	TreeDisplay treeDisplay;
@@ -273,6 +274,7 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
 		this.treeDisplay = treeDisplay;
+		treeDisplay.inhibitDefaultScaleBar = true;
 		textRotator = new TextRotator();
 
 	}
@@ -287,6 +289,12 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		startXValue = MesquiteDouble.unassigned;
 	}
 	/*.................................................................................................................*/
+	public int[] getRequestedExtraBorders(Tree tree, TreeDrawing treeDrawing){ //in graphics units/pixels; must return null or int[4], left, top, right, bottom
+		return null;
+	}
+/*.................................................................................................................*/
+	
+	//NOTE: set treeDisplay.inhibitDefaultScaleBar = true;
 	double getXFromTime(double time) {
 		if (pixelsPerTime==MesquiteDouble.unassigned || startXValue==MesquiteDouble.unassigned) {
 			double[] scale = treeDisplay.getScale();
@@ -467,13 +475,23 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 	}
 
 	/*.................................................................................................................*/
-	public   void drawOnTree(Tree tree, int node, Graphics g) {
+	public   void drawUnderTree(Tree tree, int node, Graphics g) {
 		reset();
 
 		if (drawGrayTimeBars) {
 			drawGrayBars(tree,node,g);
 		}
 
+
+	}
+	/*.................................................................................................................*/
+	public   void drawOnTree(Tree tree, int node, Graphics g) {
+	/*reset();
+
+		if (drawGrayTimeBars) {
+			drawGrayBars(tree,node,g);
+		}
+*/
 		if (drawGeologicalTimeScale) {
 			double[] scale = treeDisplay.getScale();
 			int top = (int)scale[endY]+gapBetweenScaleAndGeologicalTimeScale;
@@ -529,12 +547,18 @@ class ChonogramDecorExtra extends TreeDisplayBkgdExtra  {
 		this.drawGrayTimeBars = drawGrayTimeBars;
 	}
 
-	@Override
-	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
+	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		if (drawGrayTimeBars) {
 			drawGrayBars(tree,drawnRoot,g);
 		}
 
+	}
+	@Override
+	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
+		/*if (drawGrayTimeBars) {
+			drawGrayBars(tree,drawnRoot,g);
+		}
+*/
 		double[] scale = treeDisplay.getScale();
 		int top = (int)scale[endY]+gapBetweenScaleAndGeologicalTimeScale;
 		drawEras(top,g);
