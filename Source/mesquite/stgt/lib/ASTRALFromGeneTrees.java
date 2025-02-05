@@ -140,7 +140,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "ASTRAL");
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.ASTRAL", "ASTRAL");
 				for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
 						

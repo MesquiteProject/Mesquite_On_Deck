@@ -162,7 +162,7 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "ASTRAL");
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.astral", "ASTRAL");
 				if (trees != null) {
 					for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree treeO = (MesquiteTree)trees.elementAt(itr);
