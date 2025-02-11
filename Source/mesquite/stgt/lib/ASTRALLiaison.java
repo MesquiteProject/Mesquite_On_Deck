@@ -209,15 +209,15 @@ public class ASTRALLiaison {
 	//NOTE: Here, attach info via other tags, e.g. brDrWdMult for branch draw with multiplier, and brDrPaleness
 	public MesquiteTree moveASTRALSupportToAssociated(MesquiteTree tree) {
 /* below is not really needed, but establishes sequence of storage for ? cursor */
-		if (tree.getWhichAssociatedDouble(q1Ref)==null)
+		if (tree.getAssociatedDoubles(q1Ref)==null)
 			tree.makeAssociatedDoubles(q1Ref.getValue());
-		if (tree.getWhichAssociatedDouble(q2Ref)==null)
+		if (tree.getAssociatedDoubles(q2Ref)==null)
 			tree.makeAssociatedDoubles(q2Ref.getValue());
-		if (tree.getWhichAssociatedDouble(q3Ref)==null)
+		if (tree.getAssociatedDoubles(q3Ref)==null)
 			tree.makeAssociatedDoubles(q3Ref.getValue());
-		if (tree.getWhichAssociatedLong(colorNameRef)==null)
+		if (tree.getAssociatedLongs(colorNameRef)==null)
 			tree.makeAssociatedLongs(colorNameRef.getValue());
-		if (tree.getWhichAssociatedDouble(palenessRef)==null)
+		if (tree.getAssociatedDoubles(palenessRef)==null)
 			tree.makeAssociatedDoubles(palenessRef.getValue());
 
 		captureASTRALSupportAtNode(tree, tree.getRoot());
