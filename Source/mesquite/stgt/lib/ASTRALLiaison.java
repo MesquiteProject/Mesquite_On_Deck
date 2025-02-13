@@ -197,7 +197,7 @@ public class ASTRALLiaison {
 				tree.setAssociatedDouble(q2Ref, node, q2, true);
 				tree.setAssociatedDouble(q3Ref, node, q3, true);
 				tree.setAssociatedLong(colorNameRef, node, colorNum, true);
-				tree.setAssociatedObject(colorRGBNameRef, node, colorRGB, true);
+				tree.setAssociatedString(colorRGBNameRef, node, colorRGB, true);
 				//Debugg.println(" q1 " + q1 + " q2 " + q2 + " q3 " + q3 + " palenessMultiplier " + palenessMultiplier);
 				tree.setNodeLabel("[q1=" + MesquiteDouble.toStringDigitsSpecified(q1, 3) + "; q2=" + MesquiteDouble.toStringDigitsSpecified(q2, 3) + "; q3=" + MesquiteDouble.toStringDigitsSpecified(q3, 3) + "]", node);
 			}

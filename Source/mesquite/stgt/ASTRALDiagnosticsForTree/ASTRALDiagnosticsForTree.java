@@ -171,11 +171,11 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 						
 						//Debugg.println: NOTE: if tree differs in topology
 						if (treeO.equalsTopology(tree, false)) {
-							tree.transferAssociated(treeO, 1, q1Ref);
-							tree.transferAssociated(treeO, 1, q2Ref);
-							tree.transferAssociated(treeO, 1, q3Ref);
-							tree.transferAssociated(treeO, 2, colorRGBNameRef);
-							tree.transferAssociated(treeO, 1, palenessRef);
+							tree.transferAssociated(treeO, Associable.DOUBLES, q1Ref);
+							tree.transferAssociated(treeO, Associable.DOUBLES, q2Ref);
+							tree.transferAssociated(treeO, Associable.DOUBLES, q3Ref);
+							tree.transferAssociated(treeO, Associable.STRINGS, colorRGBNameRef);
+							tree.transferAssociated(treeO, Associable.DOUBLES, palenessRef);
 						}
 						//	Debugg.println("===============current======================\n" + tree.writeTreeSimpleByNames());
 						/*	MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
