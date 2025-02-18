@@ -192,12 +192,12 @@ public class ASTRALLiaison {
 				}
 				if (palenessMultiplier>1.0)
 					palenessMultiplier=1.0;
-				tree.setAssociatedDouble(palenessRef, node, palenessMultiplier, true);
-				tree.setAssociatedDouble(q1Ref, node, q1, true);
-				tree.setAssociatedDouble(q2Ref, node, q2, true);
-				tree.setAssociatedDouble(q3Ref, node, q3, true);
-				tree.setAssociatedLong(colorNameRef, node, colorNum, true);
-				tree.setAssociatedString(colorRGBNameRef, node, colorRGB, true);
+				tree.setAssociatedDouble(palenessRef, node, palenessMultiplier);
+				tree.setAssociatedDouble(q1Ref, node, q1);
+				tree.setAssociatedDouble(q2Ref, node, q2);
+				tree.setAssociatedDouble(q3Ref, node, q3);
+				tree.setAssociatedLong(colorNameRef, node, colorNum);
+				tree.setAssociatedString(colorRGBNameRef, node, colorRGB);
 				//Debugg.println(" q1 " + q1 + " q2 " + q2 + " q3 " + q3 + " palenessMultiplier " + palenessMultiplier);
 				tree.setNodeLabel("[q1=" + MesquiteDouble.toStringDigitsSpecified(q1, 3) + "; q2=" + MesquiteDouble.toStringDigitsSpecified(q2, 3) + "; q3=" + MesquiteDouble.toStringDigitsSpecified(q3, 3) + "]", node);
 			}
