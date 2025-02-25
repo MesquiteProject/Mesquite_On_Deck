@@ -149,7 +149,7 @@ public class ASTRALLiaison {
 			double q2= tree.getAssociatedDouble(q2Ref, node);
 			double q3= tree.getAssociatedDouble(q3Ref, node);
 			if (MesquiteDouble.isCombinable(q1)){
-				double R = 1.5; //imbalance factor of q2, q3 to deserve colour
+				double R = 2.0; //imbalance factor of q2, q3 to deserve colour
 				//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
 				double secondary = q2;
 				if (q3>q2)
@@ -158,11 +158,11 @@ public class ASTRALLiaison {
 				String colorRGB =null;
 				if (q2>q1 || q3>q1) {
 					colorNum = 5;  
-					colorRGB = "#c80546"; 
+					colorRGB = "#c80546";  //red
 				}
 				else if (q2>q3*R && q2>=0.15) {
-					colorNum = 11;  //green 11 5 red
-					colorRGB = "#00c832";  
+					colorNum = 11;  
+					colorRGB = "#00c832";  //green
 				}
 				else	if (q3 > q2*R && q3 >=0.15) {
 					colorNum = 14; // blue
