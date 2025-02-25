@@ -88,8 +88,12 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
  	 public String getExtraTreeWindowCommands (boolean finalTree, long treeBlockID){
   		String extras = super.getExtraTreeWindowCommands(finalTree, treeBlockID);
   		extras += "getOwnerModule; tell it; ";
-  		extras += "getEmployee #mesquite.ornamental.DrawTreeAssocDoubles.DrawTreeAssocDoubles; tell It; setOn on; toggleShow q1; toggleShow q2; toggleShow q3; endTell; ";
-  		extras += "getTreeDrawCoordinator #mesquite.trees.BasicTreeDrawCoordinator.BasicTreeDrawCoordinator; tell It;";
+  		extras += "getEmployee #mesquite.trees.NodeAssociatesZDisplayControl.NodeAssociatesZDisplayControl; tell It;";
+		extras += "showAssociate q1 2 true; setBooleans q1 2  false false false true false false false true; setNumbers q1 2  10 0 0 4 0 ?;";
+		extras += "showAssociate q2 2 true; setBooleans q2 2  false false false true false false false true; setNumbers q2 2  10 0 0 4 0 ?;";
+		extras += "showAssociate q3 2 true; setBooleans q3 2  false false false true false false false true; setNumbers q3 2  10 0 0 4 0 ?;";
+  		extras += "endTell;";
+		extras += "getTreeDrawCoordinator #mesquite.trees.BasicTreeDrawCoordinator.BasicTreeDrawCoordinator; tell It;";
   		extras +="getEmployee #mesquite.trees.BasicDrawTaxonNames.BasicDrawTaxonNames; tell It; toggleNodeLabels off; endTell;";
   		extras += "setTreeDrawer  #mesquite.trees.SquareLineTree.SquareLineTree; tell It; setEdgeWidth 6; endTell;";
  		extras += "endTell;";
@@ -111,7 +115,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
-			outputBuffer.append(geneTree.writeTreeSimpleByNames()); 
+			outputBuffer.append(geneTree.writeTreeByT0Names(true)); 
 			outputBuffer.append(StringUtil.lineEnding());
 		}
 		MesquiteFile.putFileContents(rootDir + unique+"genes.tre", outputBuffer,false);
@@ -119,13 +123,8 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		String scriptPath = rootDir + "astralScipt" + unique + ".bat";
 		String outputPath = rootDir + unique + "output.tre";
 
-		Debugg.println("FOR ASTRAL TO WORK, the taxon names need to be simplified");
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		//if (liaison.usingASTRAL_III())
-		//	script += "java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -i " + unique + "genes.tre -t 8 -o " + unique + "output.tre 2> " + unique + "Astral.log\n";
-		//else
-		//script += StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -u 2 -o " + unique + "output.tre " + unique + "genes.tre 2> " + unique + "Astral.log\n";
 		script += executionCommand(liaison.getASTRALPath(), unique + "genes.tre", unique + "output.tre ", unique + "Astral.log");
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
@@ -133,17 +132,16 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		if (success){
 
 			if (!MesquiteFile.fileExists(outputPath)) {
-			//Debugg.println	deleteSupportDirectory();
+				deleteSupportDirectory();
 	
 				return ResultCodes.NOTHING_RETURNED;
 			}
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.ASTRAL", "ASTRAL");
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, null, "@newickDialect.ASTRAL", "ASTRAL");
 				for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
-						
 						tree = liaison.moveASTRALSupportToAssociated(tree);
 						treeList.addElement(tree, false);
 					}
@@ -151,7 +149,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			}
 
 		}
-		//deleteSupportDirectory();
+		deleteSupportDirectory();
 
 		treeList.setName("Trees from " + getProgramNameForDisplay());
 		treeList.setAnnotation ("Parameters:  ", false);
