@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.stgt.ASTRALDiagnosticsForTree;
+package mesquite.stgt.AttachASTRALDiagnosticsToTree;
 /*~~  */
 
 import java.util.*;
@@ -23,6 +23,7 @@ import mesquite.lib.*;
 import mesquite.lib.characters.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
+import mesquite.lib.tree.AdjustableTree;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
@@ -34,7 +35,7 @@ import mesquite.pairwise.lib.*;
 import mesquite.stgt.lib.ASTRALLiaison;
 
 /* ======================================================================== */
-public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
+public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 	/*.................................................................................................................*/
 	public boolean loadModule() {
 		return true;
@@ -56,6 +57,10 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 	return true;
 	}
 	/*.................................................................................................................*/
+	public String getName() {
+		return "Attach ASTRAL-III Diagnostics";
+	}
+	/*.................................................................................................................*
 	public String getName() {
 		return "ASTRAL-III Diagnostics";
 	}
@@ -83,11 +88,7 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 		if (liaison.queryOptions())
 			storePreferences();
 	}
-	/*.................................................................................................................*/
-	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		ASTRALDiagnosticsDisplayer newDisplayer = new ASTRALDiagnosticsDisplayer(this, treeDisplay, 0);
-		return newDisplayer;
-	}
+	
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -109,18 +110,16 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 		return null;
 	}
 
-	public   void setTree(Tree tree) {
-		if (tree instanceof MesquiteTree)
-		diagnoseTree((MesquiteTree)tree);
 
-	}
-
-	public void diagnoseTree(MesquiteTree tree){
-		Taxa taxa = tree.getTaxa();
+	public boolean transformTree(AdjustableTree aTree, MesquiteString resultString, boolean notify){
+		Taxa taxa = aTree.getTaxa();
+		if (!(aTree instanceof MesquiteTree))
+			return false;
+		MesquiteTree tree = (MesquiteTree)aTree;
 		treeSourceTask.setPreferredTaxa(taxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(taxa);
 		if (numGTrees==0)
-			return;
+			return false;
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 
@@ -144,7 +143,7 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		//	if (liaison.usingASTRAL_III())
- script += "java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -i " + unique + "genes.tre  -q " + unique+"species.tre -t 8 -o " + unique + "output.tre 2> " + unique + "Astral.log";
+		script += "java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -i " + unique + "genes.tre  -q " + unique+"species.tre -t 8 -o " + unique + "output.tre 2> " + unique + "Astral.log";
 		//	else 
 		//		script += StringUtil.protectFilePath(liaison.getASTRALPath()) + " -C -c " + unique+"species.tre" + "  -s 0 -u 2 -o " + unique + "output.tre  " + unique + "genes.tre 2> " + unique + "Astral.log";
 		MesquiteFile.putFileContents(scriptPath, script, false);
@@ -152,17 +151,17 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 		NameReference 	q1Ref = NameReference.getNameReference("q1");
 		NameReference 	q2Ref = NameReference.getNameReference("q2");
 		NameReference 	q3Ref = NameReference.getNameReference("q3");
-		NameReference 	colorRGBNameRef = NameReference.getNameReference("colorRGB");
+		NameReference 	colorRGBNameRef = NameReference.getNameReference("!color");
 		NameReference 	palenessRef = NameReference.getNameReference("drawPale");
 		if (success){
 			if (!MesquiteFile.fileExists(outputPath)) {
 				//deleteSupportDirectory(); //Debugg.print
-				return;
+				return false;
 			}
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.astral", "ASTRAL");
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.ASTRAL", "ASTRAL");
 				if (trees != null) {
 					for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree treeO = (MesquiteTree)trees.elementAt(itr);
@@ -171,12 +170,13 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 						
 						//Debugg.println: NOTE: if tree differs in topology
 						if (treeO.equalsTopology(tree, false)) {
+						//	Debugg.println("@treeO~~~~~~~~~~~~~~~~~~~~~\n" + treeO.writeTreeSimpleByNamesWithProperties());
 							tree.transferAssociated(treeO, Associable.DOUBLES, q1Ref);
 							tree.transferAssociated(treeO, Associable.DOUBLES, q2Ref);
 							tree.transferAssociated(treeO, Associable.DOUBLES, q3Ref);
 							tree.transferAssociated(treeO, Associable.STRINGS, colorRGBNameRef);
 							tree.transferAssociated(treeO, Associable.DOUBLES, palenessRef);
-						}
+					}
 						//	Debugg.println("===============current======================\n" + tree.writeTreeSimpleByNames());
 						/*	MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
 						tree = liaison.extractASTRALInfo((MesquiteTree)tree);
@@ -185,12 +185,16 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 				}
 				outputFile.closeReading();
 			}
-
+			if (notify)
+				tree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		}
-		else
+		else 
 			MesquiteMessage.warnUser("ASTRAL communication didn't work!");
-		//deleteSupportDirectory(); //Debugg.print
-		if (false) {
+		
+		deleteSupportDirectory(); //Debugg.print
+		//Debugg.println("@tree#### from ASTRALDiagnostics " + (tree.getAssociatedDoubles(q1Ref) != null));
+		return success;
+	/*	if (false) {
 			MesquiteModule mb = findEmployerWithDuty(TreeWindowMaker.class);
 		if (mb != null) {
 	  		String commands = "getEmployee #mesquite.ornamental.DrawTreeAssocDoubles.DrawTreeAssocDoubles; tell It; setOn on; toggleShow q1; toggleShow q2; toggleShow q3; endTell; ";
@@ -206,24 +210,9 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 			MesquiteThread.setCurrentCommandRecord(prevR);
 		}
 		}
-	}
+*/	}
 	/*.................................................................................................................*/
-	public void resetAllOperators() {
-		Debugg.println("RAO=========");
-	}
-	public String nameForWritableResults(){
-		return "ASTRAL Diagnostics";
-	}
-
-	public boolean suppliesWritableResults(){
-		return true;
-	}
-	public Object getWritableResults(){
-		String results = "";
-
-
-		return results;
-	}
+	
 	/*.................................................................................................................*/
 	public void endJob() {
 		super.endJob();
@@ -238,59 +227,6 @@ public class ASTRALDiagnosticsForTree extends TreeWindowAssistantSGA {
 
 }
 
-/* ======================================================================== */
-class ASTRALDiagnosticsDisplayer extends TreeDisplayDrawnExtra {
-	public TaxaPairing pairing;
-
-	ASTRALDiagnosticsForTree ownerModule;
-
-	public ASTRALDiagnosticsDisplayer (ASTRALDiagnosticsForTree ownerModule, TreeDisplay treeDisplay, int numTaxa) {
-		super(ownerModule, treeDisplay);
-		this.ownerModule = ownerModule;
-	}
-	public void initiate() {
-		Debugg.println("initiate id displayer %%%%%");
-
-	}
-
-	public String textForLegend(){
-		return getWritableText();
-	}
-
-	public String getWritableText(){
-		return getTextVersion();
-	}
-
-	public String textAtNode(Tree tree, int node){
-
-		return"";
-	}
-
-
-	String getTextVersion(){
-		return "";
-	}
-
-
-	/*.................................................................................................................*/
-	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
-
-	}
-	/*.................................................................................................................*/
-	public   void printOnTree(Tree tree, int drawnRoot, Graphics g) {
-		drawOnTree(tree, drawnRoot, g);
-	}
-	/*.................................................................................................................*/
-	public   void setTree(Tree tree) {
-		//Debugg.println("setTree in displayer " + tree.getID());
-		ownerModule.diagnoseTree(((MesquiteTree)tree));
-
-	}
-
-	public void turnOff() {
-		super.turnOff();
-	}
-}
 
 
 

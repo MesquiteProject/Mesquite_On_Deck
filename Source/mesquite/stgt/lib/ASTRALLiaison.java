@@ -14,17 +14,14 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.stgt.lib;
 /*~~  */
 
-import java.util.*;
+
 
 import java.awt.*;
-import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
-import mesquite.lib.duties.*;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.SingleLineTextField;
-import mesquite.distance.lib.*;
 import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
@@ -43,7 +40,6 @@ public class ASTRALLiaison {
 		this.versionPublicName = versionPublicName;
 	}
 	
-	
 	public String getASTRALPath() {
 		return astralPath;
 	}
@@ -59,8 +55,7 @@ public class ASTRALLiaison {
 			alternativeManualPath = content;
 		else if ("useBuiltInIfAvailable".equalsIgnoreCase(tag)) 
 			useBuiltInIfAvailable = MesquiteBoolean.fromTrueFalseString(content);
-	//	else if ("usingAstral_III".equalsIgnoreCase(tag)) 
-	//		usingASTRAL_III = MesquiteBoolean.fromTrueFalseString(content);
+	
 	}
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
@@ -68,7 +63,6 @@ public class ASTRALLiaison {
 		if (!StringUtil.blank(alternativeManualPath))
 			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
-	//	StringUtil.appendXMLTag(buffer, 2, "usingASTRAL_III", usingASTRAL_III);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -90,17 +84,11 @@ public class ASTRALLiaison {
 		AppChooser appChooser = new AppChooser(versionCodeName, versionPublicName, useBuiltInIfAvailable, alternativeManualPath);
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
-	//	ua3 = dialog.addCheckBox("Using ASTRAL-III", usingASTRAL_III);
 
 		dialog.addLargeOrSmallTextLabel("This is a very early draft of ASTRAL communication. Eventually, there were will options for running ASTRAL. "
 				+" Also, there will be a choice to either use existing gene trees, or to infer them now, before sending them to ASTRAL. "
 				+"For now, it will use a block of gene trees already in the file.");
 
-
-		/*programPathField = dialog.addTextField("Path to trimAl:", trimAlPath, 40);
-		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
-		programBrowseButton.setActionCommand("programBrowse");
-		 */
 		dialog.addBlankLine();
 
 		dialog.completeAndShowDialog(true);
@@ -109,15 +97,13 @@ public class ASTRALLiaison {
 			alternativeManualPath = appChooser.getManualPath(); //for preference writing
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
-		//	usingASTRAL_III = ua3.getState();
 			ownerModule.storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
 	/*.................................................................................................................*/
-   /** TreeBlockFillers should override this if they want special commands to be sent to a tree window if a tree window is created after they are used. */
- 	 public String getExtraTreeWindowCommands (boolean finalTree, long treeBlockID){
+ 	 public String getCommandToShowASTRALDiagnostics (){
   		String extras = "";
   		extras += "getOwnerModule; tell it; ";
   		extras += "getEmployee #mesquite.ornamental.DrawTreeAssocDoubles.DrawTreeAssocDoubles; tell It; setOn on; toggleShow q1; toggleShow q2; toggleShow q3; endTell; ";
@@ -131,12 +117,11 @@ public class ASTRALLiaison {
 	
 	/*.................................................................................................................*/
 	NameReference widthNameReference = NameReference.getNameReference("width");  //instead, possibly use drawWMult
-	NameReference 	colorNameRef = NameReference.getNameReference("color");
 	NameReference 	palenessRef = NameReference.getNameReference("drawPale");
 	NameReference 	q1Ref = NameReference.getNameReference("q1");
 	NameReference 	q2Ref = NameReference.getNameReference("q2");
 	NameReference 	q3Ref = NameReference.getNameReference("q3");
-	NameReference 	colorRGBNameRef = NameReference.getNameReference("colorRGB");
+	NameReference 	colorRGBNameRef = NameReference.getNameReference("!color");
 	Parser parser = new Parser();
 	MesquiteInteger pos = new MesquiteInteger(0);
 
@@ -160,9 +145,9 @@ public class ASTRALLiaison {
 	void  captureASTRALSupportAtNode(MesquiteTree tree, int node) {
 		if (tree.nodeIsInternal(node)) {
 			String label = tree.getNodeLabel(node);
-			double q1= getParameter(label, "q1");
-			double q2= getParameter(label, "q2");
-			double q3= getParameter(label, "q3");
+			double q1= tree.getAssociatedDouble(q1Ref, node);
+			double q2= tree.getAssociatedDouble(q2Ref, node);
+			double q3= tree.getAssociatedDouble(q3Ref, node);
 			if (MesquiteDouble.isCombinable(q1)){
 				double R = 1.5; //imbalance factor of q2, q3 to deserve colour
 				//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
@@ -173,15 +158,15 @@ public class ASTRALLiaison {
 				String colorRGB =null;
 				if (q2>q1 || q3>q1) {
 					colorNum = 5;  
-					colorRGB = "200 5 70"; 
+					colorRGB = "#c80546"; 
 				}
-				else if (q2>q3*R && q2>=0.10) {
+				else if (q2>q3*R && q2>=0.15) {
 					colorNum = 11;  //green 11 5 red
-					colorRGB = "0 200 50";  //0,200,50
+					colorRGB = "#00c832";  
 				}
-				else	if (q3 > q2*R && q3 >=0.10) {
+				else	if (q3 > q2*R && q3 >=0.15) {
 					colorNum = 14; // blue
-					colorRGB = "0 0 255";
+					colorRGB = "#0000ff";
 				}
 				double palenessMultiplier = (q1-secondary)+0.1;
 				if (q2>q1 || q3>q1) {
@@ -193,13 +178,7 @@ public class ASTRALLiaison {
 				if (palenessMultiplier>1.0)
 					palenessMultiplier=1.0;
 				tree.setAssociatedDouble(palenessRef, node, palenessMultiplier);
-				tree.setAssociatedDouble(q1Ref, node, q1);
-				tree.setAssociatedDouble(q2Ref, node, q2);
-				tree.setAssociatedDouble(q3Ref, node, q3);
-				tree.setAssociatedLong(colorNameRef, node, colorNum);
 				tree.setAssociatedString(colorRGBNameRef, node, colorRGB);
-				//Debugg.println(" q1 " + q1 + " q2 " + q2 + " q3 " + q3 + " palenessMultiplier " + palenessMultiplier);
-				tree.setNodeLabel("[q1=" + MesquiteDouble.toStringDigitsSpecified(q1, 3) + "; q2=" + MesquiteDouble.toStringDigitsSpecified(q2, 3) + "; q3=" + MesquiteDouble.toStringDigitsSpecified(q3, 3) + "]", node);
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -215,8 +194,6 @@ public class ASTRALLiaison {
 			tree.makeAssociatedDoubles(q2Ref.getValue());
 		if (tree.getAssociatedDoubles(q3Ref)==null)
 			tree.makeAssociatedDoubles(q3Ref.getValue());
-		if (tree.getAssociatedLongs(colorNameRef)==null)
-			tree.makeAssociatedLongs(colorNameRef.getValue());
 		if (tree.getAssociatedDoubles(palenessRef)==null)
 			tree.makeAssociatedDoubles(palenessRef.getValue());
 
