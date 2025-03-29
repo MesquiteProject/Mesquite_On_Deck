@@ -88,7 +88,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
  	 public String getExtraTreeWindowCommands (boolean finalTree, long treeBlockID){
   		String extras = super.getExtraTreeWindowCommands(finalTree, treeBlockID);
   		extras += "getOwnerModule; tell it; ";
-  		extras += "getEmployee #mesquite.trees.NodeAssociatesZDisplayControl.NodeAssociatesZDisplayControl; tell It;";
+  		extras += "getEmployee #mesquite.trees.BranchPropertyDisplayControl.BranchPropertyDisplayControl; tell It;";
 		extras += "showAssociate q1 2 true; setBooleans q1 2  false false false true false false false true; setNumbers q1 2  10 0 0 4 0 ?;";
 		extras += "showAssociate q2 2 true; setBooleans q2 2  false false false true false false false true; setNumbers q2 2  10 0 0 4 0 ?;";
 		extras += "showAssociate q3 2 true; setBooleans q3 2  false false false true false false false true; setNumbers q3 2  10 0 0 4 0 ?;";

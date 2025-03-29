@@ -170,7 +170,6 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 						
 						//Debugg.println: NOTE: if tree differs in topology
 						if (treeO.equalsTopology(tree, false)) {
-						//	Debugg.println("@treeO~~~~~~~~~~~~~~~~~~~~~\n" + treeO.writeTreeSimpleByNamesWithProperties());
 							tree.transferAssociated(treeO, Associable.DOUBLES, q1Ref);
 							tree.transferAssociated(treeO, Associable.DOUBLES, q2Ref);
 							tree.transferAssociated(treeO, Associable.DOUBLES, q3Ref);
@@ -192,12 +191,11 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 			MesquiteMessage.warnUser("ASTRAL communication didn't work!");
 		
 		deleteSupportDirectory(); //Debugg.print
-		//Debugg.println("@tree#### from ASTRALDiagnostics " + (tree.getAssociatedDoubles(q1Ref) != null));
 		return success;
 	/*	if (false) {
 			MesquiteModule mb = findEmployerWithDuty(TreeWindowMaker.class);
 		if (mb != null) {
-	  		String commands = "getEmployee #mesquite.ornamental.DrawTreeAssocDoubles.DrawTreeAssocDoubles; tell It; setOn on; toggleShow q1; toggleShow q2; toggleShow q3; endTell; ";
+	  		String commands = "getEmployee #mesquite.ornamental.DrawTree---DONTUSETHIS---AssocDoubles.DrawTree---DONTUSETHIS---AssocDoubles; tell It; setOn on; toggleShow q1; toggleShow q2; toggleShow q3; endTell; ";
 			Puppeteer p = new Puppeteer(this);
 			MesquiteInteger pos = new MesquiteInteger(0);
 
