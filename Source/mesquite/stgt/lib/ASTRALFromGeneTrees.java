@@ -149,7 +149,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			}
 
 		}
-		deleteSupportDirectory();
+		deleteSupportDirectory(); 
 
 		treeList.setName("Trees from " + getProgramNameForDisplay());
 		treeList.setAnnotation ("Parameters:  ", false);
