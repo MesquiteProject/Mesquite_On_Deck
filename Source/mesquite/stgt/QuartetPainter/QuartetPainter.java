@@ -113,7 +113,12 @@ class QuartetSupportExtra extends TreeDisplayExtra   {
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
 		if (quartet == null)
 			return;
-
+		if (tree.getRoot() == node){
+			Quartet[] quartets = Quartet.getQuartets(tree);
+			for (int i = 0; i<quartets.length; i++){
+				Debugg.println("@ " + quartets[i]);
+			}
+		}
 		if (tree.nodeIsTerminal(node) || tree.withinCollapsedClade(node))
 			return;
 

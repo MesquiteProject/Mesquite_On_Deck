@@ -1,16 +1,17 @@
 package mesquite.stgt.lib;
 
-import java.awt.Graphics;
 import java.awt.Point;
 import java.util.Vector;
 
 import mesquite.lib.IntegerArray;
 import mesquite.lib.tree.Tree;
 
+/*====================================*/
+// so far assumes only a single set of taxa. Eventually will need to match contained/containing taxa.
 public class Quartet {
 	int[] tips;
 	int[] singletons = new int[]{1,2,4,8};
-	int paired1, paired2;
+	int paired1, paired2, antiPaired1, antiPaired2;
 
 	public Quartet(int A, int B, int C, int D){
 		tips = new int[4];
@@ -19,6 +20,7 @@ public class Quartet {
 		tips[2] = C;
 		tips[3] = D;
 	}
+	/*---------------------------------------------*/
 	public void setPaired(int t1, int t2){
 		if (taxonInQuartet(t1) && taxonInQuartet(t2)){
 			if (t1==t2)
@@ -26,12 +28,27 @@ public class Quartet {
 			else {
 				paired1 = t1;
 				paired2 = t2;
+				for (int k = 0; k<4; k++){
+					if (tips[k]!= paired1 && tips[k] != paired2){
+						antiPaired1 = tips[k];
+						break;
+					}
+				}
+				for (int k = 3; k>=0; k--){
+					if (tips[k]!= paired1 && tips[k] != paired2){
+						antiPaired2 = tips[k];
+						break;
+					}
+				}
+
 			}
 		}
 		else
 			System.err.println("Taxon not in quartet!");
 	}
+	/*---------------------------------------------*/
 	/*------- bitwise calculations of sets of taxa ----------*/
+
 	int everybodyBitwise = 1+2+4+8;
 	public boolean bitwiseMatchesPair(int wB){
 		int currentPairBitwise = whichBitTaxonInQuartet(paired1) + whichBitTaxonInQuartet(paired2);
@@ -68,7 +85,9 @@ public class Quartet {
 			return 8;
 		return 0;
 	}
-	/*------- -------------- ----------*/
+
+	/*-------------------------------------------------------------*/
+	/*---------------- methods to determine whether tree is compatible-----------------*/
 
 	public int qTipsPresentUR(Tree tree, int anc, int node){
 		if (tree.nodeIsTerminal(node)){
@@ -142,6 +161,8 @@ public class Quartet {
 	}
 
 	/*---------------------------------------------------------------*/
+	/*---------------- methods to harvest quartets from a tree-----------------*/
+
 	public static Point[] getDuetsPastNode(Tree tree, int anc, int node){
 		int numDs = 0;
 		for (int d = tree.firstDaughterOfNodeUR(anc, node); tree.nodeExists(d); d = tree.nextSisterOfNodeUR(anc, node, d))
@@ -167,7 +188,7 @@ public class Quartet {
 		}
 		return duets;
 	}
-	
+
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . */
 	public static void getQuartetsRec(Tree tree, int node, Vector qV) {
 
@@ -219,5 +240,9 @@ public class Quartet {
 		return quartets;
 	}
 
+	public String toString(){
+		return "Quartet (" + paired1 + ", " + paired2 + ")—(" + antiPaired1  + ", " + antiPaired2 + ")";
+
+	}
 
 }
