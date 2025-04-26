@@ -16,6 +16,7 @@ package mesquite.stgt.ASTRAL3FromGeneTrees;
 
 
 import mesquite.lib.*;
+import mesquite.lib.taxa.Taxa;
 import mesquite.stgt.lib.ASTRALFromGeneTrees;
 
 /* ======================================================================== */
@@ -34,6 +35,9 @@ public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {
 	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
 		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath+ " -t 8 -o " + outputPath + " 2> " +logPath + "\n";
 		return command;
+	}
+	protected Taxa getGeneTaxa(Taxa speciesTaxa){
+		return speciesTaxa;
 	}
 
 

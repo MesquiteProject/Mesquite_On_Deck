@@ -21,6 +21,7 @@ import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
+import mesquite.lib.taxa.Taxa;
 import mesquite.stgt.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
 import mesquite.stgt.lib.ASTRALFromGeneTrees;
 import mesquite.stgt.lib.ASTRALLiaison;
@@ -41,11 +42,21 @@ public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {
 	protected  String getProgramNameForDisplay() {
 		return "ASTRAL-IV";
 	}
+	/*.................................................................................................................*/
+	public String getName() {
+		return getProgramNameForDisplay() + " Tree (1 Gene Copy /Species)";
+	}
+	public String getNameForMenuItem() {
+		return getProgramNameForDisplay() + " Tree (1 Gene Copy /Species)...";
+	}
 	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
 		String command = StringUtil.protectFilePath(ASTRALPath) + "  -u 2 -o " + outputPath + " " + geneTreesPath  + " 2> " +logPath + "\n";
 		return command;
 	}
 
+	protected Taxa getGeneTaxa(Taxa speciesTaxa){
+		return speciesTaxa;
+	}
 
 }
 

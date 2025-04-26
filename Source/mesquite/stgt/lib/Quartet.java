@@ -3,6 +3,7 @@ package mesquite.stgt.lib;
 import java.awt.Point;
 import java.util.Vector;
 
+import mesquite.lib.Debugg;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.tree.Tree;
 
@@ -150,13 +151,15 @@ public class Quartet {
 			return false;
 		return bitwiseMatchesPair(up);
 	}
-	public boolean compatible(Tree tree, int node){
-		if (tree.getRoot() == node)
-			return false;
+	public boolean compatible(Tree tree, int node){ //this accepts compatibility even if terminal
+		if (tree.getRoot() == node || tree.nodeIsTerminal(node))
+			return true;
+		if (tree.getRoot() == tree.motherOfNode(node) && !tree.nodeIsPolytomous(tree.getRoot()) && (tree.nodeIsTerminal(tree.previousSisterOfNode(node))||tree.nodeIsTerminal(tree.nextSisterOfNode(node))))
+			return true;
 		int up = twoTipsPresentAmongConnectedUR(tree, tree.motherOfNode(node), node);
 		int down = twoTipsPresentAmongConnectedUR(tree, node, tree.motherOfNode(node));
 		if (up == 0 || down == 0)
-			return false;
+			return true;
 		return bitwiseMatchesPair(up);
 	}
 
@@ -243,6 +246,13 @@ public class Quartet {
 	public String toString(){
 		return "Quartet (" + paired1 + ", " + paired2 + ")—(" + antiPaired1  + ", " + antiPaired2 + ")";
 
+	}
+	public static String toString(Quartet[] quartets){
+		String s = "Quartets:";
+		for (int i = 0; i<quartets.length; i++){
+			s += "\t" + quartets[i] + "\n";
+		}
+		return s;
 	}
 
 }

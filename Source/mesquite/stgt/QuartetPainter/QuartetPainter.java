@@ -39,16 +39,18 @@ import mesquite.stgt.lib.Quartet;
 /* ======================================================================== */
 public class QuartetPainter extends TreeDisplayAssistantMA {
 	public Vector extras;
+	OneTreeSource geneTreeSource;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
 		makeMenu("Quartets");
 		addMenuItem( "Close Quartet Support", makeCommand("closeQuartet",  this));
+		geneTreeSource = (OneTreeSource)hireEmployee(OneTreeSource.class, "Source of gene trees");
 		return true;
 	} 
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		QuartetSupportExtra newPj = new QuartetSupportExtra(this, treeDisplay);
+		QuartetSupportExtra newPj = new QuartetSupportExtra(this, treeDisplay, geneTreeSource);
 		extras.addElement(newPj);
 		return newPj;
 	}
@@ -97,42 +99,58 @@ public class QuartetPainter extends TreeDisplayAssistantMA {
 /* ======================================================================== */
 class QuartetSupportExtra extends TreeDisplayExtra   {
 	QuartetPainter quartetModule;
-	Quartet quartet;
+	//Quartet quartet;
 	ColorDistribution colorYes = new ColorDistribution(Color.green);
+	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
+	OneTreeSource geneTreeSource;
 
-	MesquiteTree myTree;
-	public QuartetSupportExtra (QuartetPainter ownerModule, TreeDisplay treeDisplay) {
+	MesquiteTree myTree, geneTree;
+	Quartet[] geneTreeQuartets;
+	public QuartetSupportExtra (QuartetPainter ownerModule, TreeDisplay treeDisplay, OneTreeSource geneTreeSource) {
 		super(ownerModule, treeDisplay);
-		quartet = new Quartet(0, 1, 2, 3);
-		quartet.setPaired(1,2);
+		//	quartet = new Quartet(0, 1, 2, 3);
+		//	quartet.setPaired(1,2);
 		quartetModule = ownerModule;
+		this.geneTreeSource =  geneTreeSource;
+
 	}
 
-	
-	/*.................................................................................................................*/
-	public   void drawOnTree(Tree tree, int node, Graphics g) {
-		if (quartet == null)
-			return;
-		if (tree.getRoot() == node){
-			Quartet[] quartets = Quartet.getQuartets(tree);
-			for (int i = 0; i<quartets.length; i++){
-				Debugg.println("@ " + quartets[i]);
+	boolean compatible(Tree tree, int node, Quartet[] quartets){
+		for (int i = 0; i<quartets.length; i++){
+			if (!quartets[i].compatible(tree, node)){
+				//Debugg.println("@" + quartets[i] + " incomp with node " + node);
+				return false;
 			}
 		}
-		if (tree.nodeIsTerminal(node) || tree.withinCollapsedClade(node))
+		return true;
+	}
+	
+	/*.................................................................................................................*/
+	public void drawOnTree(Tree tree, int node, Graphics g) {
+		if (geneTreeQuartets == null)
 			return;
 
-			if (quartet != null){
-				for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-					drawOnTree(tree, d, g);
-				
-				if (quartet.compatible(tree, node))
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			drawOnTree(tree, d, g);
+		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
+			return;
+		if (tree.getRoot() == node || tree.nodeIsTerminal(node) || 
+				(tree.getRoot() == tree.motherOfNode(node) && 
+				!tree.nodeIsPolytomous(tree.getRoot()) && 
+				(tree.nodeIsTerminal(tree.previousSisterOfNode(node))||tree.nodeIsTerminal(tree.nextSisterOfNode(node))))){
+			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
+			return;
+		}
+		if (compatible(tree, node, geneTreeQuartets))
+			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorYes, g);			
+		/*		if (quartet.compatible(tree, node))
 					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorYes, g);
-			}
-		
+		 */
+
+
 	}
 	/*.................................................................................................................*/
-	public   void printOnTree(Tree tree, int node, Graphics g) {
+	public void printOnTree(Tree tree, int node, Graphics g) {
 		drawOnTree(tree, node, g);
 	}
 
@@ -152,8 +170,11 @@ class QuartetSupportExtra extends TreeDisplayExtra   {
 
 
 	public void setTree(Tree tree) {
-		// TODO Auto-generated method stub
-		
+		Debugg.println("@set tree");
+		geneTree = (MesquiteTree)geneTreeSource.getTree(tree.getTaxa());
+		geneTreeQuartets = Quartet.getQuartets(geneTree);
+	//	Debugg.println("@~~~~~~~~~~~~Gene tree " + Quartet.toString(geneTreeQuartets) + "~~~~~~~~~~~~~~~~");
+
 	}
 }
 
