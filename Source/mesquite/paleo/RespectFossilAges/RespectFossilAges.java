@@ -26,9 +26,12 @@ import mesquite.paleo.lib.PaleoUtil;
 
 /* ======================================================================== */
 public class RespectFossilAges extends BranchLengthsAltererMult {
+	double rootDepth = 0;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
-		//scale = MesquiteDouble.queryDouble(containerOfModule(), "Scale branch lengths", "Multiply all branch lengths by", 1.0);
+		rootDepth = MesquiteDouble.queryDouble(containerOfModule(), "Root depth", "Depth of root of tree", 0.0);
+		if (rootDepth ==0 || !MesquiteDouble.isCombinable(rootDepth))
+			return false;
 		return true;
 	}
 
@@ -71,12 +74,74 @@ public class RespectFossilAges extends BranchLengthsAltererMult {
 	/*.................................................................................................................*/
 	public  boolean transformTree(AdjustableTree tree, MesquiteString resultString, boolean notify){
 		if (tree instanceof MesquiteTree) {
-			tree.arbitrarilyUltrametricize(); //Debugg.println change name to stretch tips to ultram
+			//First step is to extend tip of any fossil that is too deep to put it at its right depth
+
+			
 			/* Now find each taxon that is a fossil, and see whether its terminal branch length allows
 			it to sink to a great enough age. If not, calculate how much its terminal branch would need to stretch.
 			Don't stretch, but keep going to find maximum stretch needed.
 			Then stretch that much. Then sink the fossils.
 			 * */
+			Taxa taxa = tree.getTaxa();
+			double maxStretch = MesquiteDouble.unassigned;
+			for (int it = 0; it<taxa.getNumTaxa(); it++){
+				Object obj = taxa.getAssociatedObject(PaleoUtil.minMaxNameRef, it);
+				if (obj != null && obj instanceof DoubleArray){
+					DoubleArray d = (DoubleArray)obj;
+					double maxAge = MesquiteDouble.unassigned;
+					if (d.getSize()>1)
+						maxAge = d.getValue(1);
+					else if (d.getSize()==1)
+						maxAge = d.getValue(0);
+					if (MesquiteDouble.isCombinable(maxAge)){
+						int node = tree.nodeOfTaxonNumber(it);
+						if (tree.nodeExists(node) && tree.getBranchLength(node)<maxAge){
+							maxStretch = MesquiteDouble.maximum(maxStretch, (maxAge/tree.getBranchLength(node)));
+							// protect against 0
+						}
+					}
+				}
+
+			}
+			if (MesquiteDouble.isCombinable(maxStretch)) {
+				((MesquiteTree)tree).scaleAllBranchLengths(maxStretch, false);
+
+			}
+			for (int it = 0; it<taxa.getNumTaxa(); it++){
+				Object obj = taxa.getAssociatedObject(PaleoUtil.minMaxNameRef, it);
+				if (obj != null && obj instanceof DoubleArray){
+					DoubleArray d = (DoubleArray)obj;
+					double maxAge = MesquiteDouble.unassigned;
+					if (d.getSize()>1)
+						maxAge = d.getValue(1);
+					else if (d.getSize()==1)
+						maxAge = d.getValue(0);
+					if (MesquiteDouble.isCombinable(maxAge)){
+						int node = tree.nodeOfTaxonNumber(it);
+						if (tree.nodeExists(node)){
+							tree.setBranchLength(node, tree.getBranchLength(node)-maxAge, false);
+						}
+					}
+				}
+
+			}
+			if (notify)
+				((MesquiteTree)tree).notifyListeners(this, new Notification(MesquiteListener.BRANCHLENGTHS_CHANGED));
+			return true;
+		}
+		return false;
+	}
+	/*.................................................................................................................*
+	 * The first arbitrary version
+	 
+	public  boolean transformTree(AdjustableTree tree, MesquiteString resultString, boolean notify){
+		if (tree instanceof MesquiteTree) {
+			tree.arbitrarilyUltrametricize(); //Debugg.println change name to stretch tips to ultram
+			/* Now find each taxon that is a fossil, and see whether its terminal branch length allows
+			it to sink to a great enough age. If not, calculate how much its terminal branch would need to stretch.
+			Don't stretch, but keep going to find maximum stretch needed.
+			Then stretch that much. Then sink the fossils.
+			 * *
 			Taxa taxa = tree.getTaxa();
 			double maxStretch = MesquiteDouble.unassigned;
 			for (int it = 0; it<taxa.getNumTaxa(); it++){

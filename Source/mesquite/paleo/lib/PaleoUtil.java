@@ -26,5 +26,6 @@ import mesquite.lib.ui.ExtensibleDialog;
 /* ======================================================================== */
 public class PaleoUtil  {
 	public static NameReference minMaxNameRef = NameReference.getNameReference("AgeMinMax");
+	public static NameReference fossilNameRef = NameReference.getNameReference("Fossil");
 }
 
