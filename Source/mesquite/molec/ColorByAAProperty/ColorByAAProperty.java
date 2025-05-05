@@ -44,18 +44,18 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 	public boolean setActiveColors(boolean active){
 		setActive(active);
 		deleteAllMenuItems();
-		Debugg.println("@ setActiveColours " + active);
 		if (active){
 			if (propertyTask == null){
 				propertyTask = (AAProperty)hireEmployee(AAProperty.class, "Property of Amino Acid");
 			}
 			resetProperty();
 			if (numCompatibleModulesAvailable(AAProperty.class, null, this)>0) {
+				addMenuSeparator();
 				MesquiteSubmenuSpec mss = addSubmenu(null, "Amino Acid Property", makeCommand("setProperty", this), AAProperty.class);
 	 			mss.setSelected(propertyTaskName);
 			}		
 		}
-
+		resetContainingMenuBar();
 		return true; //TODO: check success
 	}
 
@@ -64,8 +64,6 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 		minValue = propertyTask.getMinimumValue();
 		maxValue = propertyTask.getMaximumValue();
 		minValue = minValue - 0.1*(maxValue-minValue);
-		Debugg.println("@ resetting menus");
-		MesquiteTrunk.mesquiteTrunk.resetMenusCommand.doItMainThread(null, null, this);
 	}
 	/*.................................................................................................................*/
 	public boolean isSubstantive(){
@@ -93,6 +91,7 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 				propertyTask = temp;
 				//propertyTaskName.setValue(propertyTask.getName());
 				resetProperty();
+				resetContainingMenuBar();
 				parametersChanged();
 				return propertyTask;
 			}
@@ -115,10 +114,10 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Color By Property of Amino Acid";
+		return "Color By AA Property";
 	}
 	public String getNameForMenuItem() {
-		return "Color Nucleotide by Property of Amino Acid";
+		return "Color By AA Property";
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
@@ -180,19 +179,21 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 		}
 	}
 	ColorRecord[] legend;
-	/*.................................................................................................................*/
-	public ColorRecord[] getLegendColors(){ //see color by char value
-		if (data == null)
-			return null;
-		legend = new ColorRecord[ProteinState.maxProteinState+1];
-		Color color;
-		for (int is = 0; is<=ProteinState.maxProteinState; is++) {  //no!
-			color = ProteinData.getProteinColorOfState(is);
-			legend[is] = new ColorRecord(color, ProteinData.getStateLongName(is));
-		}
-
-		return legend;
-	}
+   	public ColorRecord[] getLegendColors(){
+   		if (legend == null) 
+   			legend = new ColorRecord[12];
+   		if (minValue >= maxValue) {
+	   		return null;
+   		}
+   		double interval = (maxValue-minValue)/10;
+   		for (int i = 0; i< 10; i++){
+   			double startInterval = interval*i + minValue;
+   			legend[i] = new ColorRecord(MesquiteColorTable.getBlueScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
+   		}
+   		legend[10] = new ColorRecord(MesquiteColorTable.getBlueScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
+   		legend[11] = new ColorRecord(ColorDistribution.straw, "Gap/Inapplicable/MultiState");
+   		return legend;
+   	}
 	/*.................................................................................................................*/
 	public String getColorsExplanation(){
 		if (data == null)
@@ -224,11 +225,10 @@ public class ColorByAAProperty extends DataWindowAssistantID implements CellColo
 				//ask AAProperty for max min among possible aa's!
 				if (singleAA>=0){
 					double property = propertyTask.getProperty(singleAA);
-					System.err.println("@ " + property);
 					color = MesquiteColorTable.getBlueScale(property, minValue, maxValue, false);
 				}
 				else
-					color = ColorDistribution.veryLightGray;
+					color = ColorDistribution.straw;
 				return color;
 			}
 			else {

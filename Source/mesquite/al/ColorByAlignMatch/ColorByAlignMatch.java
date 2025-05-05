@@ -107,7 +107,7 @@ public class ColorByAlignMatch extends DataWindowAssistantID implements CellColo
 	public void viewChanged(){
 	}
 	public boolean setActiveColors(boolean active){
-		setActive(true);
+		setActive(active);
 		return true; 
 
 	}

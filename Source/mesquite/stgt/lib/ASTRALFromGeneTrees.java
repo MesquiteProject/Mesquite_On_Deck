@@ -134,7 +134,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		script += executionCommand(liaison.getASTRALPath(), unique + "genes.tre", unique + "output.tre ", unique + "Astral.log");
-		Debugg.println("@c\n" + script);
+
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
 		if (success){
