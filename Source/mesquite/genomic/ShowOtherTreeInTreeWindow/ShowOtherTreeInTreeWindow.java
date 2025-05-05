@@ -334,7 +334,7 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 			mainTree.notifyListeners(ownerModule, new Notification(MesquiteListener.PARTS_SWAPPED));
 	}
 	void setExtraTree(Tree tree, int whichNumber){
-		if (extraTreeDisplay == null)
+		if (extraTreeDisplay == null || tree == null)
 			return;
 		extraTree = tree.cloneTree();
 		extraTreeScroll.setCurrentValue(whichNumber);
@@ -363,7 +363,12 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 		if (!ownerModule.showTree.getValue())
 			return;
 		mainTree = (MesquiteTree)tree;
-		if (lastOrientation != treeDisplay.getOrientation()){
+		if (!treeDisplay.isUpDownRightLeft()){
+			ownerModule.turnOff();
+			return;
+		}
+		else
+			if (lastOrientation != treeDisplay.getOrientation()){
 			recalculateField(4);
 			extraTreeDisplay.redoCalculations(871129);
 			treeDisplay.repaint();
@@ -484,6 +489,8 @@ class OffPanel extends MousePanel {
 }
 	
 	public void paint(Graphics g){
+		GraphicsUtil.fillTransparentRect(g, 0, 0, getBounds().width, getBounds().height, ColorDistribution.veryLightGray, 2);
+
 		g.drawImage(offImage, 0, 0, treeDisplay);
 	}
 	
@@ -587,15 +594,6 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 
 
 	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
-	}
-
-	public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID){
-		Debugg.println("@cursorTouchField " + x + "  " + y);
-		if (offRect.contains(x, y)){
-			ownerModule.turnOff();
-			return true;
-		}
-		return false;
 	}
 
 }
