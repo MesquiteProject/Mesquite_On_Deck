@@ -119,6 +119,11 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 		else if (checker.compare(this.getClass(), "Whether to show a tree", "[true/false]", commandName, "showTree")) {
 			showTree.toggleValue(arguments);
 			if (extra!= null){
+				if (!extra.getTreeDisplay().isUpDownRightLeft() &&showTree.getValue() && !MesquiteThread.isScripting()){
+					alert("A comparison tree can be shown only if the tree is drawn in horizontal or vertical orientation.");
+					showTree.setValue(false);
+					return null;
+				}
 				extra.turnOnOff(showTree.getValue());
 				if (showTree.getValue()){
 					if (rotateMenuItem == null)
