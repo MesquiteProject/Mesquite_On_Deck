@@ -48,7 +48,7 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 		extraTreeSource= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 		return true;
 	}
-	
+
 
 	//This method is optional for TreeWindowAssistants, unlike TreeDisplayAssistants
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay){
@@ -91,18 +91,26 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 		if (obj instanceof Tree) 
 			extra.forceRefresh();
 	}
-	
+
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) {
 
 		Snapshot sn = new Snapshot();
 
-		sn.addLine("setTaxa " + getProject().getTaxaReferenceExternal(taxa));
-		sn.addLine("getTreeSource", extraTreeSource);
-		sn.addLine("rotateMain " + rotateMainTree.toOffOnString());
-		sn.addLine("setExtraTree " + (currentTree+1));
 		sn.addLine("showTree " + showTree.toOffOnString());
-	return sn;
+		if (!showTree.getValue()){
+			sn.addLine("setTaxa " + getProject().getTaxaReferenceExternal(taxa));
+			sn.suppressCommandsToEmployee(treeDrawCoordTask);   //Debugg.println do not give tDC its script. 
+			sn.suppressCommandsToEmployee(extraTreeSource);
+		}
+		else{
+			sn.addLine("setTaxa " + getProject().getTaxaReferenceExternal(taxa));
+			sn.addLine("getTreeSource", extraTreeSource);
+			sn.addLine("getTreeDrawCoordinator", treeDrawCoordTask);
+			sn.addLine("setExtraTree " + (currentTree+1));
+		}
+		sn.addLine("rotateMain " + rotateMainTree.toOffOnString());
+		return sn;
 	}
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -112,7 +120,7 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 				taxa = t;
 				System.err.println("@setTaxa " + taxa);
 				extraTreeSource.setPreferredTaxa(taxa);
-				
+
 				return taxa;
 			}
 		} 
@@ -145,6 +153,13 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 		}
 		else if (checker.compare(this.getClass(), "Returns the tree source module", "[module]", commandName, "getTreeSource")) {
 			return extraTreeSource;
+		}
+		else if (checker.compare(this.getClass(), "Returns the tree source module", "[module]", commandName, "getTreeDrawCoordinator")) {
+			return treeDrawCoordTask;
+		}
+		else if (checker.compare(this.getClass(), "Returns the tree source module", "[module]", commandName, "silenceTreeDrawCoordinator")) {
+			return new MesquiteCommandAbsorber();
+
 		}
 		else if (checker.compare(this.getClass(), "Sets which extra tree is shown", "[tree number]", commandName, "setExtraTree")) {
 			int index = MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0)); 
@@ -224,13 +239,14 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 			extraTreeDisplay.setOrientation(TreeDisplay.RIGHT);
 		extraTreeDisplay.setAllowReorientation(false);
 		extraTreeDisplay.setBounds(0, 0, 0, 0);
-		extraTreeScroll = new MiniScroll(MesquiteModule.makeCommand("setExtraTree",  ownerModule), false, 1,1,1,"");
+		extraTreeDisplay.setBackground(ColorDistribution.veryVeryVeryLightGray);
+		extraTreeScroll = new TScroll(MesquiteModule.makeCommand("setExtraTree",  ownerModule), false, 1,1,1,"");
 		extraTreeDisplay.add(extraTreeScroll);
 		extraTreeScroll.setLocation(0,0); 
-		extraTreeScroll.setVisible(true); 
 		extraExtra = new ExtraExtra(ownerModule, extraTreeDisplay, mainTreeDisplay, extraTreeScroll);
 		extraTreeDisplay.addExtra(extraExtra);
 		extraTreeDisplay.setVisible(true);
+		extraTreeScroll.setVisible(true); 
 	}
 	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
 		borders.rightBorder = 0;
@@ -374,11 +390,11 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 		}
 		else
 			if (lastOrientation != treeDisplay.getOrientation()){
-			recalculateField(4);
-			extraTreeDisplay.redoCalculations(871129);
-			treeDisplay.repaint();
-			lastOrientation = treeDisplay.getOrientation();
-		}
+				recalculateField(4);
+				extraTreeDisplay.redoCalculations(871129);
+				treeDisplay.repaint();
+				lastOrientation = treeDisplay.getOrientation();
+			}
 		if (extraTree == null)
 			return;
 		Taxa taxa = mainTree.getTaxa();
@@ -480,6 +496,21 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 
 }
 /* ===================================================================================================== */
+class TScroll extends MiniScroll {
+	public TScroll (MesquiteCommand command, boolean stacked, int currentValue, int minValue, int maxValue, String itemName) {
+		super(command, stacked, currentValue, minValue, maxValue, itemName);
+		setBackground(ColorDistribution.veryVeryLightGray);
+	}
+	public void mouseClicked(int modifiers, int x, int y, MesquiteTool tool) {
+	}
+
+	public void paint(Graphics g){
+		GraphicsUtil.fillTransparentRect(g, 0, 0, getBounds().width, getBounds().height, ColorDistribution.veryLightGray, 2);
+	}
+
+}
+
+/* ===================================================================================================== */
 class OffPanel extends MousePanel {
 	ShowOtherTreeInTreeWindow ownerModule;
 	TreeDisplay treeDisplay;
@@ -491,14 +522,14 @@ class OffPanel extends MousePanel {
 	}
 	public void mouseClicked(int modifiers, int x, int y, MesquiteTool tool) {
 		ownerModule.turnOff();
-}
-	
+	}
+
 	public void paint(Graphics g){
 		GraphicsUtil.fillTransparentRect(g, 0, 0, getBounds().width, getBounds().height, ColorDistribution.veryLightGray, 2);
 
 		g.drawImage(offImage, 0, 0, treeDisplay);
 	}
-	
+
 }
 /* ===================================================================================================== */
 
