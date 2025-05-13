@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.stgt.AttachASTRALDiagnosticsToTree;
+package mesquite.soga.AttachASTRALDiagnosticsToTree;
 /*~~  */
 
 import java.util.*;
@@ -32,7 +32,7 @@ import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.pairwise.lib.*;
-import mesquite.stgt.lib.ASTRALLiaison;
+import mesquite.soga.lib.ASTRALLiaison;
 
 /* ======================================================================== */
 public class AttachASTRALDiagnosticsToTree extends TreeAlterer {

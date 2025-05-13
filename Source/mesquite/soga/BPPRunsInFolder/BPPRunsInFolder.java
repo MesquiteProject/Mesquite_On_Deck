@@ -1,4 +1,4 @@
-package mesquite.stgt.BPPRunsInFolder;
+package mesquite.soga.BPPRunsInFolder;
 
 import java.awt.Checkbox;
 import java.awt.Choice;
@@ -17,8 +17,8 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.*;
-import mesquite.stgt.BPPRunner.BPPRunner;
-import mesquite.stgt.lib.*;
+import mesquite.soga.BPPRunner.BPPRunner;
+import mesquite.soga.lib.*;
 
 public class BPPRunsInFolder extends MesquiteInit {
 

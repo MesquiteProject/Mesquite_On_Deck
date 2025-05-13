@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.stgt.ASTRAL4SpeciesTFromGeneTrees;
+package mesquite.soga.ASTRALPro3FromGeneFamilies;
 /*~~  */
 
 import java.util.*;
@@ -24,10 +24,10 @@ import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.taxa.Taxon;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.stgt.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
-import mesquite.stgt.lib.ASTRALFromGeneTrees;
-import mesquite.stgt.lib.ASTRALLiaison;
-import mesquite.stgt.lib.SpeciesTreeGeneTreeAnalysis;
+import mesquite.soga.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
+import mesquite.soga.lib.ASTRALFromGeneTrees;
+import mesquite.soga.lib.ASTRALLiaison;
+import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
 import mesquite.assoc.lib.AssociationSource;
 import mesquite.assoc.lib.AssociationsManager;
 import mesquite.assoc.lib.TaxaAssociation;
@@ -35,7 +35,7 @@ import mesquite.distance.lib.*;
 import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
-public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {  
+public class ASTRALPro3FromGeneFamilies extends ASTRALFromGeneTrees {  
 	AssociationSource assocSource;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -52,17 +52,17 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 	}
 
 	protected  String getOfficialAppNameInAppInfo() {
-		return "ASTRAL4";
+		return "ASTRAL-Pro3";
 	}
 	protected  String getProgramNameForDisplay() {
-		return "ASTRAL-IV";
+		return "ASTRAL-Pro3";
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return getProgramNameForDisplay() + " Tree (Mult. Gene Copies /Species)";
+		return getProgramNameForDisplay() + " Tree from Gene Families";
 	}
 	public String getNameForMenuItem() {
-		return getProgramNameForDisplay() + " Tree (Mult. Gene Copies /Species)...";
+		return getProgramNameForDisplay() + " Tree from Gene Families...";
 	}
 	/*.................................................................................................................*/
 	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
@@ -76,7 +76,7 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){
 		TaxaAssociation assoc = assocSource.getCurrentAssociation(speciesTaxa);
 		if (assoc == null){
-			alert("For ASTRAL-IV to work, there must be two levels of taxa, species and gene copies, and a Taxa Association block linking them");
+			alert("For ASTRAL-Pro3 to work, there must be two levels of taxa, species and gene copies, and a Taxa Association block linking them");
 		}
 		Taxa taxa = assoc.getOtherTaxa(speciesTaxa);
 		return taxa;

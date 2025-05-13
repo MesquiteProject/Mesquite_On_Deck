@@ -11,35 +11,52 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.stgt.ASTRAL3FromGeneTrees;
+package mesquite.soga.ASTRAL4FromGeneTrees;
 /*~~  */
 
+import java.util.*;
+
+import java.awt.*;
+import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
+import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
-import mesquite.stgt.lib.ASTRALFromGeneTrees;
+import mesquite.soga.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
+import mesquite.soga.lib.ASTRALFromGeneTrees;
+import mesquite.soga.lib.ASTRALLiaison;
+import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
+import mesquite.distance.lib.*;
+import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
-public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {  
+public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {  
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		return super.startJob(arguments, condition, hiredByName);
 	}
 
 	protected  String getOfficialAppNameInAppInfo() {
-		return "ASTRAL3";
+		return "ASTRAL4";
 	}
 	protected  String getProgramNameForDisplay() {
-		return "ASTRAL-III";
+		return "ASTRAL-IV";
+	}
+	/*.................................................................................................................*/
+	public String getName() {
+		return getProgramNameForDisplay() + " Tree (1 Gene Copy /Species)";
+	}
+	public String getNameForMenuItem() {
+		return getProgramNameForDisplay() + " Tree (1 Gene Copy /Species)...";
 	}
 	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath+ " -t 8 -o " + outputPath + " 2> " +logPath + "\n";
+		String command = StringUtil.protectFilePath(ASTRALPath) + "  -u 2 -o " + outputPath + " " + geneTreesPath  + " 2> " +logPath + "\n";
 		return command;
 	}
+
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){
 		return speciesTaxa;
 	}
-
 
 }
 

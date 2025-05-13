@@ -1,4 +1,4 @@
-package mesquite.stgt.BPPRunner;
+package mesquite.soga.BPPRunner;
 
 import java.io.File;
 

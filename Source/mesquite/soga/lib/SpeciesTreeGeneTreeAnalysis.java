@@ -1,4 +1,4 @@
-package mesquite.stgt.lib;
+package mesquite.soga.lib;
 
 public interface SpeciesTreeGeneTreeAnalysis {
 

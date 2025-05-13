@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.stgt.QuartetPainter;
+package mesquite.soga.QuartetPainter;
 /*~~  */
 
 import java.util.*;
@@ -34,7 +34,7 @@ import mesquite.lib.ui.MesquiteMenu;
 import mesquite.lib.ui.MesquiteMenuItem;
 import mesquite.lib.ui.MesquiteMenuSpec;
 import mesquite.lib.ui.MesquitePopup;
-import mesquite.stgt.lib.Quartet;
+import mesquite.soga.lib.Quartet;
 
 /* ======================================================================== */
 public class QuartetPainter extends TreeDisplayAssistantMA {
