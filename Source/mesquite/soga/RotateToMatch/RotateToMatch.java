@@ -42,7 +42,7 @@ public class RotateToMatch extends TreeAltererMult {
 	/*.................................................................................................................*/
 	public  boolean transformTree(AdjustableTree tree, MesquiteString resultString, boolean notify){
 		Tree matchTree = oneTreeSourceTask.getTree(tree.getTaxa());
-		TreeUtil.rotateToMatch((MesquiteTree)tree, matchTree);
+		TreeUtil.rotateToMatch((MesquiteTree)tree, matchTree, false);
 		if (tree instanceof Listened && notify) ((Listened)tree).notifyListeners(this, new Notification(MesquiteListener.BRANCHES_REARRANGED));
 		return true;
 	}
