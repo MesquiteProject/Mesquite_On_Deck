@@ -27,6 +27,7 @@ public class ShowOtherTreeController extends TreeWindowAssistantN  {
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		MesquiteModule sotitw = findNearestColleagueWithDuty(ShowOtherTreeInTreeWindow.class);
 		sotitw.doCommand("showTree", null, CommandChecker.defaultChecker);
+		iQuitMainThread();
 		return true;
 	}
 	
