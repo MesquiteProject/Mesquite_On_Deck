@@ -16,10 +16,12 @@ package mesquite.soga.ABBABABABySNPs;
 
 import java.util.*;
 
+
 import java.awt.*;
 import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
+import mesquite.lib.characters.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.soga.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
@@ -70,7 +72,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 	boolean distinct(long x, long xx, long y, long yy){
 		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
 	}
- 	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and D together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
+ 	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
 	public MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAA = 0;
 		int ABBA = 0;
@@ -106,6 +108,40 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 			matrixName = " " + matrix.getParentData().getName();
 		resultMessage.setValue("Number of SNPs in matrix: " + matrixName + " with pattern");
 		return new MesquiteNumber[]{new MesquiteNumber(ABBA), new MesquiteNumber(BABA), new MesquiteNumber(BBAA)};
+	}
+	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
+	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
+		MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getCurrentMatrix(taxa);
+		if (matrix == null){
+			return;
+		}
+		
+		int count = 0;
+		CharacterData data = matrix.getParentData();
+		for (int ic = 0; ic<matrix.getNumChars(); ic++){
+			long stateA = matrix.getState(ic, focalA);
+			long stateB = matrix.getState(ic, focalB);
+			long stateC = matrix.getState(ic, focalC);
+			long stateD = matrix.getState(ic, focalD);
+			if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
+				boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
+				boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
+				boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
+				if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
+					;
+				else {
+					if ((distinctBBAA && selectPattern == 2) || (distinctABBA && selectPattern == 0)|| (distinctBABA && selectPattern == 1)){
+						if (select == 1 || select == 0)
+							data.setSelected(ic, select == 1);
+						else
+							data.setSelected(ic, !data.getSelected(ic));
+						count++;
+					}
+				}
+			}
+		}
+		logln("" + count + " SNPs selected");
+		data.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 	}
 
 	/*.................................................................................................................*/

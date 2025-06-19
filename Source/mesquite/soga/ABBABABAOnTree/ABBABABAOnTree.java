@@ -80,6 +80,9 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Alternative Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
 		}
+		addMenuItem( "Select/Deselect ABBA (Red)", makeCommand("selectABBA", this));
+		addMenuItem( "Select/Deselect BABA (Blue)", makeCommand("selectBABA", this));
+		addMenuItem( "Select/Deselect BBAA (Gray)", makeCommand("selectBBAA", this));
 		addMenuItem( "Close ABBA-BABA", makeCommand("closeAB", this));
 		addMenuSeparator();
 		return true;
@@ -97,11 +100,13 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 		return calculatorTask.getABBA_BABA_BBAA( taxa,  focalA,  focalB,  focalC,  focalD,  resultMessage);
 
 	}
+	
+	ABBABABAOperator operator = null;
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		ABBABABAOperator newTrace = new ABBABABAOperator(this, treeDisplay);
-		traces.addElement(newTrace);
-		return newTrace;
+		operator = new ABBABABAOperator(this, treeDisplay);
+		traces.addElement(operator);
+		return operator;
 	}
 
 	/* ................................................................................................................. */
@@ -133,6 +138,15 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 				}
 			}
 			return calculatorTask;
+		}
+		else if (checker.compare(this.getClass(), "Selects/deselects ABBA.", "[]", commandName, "selectBABA")) {
+			operator.togglePattern(0);
+		}
+		else if (checker.compare(this.getClass(), "Selects/deselects BABA.", "[]", commandName, "selectABBA")) {
+			operator.togglePattern(1);
+		}
+		else if (checker.compare(this.getClass(), "Selects/deselects BBAA.", "[]", commandName, "selectBBAA")) {
+			operator.togglePattern(2);
 		}
 		else if (checker.compare(this.getClass(), "Sets last touched taxon, A, B, C, D.", "[integer, 0 to 3]", commandName, "setLastTouched")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
@@ -258,6 +272,8 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		focusTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocus",  this));
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTool);
+			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
+			
 		}
 	}
 	/*.................................................................................................................*/
@@ -291,7 +307,12 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		}
 		return null;
 	}
-
+void togglePattern(int pattern){
+	if (pairFound != 0 && tripleFound != 0){
+		abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 2);
+	}
+		
+}
 	/* ................................................................................................................. */
 		void resetLegend(){
 		String s = null;
@@ -518,12 +539,14 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		double BBAA = factors[2].getDoubleValue();
 		double max = MesquiteDouble.maximum(ABBA, BABA);
 		max = MesquiteDouble.maximum(max, BBAA);
-		g.setColor(ColorDistribution.veryLightGray);
+	//	g.setColor(ColorDistribution.veryLightGray);
+		g.setColor(Color.lightGray);
 		double baseWidth = 32;
 		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/max)); //BBAA, factors[2]
-		g.setColor(Color.orange);
+		g.setColor(Color.red);
 		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
-		g.setColor(ColorDistribution.lightBlue);
+		//g.setColor(ColorDistribution.lightBlue);
+		g.setColor(Color.blue);
 		drawArcNodeToNode(g, nodeC, nodeA, baseWidth*BABA/max);
 	}
 	/*_________________________________________________*/
@@ -536,6 +559,8 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				double x = treeDisplay.getTreeDrawing().x[node] + offsetX;
 				double y = treeDisplay.getTreeDrawing().y[node] + offsetY;
 				int spotSize = 20; //nsModule.spotSize;
+				if (!ready)
+					spotSize = 2*spotSize;
 				GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, Color.green);
 				if (ready) {
 					Color oldColor = g.getColor();

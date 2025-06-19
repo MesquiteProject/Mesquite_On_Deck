@@ -70,7 +70,7 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 	boolean distinct(long x, long xx, long y, long yy){
 		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
 	}
-	//must return a MesquiteNumber[3], 0 is the "support" for focalC and D together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
+	//must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
 	public MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAAGenes = 0;
 		int ABBAGenes = 0;
@@ -115,6 +115,79 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 		}
 		resultMessage.setValue("Number of genes favouring SNP pattern");
 		return new MesquiteNumber[]{new MesquiteNumber(ABBAGenes), new MesquiteNumber(BABAGenes), new MesquiteNumber(BBAAGenes)};
+	}
+	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
+	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
+		Selectionable selectionable = characterSourceTask.getSelectionable();
+		System.err.println("@ select Supportinga");
+		if (selectionable == null )
+			return;
+		int count = 1;
+		System.err.println("@ select Supporting b");
+
+		for (int im = 0; im<characterSourceTask.getNumberOfMatrices(taxa); im++){
+			int BBAA = 0;
+			int ABBA = 0;
+			int BABA = 0;
+			MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getMatrix(taxa, im);
+			if (matrix == null)
+				return;
+			
+			for (int ic = 0; ic<matrix.getNumChars(); ic++){
+				long stateA = matrix.getState(ic, focalA);
+				long stateB = matrix.getState(ic, focalB);
+				long stateC = matrix.getState(ic, focalC);
+				long stateD = matrix.getState(ic, focalD);
+				if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
+					boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
+					boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
+					boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
+					if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
+						;
+					else {
+						if (distinctBBAA)
+							BBAA++;
+						else if (distinctABBA)
+							ABBA++;
+						else if (distinctBABA)
+							BABA++;
+					}
+				}
+			}
+			int selectableMatrix = im;
+			if (selectionable instanceof ListableVector){ //done in case datas in project has mix of taxa blocks, so filter for taxa will result in different numbering
+				selectableMatrix = ((ListableVector)selectionable).indexOf(matrix.getParentData());
+			}
+			if (ABBA>BABA && ABBA  > BBAA){
+				if (0 == selectPattern) {
+					count++;
+					if (select == 1 || select == 0)
+						selectionable.setSelected(selectableMatrix, select == 1);
+					else
+						selectionable.setSelected(selectableMatrix, !selectionable.getSelected(selectableMatrix));
+				}
+			}
+			if (BABA>ABBA && BABA  > BBAA){
+				if (1 == selectPattern) {
+					count++;
+					if (select == 1 || select == 0)
+						selectionable.setSelected(selectableMatrix, select == 1);
+					else
+						selectionable.setSelected(selectableMatrix, !selectionable.getSelected(selectableMatrix));
+				}
+			}
+			if (BBAA>ABBA && BBAA  > BABA){
+				if (2 == selectPattern) {
+					count++;
+					if (select == 1 || select == 0)
+						selectionable.setSelected(selectableMatrix, select == 1);
+					else
+						selectionable.setSelected(selectableMatrix, !selectionable.getSelected(selectableMatrix));
+				}
+			}
+		}
+		selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+		logln("" + count + " gene(s) selected or deselected");
 	}
 
 	/*.................................................................................................................*/
