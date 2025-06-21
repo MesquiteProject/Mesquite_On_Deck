@@ -139,10 +139,10 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 			}
 			return calculatorTask;
 		}
-		else if (checker.compare(this.getClass(), "Selects/deselects ABBA.", "[]", commandName, "selectBABA")) {
+		else if (checker.compare(this.getClass(), "Selects/deselects BABA.", "[]", commandName, "selectABBA")) {
 			operator.togglePattern(0);
 		}
-		else if (checker.compare(this.getClass(), "Selects/deselects BABA.", "[]", commandName, "selectABBA")) {
+		else if (checker.compare(this.getClass(), "Selects/deselects ABBA.", "[]", commandName, "selectBABA")) {
 			operator.togglePattern(1);
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects BBAA.", "[]", commandName, "selectBBAA")) {
@@ -452,9 +452,9 @@ void togglePattern(int pattern){
 			else {
 				ready = true;
 				legendMessage = resultMessage.getValue();
-				legendMessage += "\nABBA " + factors[0] + " ( " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
-				legendMessage += "\nBABA " + factors[1] + " ( " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalA) + ")";
-				legendMessage += "\n* * *\nBBAA " + factors[2] + " ( " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
+				legendMessage += "\nABBA " + factors[0] + " (Red, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
+				legendMessage += "\nBABA " + factors[1] + " (Blue, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalA) + ")";
+				legendMessage += "\n* * *\nBBAA " + factors[2] + " (Gray, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
 			}
 		}
 		resetLegend();
@@ -558,9 +558,11 @@ void togglePattern(int pattern){
 			if (emphasized){
 				double x = treeDisplay.getTreeDrawing().x[node] + offsetX;
 				double y = treeDisplay.getTreeDrawing().y[node] + offsetY;
-				int spotSize = 20; //nsModule.spotSize;
+				int spotSize = 10; //nsModule.spotSize;
 				if (!ready)
-					spotSize = 2*spotSize;
+					spotSize = 4*spotSize;
+				else if (tree.taxonNumberOfNode(node) == focalC)
+					spotSize = (int)(2*spotSize);
 				GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, Color.green);
 				if (ready) {
 					Color oldColor = g.getColor();
