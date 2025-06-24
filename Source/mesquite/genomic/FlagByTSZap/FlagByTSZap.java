@@ -70,19 +70,19 @@ public class FlagByTSZap extends MatrixFlaggerForTrimmingSites implements Action
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
 	static int blockSizeDEFAULT = 10; 
 	static int minNucsDEFAULT = 3; 
-	static int SEL_Transcriptomes = 0;
-	static int SEL_Nontranscriptomes = 1;
-	static int SEL_Both = 2;
-	static int whichSelectionDEFAULT = SEL_Transcriptomes; 
+	static int FLAG_Transcriptomes = 0;
+	static int FLAG_Nontranscriptomes = 1;
+	static int FLAG_Both = 2;
+	static int whichFlaggedDEFAULT = FLAG_Transcriptomes; 
 	static boolean ignoreExcludedDEFAULT = false;
 	static boolean considerGapFreqsDEFAULT = true;
 	static boolean onlyTaxaWithDataDEFAULT = true;
+	static boolean selectTranscriptomesDEFAULT = true;
 
 	/*
 	 * TO ADD
 	 * -- give param info
-	 * -- allow user to select either
-	 * -- add listener to taxa for selection
+	 * -- build trimmers and selectors
 	 */
 
 
@@ -93,8 +93,9 @@ public class FlagByTSZap extends MatrixFlaggerForTrimmingSites implements Action
 	int minNucs = minNucsDEFAULT;  //(-m) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
 	MesquiteBoolean considerGapFreqs = new MesquiteBoolean(considerGapFreqsDEFAULT); //(-g) Whether to consider gap frequencies as well
 	MesquiteBoolean onlyTaxaWithData = new MesquiteBoolean(onlyTaxaWithDataDEFAULT); //(-o) Whether to calculate gap frequencies only from taxa with data in matrix
-	int whichSelection = whichSelectionDEFAULT;  //Which are selected, transcriptomes, nontranscripomes, or botht
-
+	
+	int whichFlagged = whichFlaggedDEFAULT;  //Which are flagged, transcriptomes, nontranscripomes, or botht
+	MesquiteBoolean selectTranscriptomes = new MesquiteBoolean(selectTranscriptomesDEFAULT); //Whether to consider gap frequencies as well
 	/* Definition of block discordance. 
 	 * The discordance over a block of contiguous sites is defined as the per-site average of the individual discordances of the sites.
 	 * 
@@ -129,6 +130,12 @@ Taxa taxa;
 		addMenuItem("TSZap Options...",  makeCommand("setOptions",  this));
 		return true;
 	}
+	
+	public void endJob(){
+		if (taxa != null)
+			taxa.removeListener(this);
+		super.endJob();
+	}
 	public CompatibilityTest getCompatibilityTest(){
 		return new RequiresAnyDNAData();
 	}
@@ -144,10 +151,11 @@ Taxa taxa;
 		temp.addLine("blockDiscordanceThreshold " + blockDiscordanceThreshold);
 		temp.addLine("blockSize " + blockSize);
 		temp.addLine("minNucs " + minNucs);
-		temp.addLine("whichSelection " + whichSelection);
 		temp.addLine("ignoreExcluded " + ignoreExcluded.toOffOnString());
 		temp.addLine("considerGapFreqs " + considerGapFreqs.toOffOnString());
 		temp.addLine("onlyTaxaWithData " + onlyTaxaWithData.toOffOnString());
+		temp.addLine("whichFlagged " + whichFlagged);
+		temp.addLine("selectTranscriptomes " + selectTranscriptomes.toOffOnString());
 
 		return temp;
 	}
@@ -184,10 +192,10 @@ Taxa taxa;
 					parametersChanged(); 
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets which are selected.", "[0=transcriptomes, 1=nontranscriptomes, 2 = both]", commandName, "whichSelection")) {
+		else if (checker.compare(this.getClass(), "Sets which are selected.", "[0=transcriptomes, 1=nontranscriptomes, 2 = both]", commandName, "whichFlagged")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
-				whichSelection = s;
+				whichFlagged = s;
 				if (!MesquiteThread.isScripting())
 					parametersChanged(); 
 			}
@@ -204,6 +212,13 @@ Taxa taxa;
 			boolean current = considerGapFreqs.getValue();
 			considerGapFreqs.toggleValue(parser.getFirstToken(arguments));
 			if (current!=considerGapFreqs.getValue()) {
+				parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets whether to intepret selected taxa as transcriptomes or non-transcriptomes.", "[on or off]", commandName, "selectTranscriptomes")) {
+			boolean current = selectTranscriptomes.getValue();
+			selectTranscriptomes.toggleValue(parser.getFirstToken(arguments));
+			if (current!=selectTranscriptomes.getValue()) {
 				parametersChanged();
 			}
 		}
@@ -226,10 +241,11 @@ Taxa taxa;
 		StringUtil.appendXMLTag(buffer, 2, "blockDiscordanceThreshold", blockDiscordanceThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "blockSize", blockSize);  
 		StringUtil.appendXMLTag(buffer, 2, "minNucs", minNucs);  
-		StringUtil.appendXMLTag(buffer, 2, "whichSelection", whichSelection);  
+		StringUtil.appendXMLTag(buffer, 2, "whichFlagged", whichFlagged);  
 		StringUtil.appendXMLTag(buffer, 2, "ignoreExcluded", ignoreExcluded);  
 		StringUtil.appendXMLTag(buffer, 2, "considerGapFreqs", considerGapFreqs);  
 		StringUtil.appendXMLTag(buffer, 2, "onlyTaxaWithData", onlyTaxaWithData);  
+		StringUtil.appendXMLTag(buffer, 2, "selectTranscriptomes", selectTranscriptomes);  
 		return buffer.toString();
 	}
 	public void processSingleXMLPreference (String tag, String flavor, String content){
@@ -244,14 +260,16 @@ Taxa taxa;
 			blockSize = MesquiteInteger.fromString(content);
 		if ("minNucs".equalsIgnoreCase(tag))
 			minNucs = MesquiteInteger.fromString(content);
-		if ("whichSelection".equalsIgnoreCase(tag))
-			whichSelection = MesquiteInteger.fromString(content);
 		if ("ignoreExcluded".equalsIgnoreCase(tag))
 			ignoreExcluded.setValue(MesquiteBoolean.fromTrueFalseString(content));
 		if ("considerGapFreqs".equalsIgnoreCase(tag))
 			considerGapFreqs.setValue(MesquiteBoolean.fromTrueFalseString(content));
 		if ("onlyTaxaWithData".equalsIgnoreCase(tag))
 			onlyTaxaWithData.setValue(MesquiteBoolean.fromTrueFalseString(content));
+		if ("whichFlagged".equalsIgnoreCase(tag))
+			whichFlagged = MesquiteInteger.fromString(content);
+		if ("selectTranscriptomes".equalsIgnoreCase(tag))
+			selectTranscriptomes.setValue(MesquiteBoolean.fromTrueFalseString(content));
 	}
 	/*.................................................................................................................*/
 	public String getVersion() {
@@ -264,13 +282,14 @@ Taxa taxa;
 	DoubleField propDiscordField, freqDiffField;
 	Checkbox igEx, cGF, oTWD;
 	SingleLineTextField paramsInfo;
-	RadioButtons whichSelectionField=null;
+	RadioButtons whichFlaggedField=null;
+	RadioButtons toSelectField=null;
 	public boolean queryOptions() {
 		if (!okToInteractWithUser(CAN_PROCEED_ANYWAY, "Querying Options")) 
 			return true;
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TSZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		String s = "<h2>TSZap</h2>TSZap (Transcriptome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
+		String s = "<h2>TSZap version 1.0</h2>TSZap (Transcriptome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
 				+"e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. "
 				+ "<p>When transcriptomes and genomic sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon aligned against a ragged flank region in the genomic sequences."
 				+ "<p>TSZap attempts to find such regions."
@@ -299,30 +318,42 @@ Taxa taxa;
 
 		dialog.appendToHelpString(s);
 		if (taxa == null || !taxa.anySelected()) {
-			dialog.addLabel("TSZap will calculate discordant blocks only if you have the non-transcriptome rows selected");
+			dialog.addLabel("TSZap will calculate discordant blocks only if you have rows selected to indicate which are the transcriptome or non-transcriptome taxa");
 			dialog.addBlankLine();
 			dialog.addHorizontalLine(1);
 		}
 		dialog.addLabel("Criteria for discordance:");
 		blockSizeField = dialog.addIntegerField("Length of blocks (-b)", blockSize, 4);
-		propDiscordField = dialog.addDoubleField("Block discordance threshold (Average differences to trigger block selection) (-d)", blockDiscordanceThreshold, 4);
-		minNucsField = dialog.addIntegerField("Min. number nucleotides (non-gaps) in non-transcriptome sequences (-n)", minNucs, 4);
+		propDiscordField = dialog.addDoubleField("Block discordance threshold (average site discordance to trigger block selection) (-d)", blockDiscordanceThreshold, 4);
+		minNucsField = dialog.addIntegerField("Min. number of nucleotides (non-gaps) in non-transcriptome sequences (-m)", minNucs, 4);
 		cGF = dialog.addCheckBox("Consider gap frequencies as well (-g)", considerGapFreqs.getValue());
 		oTWD = dialog.addCheckBox("In counting gaps, ignore taxa with no sequence in matrix (-o)", onlyTaxaWithData.getValue());
 		igEx = dialog.addCheckBox("Ignore excluded characters (-ie)", ignoreExcluded.getValue());
 		dialog.addHorizontalLine(1);
-		whichSelectionField = dialog.addRadioButtons (new String[] {"Select in transcriptomes", "Select in non-transcriptomes", "Select in both"}, whichSelection);
+		dialog.addLabel("Sequences selected by the user are:");
+		int toSelect = 1;
+		if (selectTranscriptomes.getValue())
+			toSelect = 0;
+		toSelectField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes"}, toSelect);
+		
+	
+		
+		dialog.addLabel("Discordant regions to be indicated by flagging within:");
+		whichFlaggedField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes", "Both"}, whichFlagged);
 		//	int c  = chooseBadSitesRadioButtons.getValue();
 		//	chooseBadSites.setValue(c == 0);
 
 		blockSizeField.getTextField().addTextListener(this);
 		propDiscordField.getTextField().addTextListener(this);
 		minNucsField.getTextField().addTextListener(this);
+		cGF.addItemListener(this);
+		oTWD.addItemListener(this);
+		igEx.addItemListener(this);
 		dialog.addHorizontalLine(1);
 		//	dialog.addBlankLine();
 
 		/**/
-		paramsInfo = dialog.addTextField("Report parameters as:", "", 30);
+		paramsInfo = dialog.addTextField("Report parameters as:", "", 50);
 		paramsInfo.setEditable(false);
 		paramsInfo.setBackground(ColorTheme.getInterfaceBackgroundPale());
 		resetParamsInfo();
@@ -344,7 +375,8 @@ Taxa taxa;
 			ignoreExcluded.setValue(igEx.getState());
 			considerGapFreqs.setValue(cGF.getState());
 			onlyTaxaWithData.setValue(oTWD.getState());
-			whichSelection = whichSelectionField.getValue();
+			whichFlagged = whichFlaggedField.getValue();
+			selectTranscriptomes.setValue(toSelectField.getValue() == 0);
 			resetParamsInfo();
 			storePreferences();
 		}
@@ -356,7 +388,7 @@ Taxa taxa;
 		if (e.getActionCommand().equalsIgnoreCase("setToDefaults")) {
 			propDiscordField.setValue(blockDiscordanceThresholdDEFAULT);
 			blockSizeField.setValue(blockSizeDEFAULT);
-			//	freqDiffField.setValue(frequencyDifferenceThresholdDEFAULT);
+			minNucsField.setValue(minNucsDEFAULT);
 			igEx.setState(ignoreExcludedDEFAULT);
 			cGF.setState(considerGapFreqsDEFAULT);
 			oTWD.setState(onlyTaxaWithDataDEFAULT);
@@ -371,13 +403,14 @@ Taxa taxa;
 		resetParamsInfo();
 	}
 	void resetParamsInfo(){
-		paramsInfo.setText("########");
-		/*String info = "b=" + SSField.getValueAsString() + " d=" + NDField.getValueAsString() + " p=" + PIField.getValueAsString() + " e=" + tGAS.getState();
-		if (!getProject().isProcessDataFilesProject && fSO.getState())
-			info += " sot=" + pgSField.getValue();
-		paramsInfo.setText(info);*/
+		String info = "b=" + blockSizeField.getValueAsString() + " d=" + propDiscordField.getValueAsString() + " m=" + minNucsField.getValueAsString()
+		+ " g =" + cGF.getState();
+		if (cGF.getState())
+			info += " o =" + oTWD.getState();
+		info += " ie=" + igEx.getState();
+		paramsInfo.setText(info);
 	}
-	/*.................................................................................................................*/
+		/*.................................................................................................................*/
 	public boolean isPrerelease(){
 		return true;
 	}
@@ -409,7 +442,11 @@ Taxa taxa;
 	}
 	/*.................................................................................................................*/
 	boolean taxonIsTranscriptome(int it, CategoricalData data) {
-		return !data.getTaxa().getSelected(it);
+		boolean isSelected = data.getTaxa().getSelected(it);
+		if (selectTranscriptomes.getValue())
+			return isSelected;
+		else
+			return !isSelected;
 	}
 
 	/*======================================================*/
@@ -562,6 +599,13 @@ Taxa taxa;
 		}
 		 */
 	}
+	/*.................................................................................................................*/
+	public void changed(Object caller, Object obj, Notification notification){
+		if (Notification.appearsCosmetic(notification))
+			return;
+		if (obj == taxa)
+			parametersChanged();
+	}
 
 	static boolean warned = false;
 	int numTaxaCounted = 0;
@@ -571,14 +615,20 @@ Taxa taxa;
 		if (MesquiteThread.isScripting()) //calculation was first done under scripting, so disable warnings for this run
 			warned = true;
 		
-		System.err.println("@@ FLAG MATRIX");
 		if (data!=null && data.getNumChars()>0 && data instanceof CategoricalData){
 			if (flags == null)
 				flags = new MatrixFlags(data);
 			else {
 				flags.reset(data);
 			}
-			taxa = data.getTaxa();
+			Taxa dtaxa = data.getTaxa();
+			if (taxa != dtaxa){
+				if (taxa != null)
+					taxa.removeListener(this);
+				taxa = dtaxa;
+				taxa.addListener(this);
+			}
+			
 			if (!data.getTaxa().anySelected()) {
 				if (!warned)
 					discreetAlert("For TSZap to be used, the non-transcriptome taxa must be selected");
@@ -611,7 +661,7 @@ Taxa taxa;
 			for (int ic=getFirstCharacter(data); ic>=0; ic=getNextCharacter(data, ic)) {  // construction used in case one is skipping characters
 				if (toSelect[ic]) {
 					for (int it = 0; it<numTaxa; it++){
-						boolean select = whichSelection == SEL_Both || (taxonIsTranscriptome(it, (CategoricalData)data)==(whichSelection == SEL_Transcriptomes));
+						boolean select = whichFlagged == FLAG_Both || (taxonIsTranscriptome(it, (CategoricalData)data)==(whichFlagged == FLAG_Transcriptomes));
 						if (select)
 							flags.addCellFlag( it, ic, ic);
 					}
