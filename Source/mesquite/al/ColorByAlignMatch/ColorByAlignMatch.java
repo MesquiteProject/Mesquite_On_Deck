@@ -31,7 +31,7 @@ import mesquite.lib.ui.ColorRecord;
 
 
 /* ======================================================================== */
-public class ColorByAlignMatch extends DataWindowAssistantID implements CellColorer, CellColorerMatrix {
+public class ColorByAlignMatch extends DataWindowAssistantID implements CellColorer, CellColorerMatrixHighPriority {
 	MesquiteTable table;
 	DNAData data;
 	boolean recalcWaiting = true;
