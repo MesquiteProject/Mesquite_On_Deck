@@ -100,7 +100,7 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 		return calculatorTask.getABBA_BABA_BBAA( taxa,  focalA,  focalB,  focalC,  focalD,  resultMessage);
 
 	}
-	
+
 	ABBABABAOperator operator = null;
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
@@ -273,7 +273,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTool);
 			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
-			
+
 		}
 	}
 	/*.................................................................................................................*/
@@ -300,21 +300,21 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 					}
 				}
 				doCalcs();
-					abbababaModule.lastTouched = taxonFound;
-					if (verbose) System.err.println("@ abbababaModule.lastTouched " + abbababaModule.lastTouched);
+				abbababaModule.lastTouched = taxonFound;
+				if (verbose) System.err.println("@ abbababaModule.lastTouched " + abbababaModule.lastTouched);
 				treeDisplay.repaint();
 			}
 		}
 		return null;
 	}
-void togglePattern(int pattern){
-	if (pairFound != 0 && tripleFound != 0){
-		abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 2);
+	void togglePattern(int pattern){
+		if (pairFound != 0 && tripleFound != 0){
+			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 2);
+		}
+
 	}
-		
-}
 	/* ................................................................................................................. */
-		void resetLegend(){
+	void resetLegend(){
 		String s = null;
 		s = "ABBA-BABA";
 		if (!StringUtil.blank(legendMessage))
@@ -322,7 +322,7 @@ void togglePattern(int pattern){
 		legend.setText(s);
 		legend.checkSize();
 	}
-		/* ................................................................................................................. */
+	/* ................................................................................................................. */
 	public void refresh() {
 		if (turnedOff)
 			return;
@@ -429,7 +429,7 @@ void togglePattern(int pattern){
 			if (verbose) System.err.println("@focalA.2 " + focalA );
 		}
 		if (verbose) System.err.println("@ASSESS setSpacesOccupied " + setSpacesOccupied + " card " + CategoricalState.cardinality(setSpacesOccupied) + " triple " + tripleFound + " pair " + pairFound);
-		
+
 	}
 	/* ................................................................................................................. */
 	public void doCalcs(){
@@ -442,7 +442,8 @@ void togglePattern(int pattern){
 		else if (tripleFound == 0 || pairFound == 0)  // not a ladder
 			legendMessage = "The 4 taxa highlighted must form a ladder-like subtree.";
 		else {
-						MesquiteString resultMessage = new MesquiteString();
+			MesquiteString resultMessage = new MesquiteString();
+			if (verbose) System.err.println("@ about to calculated with " + abbababaModule.getName());
 			factors = abbababaModule.getABBA_BABA_BBAA(myTree.getTaxa(),  focalA,  focalB,  focalC,  focalD,  resultMessage);
 			if (factors == null) {
 				legendMessage = resultMessage.getValue();
@@ -539,7 +540,7 @@ void togglePattern(int pattern){
 		double BBAA = factors[2].getDoubleValue();
 		double max = MesquiteDouble.maximum(ABBA, BABA);
 		max = MesquiteDouble.maximum(max, BBAA);
-	//	g.setColor(ColorDistribution.veryLightGray);
+		//	g.setColor(ColorDistribution.veryLightGray);
 		g.setColor(Color.lightGray);
 		double baseWidth = 32;
 		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/max)); //BBAA, factors[2]

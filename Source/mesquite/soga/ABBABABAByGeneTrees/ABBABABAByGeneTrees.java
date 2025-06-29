@@ -115,7 +115,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 				long foundInClade = whichAB(tree,  d, focalA, focalB, focalC, focalD, pattern);
 				setFound |= foundInClade;
 			}
-			if (setFound == 9L || setFound == 6L)
+				if (setFound == 9L || setFound == 6L)
 				pattern.setValue(0); //ABBA
 			else if (setFound == 5L || setFound == 10L)
 				pattern.setValue(1); //BABA
@@ -138,6 +138,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			Tree geneTree = treeSourceTask.getTree(taxa, iTree);
 			pattern.setValue(-1);
 			long set = whichAB(geneTree, geneTree.getRoot(), focalA, focalB, focalC, focalD, pattern);
+			if (set == 15L){
 			if (pattern.getValue() == selectPattern) {
 				count++;
 				if (select == 1 || select == 0)
@@ -145,8 +146,10 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 				else
 					selectionable.setSelected(iTree, !selectionable.getSelected(iTree));
 			}
+			}
 		}
-		selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+		if (count>1)
+			selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 		logln("" + count + " gene trees selected or deselected");
 
 }
@@ -166,12 +169,14 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			Tree geneTree = treeSourceTask.getTree(taxa, iTree);
 			pattern.setValue(-1);
 			long set = whichAB(geneTree, geneTree.getRoot(), focalA, focalB, focalC, focalD, pattern);
+			if (set == 15L){
 			if (pattern.getValue() == 0)
 				ABBA++;
 			else if (pattern.getValue() == 1)
 				BABA++;
 			else if (pattern.getValue() == 2)
 				BBAA++;
+			}
 		}
 		resultMessage.setValue("Number of gene trees with matching pattern (" + treeSourceTask.getNameAndParameters() + ")");
 		return new MesquiteNumber[]{new MesquiteNumber(ABBA), new MesquiteNumber(BABA), new MesquiteNumber(BBAA)};
