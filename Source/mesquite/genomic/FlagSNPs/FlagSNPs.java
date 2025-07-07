@@ -17,6 +17,7 @@ package mesquite.genomic.FlagSNPs;
 
 import mesquite.categ.lib.CategoricalData;
 import mesquite.categ.lib.DNAData;
+import mesquite.categ.lib.DNAState;
 import mesquite.categ.lib.RequiresAnyDNAData;
 import mesquite.categ.lib.RequiresAnyMolecularData;
 import mesquite.lib.Bits;
@@ -39,7 +40,10 @@ import mesquite.lib.ui.ExtensibleDialog;
 /* ======================================================================== */
 public class FlagSNPs extends MatrixFlaggerForTrimmingSites {
 
-
+/** TO DO
+ *  Ask if this is to highlight SNPs or Non-SNPs for viewing or trimming
+ *  
+ * */
 
 	public CompatibilityTest getCompatibilityTest(){
 		return new RequiresAnyDNAData();
@@ -230,10 +234,14 @@ public class FlagSNPs extends MatrixFlaggerForTrimmingSites {
 			int numChars = data.getNumChars();
 			DNAData ddata = (DNAData)data;
 		
+			//have interface have choice to highlight non-snps or snps
 			for (int ic=0; ic<numChars; ic++) {
 				// isSNP(int ic, boolean parsInformOnly, boolean gapsAsStates, boolean prohibitUncertainty)
-				if (ddata.isSNP(ic, false, false, true)) 
-					charFlags.setBit(ic, true); 				
+				// Andermann: true, true, true
+				// our default: false, false, true
+				if (ddata.isSNP(ic, true, true, true)) {
+					charFlags.setBit(ic, true); 			
+				}
 			}
 
 		}

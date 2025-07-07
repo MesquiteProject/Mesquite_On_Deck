@@ -64,7 +64,7 @@ import mesquite.lib.ui.RadioButtons;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagByTSZap extends MatrixFlaggerForTrimmingSites implements ActionListener, ItemListener, TextListener {
+public class FlagByTSZap extends MatrixFlagger implements ActionListener, ItemListener, TextListener {
 
 	// parameters =================================
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
