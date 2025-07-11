@@ -73,6 +73,7 @@ public class SSHTester extends FileAssistantA {
 		} catch (JSchException | SftpException e) {
 			e.printStackTrace();
 		}
+		iQuit();
 		return true;
 	}
 
