@@ -68,6 +68,7 @@ public class FlagByTSZap extends MatrixFlagger implements ActionListener, ItemLi
 
 	// parameters =================================
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
+	static double relWtGapDiffDEFAULT = 1.0;
 	static int blockSizeDEFAULT = 10; 
 	static int minNucsDEFAULT = 3; 
 	static int FLAG_Transcriptomes = 0;
@@ -88,6 +89,7 @@ public class FlagByTSZap extends MatrixFlagger implements ActionListener, ItemLi
 
 
 	double blockDiscordanceThreshold = blockDiscordanceThresholdDEFAULT; //(-d) Threshold for total discordance in a block. (See definition below)
+	double relWtGapDiff = relWtGapDiffDEFAULT;
 	int blockSize = blockSizeDEFAULT; //(-b) Block size
 	MesquiteBoolean ignoreExcluded  = new MesquiteBoolean(ignoreExcludedDEFAULT); //(-ie) Whether to ignore excluded characters
 	int minNucs = minNucsDEFAULT;  //(-m) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
@@ -149,6 +151,7 @@ Taxa taxa;
 		Snapshot temp = new Snapshot();
 
 		temp.addLine("blockDiscordanceThreshold " + blockDiscordanceThreshold);
+		temp.addLine("relWtGapDiff  " + relWtGapDiff);
 		temp.addLine("blockSize " + blockSize);
 		temp.addLine("minNucs " + minNucs);
 		temp.addLine("ignoreExcluded " + ignoreExcluded.toOffOnString());
@@ -171,6 +174,15 @@ Taxa taxa;
 			double s = MesquiteDouble.fromString(parser.getFirstToken(arguments));
 			if (MesquiteDouble.isCombinable(s)){
 				blockDiscordanceThreshold = s;
+				if (!MesquiteThread.isScripting())
+					parametersChanged(); 
+
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets proportion of sites in span discordant to trigger selection.", "[number between 0 and 1 inclusive]", commandName, "relWtGapDiff")) {
+			double s = MesquiteDouble.fromString(parser.getFirstToken(arguments));
+			if (MesquiteDouble.isCombinable(s)){
+				relWtGapDiff = s;
 				if (!MesquiteThread.isScripting())
 					parametersChanged(); 
 
@@ -239,6 +251,7 @@ Taxa taxa;
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "blockDiscordanceThreshold", blockDiscordanceThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "relWtGapDiff", relWtGapDiff);  
 		StringUtil.appendXMLTag(buffer, 2, "blockSize", blockSize);  
 		StringUtil.appendXMLTag(buffer, 2, "minNucs", minNucs);  
 		StringUtil.appendXMLTag(buffer, 2, "whichFlagged", whichFlagged);  
@@ -256,6 +269,8 @@ Taxa taxa;
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("blockDiscordanceThreshold".equalsIgnoreCase(tag))
 			blockDiscordanceThreshold = MesquiteDouble.fromString(content);
+		if ("relWtGapDiff".equalsIgnoreCase(tag))
+			relWtGapDiff = MesquiteDouble.fromString(content);
 		if ("blockSize".equalsIgnoreCase(tag))
 			blockSize = MesquiteInteger.fromString(content);
 		if ("minNucs".equalsIgnoreCase(tag))
@@ -279,7 +294,7 @@ Taxa taxa;
 
 	IntegerField blockSizeField;
 	IntegerField minNucsField;
-	DoubleField propDiscordField, freqDiffField;
+	DoubleField propDiscordField, freqDiffField, relWtGapDiffField;
 	Checkbox igEx, cGF, oTWD;
 	SingleLineTextField paramsInfo;
 	RadioButtons whichFlaggedField=null;
@@ -325,6 +340,7 @@ Taxa taxa;
 		dialog.addLabel("Criteria for discordance:");
 		blockSizeField = dialog.addIntegerField("Length of blocks (-b)", blockSize, 4);
 		propDiscordField = dialog.addDoubleField("Block discordance threshold (average site discordance to trigger block selection) (-d)", blockDiscordanceThreshold, 4);
+		relWtGapDiffField = dialog.addDoubleField("Weight of gap discordance vs. nucleotide discordance (1.0 or less) (-w)", relWtGapDiff, 4);
 		minNucsField = dialog.addIntegerField("Min. number of nucleotides (non-gaps) in non-transcriptome sequences (-m)", minNucs, 4);
 		cGF = dialog.addCheckBox("Consider gap frequencies as well (-g)", considerGapFreqs.getValue());
 		oTWD = dialog.addCheckBox("In counting gaps, ignore taxa with no sequence in matrix (-o)", onlyTaxaWithData.getValue());
@@ -344,6 +360,7 @@ Taxa taxa;
 		//	chooseBadSites.setValue(c == 0);
 
 		blockSizeField.getTextField().addTextListener(this);
+		relWtGapDiffField.getTextField().addTextListener(this);
 		propDiscordField.getTextField().addTextListener(this);
 		minNucsField.getTextField().addTextListener(this);
 		cGF.addItemListener(this);
@@ -369,6 +386,7 @@ Taxa taxa;
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			blockDiscordanceThreshold = propDiscordField.getValue();
+			relWtGapDiff = relWtGapDiffField.getValue();
 			//	frequencyDifferenceThreshold = freqDiffField.getValue();
 			blockSize = blockSizeField.getValue();
 			minNucs = minNucsField.getValue();
@@ -387,6 +405,7 @@ Taxa taxa;
 	public void actionPerformed(ActionEvent e) {
 		if (e.getActionCommand().equalsIgnoreCase("setToDefaults")) {
 			propDiscordField.setValue(blockDiscordanceThresholdDEFAULT);
+			relWtGapDiffField.setValue(relWtGapDiffDEFAULT);
 			blockSizeField.setValue(blockSizeDEFAULT);
 			minNucsField.setValue(minNucsDEFAULT);
 			igEx.setState(ignoreExcludedDEFAULT);
@@ -403,7 +422,7 @@ Taxa taxa;
 		resetParamsInfo();
 	}
 	void resetParamsInfo(){
-		String info = "b=" + blockSizeField.getValueAsString() + " d=" + propDiscordField.getValueAsString() + " m=" + minNucsField.getValueAsString()
+		String info = "b=" + blockSizeField.getValueAsString() + " d=" + propDiscordField.getValueAsString() + " w=" + relWtGapDiffField.getValueAsString() + " m=" + minNucsField.getValueAsString()
 		+ " g =" + cGF.getState();
 		if (cGF.getState())
 			info += " o =" + oTWD.getState();
@@ -543,7 +562,7 @@ Taxa taxa;
 		}
 
 		//Site discordance is then freqDiff if gaps are not being considered, maximum(freqDiff, gapDiff) if gaps are considered.
-		return MesquiteDouble.maximum(freqDiff, gapDiff);
+		return MesquiteDouble.maximum(freqDiff, gapDiff * relWtGapDiff);
 	}
 
 	/*======================================================*/
