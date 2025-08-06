@@ -40,18 +40,22 @@ public class ZoL extends MesquiteInit {
 	Random random = new Random();
 	Taxa taxa;
 	int moves = 0;
+	boolean mailboxOpen = false;
 	MesquiteInteger pos = new MesquiteInteger();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		String settingsdir = getInstallationSettingsPath();
 		MesquiteFile file = new MesquiteFile(settingsdir, "ToL.phy");
+		System.err.println("@1");
 		if (!file.fileExists())
-		return false;
+			return false;
 		taxa = new Taxa(0);
 		TreeVector trees = TreeUtil.readNewickTreeFile (file, null, taxa, true, false, null, null, null);
 		tree = (MesquiteTree)trees.elementAt(0);
+		System.err.println("@2");
 		if (tree == null)
 			return false;
+		System.err.println("@3");
 		return true;
 	}
 	/*.................................................................................................................*/
@@ -66,26 +70,48 @@ public class ZoL extends MesquiteInit {
 				MesquiteMessage.println("Sorry, the tree is too small for an adventure.");
 				return null;
 			}
+			mailboxOpen = false;
 			println("");
 			println("**********************************");
-			println("Welcome to ZoL, The Great Phylogenetic Adventure!");
+			println("ZoL: The Great Phylogenetic Adventure!");
 			startNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
 			for (int i=0; i<10; i++)
 			System.err.println(" " + random.nextInt(2));			
 			endNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
 			while (endNode == startNode)
 				endNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
-
+	
 			currentNode = startNode;
 			moves = 0;
 			println("");
-			println("You are standing next to the taxon " + taxonNameOfNode(startNode));
-			println("Your goal is to get to the taxon " + taxonNameOfNode(startNode));
+			println("You are standing in an open field next to the taxon  " + taxonNameOfNode(startNode)+ ".");
+			println("There is a small mailbox here.");
 			println("");
-			listCommands();
-			println("\nGood luck!");
 			println("------------------------------");
 			return this;
+		}
+		else if (checker.compare(this.getClass(), "", "", commandName, "open")) {
+			if (currentNode != startNode){
+				println("\n------------------------------");
+				println("There is nothing to open here.");
+				println("------------------------------");
+				return null;
+			}
+			
+			println("\n------------------------------");
+			if (mailboxOpen)
+			println("The mailbox is already open. There is a leaflet inside, which says:");
+			else 
+			println("You have opened the mailbox. There is a leaflet inside, which says:");
+			mailboxOpen = true;
+			println("\n##################################\nWELCOME TO ZoL!\n");
+			println("ZoL is a game of adventure, phylogenetic knowledge, and occasional confusion. In it you will explore one of the most amazing histories ever reconstructed by mortals. No computer should be without one.");
+			println("\nYour goal is to get to the taxon " + taxonNameOfNode(endNode));
+			println("\n");
+			listCommands();
+			println("\nGood luck!");
+			println("##################################\n");
+		println("------------------------------");
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "where")) {
 			moves++;
@@ -134,16 +160,11 @@ public class ZoL extends MesquiteInit {
 
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "goal")) {
-			int endTaxon = tree.taxonNumberOfNode(endNode);
-			println("Your goal is to get to the taxon " + taxa.getTaxonName(endTaxon));
+			println("Your goal is to get to the taxon " + taxonNameOfNode(endNode));
 		}
 
-		else {
-			println("------------------------------");
-			println("That isn't a command ZoL understands.");
-			listCommands();
-			println("------------------------------");
-		}
+		else 
+			return  super.doCommand(commandName, arguments, checker);
 		return this;
 	}
 	
