@@ -23,6 +23,8 @@ import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteMessage;
 import mesquite.lib.MesquiteThread;
+import mesquite.lib.NameReference;
+import mesquite.lib.StringArray;
 import mesquite.lib.StringUtil;
 import mesquite.lib.duties.MesquiteInit;
 import mesquite.lib.taxa.Taxa;
@@ -42,20 +44,20 @@ public class ZoL extends MesquiteInit {
 	int moves = 0;
 	boolean mailboxOpen = false;
 	MesquiteInteger pos = new MesquiteInteger();
+	boolean initiated = false;
+	String synapomorphy = null;
+	boolean synapomorphyFound = false;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		String settingsdir = getInstallationSettingsPath();
 		MesquiteFile file = new MesquiteFile(settingsdir, "ToL.phy");
-		System.err.println("@1");
 		if (!file.fileExists())
 			return false;
 		taxa = new Taxa(0);
 		TreeVector trees = TreeUtil.readNewickTreeFile (file, null, taxa, true, false, null, null, null);
 		tree = (MesquiteTree)trees.elementAt(0);
-		System.err.println("@2");
 		if (tree == null)
 			return false;
-		System.err.println("@3");
 		return true;
 	}
 	/*.................................................................................................................*/
@@ -70,21 +72,22 @@ public class ZoL extends MesquiteInit {
 				MesquiteMessage.println("Sorry, the tree is too small for an adventure.");
 				return null;
 			}
+			initiated = true;
 			mailboxOpen = false;
+			synapomorphyFound = false;
 			println("");
 			println("**********************************");
 			println("ZoL: The Great Phylogenetic Adventure!");
 			startNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
-			for (int i=0; i<10; i++)
-			System.err.println(" " + random.nextInt(2));			
 			endNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
+			synapomorphy = randomSynapomorphy();
 			while (endNode == startNode)
 				endNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
-	
+
 			currentNode = startNode;
 			moves = 0;
 			println("");
-			println("You are standing in an open field next to the taxon  " + taxonNameOfNode(startNode)+ ".");
+			println("You are standing in an open field next to the taxon: " + taxonNameOfNode(startNode)+ ".");
 			println("There is a small mailbox here.");
 			println("");
 			println("------------------------------");
@@ -97,22 +100,25 @@ public class ZoL extends MesquiteInit {
 				println("------------------------------");
 				return null;
 			}
-			
+
 			println("\n------------------------------");
 			if (mailboxOpen)
-			println("The mailbox is already open. There is a leaflet inside, which says:");
+				println("The mailbox is already open. There is a leaflet inside, which says:");
 			else 
-			println("You have opened the mailbox. There is a leaflet inside, which says:");
+				println("You have opened the mailbox. There is a leaflet inside, which says:");
 			mailboxOpen = true;
 			println("\n##################################\nWELCOME TO ZoL!\n");
 			println("ZoL is a game of adventure, phylogenetic knowledge, and occasional confusion. "
-			+"In it you will explore one of the most amazing histories ever reconstructed by mortals. No computer should be without ZoL.");
-			println("\nYour goal is to get to the taxon " + taxonNameOfNode(endNode));
+					+"In it you will explore one of the most amazing histories ever reconstructed by mortals. No computer should be without ZoL.");
+			println("\nYou are at the taxon: " + taxonNameOfNode(startNode));
+			println("Your goal is to get to the taxon: " + taxonNameOfNode(endNode));
+			if (StringUtil.notEmpty(synapomorphy))
+				println("And to pick up the following synapomorphy along the way: " + synapomorphy);
 			println("\n");
 			listCommands();
 			println("\nGood luck!");
 			println("##################################\n");
-		println("------------------------------");
+			println("------------------------------");
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "where")) {
 			moves++;
@@ -161,14 +167,52 @@ public class ZoL extends MesquiteInit {
 
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "goal")) {
-			println("Your goal is to get to the taxon " + taxonNameOfNode(endNode));
+			println("Your goal is to get to the taxon: " + taxonNameOfNode(endNode));
 		}
 
-		else 
+		else if (!initiated)
 			return  super.doCommand(commandName, arguments, checker);
+		else {
+			println("\n------------------------------");			
+			println("Sorry, that is not a command that ZoL understands.\n");
+			listCommands();
+
+			println("\n------------------------------");
+		}
 		return this;
 	}
-	
+
+	NameReference synRef = NameReference.getNameReference("synapomorphies");
+	String randomSynapomorphy(){
+		for (int i = 0; i<200; i++){
+			int node = tree.randomNodeInClade(tree.getRoot(), random);
+			Object syns = tree.getAssociatedObject(synRef, node);
+			if (syns != null && syns instanceof StringArray){
+				StringArray sA = (StringArray)syns;
+				if (sA.getSize()>0){
+					int which = random.nextInt(sA.getSize());
+					String s = sA.getValue(which);
+					if (!StringUtil.blank(s))
+						return s;
+				}
+			}
+		}
+		return null;
+	}
+	boolean synapomorphyAtNode(int node){
+		if (StringUtil.blank(synapomorphy))
+			return false;
+		Object syns = tree.getAssociatedObject(synRef, node);
+		if (syns != null && syns instanceof StringArray){
+			StringArray sA = (StringArray)syns;
+			for (int i= 0; i<sA.getSize(); i++){
+				String s = sA.getValue(i);
+				if (!StringUtil.blank(s) && s.equals(synapomorphy))
+					return true;
+			}
+		}
+		return false;
+	}
 	String taxonNameOfNode(int node){
 		int t = tree.taxonNumberOfNode(node);
 		return taxa.getTaxonName(t);
@@ -183,16 +227,29 @@ public class ZoL extends MesquiteInit {
 		println("   commands — list commands.");
 	}
 	void where(){
+		if (!synapomorphyFound && synapomorphyAtNode(currentNode)){
+			println("Congratulations! You have found the synapomorphy: " + synapomorphy + "!");
+			println("");
+			synapomorphyFound = true;
+		}
 		int[] d = tree.daughtersOfNode(currentNode);
 		if (d == null || d.length == 0) {
 			println("You are at the taxon " +taxonNameOfNode(currentNode) + moves());
 			if (currentNode == endNode) {
-				println("!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
-				println("CONGRATULATIONS! You have arrived.");
-				println("!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
+				if (!synapomorphyFound && StringUtil.notEmpty(synapomorphy)){
+					println("Congratulations! You have arrived to you destination. However, you have not yet found the synapomorphy: " + synapomorphy);
+				}
+				else {println("\n!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
+				println("CONGRATULATIONS! You have arrived to you destination.");
+				if (StringUtil.notEmpty(synapomorphy))
+					println("You have also found the synapomorphy!");
+				println("Your journey is over" + moves());
+				println("!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
+				}
 			}
-			else 
+			else {
 				println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
+			}
 		}
 		else {
 			println("You are at an ancestral node" + moves() + " These are its subclades:");
@@ -204,9 +261,9 @@ public class ZoL extends MesquiteInit {
 		}
 	}
 	String moves(){
-	if (moves == 1)
-	return " after 1 move.";
-	return " after " + moves + " moves.";
+		if (moves == 1)
+			return " after 1 move.";
+		return " after " + moves + " moves.";
 	}
 	void println(String s){
 		MesquiteMessage.println(s);
