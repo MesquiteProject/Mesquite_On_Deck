@@ -240,7 +240,7 @@ public class ZoL extends MesquiteInit {
 					println("Congratulations! You have arrived to you destination. However, you have not yet found the synapomorphy: " + synapomorphy);
 				}
 				else {println("\n!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
-				println("CONGRATULATIONS! You have arrived to you destination.");
+				println("CONGRATULATIONS! You have arrived to your destination.");
 				if (StringUtil.notEmpty(synapomorphy))
 					println("You have also found the synapomorphy!");
 				println("Your journey is over" + moves());
