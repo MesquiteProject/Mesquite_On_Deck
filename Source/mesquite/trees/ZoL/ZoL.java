@@ -50,7 +50,7 @@ public class ZoL extends MesquiteInit {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		String settingsdir = getInstallationSettingsPath();
-		MesquiteFile file = new MesquiteFile(settingsdir, "ToL.phy");
+		MesquiteFile file = new MesquiteFile(settingsdir, "tree.phy");
 		if (!file.fileExists())
 			return false;
 		taxa = new Taxa(0);
@@ -249,6 +249,12 @@ public class ZoL extends MesquiteInit {
 			}
 			else {
 				println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
+				if (StringUtil.notEmpty(synapomorphy)){
+					if (!synapomorphyFound)
+						println(" and to pick up the following synapomorphy along the way: " + synapomorphy);
+					else
+						println("You have already found the synapomorphy: " + synapomorphy);
+				}
 			}
 		}
 		else {
@@ -258,6 +264,12 @@ public class ZoL extends MesquiteInit {
 				println(" " + (i+1) + " — a subclade that includes the taxon " + taxonNameOfNode(randomTip));
 			}
 			println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
+			if (StringUtil.notEmpty(synapomorphy)){
+				if (!synapomorphyFound)
+					println(" and to pick up the following synapomorphy along the way: " + synapomorphy);
+				else
+					println("You have already found the synapomorphy: " + synapomorphy);
+			}
 		}
 	}
 	String moves(){
