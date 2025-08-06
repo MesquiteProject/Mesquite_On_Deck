@@ -105,7 +105,8 @@ public class ZoL extends MesquiteInit {
 			println("You have opened the mailbox. There is a leaflet inside, which says:");
 			mailboxOpen = true;
 			println("\n##################################\nWELCOME TO ZoL!\n");
-			println("ZoL is a game of adventure, phylogenetic knowledge, and occasional confusion. In it you will explore one of the most amazing histories ever reconstructed by mortals. No computer should be without one.");
+			println("ZoL is a game of adventure, phylogenetic knowledge, and occasional confusion. "
+			+"In it you will explore one of the most amazing histories ever reconstructed by mortals. No computer should be without ZoL.");
 			println("\nYour goal is to get to the taxon " + taxonNameOfNode(endNode));
 			println("\n");
 			listCommands();
