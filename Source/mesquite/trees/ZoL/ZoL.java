@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.trees.Adv;
+package mesquite.trees.ZoL;
 /*~~  */
 
 import java.util.Random;
@@ -32,7 +32,7 @@ import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 
 /* ======================================================================== */
-public class Adv extends MesquiteInit {
+public class ZoL extends MesquiteInit {
 	MesquiteTree tree = null;
 	int startNode = 0;
 	int currentNode = 0;
@@ -52,7 +52,6 @@ public class Adv extends MesquiteInit {
 		tree = (MesquiteTree)trees.elementAt(0);
 		if (tree == null)
 			return false;
-		System.err.println("@ tree " + tree.writeTree(MesquiteTree.BY_NAMES));
 		return true;
 	}
 	/*.................................................................................................................*/
@@ -60,7 +59,7 @@ public class Adv extends MesquiteInit {
 		println("");
 		if (checker.compare(this.getClass(), "", "", commandName, "reset")) {
 			if (tree == null){
-				MesquiteMessage.println("Sorry, the Phylogenetic Adventure game is closed due to lack of a tree.");
+				MesquiteMessage.println("Sorry, ZoL: The Great Phylogenetic Adventure is closed due to lack of a tree.");
 				return null;
 			}
 			if (tree.numberOfTerminalsInClade(tree.getRoot()) <2){
@@ -68,7 +67,8 @@ public class Adv extends MesquiteInit {
 				return null;
 			}
 			println("");
-			MesquiteMessage.println("Welcome to Phylogenetic Adventure!");
+			println("**********************************");
+			println("Welcome to ZoL, The Great Phylogenetic Adventure!");
 			startNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
 			for (int i=0; i<10; i++)
 			System.err.println(" " + random.nextInt(2));			
@@ -76,27 +76,32 @@ public class Adv extends MesquiteInit {
 			while (endNode == startNode)
 				endNode = tree.randomTerminalInClade(tree.getRoot(), random, true);
 
-			int startTaxon = tree.taxonNumberOfNode(startNode);
 			currentNode = startNode;
-			int endTaxon = tree.taxonNumberOfNode(endNode);
 			moves = 0;
 			println("");
-			println("You are standing next to the taxon " + taxa.getTaxonName(startTaxon));
-			println("Your goal is to get to the taxon " + taxa.getTaxonName(endTaxon));
+			println("You are standing next to the taxon " + taxonNameOfNode(startNode));
+			println("Your goal is to get to the taxon " + taxonNameOfNode(startNode));
 			println("");
 			listCommands();
 			println("\nGood luck!");
+			println("------------------------------");
 			return this;
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "where")) {
 			moves++;
+			println("\n------------------------------");
 			where();
+			println("------------------------------");
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "commands")) {
+			println("------------------------------");
 			listCommands();
+			println("------------------------------");
 		}
-		else if (checker.compare(this.getClass(), "", "", commandName, "ancestor")) {
+		else if (checker.compare(this.getClass(), "", "", commandName, "ancestor") || checker.compare(this.getClass(), "", "", commandName, "anc")) {
 			moves++;
+			println("");
+			println("------------------------------");
 			if (currentNode == tree.getRoot()){
 				println("Sorry, you can't go any further into the ancestry");
 				where();
@@ -104,22 +109,28 @@ public class Adv extends MesquiteInit {
 			}
 			currentNode = tree.motherOfNode(currentNode);
 			where();
+			println("------------------------------");
 		}
-		else if (checker.compare(this.getClass(), "", "", commandName, "go")) {
+		else if (checker.compare(this.getClass(), "", "", commandName, "go") || checker.compare(this.getClass(), "", "", commandName, "g")) {
 			moves++;
+			println("");
+			println("------------------------------");
 			int[] d = tree.daughtersOfNode(currentNode);
 			if (d == null){
 				println("Sorry, you can use the go command only at an ancestral node");
+				println("------------------------------");
 				return this;
 			}
 			int g = MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(g) && g>=1 && g<= d.length){
 				currentNode = d[g-1];
 				where();
+				println("------------------------------");
 				return this;
 
 			}
 			println("Sorry, to go to a descendant, you have to enter the number corresponding to the descendant. Type where to re-list the descendants.");
+			println("------------------------------");
 
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "goal")) {
@@ -127,9 +138,18 @@ public class Adv extends MesquiteInit {
 			println("Your goal is to get to the taxon " + taxa.getTaxonName(endTaxon));
 		}
 
-		else
-			return  super.doCommand(commandName, arguments, checker);
+		else {
+			println("------------------------------");
+			println("That isn't a command ZoL understands.");
+			listCommands();
+			println("------------------------------");
+		}
 		return this;
+	}
+	
+	String taxonNameOfNode(int node){
+		int t = tree.taxonNumberOfNode(node);
+		return taxa.getTaxonName(t);
 	}
 	void listCommands(){
 		println("The following commands are available to you:");
@@ -143,18 +163,22 @@ public class Adv extends MesquiteInit {
 	void where(){
 		int[] d = tree.daughtersOfNode(currentNode);
 		if (d == null || d.length == 0) {
-			int currentTaxon = tree.taxonNumberOfNode(currentNode);
-			println("You are at the taxon " +taxa.getTaxonName(currentTaxon) + moves());
-			if (currentNode == endNode)
+			println("You are at the taxon " +taxonNameOfNode(currentNode) + moves());
+			if (currentNode == endNode) {
+				println("!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
 				println("CONGRATULATIONS! You have arrived.");
+				println("!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!*!");
+			}
+			else 
+				println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
 		}
 		else {
 			println("You are at an ancestral node" + moves() + " These are its subclades:");
 			for (int i = 0; i< d.length; i++){
 				int randomTip = tree.randomTerminalInClade(d[i], random, true);
-				int randomTaxon = tree.taxonNumberOfNode(randomTip);
-				println(" " + (i+1) + " — a clade including the taxon " + taxa.getTaxonName(randomTaxon));
+				println(" " + (i+1) + " — a subclade that includes the taxon " + taxonNameOfNode(randomTip));
 			}
+			println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
 		}
 	}
 	String moves(){
@@ -167,7 +191,7 @@ public class Adv extends MesquiteInit {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Adv";
+		return "ZoL";
 	}
 	/*.................................................................................................................*/
 
