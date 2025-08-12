@@ -50,6 +50,35 @@ public class ZoL extends MesquiteInit {
 	boolean finished = false;
 	TreeVector trees = null;
 	int whichTree = 0;
+	
+	/* IDEAS
+	 * 
+	 * Allow restart level (and go back to number of moves?)
+	 * 
+	 * If ancestral node is named, use that name (in addition to stating the descendants)
+	 * 
+	 * Task: in the theme of ecology/interactions, to carry a lineage to another lineage, e.g.
+		-- purple bacteria to MRCA eukaryotes to make mitochondrion; 
+		-- cyanobacteria to MRCA green plants to make chloroplast;
+		-- hymenoptera to flowering plant for pollination
+		-- alga to fungus to make lichen
+		-- protist parasite or nematode into insect
+	 * 
+	 * Task: to give luck/opportunity to lineage to evolve new trait:
+	    -- seed
+	    -- trait that allowed land plants (following which, tetrapods could evolve?)
+	    -- coming on land for tetrapods
+	  *
+	  * Such tasks can be protrayred all as you acting as a bit of luck.
+	  *
+	  * Possible gameplay: 
+	  * -- some regions of the tree are unavailable until teh conditions for their emergence are met, e.g.
+	  * 	eukaryotes aren't available until mitochondrion arrives; green plants need chloroplast; land plants need luck;
+	  *    tetrapods need land plants and luck; etc.
+	  * -- above tasks could be chained, e.g. once mitochondrion arrives, allows euk to diversify, 
+	  * 	and then the next task given takes you into the eukaryotes.
+	  * 
+	  */
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		String settingsdir = getInstallationSettingsPath();
@@ -137,18 +166,18 @@ public class ZoL extends MesquiteInit {
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "where")) {
 			moves++;
-			printLine("\n");			
+			printSeparatorLine("\n");			
 			where();
-			printLine("");			
+			printSeparatorLine("");			
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "commands")) {
-			printLine("");			
+			printSeparatorLine("");			
 			listCommands();
-			printLine("");			
+			printSeparatorLine("");			
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "ancestor") || checker.compare(this.getClass(), "", "", commandName, "anc")) {
 			moves++;
-			printLine("\n");			
+			printSeparatorLine("\n");			
 			if (currentNode == tree.getRoot()){
 				println("Sorry, you can't go any further into the ancestry");
 				where();
@@ -156,27 +185,27 @@ public class ZoL extends MesquiteInit {
 			}
 			currentNode = tree.motherOfNode(currentNode);
 			where();
-			printLine("");			
+			printSeparatorLine("");			
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "go") || checker.compare(this.getClass(), "", "", commandName, "g")) {
 			moves++;
-			printLine("\n");			
+			printSeparatorLine("\n");			
 			int[] d = tree.daughtersOfNode(currentNode);
 			if (d == null){
 				println("Sorry, you can use the go command only at an ancestral node");
-				printLine("");			
+				printSeparatorLine("");			
 				return this;
 			}
 			int g = MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(g) && g>=1 && g<= d.length){
 				currentNode = d[g-1];
 				where();
-				printLine("");			
+				printSeparatorLine("");			
 				return this;
 
 			}
 			println("Sorry, to go to a descendant, you have to enter the number corresponding to the descendant. Type where to re-list the descendants.");
-			printLine("");			
+			printSeparatorLine("");			
 
 		}
 		else if (checker.compare(this.getClass(), "", "", commandName, "goal")) {
@@ -186,11 +215,11 @@ public class ZoL extends MesquiteInit {
 		else if (!initiated)
 			return  super.doCommand(commandName, arguments, checker);
 		else {
-			printLine("\n");			
+			printSeparatorLine("\n");			
 			println("Sorry, that is not a command that ZoL understands.\n");
 			listCommands();
 
-			printLine("\n");			
+			printSeparatorLine("\n");			
 		}
 		return this;
 	}
@@ -261,18 +290,20 @@ public class ZoL extends MesquiteInit {
 				if (whichTree>=trees.size()){
 					println("Your journey is over. There are no more levels. " + moves());
 					finished = true;
+					println("!!!@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@!!!");
 					return;
 				}
 				println("!!!@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@!!!");
 
 				
-				println("\nYour journey continues to the next level...\n");
+				println("\n\nYour journey continues to the next level...\n");
 				start();
-				println("You blink, and suddenly find yourself standing beside a " +taxonNameOfNode(currentNode)+ ".");
+				println("You blink, and suddenly find yourself standing beside a " +taxonNameOfNode(currentNode)+ ".\n");
 				println("Your goal is now to get to the taxon " + taxonNameOfNode(endNode));
 				if (StringUtil.notEmpty(synapomorphy)){
 						println(" and to pick up the following synapomorphy along the way: " + synapomorphy);
 				}
+				println("");
 				println(moves());
 				
 				//("@ reset with whichTree+1 if there are more
@@ -319,7 +350,7 @@ public class ZoL extends MesquiteInit {
 	void println(String s){
 		MesquiteMessage.println(s);
 	}
-	void printLine(String s){
+	void printSeparatorLine(String s){
 		println(s + "--------------------------------------");
 	}
 	/*.................................................................................................................*/
