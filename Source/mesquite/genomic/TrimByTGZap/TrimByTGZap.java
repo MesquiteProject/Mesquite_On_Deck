@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.TrimByTSZap;
+package mesquite.genomic.TrimByTGZap;
 /*~~  */
 
 
@@ -23,10 +23,10 @@ import mesquite.lib.duties.MatrixFlaggerForTrimming;
 import mesquite.molec.lib.TrimSitesByFlagger;
 
 /* ======================================================================== */
-public class TrimByTSZap extends TrimSitesByFlagger {
+public class TrimByTGZap extends TrimSitesByFlagger {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
-		flaggerTask = (MatrixFlagger)hireNamedEmployee(MatrixFlaggerForTrimming.class, "#FlagByTSZap");
+		flaggerTask = (MatrixFlagger)hireNamedEmployee(MatrixFlaggerForTrimming.class, "#FlagByTGZap");
 		if (flaggerTask == null)
 			return false;
 		return super.startJob(arguments, condition, hiredByName);  //call after to have superclass do extra things
@@ -48,12 +48,12 @@ public class TrimByTSZap extends TrimSitesByFlagger {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Trim Sites by TSZap";
+		return "Trim Sites by TGZap";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Deletes characters according to TSZap criteria." ;
+		return "Deletes characters according to TGZap criteria." ;
 	}
 	/*.................................................................................................................*/
 	/** returns the version number at which this module was first released.  If 0, then no version number is claimed.  If a POSITIVE integer

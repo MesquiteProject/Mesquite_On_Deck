@@ -55,6 +55,9 @@ public class ZoL extends MesquiteInit {
 	 * 
 	 * Allow restart level (and go back to number of moves?)
 	 * 
+	 * If you say get/pick/take at start, say "you can't do that"
+	 * If you say get/pick/take at node, say something else.
+	 * 
 	 * If ancestral node is named, use that name (in addition to stating the descendants)
 	 * 
 	 * Task: in the theme of ecology/interactions, to carry a lineage to another lineage, e.g.
@@ -212,6 +215,10 @@ public class ZoL extends MesquiteInit {
 			println("Your goal is to get to the taxon: " + taxonNameOfNode(endNode));
 		}
 
+		else if (currentNode == startNode && ("pick".equalsIgnoreCase(commandName) || "take".equalsIgnoreCase(commandName) || "get".equalsIgnoreCase(commandName))){
+			println("Sorry, you can't do that.");
+		
+		}
 		else if (!initiated)
 			return  super.doCommand(commandName, arguments, checker);
 		else {
@@ -313,6 +320,7 @@ public class ZoL extends MesquiteInit {
 				}
 			}
 			else {
+				println("This is not the taxon you are seeking. You are at a tip of the tree and you can't go further, so you'll need to go back down through the ancestry.");
 				println("Remember, your goal is to get to the taxon " + taxonNameOfNode(endNode));
 				if (StringUtil.notEmpty(synapomorphy)){
 					if (!synapomorphyFound)

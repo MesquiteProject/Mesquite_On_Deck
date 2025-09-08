@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.FlagByTSZap;
+package mesquite.genomic.FlagByTGZap;
 /*~~  */
 
 
@@ -19,6 +19,7 @@ package mesquite.genomic.FlagByTSZap;
 import java.awt.Button;
 import java.awt.Checkbox;
 import java.awt.Color;
+import java.awt.Label;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
@@ -64,7 +65,7 @@ import mesquite.lib.ui.RadioButtons;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagByTSZap extends MatrixFlaggerForTrimming implements ActionListener, ItemListener, TextListener {
+public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListener, ItemListener, TextListener {
 
 	// parameters =================================
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
@@ -95,7 +96,7 @@ public class FlagByTSZap extends MatrixFlaggerForTrimming implements ActionListe
 	int minNucs = minNucsDEFAULT;  //(-m) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
 	MesquiteBoolean considerGapFreqs = new MesquiteBoolean(considerGapFreqsDEFAULT); //(-g) Whether to consider gap frequencies as well
 	MesquiteBoolean onlyTaxaWithData = new MesquiteBoolean(onlyTaxaWithDataDEFAULT); //(-o) Whether to calculate gap frequencies only from taxa with data in matrix
-	
+
 	int whichFlagged = whichFlaggedDEFAULT;  //Which are flagged, transcriptomes, nontranscripomes, or botht
 	MesquiteBoolean selectTranscriptomes = new MesquiteBoolean(selectTranscriptomesDEFAULT); //Whether to consider gap frequencies as well
 	/* Definition of block discordance. 
@@ -119,20 +120,20 @@ public class FlagByTSZap extends MatrixFlaggerForTrimming implements ActionListe
 — If gaps are considered, then calculate the gap frequency difference gapDiff = freq(gaps in non-transcriptomes) - freq(gaps in transcriptomes). (Not absolute value.)
 	 */
 
-Taxa taxa;
+	Taxa taxa;
 
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
 		if (!MesquiteThread.isScripting()) {
-			if (!queryOptions())
+			if (!queryOptions(null))
 				return false;
 		}
-		addMenuItem("TSZap Options...",  makeCommand("setOptions",  this));
+		addMenuItem("TGZap Options...",  makeCommand("setOptions",  this));
 		return true;
 	}
-	
+
 	public void endJob(){
 		if (taxa != null)
 			taxa.removeListener(this);
@@ -143,7 +144,7 @@ Taxa taxa;
 	}
 	/*.................................................................................................................*/
 	public void queryLocalOptions () {
-		if (queryOptions())
+		if (queryOptions(taxa))
 			storePreferences();
 	}
 	/*.................................................................................................................*/
@@ -165,7 +166,7 @@ Taxa taxa;
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Presents options dialog box.", "[on or off]", commandName, "setOptions")) {
-			boolean q = queryOptions();
+			boolean q = queryOptions(taxa);
 			if (q)
 				parametersChanged();
 
@@ -188,7 +189,7 @@ Taxa taxa;
 
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets block size of TSZap selection.", "[integer]", commandName, "blockSize")) {
+		else if (checker.compare(this.getClass(), "Sets block size of TGZap selection.", "[integer]", commandName, "blockSize")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
 				blockSize = s;
@@ -196,7 +197,7 @@ Taxa taxa;
 					parametersChanged(); 
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets minimum number of nucleotides among non-transcriptome taxa for TSZap selection.", "[integer]", commandName, "minNucs")) {
+		else if (checker.compare(this.getClass(), "Sets minimum number of nucleotides among non-transcriptome taxa for TGZap selection.", "[integer]", commandName, "minNucs")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
 				minNucs = s;
@@ -291,7 +292,7 @@ Taxa taxa;
 		return "1.0";
 	}
 
-
+/* ("@ should these be called windows not blocks?"*/
 	IntegerField blockSizeField;
 	IntegerField minNucsField;
 	DoubleField propDiscordField, freqDiffField, relWtGapDiffField;
@@ -299,61 +300,76 @@ Taxa taxa;
 	SingleLineTextField paramsInfo;
 	RadioButtons whichFlaggedField=null;
 	RadioButtons toSelectField=null;
-	public boolean queryOptions() {
+	public boolean queryOptions(Taxa taxa) {
 		if (!okToInteractWithUser(CAN_PROCEED_ANYWAY, "Querying Options")) 
 			return true;
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TSZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		String s = "<h2>TSZap version 1.0</h2>TSZap (Transcriptome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TGZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		String s = "<h2>TGZap version 1.0</h2>TGZap (Transcriptome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
 				+"e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. "
 				+ "<p>When transcriptomes and genomic sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon aligned against a ragged flank region in the genomic sequences."
-				+ "<p>TSZap attempts to find such regions."
-				+ "<h3>Details</h3>"
-				+"TSZap identifies block of contiguous sites within the transcriptomes that have a high level of discordance with the non-transcriptomes. "
+				+ "<p>TGZap attempts to find such regions."
+				+ "<h3>Definitions and Calculations</h3>"
+				+"TGZap identifies blocks of contiguous sites within the transcriptomes that have a high level of discordance with the non-transcriptomes. "
 				+"The block discordance is first calculated, and if it is above the Block Discordance Threshold, the block's matrix cells within the transcriptomes are marked (and trimmed if that is the request)."
 				+"<p>A block's discordance is defined as the per-site average of the individual discordances of the sites."
 				+ "<p>The <strong>discordance at a site</strong> is defined as follows:<ul>"
 				+ "<li>The discordance at a site is the frequency difference if gaps are not considered."
 				+"If gaps are considered, it is the frequency difference or the gap difference, whichever is greater.</li>"
-								+ "<li>The <strong>frequency difference</strong> at a site is the absolute value of the "
+				+ "<li>The <strong>frequency difference</strong> at a site is the absolute value of the "
 				+ " difference in frequency in the dominant transcriptome nucleotide between the transcriptome and non-transcriptome taxa."
 				+ " Thus, if a proportion 0.8 of the transcriptome taxa have Gs at a site, then that is the dominant nucleotide."
 				+ " If the non-transcriptome taxa have a proportion 0.2 of Gs, then the site frequency difference is 0.6.</li>"
 				+ "<li>The <strong>gap difference</strong> is the difference in proportion of gaps in non-transcriptomes versus transcriptomes. "
 				+ "This is not the absolute value; it is positive only if there are more gaps among the non-transcriptome taxa. "
-				+ "For calculating gap frequencies, taxa can be ignored if they have no sequence in the matrix. Note: if you choose to consider gaps, it would be best to use TSZap locus by locus, rather than on the concatenated matrix.</li>"
+				+ "For calculating gap frequencies, taxa can be ignored if they have no sequence in the matrix. Note: if you choose to consider gaps, it would be best to use TGZap locus by locus, rather than on the concatenated matrix.</li>"
 				+ "</ul><p>In other words, this is the algorithm to calculate the frequency difference (freqDiff) and gap difference (gapDiff):<ol>"
 				+ "<li>Calculate frequencies of nucleotides and gaps in both transcriptome and non-transcriptome taxa. "
 				+"For a nucleotide to be counted, the state needs to be unambiguous. Uncertainties/polymorphisms are not considered.</li>"
 				+ "<li>Find the most frequent (= dominant) nucleotide among the transcriptomes. (If two are equal, there is none.)</li>"
 				+ "<li>If there is no dominant transcriptome nucleotide, the site's discordance is zero.</li>"
+				+ "<li>If there are too many gaps, i.e. too few nucleotides, among the non-transcriptomes (# gaps < w), the site's discordance is zero.</li>"
 				+ "<li>If there is a dominant transcriptome nucleotide, then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes.</li>"
 				+ "<li>Calculate the gap frequency difference as gapDiff = freq(gaps in non-transcriptomes) - freq(gaps in transcriptomes). (It is not the absolute value.)</li>"
-				+ "</ol>";
+				+ "<li>The overall discordance of a site is:<ul>"
+				+ "<li>freqDiff if gaps are not considered</li>"
+				+"<li>maximum(freqDiff, gapDiff*relativeWeightOfGaps) if gaps are considered</li></ul></li>"
+			+ "</ol>";
 
 		dialog.appendToHelpString(s);
-		if (taxa == null || !taxa.anySelected()) {
-			dialog.addLabel("TSZap will calculate discordant blocks only if you have rows selected to indicate which are the transcriptome or non-transcriptome taxa");
+		if (taxa != null && !taxa.anySelected()) {
+			dialog.addLargeOrSmallTextLabel("TGZap will calculate discordant blocks only if you have some taxa (rows) selected to indicate which are the transcriptome or non-transcriptome taxa."
+					+"\n\nSelect all the rows in the matrix that are from transcriptomes (or all those from non-transcriptomes, if that is easier), and try again.");
 			dialog.addBlankLine();
-			dialog.addHorizontalLine(1);
+			dialog.addPrimaryButtonRow("OK", null);
+		dialog.prepareAndDisplayDialog();  //TODO add just OK
+			dialog.dispose();
+			return false;
 		}
+		dialog.addLargeOrSmallTextLabel("TGZap examines frequencies of states and gaps in selected and non-selected rows (i.e. transcriptomes and non-transcriptomes). "
+				+"Transcriptomes and non-transcriptomes are compared in their frequencies of nucleotides, and, optionally, in their frequency of gaps. "
+				+"Regions with big frequency differences in transcriptomes versus non-transcriptomes are flagged as discordant.\n\n"
+				+"Note: you must select ALL rows that are transcriptomes (or, if you prefer, all rows that are non-transcriptomes). "
+				+"You can specify whether the currently selected rows are transcriptomes or non-transcriptomes, and you can choose how the discordant sites are flagged.\n\n"
+				+"See help button (?) for explanation of calculations.");
+		dialog.addBlankLine();
 		dialog.addLabel("Criteria for discordance:");
-		blockSizeField = dialog.addIntegerField("Length of blocks (-b)", blockSize, 4);
+		blockSizeField = dialog.addIntegerField("Block length (number of adjacent sites over which discordance is averaged) (-b)", blockSize, 4);
 		propDiscordField = dialog.addDoubleField("Block discordance threshold (average site discordance to trigger block selection) (-d)", blockDiscordanceThreshold, 4);
-		relWtGapDiffField = dialog.addDoubleField("Weight of gap discordance vs. nucleotide discordance (1.0 or less) (-w)", relWtGapDiff, 4);
-		minNucsField = dialog.addIntegerField("Min. number of nucleotides (non-gaps) in non-transcriptome sequences (-m)", minNucs, 4);
+		minNucsField = dialog.addIntegerField("Min. # nucleotides (non-gaps) in non-transcriptomes to assess site nucleotide frequencies (-m)", minNucs, 4);
 		cGF = dialog.addCheckBox("Consider gap frequencies as well (-g)", considerGapFreqs.getValue());
 		oTWD = dialog.addCheckBox("In counting gaps, ignore taxa with no sequence in matrix (-o)", onlyTaxaWithData.getValue());
-		igEx = dialog.addCheckBox("Ignore excluded characters (-ie)", ignoreExcluded.getValue());
+		relWtGapDiffField = dialog.addDoubleField("Gap vs. nucleotide weight (1.0 or less, e.g.,1.0 = equal weight; 0.5 = gaps weighted half as much) (-w)", relWtGapDiff, 4);
+	igEx = dialog.addCheckBox("Ignore excluded characters (-ie)", ignoreExcluded.getValue());
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("Sequences selected by the user are:");
 		int toSelect = 1;
 		if (selectTranscriptomes.getValue())
 			toSelect = 0;
 		toSelectField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes"}, toSelect);
-		
-	
-		
+
+
+
 		dialog.addLabel("Discordant regions to be indicated by flagging within:");
 		whichFlaggedField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes", "Both"}, whichFlagged);
 		//	int c  = chooseBadSitesRadioButtons.getValue();
@@ -381,6 +397,7 @@ Taxa taxa;
 		Button useDefaultsButton = null;
 		useDefaultsButton = dialog.addAListenedButton("Set to Defaults", null, this);
 		useDefaultsButton.setActionCommand("setToDefaults");
+
 
 
 		dialog.completeAndShowDialog(true);
@@ -429,7 +446,7 @@ Taxa taxa;
 		info += " ie=" + igEx.getState();
 		paramsInfo.setText(info);
 	}
-		/*.................................................................................................................*/
+	/*.................................................................................................................*/
 	public boolean isPrerelease(){
 		return true;
 	}
@@ -633,7 +650,7 @@ Taxa taxa;
 	public MatrixFlags flagMatrix(CharacterData data, MatrixFlags flags) {
 		if (MesquiteThread.isScripting()) //calculation was first done under scripting, so disable warnings for this run
 			warned = true;
-		
+
 		if (data!=null && data.getNumChars()>0 && data instanceof CategoricalData){
 			if (flags == null)
 				flags = new MatrixFlags(data);
@@ -647,12 +664,13 @@ Taxa taxa;
 				taxa = dtaxa;
 				taxa.addListener(this);
 			}
-			
+
 			if (!data.getTaxa().anySelected()) {
 				if (!warned)
-					discreetAlert("For TSZap to be used, the non-transcriptome taxa must be selected");
+					discreetAlert("TGZap will calculate discordant blocks only if you have some taxa (rows) selected to indicate which are the transcriptome or non-transcriptome taxa."
+							+"\n\nSelect all the rows in the matrix that are from transcriptomes (or all those from non-transcriptomes, if that is easier), and try again.");
 				else
-					logln("For TSZap to be used, the  non-transcriptome taxa must be selected");
+					logln("For TGZap to be used, the transcriptome or the non-transcriptome taxa must be selected");
 				warned = true;
 				return flags;
 			}
@@ -753,12 +771,12 @@ Taxa taxa;
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "TSZap";
+		return "TGZap";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Flags sites according to TSZap criteria." ;
+		return "Flags sites according to TGZap criteria." ;
 	}
 	/*.................................................................................................................*/
 	/** returns the version number at which this module was first released.  If 0, then no version number is claimed.  If a POSITIVE integer
