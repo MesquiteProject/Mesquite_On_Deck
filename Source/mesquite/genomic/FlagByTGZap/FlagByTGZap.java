@@ -305,7 +305,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			return true;
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TGZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		String s = "<h2>TGZap version 1.0</h2>TGZap (Transcriptome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
+		String s = "<h2>TGZap version 0.9</h2>TGZap (Transcriptome-Genome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
 				+"e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. "
 				+ "<p>When transcriptomes and genomic sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon aligned against a ragged flank region in the genomic sequences."
 				+ "<p>TGZap attempts to find such regions."
@@ -314,8 +314,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				+"The block discordance is first calculated, and if it is above the Block Discordance Threshold, the block's matrix cells within the transcriptomes are marked (and trimmed if that is the request)."
 				+"<p>A block's discordance is defined as the per-site average of the individual discordances of the sites."
 				+ "<p>The <strong>discordance at a site</strong> is defined as follows:<ul>"
-				+ "<li>The discordance at a site is the frequency difference if gaps are not considered."
-				+"If gaps are considered, it is the frequency difference or the gap difference, whichever is greater.</li>"
+				+ "<li>The discordance at a site is the frequency difference if gaps are not considered. "
+				+"If gaps are considered, it is the frequency difference or the weighted gap difference, whichever is greater.</li>"
 				+ "<li>The <strong>frequency difference</strong> at a site is the absolute value of the "
 				+ " difference in frequency in the dominant transcriptome nucleotide between the transcriptome and non-transcriptome taxa."
 				+ " Thus, if a proportion 0.8 of the transcriptome taxa have Gs at a site, then that is the dominant nucleotide."
@@ -327,8 +327,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				+ "<li>Calculate frequencies of nucleotides and gaps in both transcriptome and non-transcriptome taxa. "
 				+"For a nucleotide to be counted, the state needs to be unambiguous. Uncertainties/polymorphisms are not considered.</li>"
 				+ "<li>Find the most frequent (= dominant) nucleotide among the transcriptomes. (If two are equal, there is none.)</li>"
-				+ "<li>If there is no dominant transcriptome nucleotide, the site's discordance is zero.</li>"
-				+ "<li>If there are too many gaps, i.e. too few nucleotides, among the non-transcriptomes (# gaps < w), the site's discordance is zero.</li>"
+				+ "<li>If there is no dominant transcriptome nucleotide, the site's frequency discordance is zero.</li>"
+				+ "<li>If there are too many gaps, i.e. too few nucleotides, among the non-transcriptomes (# nucleotides &lt; w), the site's frequency discordance is zero.</li>"
 				+ "<li>If there is a dominant transcriptome nucleotide, then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes.</li>"
 				+ "<li>Calculate the gap frequency difference as gapDiff = freq(gaps in non-transcriptomes) - freq(gaps in transcriptomes). (It is not the absolute value.)</li>"
 				+ "<li>The overall discordance of a site is:<ul>"
@@ -349,6 +349,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		dialog.addLargeOrSmallTextLabel("TGZap examines frequencies of states and gaps in selected and non-selected rows (i.e. transcriptomes and non-transcriptomes). "
 				+"Transcriptomes and non-transcriptomes are compared in their frequencies of nucleotides, and, optionally, in their frequency of gaps. "
 				+"Regions with big frequency differences in transcriptomes versus non-transcriptomes are flagged as discordant.\n\n"
+				+"The primary parameter making the flagging/trimming more or less aggressive is the block discordance threshold. Lower it to make the trimming more aggressive.\n\n"
 				+"Note: you must select ALL rows that are transcriptomes (or, if you prefer, all rows that are non-transcriptomes). "
 				+"You can specify whether the currently selected rows are transcriptomes or non-transcriptomes, and you can choose how the discordant sites are flagged.\n\n"
 				+"See help button (?) for explanation of calculations.");
