@@ -14,20 +14,9 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.ASTRAL4FromGeneTrees;
 /*~~  */
 
-import java.util.*;
-
-import java.awt.*;
-import java.awt.image.ImageObserver;
-
 import mesquite.lib.*;
-import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
-import mesquite.soga.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
 import mesquite.soga.lib.ASTRALFromGeneTrees;
-import mesquite.soga.lib.ASTRALLiaison;
-import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
-import mesquite.distance.lib.*;
-import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
 public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {  

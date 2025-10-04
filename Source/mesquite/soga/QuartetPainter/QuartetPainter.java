@@ -37,9 +37,10 @@ import mesquite.lib.ui.MesquitePopup;
 import mesquite.soga.lib.Quartet;
 
 /* ======================================================================== */
-public class QuartetPainter extends TreeDisplayAssistantMA {
+public class QuartetPainter extends TreeWindowAssistantSGA {  //SHOULD BE ONE TREE ONLY
 	public Vector extras;
 	OneTreeSource geneTreeSource;
+	QuartetSupportExtra qSExtra;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
@@ -50,9 +51,9 @@ public class QuartetPainter extends TreeDisplayAssistantMA {
 	} 
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		QuartetSupportExtra newPj = new QuartetSupportExtra(this, treeDisplay, geneTreeSource);
-		extras.addElement(newPj);
-		return newPj;
+		qSExtra = new QuartetSupportExtra(this, treeDisplay, geneTreeSource);
+		extras.addElement(qSExtra);
+		return qSExtra;
 	}
 	/*.................................................................................................................*/
 	public String getName() {
@@ -68,7 +69,7 @@ public class QuartetPainter extends TreeDisplayAssistantMA {
 	MesquiteInteger pos = new MesquiteInteger();
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Closes quarted support", "[on or off]", commandName, "closeQuartet")) {
+		if (checker.compare(this.getClass(), "Closes display of quartet support", "[on or off]", commandName, "closeQuartet")) {
 			iQuit();
 		}
 		else
@@ -93,6 +94,11 @@ public class QuartetPainter extends TreeDisplayAssistantMA {
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
 		return false;
+	}
+
+	public void setTree(Tree tree) {
+		if (qSExtra!= null)
+			qSExtra.setTree(tree);
 	}
 }
 
