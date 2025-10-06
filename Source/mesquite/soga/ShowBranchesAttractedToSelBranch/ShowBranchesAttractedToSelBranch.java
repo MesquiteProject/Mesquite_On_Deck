@@ -20,6 +20,9 @@ import java.awt.image.*;
 
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
+import mesquite.lib.parallel.ParallelParams;
+import mesquite.lib.parallel.Parallelizable;
+import mesquite.lib.parallel.Parallelizer;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
@@ -33,6 +36,7 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 	TreeSource geneTreeSource;
 	NumberFor2Trees distanceTask;
 	AttractedBranchesExtra qSExtra;
+	boolean ready = true;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		makeMenu("AttractedBranches");
@@ -41,6 +45,8 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 			distanceTask = (NumberFor2Trees)hireEmployee(NumberFor2Trees.class, "Distance measure between locus trees and concatenated tree");
 		}
+		else
+			ready = false;
 		return true;
 	} 
 	/*.................................................................................................................*/
@@ -48,7 +54,11 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 		qSExtra = new AttractedBranchesExtra(this, treeDisplay);
 		return qSExtra;
 	}
-	
+	/* ................................................................................................................. */
+	public void endJob(){
+		qSExtra.turnOff();
+		super.endJob();
+	}
 	/* ................................................................................................................. */
 	/** Returns the purpose for which the employee was hired (e.g., "to reconstruct ancestral states" or "for X axis"). */
 	public String purposeOfEmployee(MesquiteModule employee) {
@@ -60,6 +70,7 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 		Snapshot temp = new Snapshot();
 		temp.addLine("setGeneTreeSource ", geneTreeSource); 
 		temp.addLine("setDistance ", distanceTask); 
+		temp.addLine("ready"); 
 		return temp;
 	}
 	MesquiteInteger pos = new MesquiteInteger();
@@ -67,6 +78,10 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Closes display of branches attracted to selected branch", "[on or off]", commandName, "closeAttracted")) {
 			iQuit();
+		}
+		else if (checker.compare(this.getClass(), "Ready", "[]", commandName, "ready")) {
+			ready = true;
+			qSExtra.doCalcs();
 		}
 		else if (checker.compare(this.getClass(), "Sets gene tree source", "[module]", commandName, "setGeneTreeSource")) {
 			TreeSource temp = (TreeSource)replaceEmployee(TreeSource.class, arguments, "Source of gene trees", geneTreeSource);
@@ -119,10 +134,15 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 		if (qSExtra!= null)
 			qSExtra.setTree(tree);
 	}
+
+
 }
 
 /* ======================================================================== */
-class AttractedBranchesExtra extends TreeDisplayExtra   {
+/* ======================================================================== */
+/* ======================================================================== */
+/* ======================================================================== */
+class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable   {
 	ShowBranchesAttractedToSelBranch module;
 	//Quartet quartet;
 	ColorDistribution colorSelected = new ColorDistribution(Color.green);
@@ -130,7 +150,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra   {
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	TreeDisplayLegendSimpleText legend;
 	String legendMessage = "";
-	
+
 	MesquiteTree myTree;
 	public AttractedBranchesExtra (ShowBranchesAttractedToSelBranch ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
@@ -140,7 +160,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra   {
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);	
-		
+
 	}
 	/* ................................................................................................................. */
 	void resetLegend(){
@@ -161,154 +181,22 @@ class AttractedBranchesExtra extends TreeDisplayExtra   {
 		legend.setText(s);
 		legend.checkSize();
 	}
-	
-	
-	
-	int selectedBranch = -1;
-	int altMovingBranch = -1;
-	NumberArray geneHappinessWithCurrent, geneHappinessWithMoved;
-	IntegerArray branchPreferenceForMoved;
-	int numGeneTrees = 0;
-	
-	void calculateHappinessWithTree(Tree concatTree, NumberArray geneHappiness, boolean verbose){
-		Taxa taxa = concatTree.getTaxa();
-		if (verbose) System.err.println(" concattree " + ((MesquiteTree)concatTree).writeTreeSimpleByNames(concatTree.getRoot(), false));
-		MesquiteNumber result = new MesquiteNumber();
-		for (int iG = 0; iG < numGeneTrees; iG++){
-			Tree geneTree = module.geneTreeSource.getTree(taxa, iG);
-			result.setToUnassigned();
-			if (verbose)
-				System.err.println(" genetree " + ((MesquiteTree)geneTree).writeTreeSimpleByNames(geneTree.getRoot(), false));
-			module.distanceTask.calculateNumber(concatTree, geneTree, result, null);
-			if (verbose)
-				System.err.println(" result " + result);
-		   	if (module.distanceTask.largerIsFurther())
-		   		result.changeSign();
-			if (verbose)
-				System.err.println(" result2 " + result);
-			geneHappiness.setValue(iG, result);
-		}
-	}
-	boolean calculationsPending = true;
-	private void doCalcs(){
-		Debugg.printStackTrace("redoing calcs");
-		resetLegend("Calculations underway.");
-		altMovingBranch = -1;
-		calculationsPending = true;
-		if (branchPreferenceForMoved != null) 
-			branchPreferenceForMoved.zeroArray();
-		if (myTree == null){
-			resetLegend("There is no tree");
-			return;
-		}
-		if (module.geneTreeSource == null || module.distanceTask == null){
-			resetLegend("Not ready");
-			return;
-		}
-		selectedBranch = myTree.singleSelected();
-		if (selectedBranch <0){
-			resetLegend("You must select exactly one branch (try using the arrow tool)");
-			return;
-		}
-		numGeneTrees = module.geneTreeSource.getNumberOfTrees(myTree.getTaxa());
-		if (geneHappinessWithCurrent == null)
-			geneHappinessWithCurrent = new NumberArray(numGeneTrees);
-		else {
-			geneHappinessWithCurrent.resetSize(numGeneTrees);
-			geneHappinessWithCurrent.deassignArray();
-		}
-		if (geneHappinessWithMoved == null)
-			geneHappinessWithMoved = new NumberArray(numGeneTrees);
-		else {
-			geneHappinessWithMoved.resetSize(numGeneTrees);
-			geneHappinessWithMoved.deassignArray();
-		}
-		if (branchPreferenceForMoved == null) 
-			branchPreferenceForMoved = new IntegerArray(myTree.getNumNodeSpaces());
-		else 
-			branchPreferenceForMoved.resetSize(myTree.getNumNodeSpaces());
-		branchPreferenceForMoved.zeroArray();
-		
-		MesquiteNumber happinessC = new MesquiteNumber();
-		MesquiteNumber happinessM = new MesquiteNumber();
-		
-		boolean verbose = false;
-		//firstCalculate happiness with current
-		if (verbose){
-			System.err.println("@#################");
-		System.err.println("@=====distanceTask " + module.distanceTask.getName());
-		}
-		CommandRecord.tick("Calculating matches of gene trees to current tree"); 
-		System.err.println("Calculating matches of gene trees to current tree"); 
-		treeDisplay.repaint();
-		calculateHappinessWithTree(myTree, geneHappinessWithCurrent, verbose);
-		if (verbose){
-			System.err.println("@current " + geneHappinessWithCurrent);
-		System.err.println("@ALT ==================");
-		}
-		
-		
-		//Now try all viable branch moves onto selected and calculate happiness
-		MesquiteTree alternative = myTree.cloneTree();
-		for (int iN = 0; iN < myTree.getNumNodeSpaces(); iN++){
-			if (myTree.nodeInTree(iN) && myTree.legalBranchMove(iN, selectedBranch)){
-				alternative.setToClone(myTree);
-				boolean moveSuccessful = alternative.moveBranch(iN, selectedBranch, false);
-				if (!moveSuccessful)
-					System.err.println("@@@@@@@@ unsuccessful move from " + iN + " to " + selectedBranch);
-				CommandRecord.tick("Calculating matches of gene trees to alternative tree (branch " + iN + " moved)"); 
-				System.err.println("Calculating matches of gene trees to alternative tree (branch " + iN + " moved)");
-				altMovingBranch = iN;
-				treeDisplay.repaint();
-				calculateHappinessWithTree(alternative, geneHappinessWithMoved, verbose);
-				/*if (iN == 35){
-					System.err.println("@ node " + iN + "  "  + geneHappinessWithMoved);
-					System.err.println("@ alt " + alternative.writeTreeSimpleByNames(alternative.getRoot(), false));
-				}*/
-				//now count how many gene trees are happier with alternative
-				for (int iG = 0; iG < numGeneTrees; iG++){
-					geneHappinessWithCurrent.placeValue(iG, happinessC);
-					geneHappinessWithMoved.placeValue(iG, happinessM);
-					if (happinessM.greaterThan(happinessC))
-						branchPreferenceForMoved.increment(iN);
-						
-				}
-			}
-		}
-	if (verbose)
-		System.err.println("@branchPreferenceForMoved " + branchPreferenceForMoved);
-		
-		resetLegend("There are " + numGeneTrees + " gene trees");
-
-		calculationsPending = false;
-		altMovingBranch = -1;
-		// run through all gene trees
-		// for each
-	}
 	/*.................................................................................................................*/
 	public void drawOnTree(Tree tree, int node, Graphics g) {
-		
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			drawOnTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		/*if (tree.getRoot() == node || tree.nodeIsTerminal(node) || 
-				(tree.getRoot() == tree.motherOfNode(node) && 
-				!tree.nodeIsPolytomous(tree.getRoot()) && 
-				(tree.nodeIsTerminal(tree.previousSisterOfNode(node))||tree.nodeIsTerminal(tree.nextSisterOfNode(node))))){
-			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
-			return;
-		}*/
 		if (node == selectedBranch)
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);			
-		else if (node == altMovingBranch)
+		else if (parallelizer.itemBeingCalculated(node))
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorChecking, g);			
 		else {
 			if (!calculationsPending  && branchPreferenceForMoved != null) {
 				int numGenesPreferring = branchPreferenceForMoved.getValue(node);
 				int maxValue = IntegerArray.maximum(branchPreferenceForMoved.getMatrix());
 				double strength =  1.0 - numGenesPreferring/(maxValue*1.0);
-			//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
+				//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
 				if (strength<0)
 					strength = 0;
 				ColorDistribution c = new ColorDistribution(new Color((float)strength, (float)strength, 1.0F));
@@ -317,11 +205,6 @@ class AttractedBranchesExtra extends TreeDisplayExtra   {
 			else 
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 		}
-		/*		if (quartet.compatible(tree, node))
-					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorYes, g);
-		 */
-
-
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
@@ -338,59 +221,208 @@ class AttractedBranchesExtra extends TreeDisplayExtra   {
 	}
 
 	public void turnOff() {
+		parallelizer.shutDown();
+		legend.setVisible(false);	
+		removePanelPlease(legend);
 		super.turnOff();
 	}
-
-
+	/*.................................................................................................................*/
 	public void setTree(Tree tree) {
 		myTree = (MesquiteTree)tree;
 		doCalcs();
-		
 	}
-}
-/*
- MQParallelizer is instantiated
-Constructor is passed number of threads
+	/* ................................................................................................................. */
 
-go method:
--- callsback to get item number
--- callback to do first calculation on that item, passing null for array of employees, and gets in return an array of employees that need to be cloned for subsequent ones and an array of objects needed for that thread
--- Sets up threads and gets them going, and monitors their progress
+	int selectedBranch = -1;
+	int altMovingBranch = -1;
+	NumberArray geneHappinessWithCurrent; //, geneHappinessWithMoved;
+	IntegerArray branchPreferenceForMoved;
+	int numGeneTrees = 0;
 
-Setting up threads:
-in constructor of each thread, calls back to ask each of employees to be cloned. Gets new employee, which at end will have to be fired.
-
-in thread.run():
-Has loop calling back to do calculation on next item, passing array of employees & array of objects to be used for the calculation 
-
-
- * */
-
-class MQParallelizer {
-	MesquiteModule module;
-	int nThreads;
-	public MQParallelizer(MesquiteModule module, int nThreads){
-		this.module = module;
-		this.nThreads = nThreads;
+	
+	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+	Parallelizer parallelizer = new Parallelizer(this, 8);
+	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+	/* ................................................................................................................. */
+	boolean calculationsPending = true;
+	void doCalcs(){
+		if (myTree == null){
+			resetLegend("There is no tree");
+			return;
+		}
+		if (module.geneTreeSource == null || module.distanceTask == null){
+			resetLegend("Not ready");
+			return;
+		}
+		selectedBranch = myTree.singleSelected();
+		if (selectedBranch <0){
+			resetLegend("You must select exactly one branch (try using the arrow tool)");
+			return;
+		}
+		if (!module.ready){
+			resetLegend("The module says it's not ready");
+			return;
 	}
-	void doCalc(int item){
+		resetLegend("Calculations underway");
+		calculationsPending = true;
+
+		//Debugg.println("@@@@@@@@@@@@@@doCalcs@@@@@@");
+		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+		parallelizer.go();
+		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+		calculationsPending = false;
+		resetLegend("Done");
+
+	}
+
+	/* ................................................................................................................. */
+	void calculateHappinessWithTreeP(Tree concatTree, TreeSource geneTreeSource, NumberFor2Trees distanceTask, NumberArray geneHappiness, boolean verbose){
+		Taxa taxa = concatTree.getTaxa();
+		if (verbose) System.err.println(" concattree " + ((MesquiteTree)concatTree).writeTreeSimpleByNames(concatTree.getRoot(), false));
+
+		geneHappiness.resetSize(numGeneTrees);
+		geneHappiness.deassignArray();
+		MesquiteNumber result = new MesquiteNumber();
+		for (int iG = 0; iG < numGeneTrees; iG++){
+			Tree geneTree = geneTreeSource.getTree(taxa, iG);
+			result.setToUnassigned();
+			if (verbose)
+				System.err.println(" genetree " + ((MesquiteTree)geneTree).writeTreeSimpleByNames(geneTree.getRoot(), false));
+			distanceTask.calculateNumber(concatTree, geneTree, result, null);
+			if (verbose)
+				System.err.println(" result " + result);
+			if (distanceTask.largerIsFurther())
+				result.changeSign();
+			if (verbose)
+				System.err.println(" result2 " + result);
+			geneHappiness.setValue(iG, result);
+		}
+	}
+	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+	//Following to satisfy Parallelizable interface
+	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	public int getTotalPossibleParallelItemCount(){
+		return myTree.getNumNodeSpaces();
+	}
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	public int getNextParallelItem(){ //return -1 if none more
+		int iN = 0;
+		while (iN< myTree.getNumNodeSpaces()){
+			if (myTree.nodeInTree(iN) && myTree.legalBranchMove(iN, selectedBranch) && parallelizer.itemUncalculated(iN))
+				return iN;
+			iN++;
+		}
+		return -1;
+	}
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	public ParallelParams doFirstParallelCalculation(){
+		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
+		resetLegend("Calculations underway.");
+		altMovingBranch = -1;
+		calculationsPending = true;
+		if (branchPreferenceForMoved != null) 
+			branchPreferenceForMoved.zeroArray();
+		if (myTree == null){
+			resetLegend("There is no tree");
+			return null;
+		}
+		if (module.geneTreeSource == null || module.distanceTask == null){
+			resetLegend("Not ready");
+			return null;
+		}
+		selectedBranch = myTree.singleSelected();
+		if (selectedBranch <0){
+			resetLegend("You must select exactly one branch (try using the arrow tool)");
+			return null;
+		}
+		numGeneTrees = module.geneTreeSource.getNumberOfTrees(myTree.getTaxa());		if (geneHappinessWithCurrent == null)
+			geneHappinessWithCurrent = new NumberArray(numGeneTrees);
+		else {
+			geneHappinessWithCurrent.resetSize(numGeneTrees);
+			geneHappinessWithCurrent.deassignArray();
+		}
+		if (branchPreferenceForMoved == null) 
+			branchPreferenceForMoved = new IntegerArray(myTree.getNumNodeSpaces());
+		else 
+			branchPreferenceForMoved.resetSize(myTree.getNumNodeSpaces());
+		branchPreferenceForMoved.zeroArray();
+
+		treeDisplay.repaint();
+		if (verbose) System.err.println("@ doFirstParallelCalculation 2");
+		//calculating happiness with current tree
+		calculateHappinessWithTreeP(myTree,module.geneTreeSource, module.distanceTask, geneHappinessWithCurrent, false);
+
+		treeDisplay.repaint();
+		ParallelParams pp = new ParallelParams();
+		pp.responsibleEmployer = module;
+		pp.employees = new MesquiteModule[]{module.geneTreeSource, module.distanceTask};
+		pp.threadObjects = new Object[]{ myTree.cloneTree(), new NumberArray(numGeneTrees)};
+
+		if (verbose) System.err.println("@ doFirstParallelCalculation 3");
+		//now calculating happiness with first alternative tree
+		int firstItem = getNextParallelItem();
+		int result = doParallelCalculation(firstItem, pp);
+		treeDisplay.repaint();
+		if (result > 0)
+			parallelizer.setItemStatus(firstItem, 2);
+		else
+			parallelizer.setItemStatus(firstItem, 3);
+		if (verbose) System.err.println("@ doFirstParallelCalculation 4");
+
+		return pp;
+	}
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	public ParallelParams cloneForParallel(ParallelParams params){
+		if (params == null)
+			return null;
+		ParallelParams pp = new ParallelParams();
+		pp.responsibleEmployer = module;
+		pp.employees = new MesquiteModule[]{parallelizer.cloneEmployee(module, module.geneTreeSource, TreeSource.class), parallelizer.cloneEmployee(module, module.distanceTask, NumberFor2Trees.class)};
+		pp.threadObjects = new Object[]{ myTree.cloneTree(), new NumberArray(numGeneTrees)};
+		return pp; //not parallel yet!
 	}
 	
-	int getNextItem(){
-		return -1;//
+	public boolean pleaseReuseParallelThreads(){
+		return true;
 	}
-	public void go(){
-		//first step, do one calculation, and use its snapshot to build others
-		
-		//Next, build others and set them going
-		
-		//Manage the thread ing and reporting
-	}
-	class PThread extends MesquiteThread {
-		public PThread(){
+
+	boolean verbose = false;
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	public int doParallelCalculation(int item, ParallelParams params){ //returns success result when finished
+		if (verbose) System.err.println("@ doParallelCalculation 1 ITEM " + item);
+		treeDisplay.repaint();
+		MesquiteTree alternative = (MesquiteTree)params.threadObjects[0];
+		NumberArray geneHappinessWithMoved = (NumberArray)params.threadObjects[1];
+
+		TreeSource geneTreeSource = (TreeSource)params.employees[0];
+		NumberFor2Trees distanceTask = (NumberFor2Trees)params.employees[1];
+		alternative.setToClone(myTree);
+		boolean moveSuccessful = alternative.moveBranch(item, selectedBranch, false);
+		if (!moveSuccessful)
+			System.err.println("@@@@@@@@ unsuccessful move from " + item + " to " + selectedBranch);
+		CommandRecord.tick("Calculating matches of gene trees to alternative tree (branch " + item + " moved)"); 
+		if (verbose) System.err.println("Calculating matches of gene trees to alternative tree (branch " + item + " moved)");
+		treeDisplay.repaint();
+		calculateHappinessWithTreeP(alternative, geneTreeSource, distanceTask, geneHappinessWithMoved, false);
+
+		//now count how many gene trees are happier with alternative
+		MesquiteNumber happinessC = new MesquiteNumber();
+		MesquiteNumber happinessM = new MesquiteNumber();
+		if (verbose) System.err.println("@ doParallelCalculation 2 ");
+		for (int iG = 0; iG < numGeneTrees; iG++){
+			geneHappinessWithCurrent.placeValue(iG, happinessC);
+			geneHappinessWithMoved.placeValue(iG, happinessM);
+			if (verbose) System.err.println("@ doParallelCalculation 3 " + iG + " current " + happinessC + " moved " + happinessM);
+			if (happinessM.greaterThan(happinessC))
+				branchPreferenceForMoved.increment(item);
+
 		}
-		public void run(){
-			
-		}
+		treeDisplay.repaint();
+		return 0;
 	}
+
+
 }
+
+
