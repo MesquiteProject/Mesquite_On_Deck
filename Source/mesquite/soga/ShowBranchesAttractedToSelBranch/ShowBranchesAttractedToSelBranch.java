@@ -304,7 +304,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 
 
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-	Parallelizer parallelizer = new Parallelizer(this, 8);
+	Parallelizer parallelizer = new Parallelizer(this, 14);
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	boolean ready(){
 		if (myTree == null){
