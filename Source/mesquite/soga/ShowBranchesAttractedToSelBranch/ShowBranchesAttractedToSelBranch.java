@@ -38,6 +38,8 @@ import mesquite.soga.lib.GeneScoreOfTree;
 
 /* To do: 
 -- use other tool rather than selection, so doesn't dull colour, and so selection can be used for other things, e.g. to restrict branches surveyed.
+-- unexpected, or an error: With Pellenattus, selecting CYPRE shows interest from MRCA of limatus group, but the attracted gene trees don't seem to reflect that. 
+			BUT that may because the move allows townsendii & longimanus to form a clade!!!
 */
 /* ======================================================================== */
 public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  //SHOULD BE ONE TREE ONLY
@@ -54,7 +56,6 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 			matrixSource = (CharMatrixSource)hireNamedEmployee(CharMatrixSource.class, "#StoredMatrices");
 			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Concatenated tree's score according to the gene");
-			//System.err.println("@ geneTreeSource " + geneTreeSource + " matrixSource " + matrixSource + " scoreTask " + scoreTask);
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
@@ -552,7 +553,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		boolean moveSuccessful = alternative.moveBranch(item, selectedBranch, false);
 		if (!moveSuccessful) System.err.println("@@@@@@@@ unsuccessful move from " + item + " to " + selectedBranch);
 		CommandRecord.tick("Calculating matches of gene trees to alternative tree (branch " + item + " moved)"); 
-		
+
 		if (verbose) System.err.println("Calculating matches of gene trees to alternative tree (branch " + item + " moved)");
 		repaintTree();
 		calculateHappinessWithTreeP(alternative, scoreTask, geneHappinessWithMoved, false);
@@ -570,7 +571,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 			if (happinessM.greaterThan(happinessC)) {
 				branchPreferenceForMoved.increment(item);
 				genesPreferringBranchMoved[item][iG] = true;
-		}
+			}
 
 		}
 		int soFar = parallelizer.getTotalCalculated();
@@ -587,7 +588,13 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 
 	/**Add any desired menu items to the right click popup*/
 	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
-		popup.addItem("List genes preferring this branch moved to selected", ownerModule, new MesquiteCommand("showGenesAttracted", this), Integer.toString(branch));
+		String name = "genes";
+		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.TREE)
+			name = "gene trees";		
+		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT)
+			name = "gene matrices";		
+		popup.addItem("List " + name + " preferring this branch moved to selected", ownerModule, new MesquiteCommand("showGenesAttracted", this), Integer.toString(branch));
+		popup.addItem("Select " + name + " preferring this branch moved to selected", ownerModule, new MesquiteCommand("selectGenesAttracted", this), Integer.toString(branch));
 	}
 	/*.................................................................................................................*/
 	Parser parser = new Parser();
@@ -597,20 +604,36 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 			int node = MesquiteInteger.fromString(parser);
 			if (node >= 0 && genesPreferringBranchMoved != null && node< genesPreferringBranchMoved.length){
 				String s = "";
-				
-				
 				for (int i = 0; i<genesPreferringBranchMoved[node].length; i++){
-					
+
 					if (genesPreferringBranchMoved[node][i])
 						s += " " + i;
 				}
 				if (StringUtil.notEmpty(s)) ownerModule.logln("Genes preferring branch to move:\n" + s);
 			}
 		}
+		else if (checker.compare(this.getClass(), "Selects genes want the node to move to the selected branch", "[node]", commandName, "selectGenesAttracted")) {
+			parser.setString(arguments);
+			int node = MesquiteInteger.fromString(parser);
+			if (node >= 0 && genesPreferringBranchMoved != null && node< genesPreferringBranchMoved.length){
+				Selectionable selectionable = null;
+				if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.TREE)
+					selectionable = module.geneTreeSource.getSelectionable();		
+				else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT)
+					selectionable = module.matrixSource.getSelectionable();		
+				if (selectionable != null)
+					for (int i = 0; i<genesPreferringBranchMoved[node].length; i++){
+						if (genesPreferringBranchMoved[node][i]){
+							selectionable.setSelected(i, true);
+						}
+					}
+				selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+			}
+		}
 		return null;
 	}
-	
-	
+
+
 
 }
 
