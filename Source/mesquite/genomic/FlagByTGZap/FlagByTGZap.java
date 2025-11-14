@@ -83,8 +83,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 
 	/*
 	 * TO ADD
-	 * -- give param info
-	 * -- build trimmers and selectors
+	 * -- add option to delete codon positions in non-transcriptome
 	 */
 
 
@@ -98,6 +97,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	MesquiteBoolean onlyTaxaWithData = new MesquiteBoolean(onlyTaxaWithDataDEFAULT); //(-o) Whether to calculate gap frequencies only from taxa with data in matrix
 
 	int whichFlagged = whichFlaggedDEFAULT;  //Which are flagged, transcriptomes, nontranscripomes, or botht
+	boolean whichFlaggedFixed = false; // can be an incoming condition at startup, and fixes which flagged
 	MesquiteBoolean selectTranscriptomes = new MesquiteBoolean(selectTranscriptomesDEFAULT); //Whether to consider gap frequencies as well
 	/* Definition of block discordance. 
 	 * The discordance over a block of contiguous sites is defined as the per-site average of the individual discordances of the sites.
@@ -126,6 +126,10 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
+		if (condition != null && condition instanceof MesquiteInteger){
+			whichFlagged = ((MesquiteInteger)condition).getValue();
+			whichFlaggedFixed = true;
+		}
 		if (!MesquiteThread.isScripting()) {
 			if (!queryOptions(null))
 				return false;
@@ -206,6 +210,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets which are selected.", "[0=transcriptomes, 1=nontranscriptomes, 2 = both]", commandName, "whichFlagged")) {
+			if (whichFlaggedFixed)
+				return null;
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
 				whichFlagged = s;
@@ -220,7 +226,6 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				parametersChanged();
 			}
 		}
-
 		else if (checker.compare(this.getClass(), "Sets whether or not to consider gap frequencies.", "[on or off]", commandName, "considerGapFreqs")) {
 			boolean current = considerGapFreqs.getValue();
 			considerGapFreqs.toggleValue(parser.getFirstToken(arguments));
@@ -370,9 +375,10 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		toSelectField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes"}, toSelect);
 
 
-
+		if (!whichFlaggedFixed){
 		dialog.addLabel("Discordant regions to be indicated by flagging within:");
 		whichFlaggedField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes", "Both"}, whichFlagged);
+		}
 		//	int c  = chooseBadSitesRadioButtons.getValue();
 		//	chooseBadSites.setValue(c == 0);
 
@@ -411,7 +417,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			ignoreExcluded.setValue(igEx.getState());
 			considerGapFreqs.setValue(cGF.getState());
 			onlyTaxaWithData.setValue(oTWD.getState());
-			whichFlagged = whichFlaggedField.getValue();
+			if (whichFlaggedField != null)
+				whichFlagged = whichFlaggedField.getValue();
 			selectTranscriptomes.setValue(toSelectField.getValue() == 0);
 			resetParamsInfo();
 			storePreferences();

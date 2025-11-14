@@ -18,6 +18,8 @@ package mesquite.genomic.TrimByTGZap;
 
 import mesquite.categ.lib.RequiresAnyDNAData;
 import mesquite.lib.CompatibilityTest;
+import mesquite.lib.UndoReference;
+import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.MatrixFlagger;
 import mesquite.lib.duties.MatrixFlaggerForTrimming;
 import mesquite.molec.lib.TrimSitesByFlagger;
@@ -40,6 +42,14 @@ public class TrimByTGZap extends TrimSitesByFlagger {
 	/*.................................................................................................................*/
 	public boolean isPrerelease() {
 		return false;
+	}
+	/*.................................................................................................................*/
+	/** Called to alter data in those cells selected in table*/
+	public boolean trimMatrix(CharacterData data,  UndoReference undoReference){
+		boolean ttgz =  super.trimMatrix(data, undoReference);
+		if (ttgz)
+			data.removeCharactersThatAreEntirelyGaps(false);
+		return ttgz;
 	}
 
 	/*.................................................................................................................*/
