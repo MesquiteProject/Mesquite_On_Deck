@@ -70,7 +70,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	// parameters =================================
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
 	static double relWtGapDiffDEFAULT = 1.0;
-	static int blockSizeDEFAULT = 10; 
+	static int blockSizeDEFAULT = 16; 
 	static int minNucsDEFAULT = 3; 
 	static int FLAG_Transcriptomes = 0;
 	static int FLAG_Nontranscriptomes = 1;
@@ -98,7 +98,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 
 	int whichFlagged = whichFlaggedDEFAULT;  //Which are flagged, transcriptomes, nontranscripomes, or botht
 	boolean whichFlaggedFixed = false; // can be an incoming condition at startup, and fixes which flagged
-	MesquiteBoolean selectTranscriptomes = new MesquiteBoolean(selectTranscriptomesDEFAULT); //Whether to consider gap frequencies as well
+	MesquiteBoolean selectTranscriptomes = new MesquiteBoolean(selectTranscriptomesDEFAULT); //Whether the selected taxa are transcriptomes or non-tranascriptomes
 	/* Definition of block discordance. 
 	 * The discordance over a block of contiguous sites is defined as the per-site average of the individual discordances of the sites.
 	 * 
@@ -514,19 +514,23 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		int tsNWD = 0;
 		int ntsN = 0;
 		int ntsNWD = 0;
-		// Calculate frequencies of nucleotides and gaps in both transcriptome and non-transcriptome taxa. The state needs to be unambiguous. Uncertainties/polymorphisms are not considered.
+		
+		/* Calculate frequencies of nucleotides and gaps in both transcriptome and non-transcriptome taxa. 
+		 * The state needs to be unambiguous. Uncertainties/polymorphisms are not considered.
+		*/
 		for (int it = 0; it < data.getNumTaxa(); it++) {
 			int state = getEffectiveState(data, ic, it);
 			boolean countGaps = !onlyTaxaWithData.getValue() || taxonHasData[it];
+			
 			if (taxonIsTranscriptome(it, data)){
 				tsN++;
 				if (countGaps)
 					tsNWD++;
-				if (state < GAP){
+				if (state < GAP){  //Observed nucleotide!
 					tsFreqACGT[state]++;
 					tsNumNucs++;
 				}
-				else if (state == GAP){
+				else if (state == GAP){ //Gap
 					if (countGaps)
 						tsNumGaps++;
 				}
@@ -535,19 +539,22 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				ntsN++;
 				if (countGaps)
 					ntsNWD++;
-				if (state < GAP){
+				if (state < GAP){ //Observed nucleotide!
 					ntsFreqACGT[state]++;
 					ntsNumNucs++;
 				}
-				else if (state == GAP){
+				else if (state == GAP){  //Gap
 					if (countGaps)
 						ntsNumGaps++;
 				}
 			}
 		}
 
-		//Find the most frequent nucleotide among the transcriptomes. (If two are equal, there is none.) 
-		//If there is no dominant transcriptome nucleotide, the site is ignored
+		/*	Now we have calculated the frequencies of sites and gaps in transcriptome and non-transcriptome taxa for this site.
+		 * 	Find the most frequent nucleotide among the transcriptomes. (If two are equal, there is none.) 
+			If there is no dominant transcriptome nucleotide, the site is ignored
+		 
+		 */
 		double freqDiff = 0;
 		if (ntsNumNucs> minNucs){ //enough data for frequencies
 			int tsDominant = -1;
@@ -562,16 +569,21 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				else if (tsFreqACGT[i]==maxFreq)
 					mult = true;
 			}
-
-			// If there is a dominant transcriptome nucleotide, then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes.
+			/* We now have the dominant state (tsDominant) and its frequency (maxFreq) among transcriptomes
+			If there is a single dominant state (mult == false)
+			then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes.
+			This currently uses transcriptomes as the one to define dominant state
+			under the assumption that they are more likely to align better and have a single dominant state in these alignments.
+			That could be changed. */
 			if (!mult && tsDominant >=0){
 				freqDiff = (1.0*tsFreqACGT[tsDominant]/tsNumNucs) - (1.0*ntsFreqACGT[tsDominant]/ntsNumNucs);
-				//		System.err.println("    " + ic + "  freqDiff " +  freqDiff);
-				//		System.err.println("    " + ic + "  tsFREQ " +  (1.0*tsFreqACGT[tsDominant]/tsNumNucs) + " ntsFREQ " + (1.0*ntsFreqACGT[tsDominant]/ntsNumNucs));
-				//		if (discord)
-				//			System.err.println("@ " + ic);
 			}
 		}
+		
+		//Site discordance is this freqDiff if gaps are not being considered.
+		if (!considerGapFreqs.getValue())
+			return freqDiff;
+		
 		//If gaps are considered, then calculate the gap frequency difference gapDiff = freq(gaps in non-transcriptomes) - freq(gaps in transcriptomes). (Not absolute value.)
 		double gapDiff = 0;
 		if (considerGapFreqs.getValue()){
@@ -586,12 +598,12 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				gapDiff = fGapNTS-fGapTS;
 		}
 
-		//Site discordance is then freqDiff if gaps are not being considered, maximum(freqDiff, gapDiff) if gaps are considered.
+		//Site discordance is then maximum(freqDiff, gapDiff) if gaps are considered.
 		return MesquiteDouble.maximum(freqDiff, gapDiff * relWtGapDiff);
 	}
 
 	/*======================================================*/
-	/** Marks those characters in conflict with others*/
+	/** Marks those characters that have discordant frequencies or gappiness between transcriptomes and non-transcriptomes*/
 	public void assessSiteDiscordance(CategoricalData data){
 		if (!data.getTaxa().anySelected())
 			return;
@@ -612,17 +624,28 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			return;
 		double blockDiscordance = 0;  //since ic's being conflicted is already considered; was 0 before shift to allow skipping excluded
 		int lastHit = -1;
+		int firstHit = -1;
 		int k =1;  //since the first step of the span is already considered through ic being conflicted; was 0 before shift to allow skipping excluded
-		for (int icN=getNextCharacter(data, ic); icN>=0 && k<spanSize; icN=getNextCharacter(data, icN), k++) {  //this construction is used in case one is skipping characters
+		for (int icN=ic; icN>=0 && k<spanSize; icN=getNextCharacter(data, icN), k++) {  //this construction is used in case one is skipping characters
 			if (icN < discordanceBySite.length && discordanceBySite[icN]>0) {
 				blockDiscordance += discordanceBySite[icN];
-				lastHit = icN;
+
+				if (discordanceBySite[icN]>= proportionDiscord){ //don't extend block into concordant area
+					if (firstHit <0)
+						firstHit = icN;
+					lastHit = icN;
+				}
 			}			
 		}
 		if (blockDiscordance/spanSize >= proportionDiscord) {
 			k = 0;
+			/*Total block discordance is enough to flag, but don't flag until first discordant site, or past last discordant site.
+			 * 
+			 * */
+			 
+			
 			for (int icN=ic; icN>=0 && k<spanSize; icN=getNextCharacter(data, icN), k++)   //this construction is used in case one is skipping characters
-				if (icN<toSelect.length && icN<=lastHit)
+				if (icN<toSelect.length && icN<=lastHit && icN>=firstHit)
 					toSelect[icN]=true;
 
 		}
@@ -698,11 +721,16 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 						numTaxaCounted++;
 				}
 			}
+			
+			//First, assess the discordance of all individual sites
 			assessSiteDiscordance((CategoricalData)data);
+			
+			//Second, assess block discordances and mark spans for flagging
 			for (int ic=getFirstCharacter(data); ic>=0; ic=getNextCharacter(data, ic)) {  //this construction is used in case one is skipping characters
 				selectSpanByProportion(ic, siteDiscordance, toSelect, blockDiscordanceThreshold, blockSize, data);
 			}
 
+			//Flag the cells according to whether transcriptomes or non-trnascriptomes are to be flagged
 			for (int ic=getFirstCharacter(data); ic>=0; ic=getNextCharacter(data, ic)) {  // construction used in case one is skipping characters
 				if (toSelect[ic]) {
 					for (int it = 0; it<numTaxa; it++){
