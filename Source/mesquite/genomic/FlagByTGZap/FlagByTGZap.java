@@ -71,7 +71,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
 	static double relWtGapDiffDEFAULT = 1.0;
 	static int blockSizeDEFAULT = 16; 
-	static int minNucsDEFAULT = 3; 
+	static int minNucsTDEFAULT = 1; 
+	static int minNucsGDEFAULT = 3; 
 	static int FLAG_Transcriptomes = 0;
 	static int FLAG_Nontranscriptomes = 1;
 	static int FLAG_Both = 2;
@@ -92,7 +93,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	double relWtGapDiff = relWtGapDiffDEFAULT;
 	int blockSize = blockSizeDEFAULT; //(-b) Block size
 	MesquiteBoolean ignoreExcluded  = new MesquiteBoolean(ignoreExcludedDEFAULT); //(-ie) Whether to ignore excluded characters
-	int minNucs = minNucsDEFAULT;  //(-m) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
+	int minNucsT = minNucsTDEFAULT;  //(-mt) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
+	int minNucsG = minNucsGDEFAULT;  //(-mg) //minimum number of nucleotides for nucleotide frequency to be calculated (e.g. non-gaps) in non-transcriptome taxa
 	MesquiteBoolean considerGapFreqs = new MesquiteBoolean(considerGapFreqsDEFAULT); //(-g) Whether to consider gap frequencies as well
 	MesquiteBoolean onlyTaxaWithData = new MesquiteBoolean(onlyTaxaWithDataDEFAULT); //(-o) Whether to calculate gap frequencies only from taxa with data in matrix
 
@@ -158,7 +160,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		temp.addLine("blockDiscordanceThreshold " + blockDiscordanceThreshold);
 		temp.addLine("relWtGapDiff  " + relWtGapDiff);
 		temp.addLine("blockSize " + blockSize);
-		temp.addLine("minNucs " + minNucs);
+		temp.addLine("minNucsT " + minNucsT);
+		temp.addLine("minNucGs " + minNucsG);
 		temp.addLine("ignoreExcluded " + ignoreExcluded.toOffOnString());
 		temp.addLine("considerGapFreqs " + considerGapFreqs.toOffOnString());
 		temp.addLine("onlyTaxaWithData " + onlyTaxaWithData.toOffOnString());
@@ -201,10 +204,18 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 					parametersChanged(); 
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets minimum number of nucleotides among non-transcriptome taxa for TGZap selection.", "[integer]", commandName, "minNucs")) {
+		else if (checker.compare(this.getClass(), "Sets minimum number of nucleotides among transcriptome taxa for TGZap selection.", "[integer]", commandName, "minNucsT")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
-				minNucs = s;
+				minNucsT = s;
+				if (!MesquiteThread.isScripting())
+					parametersChanged(); 
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets minimum number of nucleotides among non-transcriptome taxa for TGZap selection.", "[integer]", commandName, "minNucsG")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)){
+				minNucsG = s;
 				if (!MesquiteThread.isScripting())
 					parametersChanged(); 
 			}
@@ -259,7 +270,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		StringUtil.appendXMLTag(buffer, 2, "blockDiscordanceThreshold", blockDiscordanceThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "relWtGapDiff", relWtGapDiff);  
 		StringUtil.appendXMLTag(buffer, 2, "blockSize", blockSize);  
-		StringUtil.appendXMLTag(buffer, 2, "minNucs", minNucs);  
+		StringUtil.appendXMLTag(buffer, 2, "minNucsT", minNucsT);  
+		StringUtil.appendXMLTag(buffer, 2, "minNucsG", minNucsG);  
 		StringUtil.appendXMLTag(buffer, 2, "whichFlagged", whichFlagged);  
 		StringUtil.appendXMLTag(buffer, 2, "ignoreExcluded", ignoreExcluded);  
 		StringUtil.appendXMLTag(buffer, 2, "considerGapFreqs", considerGapFreqs);  
@@ -279,8 +291,10 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			relWtGapDiff = MesquiteDouble.fromString(content);
 		if ("blockSize".equalsIgnoreCase(tag))
 			blockSize = MesquiteInteger.fromString(content);
-		if ("minNucs".equalsIgnoreCase(tag))
-			minNucs = MesquiteInteger.fromString(content);
+		if ("minNucsG".equalsIgnoreCase(tag))
+			minNucsG = MesquiteInteger.fromString(content);
+		if ("minNucsT".equalsIgnoreCase(tag))
+			minNucsT = MesquiteInteger.fromString(content);
 		if ("ignoreExcluded".equalsIgnoreCase(tag))
 			ignoreExcluded.setValue(MesquiteBoolean.fromTrueFalseString(content));
 		if ("considerGapFreqs".equalsIgnoreCase(tag))
@@ -297,9 +311,9 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		return "1.0";
 	}
 
-/* ("@ should these be called windows not blocks?"*/
+	/* ("@ should these be called windows not blocks?"*/
 	IntegerField blockSizeField;
-	IntegerField minNucsField;
+	IntegerField minNucsTField, minNucsGField;
 	DoubleField propDiscordField, freqDiffField, relWtGapDiffField;
 	Checkbox igEx, cGF, oTWD;
 	SingleLineTextField paramsInfo;
@@ -339,7 +353,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				+ "<li>The overall discordance of a site is:<ul>"
 				+ "<li>freqDiff if gaps are not considered</li>"
 				+"<li>maximum(freqDiff, gapDiff*relativeWeightOfGaps) if gaps are considered</li></ul></li>"
-			+ "</ol>";
+				+ "</ol>";
 
 		dialog.appendToHelpString(s);
 		if (taxa != null && !taxa.anySelected()) {
@@ -347,7 +361,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 					+"\n\nSelect all the rows in the matrix that are from transcriptomes (or all those from non-transcriptomes, if that is easier), and try again.");
 			dialog.addBlankLine();
 			dialog.addPrimaryButtonRow("OK", null);
-		dialog.prepareAndDisplayDialog();  //TODO add just OK
+			dialog.prepareAndDisplayDialog();  //TODO add just OK
 			dialog.dispose();
 			return false;
 		}
@@ -362,11 +376,12 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		dialog.addLabel("Criteria for discordance:");
 		blockSizeField = dialog.addIntegerField("Block length (number of adjacent sites over which discordance is averaged) (-b)", blockSize, 4);
 		propDiscordField = dialog.addDoubleField("Block discordance threshold (average site discordance to trigger block selection) (-d)", blockDiscordanceThreshold, 4);
-		minNucsField = dialog.addIntegerField("Min. # nucleotides (non-gaps) in non-transcriptomes to assess site nucleotide frequencies (-m)", minNucs, 4);
+		minNucsTField = dialog.addIntegerField("Min. # nucleotides (non-gaps) in transcriptomes to assess site nucleotide frequencies (-mt)", minNucsT, 4);
+		minNucsGField = dialog.addIntegerField("Min. # nucleotides (non-gaps) in non-transcriptomes to assess site nucleotide frequencies (-mg)", minNucsG, 4);
 		cGF = dialog.addCheckBox("Consider gap frequencies as well (-g)", considerGapFreqs.getValue());
 		oTWD = dialog.addCheckBox("In counting gaps, ignore taxa with no sequence in matrix (-o)", onlyTaxaWithData.getValue());
 		relWtGapDiffField = dialog.addDoubleField("Gap vs. nucleotide weight (1.0 or less, e.g.,1.0 = equal weight; 0.5 = gaps weighted half as much) (-w)", relWtGapDiff, 4);
-	igEx = dialog.addCheckBox("Ignore excluded characters (-ie)", ignoreExcluded.getValue());
+		igEx = dialog.addCheckBox("Ignore excluded characters (-ie)", ignoreExcluded.getValue());
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("Sequences selected by the user are:");
 		int toSelect = 1;
@@ -376,8 +391,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 
 
 		if (!whichFlaggedFixed){
-		dialog.addLabel("Discordant regions to be indicated by flagging within:");
-		whichFlaggedField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes", "Both"}, whichFlagged);
+			dialog.addLabel("Discordant regions to be indicated by flagging within:");
+			whichFlaggedField = dialog.addRadioButtons (new String[] {"Transcriptomes", "Non-transcriptomes", "Both"}, whichFlagged);
 		}
 		//	int c  = chooseBadSitesRadioButtons.getValue();
 		//	chooseBadSites.setValue(c == 0);
@@ -385,7 +400,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		blockSizeField.getTextField().addTextListener(this);
 		relWtGapDiffField.getTextField().addTextListener(this);
 		propDiscordField.getTextField().addTextListener(this);
-		minNucsField.getTextField().addTextListener(this);
+		minNucsTField.getTextField().addTextListener(this);
+		minNucsGField.getTextField().addTextListener(this);
 		cGF.addItemListener(this);
 		oTWD.addItemListener(this);
 		igEx.addItemListener(this);
@@ -413,7 +429,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			relWtGapDiff = relWtGapDiffField.getValue();
 			//	frequencyDifferenceThreshold = freqDiffField.getValue();
 			blockSize = blockSizeField.getValue();
-			minNucs = minNucsField.getValue();
+			minNucsT = minNucsTField.getValue();
+			minNucsG = minNucsGField.getValue();
 			ignoreExcluded.setValue(igEx.getState());
 			considerGapFreqs.setValue(cGF.getState());
 			onlyTaxaWithData.setValue(oTWD.getState());
@@ -432,7 +449,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			propDiscordField.setValue(blockDiscordanceThresholdDEFAULT);
 			relWtGapDiffField.setValue(relWtGapDiffDEFAULT);
 			blockSizeField.setValue(blockSizeDEFAULT);
-			minNucsField.setValue(minNucsDEFAULT);
+			minNucsTField.setValue(minNucsTDEFAULT);
+			minNucsGField.setValue(minNucsGDEFAULT);
 			igEx.setState(ignoreExcludedDEFAULT);
 			cGF.setState(considerGapFreqsDEFAULT);
 			oTWD.setState(onlyTaxaWithDataDEFAULT);
@@ -447,7 +465,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		resetParamsInfo();
 	}
 	void resetParamsInfo(){
-		String info = "b=" + blockSizeField.getValueAsString() + " d=" + propDiscordField.getValueAsString() + " w=" + relWtGapDiffField.getValueAsString() + " m=" + minNucsField.getValueAsString()
+		String info = "b=" + blockSizeField.getValueAsString() + " d=" + propDiscordField.getValueAsString() + " w=" + relWtGapDiffField.getValueAsString() + " mt=" + minNucsTField.getValueAsString() + " mg=" + minNucsGField.getValueAsString()
 		+ " g =" + cGF.getState();
 		if (cGF.getState())
 			info += " o =" + oTWD.getState();
@@ -514,14 +532,14 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		int tsNWD = 0;
 		int ntsN = 0;
 		int ntsNWD = 0;
-		
+
 		/* Calculate frequencies of nucleotides and gaps in both transcriptome and non-transcriptome taxa. 
 		 * The state needs to be unambiguous. Uncertainties/polymorphisms are not considered.
-		*/
+		 */
 		for (int it = 0; it < data.getNumTaxa(); it++) {
 			int state = getEffectiveState(data, ic, it);
 			boolean countGaps = !onlyTaxaWithData.getValue() || taxonHasData[it];
-			
+
 			if (taxonIsTranscriptome(it, data)){
 				tsN++;
 				if (countGaps)
@@ -553,10 +571,12 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		/*	Now we have calculated the frequencies of sites and gaps in transcriptome and non-transcriptome taxa for this site.
 		 * 	Find the most frequent nucleotide among the transcriptomes. (If two are equal, there is none.) 
 			If there is no dominant transcriptome nucleotide, the site is ignored
-		 
+
 		 */
 		double freqDiff = 0;
-		if (ntsNumNucs> minNucs){ //enough data for frequencies
+		double freqDiffTtoG = 0;
+		double freqDiffGtoT = 0;
+		if (ntsNumNucs> minNucsG){ //enough data for frequencies a
 			int tsDominant = -1;
 			int maxFreq = 0;
 			boolean mult = false;
@@ -571,19 +591,36 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			}
 			/* We now have the dominant state (tsDominant) and its frequency (maxFreq) among transcriptomes
 			If there is a single dominant state (mult == false)
-			then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes.
-			This currently uses transcriptomes as the one to define dominant state
-			under the assumption that they are more likely to align better and have a single dominant state in these alignments.
-			That could be changed. */
+			then calculate freqDiff = the *absolute* value of the difference between its frequency in transcriptomes vs. non-transcriptomes. */
 			if (!mult && tsDominant >=0){
-				freqDiff = (1.0*tsFreqACGT[tsDominant]/tsNumNucs) - (1.0*ntsFreqACGT[tsDominant]/ntsNumNucs);
+				freqDiffTtoG = (1.0*tsFreqACGT[tsDominant]/tsNumNucs) - (1.0*ntsFreqACGT[tsDominant]/ntsNumNucs);
 			}
 		}
-		
+		if (tsNumNucs > minNucsT){ //enough data for frequencies
+			int ntsDominant = -1;
+			int maxFreq = 0;
+			boolean mult = false;
+			for (int i = 0; i<4; i++){
+				if (ntsFreqACGT[i]>maxFreq){
+					mult = false;
+					ntsDominant = i;
+					maxFreq = ntsFreqACGT[i];
+				}
+				else if (ntsFreqACGT[i]==maxFreq)
+					mult = true;
+			}
+			/* This does the same as the previous block, but this time looking from the non-transcriptomes toward the transcriptomes */
+			if (!mult && ntsDominant >=0){
+				freqDiffGtoT = (1.0*ntsFreqACGT[ntsDominant]/ntsNumNucs) - (1.0*tsFreqACGT[ntsDominant]/tsNumNucs);
+			}
+
+		}
+		freqDiff = MesquiteDouble.maximum(freqDiffTtoG, freqDiffGtoT);
+
 		//Site discordance is this freqDiff if gaps are not being considered.
 		if (!considerGapFreqs.getValue())
 			return freqDiff;
-		
+
 		//If gaps are considered, then calculate the gap frequency difference gapDiff = freq(gaps in non-transcriptomes) - freq(gaps in transcriptomes). (Not absolute value.)
 		double gapDiff = 0;
 		if (considerGapFreqs.getValue()){
@@ -592,10 +629,10 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				ntsN = ntsNWD;
 			}
 			double fGapTS = tsNumGaps*1.0/tsN;
-			double fGapNTS = ntsNumGaps*1.0/ntsN;
-			//System.err.println("@ ic " + ic + " fGapTS " + fGapTS + " fGapNTS " + fGapNTS);
-			if (fGapNTS>fGapTS)
-				gapDiff = fGapNTS-fGapTS;
+			double fGapGS = ntsNumGaps*1.0/ntsN;
+			//System.err.println("@ ic " + ic + " fGapTS " + fGapTS + " fGapGS " + fGapGS);
+			if (fGapGS>fGapTS)
+				gapDiff = fGapGS-fGapTS;
 		}
 
 		//Site discordance is then maximum(freqDiff, gapDiff) if gaps are considered.
@@ -642,8 +679,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			/*Total block discordance is enough to flag, but don't flag until first discordant site, or past last discordant site.
 			 * 
 			 * */
-			 
-			
+
+
 			for (int icN=ic; icN>=0 && k<spanSize; icN=getNextCharacter(data, icN), k++)   //this construction is used in case one is skipping characters
 				if (icN<toSelect.length && icN<=lastHit && icN>=firstHit)
 					toSelect[icN]=true;
@@ -721,10 +758,10 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 						numTaxaCounted++;
 				}
 			}
-			
+
 			//First, assess the discordance of all individual sites
 			assessSiteDiscordance((CategoricalData)data);
-			
+
 			//Second, assess block discordances and mark spans for flagging
 			for (int ic=getFirstCharacter(data); ic>=0; ic=getNextCharacter(data, ic)) {  //this construction is used in case one is skipping characters
 				selectSpanByProportion(ic, siteDiscordance, toSelect, blockDiscordanceThreshold, blockSize, data);
