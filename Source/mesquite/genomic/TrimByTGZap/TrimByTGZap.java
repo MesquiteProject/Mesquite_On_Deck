@@ -58,12 +58,12 @@ public class TrimByTGZap extends TrimSitesByFlagger {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Trim Sites by TGZap";
+		return "Trim by TGZap";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Deletes characters according to TGZap criteria." ;
+		return "Deletes cells of alignment according to TGZap criteria." ;
 	}
 	/*.................................................................................................................*/
 	/** returns the version number at which this module was first released.  If 0, then no version number is claimed.  If a POSITIVE integer
