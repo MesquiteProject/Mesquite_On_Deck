@@ -48,7 +48,10 @@ public class NumConcordantSNPsInGene extends NumCharsInformativeConcordant imple
 	public boolean largerIsBetter(){
 		return true;
 	}
-	
+	public boolean requestPrimaryChoice(){
+		return true;
+	}
+
 	/*.................................................................................................................*/
 	 public String getName() {
 	return "Number of Concordant SNPs in Gene";

@@ -52,7 +52,7 @@ import mesquite.lib.ui.TextRotator;
 import mesquite.soga.lib.ABBABABACalculator;
 
 /*======================================================================== */
-public class ABBABABAOnTree extends TreeDisplayAssistantA {
+public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	public void getEmployeeNeeds() { // This gets called on startup to harvest information; override this and inside, call registerEmployeeNeed
 		EmployeeNeed e2 = registerEmployeeNeed(MatrixSourceCoord.class, getName() + " needs a source of matrices whose ancestral states will be reconstructed", "The source of characters is chosen initially or in the Source of Character Matrices submenu");
 	}
@@ -247,6 +247,12 @@ public class ABBABABAOnTree extends TreeDisplayAssistantA {
 	/* ................................................................................................................. */
 	public String getExplanation() {
 		return "For four selected tips, shows ABBA/BABA/BBAA proporitions.";
+	}
+
+	public void setTree(Tree tree) {
+		if (operator != null)
+			operator.setTree(tree);
+		
 	}
 }
 

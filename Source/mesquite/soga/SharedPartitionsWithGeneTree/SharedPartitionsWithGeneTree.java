@@ -41,7 +41,9 @@ public class SharedPartitionsWithGeneTree extends SharedPartitions2Trees impleme
 	public boolean largerIsBetter(){
 		return true;
 	}
-	
+	public boolean requestPrimaryChoice(){
+		return true;
+	}
 	/*.................................................................................................................*/
 	 public String getName() {
 	return "Shared Partitions with Gene Tree";

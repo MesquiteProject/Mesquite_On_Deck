@@ -72,7 +72,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 	// parameters =================================
 	static double blockDiscordanceThresholdDEFAULT = 0.2; 
 	static double relWtGapDiffDEFAULT = 1.0;
-	static int blockSizeDEFAULT = 16; 
+	static int blockSizeDEFAULT = 15; 
 	static int minNucsTDEFAULT = 1; 
 	static int minNucsGDEFAULT = 1; 
 
