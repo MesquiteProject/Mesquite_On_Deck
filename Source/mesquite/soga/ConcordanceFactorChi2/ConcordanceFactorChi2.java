@@ -99,7 +99,7 @@ sDF1, sDF2
    	 }
 	/*.................................................................................................................*/
   	 public String getExplanation() {
-		return "Calculates the chi-square.";
+		return "Calculates the chi-square for gene tree discordance equality.";
    	 }
    	public boolean isPrerelease(){
    		return true;

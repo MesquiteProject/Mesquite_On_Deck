@@ -43,6 +43,11 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		return true;
 	}
 	
+	public String purposeOfEmployee(MesquiteModule mb){
+		if (mb == treeSourceTask)
+			return "to supply gene trees for ASTRAL";
+		return super.purposeOfEmployee(mb);
+	}
 	protected abstract String getOfficialAppNameInAppInfo();
 	protected abstract String getProgramNameForDisplay();
 	protected abstract String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath);
@@ -136,8 +141,10 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		script += executionCommand(liaison.getASTRALPath(), unique + "genes.tre", unique + "output.tre ", unique + "Astral.log");
 
 		MesquiteFile.putFileContents(scriptPath, script, false);
+		logln("Sending gene trees to ASTRAL for analysis.");
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
 		if (success){
+			logln("ASTRAL finished; harvesting results.");
 			if (!MesquiteFile.fileExists(outputPath)) {
 				deleteSupportDirectory();
 				return ResultCodes.NOTHING_RETURNED;
@@ -153,6 +160,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 					}
 				outputFile.closeReading();
 			}
+			logln("ASTRAL results harvested.");
 
 		}
 		if (!MesquiteTrunk.developmentMode)

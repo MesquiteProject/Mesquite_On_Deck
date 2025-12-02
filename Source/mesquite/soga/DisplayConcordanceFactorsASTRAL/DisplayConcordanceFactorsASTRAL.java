@@ -161,12 +161,13 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 		if (!MesquiteDouble.isCombinable(q1) || !MesquiteDouble.isCombinable(q2) || !MesquiteDouble.isCombinable(q3)){
 			return colorNeutral;
 		}
-		double R = 1.0; //imbalance factor of q2, q3 to deserve colour; default 2
+		double palenessMultiplier = 0;
+		Color color = Color.white;
+		/*double R = 1.0; //imbalance factor of q2, q3 to deserve colour; default 2
 		//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
 		double secondary = q2;
 		if (q3>q2)
 			secondary = q3;
-		Color color = Color.white;
 		if (q2>q1 || q3>q1) 
 			color = baseRed;
 		else if (q2>q3*R && q2>=0.15)
@@ -180,12 +181,23 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			else 
 				palenessMultiplier = (q3-q1)+0.2;
 		}
+		*/
+		double propImbalance = (Math.abs(q2-q3)*2/(q2+q3));
+		if (q2> q1 || q3>q1)
+			color = baseRed;
+		else if (propImbalance <0.1)
+			color = Color.gray;
+		else if (q3>q2)
+			color = baseBlue;
+		else if (q2>q3)
+			color = baseGreen;
+		double ceiling = 0.3;
 		//System.err.println("@n " + node + " q1 " + q1 + " q2 " + q2 + " q3 " + q3 + " pale " + palenessMultiplier + " color " + color);
-		if (palenessMultiplier<1.0) {
+		if (palenessMultiplier<ceiling) {
 			Color c = color;
-			int red =paleComponent(c.getRed(), palenessMultiplier);
-			int green =paleComponent(c.getGreen(), palenessMultiplier);
-			int blue =paleComponent(c.getBlue(), palenessMultiplier);
+			int red =paleComponent(c.getRed(), ceiling-palenessMultiplier);
+			int green =paleComponent(c.getGreen(), ceiling-palenessMultiplier);
+			int blue =paleComponent(c.getBlue(), ceiling-palenessMultiplier);
 			color = new Color(red, green, blue);
 		}
 		return new ColorDistribution(color);

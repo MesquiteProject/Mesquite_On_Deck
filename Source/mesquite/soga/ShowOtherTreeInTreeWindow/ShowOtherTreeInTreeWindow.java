@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.ShowOtherTreeInTreeWindow;
+package mesquite.soga.ShowOtherTreeInTreeWindow;
 
 import java.awt.*;
 
@@ -41,7 +41,8 @@ public class ShowOtherTreeInTreeWindow extends TreeWindowAssistantI  {
 	DrawTreeCoordinator treeDrawCoordTask;
 	TreeSource extraTreeSource;
 	ShowOtherTreeExtra extra;
-
+	int mainPending = 0;
+	int extraPending = 0;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		//	addCheckMenuItem(null, "Show & Compare Other Tree", new MesquiteCommand("showTree", this), showTree);
@@ -355,15 +356,18 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 		recalculateField(2);
 		mainTreeDisplay.redoCalculations(78344);
 		extraTreeDisplay.redoCalculations(78243);
-		mainTreeDisplay.forceRepaint();
-		extraTreeDisplay.forceRepaint();
-		mainTreeDisplay.forceRepaint();
+		repaintBoth();
 	}
 	void repaintBoth(){
+		ownerModule.mainPending = 2;
+		ownerModule.extraPending = 2;
+		extraTreeDisplay.forceRepaint();
 		mainTreeDisplay.forceRepaint();
 		extraTreeDisplay.forceRepaint();
+		mainTreeDisplay.forceRepaint();
 	}
-
+	/*=======================================================*/
+	/*=======================================================*/
 	void rotateAndRefresh(){
 		boolean mainRotated = false;
 		boolean extraRotated = false;
@@ -372,17 +376,12 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 			boolean rotated = true;
 			while (tries++<20 && rotated){
 				extraRotated = TreeUtil.rotateToMatch(extraTree, mainTree, false);
-			//	if (!extraRotated)
-			//		extraRotated = TreeUtil.rotateToMatch(extraTree, mainTree, true);
 				if (ownerModule.rotateMainTree.getValue()) {
 					mainRotated = TreeUtil.rotateToMatch(mainTree, extraTree, false);
-				//	if (!mainRotated)
-				//		mainRotated = TreeUtil.rotateToMatch(mainTree, extraTree, true);
 				}
 				rotated = extraRotated || mainRotated;
 			}
 			extraRotated = TreeUtil.rotateToMatch(extraTree, mainTree, false);
-			Debugg.println("@ tries " + tries);
 		}
 		recalculateField(3);
 		extraTreeDisplay.setTree(extraTree);
@@ -390,11 +389,16 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 		extraTreeDisplay.recalculatePositions();
 		extraTreeDisplay.setVisible(true);
 
-		extraTreeDisplay.forceRepaint();	
-		mainTreeDisplay.forceRepaint();	
+		if (ownerModule.rotateMainTree.getValue()) {
+			mainTreeDisplay.redoCalculations(12263);
+			mainTreeDisplay.recalculatePositions();
+		}
+		repaintBoth();	
 		if (mainRotated)
 			mainTree.notifyListeners(ownerModule, new Notification(MesquiteListener.PARTS_SWAPPED));
 	}
+	/*=======================================================*/
+	/*=======================================================*/
 	void setExtraTree(Tree tree, int whichNumber){
 		if (extraTreeDisplay == null || tree == null)
 			return;
@@ -432,9 +436,19 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 	int lastOrientation = -100;
 	/* ========================================= */
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
+		//pending
+		if (ownerModule.mainPending>0){
+			ownerModule.mainPending--; //this has already been done
+			if (ownerModule.extraPending==0){ //extra has been done, and now that this had been done, extra can be called again
+				extraTreeDisplay.forceRepaint();
+			}
+		}
 		if (!ownerModule.showTree.getValue())
 			return;
 		mainTree = (MesquiteTree)tree;
+		if (extraTreeScroll!= null){  //Make sure this is done if later turned on
+			extraTreeScroll.setMaximumValue(ownerModule.extraTreeSource.getNumberOfTrees(tree.getTaxa()));
+		}
 		if (!treeDisplay.isUpDownRightLeft()){
 			ownerModule.turnOff();
 			return;
@@ -520,7 +534,6 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 
 	void drawLine(int xMain, int yMain, int xExtra, int yExtra, Graphics g){
 		Color c = g.getColor();
-		//g.drawLine(xMain, yMain, xExtra + extraTreeDisplay.getBounds().x, yExtra + extraTreeDisplay.getBounds().y);
 		GraphicsUtil.drawTransparentLine(g, xMain, yMain, xExtra + extraTreeDisplay.getBounds().x, yExtra + extraTreeDisplay.getBounds().y, Color.gray, 2);
 		g.setColor(c);
 	}
@@ -541,10 +554,7 @@ class ShowOtherTreeExtra extends TreeDisplayExtra  {
 		recalculateField(5);
 		mainTreeDisplay.redoCalculations(78244);
 		extraTreeDisplay.redoCalculations(78243);
-		mainTreeDisplay.forceRepaint();
-		extraTreeDisplay.forceRepaint();
-		mainTreeDisplay.forceRepaint();
-
+		repaintBoth();
 	}
 
 
@@ -626,10 +636,20 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 
 	/* ========================================= */
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
+		//pending
+		if (ownerModule.extraPending>0){
+			ownerModule.extraPending--; //this has now been done
+			if (ownerModule.mainPending>0) //main has been done, and now that this had been done, extra can be called again
+				mainTreeDisplay.forceRepaint();
+		}
+
 		extraTree = (MesquiteTree)tree;
 		if (extraTree == null || mainTreeDisplay == null)
 			return;
 		Taxa taxa = extraTree.getTaxa();
+		if (scroll!= null){  //Make sure this is done if later turned on
+			scroll.setMaximumValue(ownerModule.extraTreeSource.getNumberOfTrees(tree.getTaxa()));
+		}
 		mainTree = (MesquiteTree)mainTreeDisplay.getTree();
 		TaxonPolygon[] mainPolys = mainTreeDisplay.getTreeDrawing().namePolys;
 		if (mainPolys == null)
@@ -677,7 +697,9 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 	}
 
 	void drawLine(int xMain, int yMain, int xExtra, int yExtra, Graphics g){
+		Color c = g.getColor();
 		GraphicsUtil.drawTransparentLine(g, xMain - extraTreeDisplay.getBounds().x, yMain - extraTreeDisplay.getBounds().y, xExtra, yExtra, Color.gray, 2);
+		g.setColor(c);
 	}
 
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {

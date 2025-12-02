@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.AttachASTRALDiagnosticsToTree;
+package mesquite.soga.AttachASTRAL3DiagnosticsToTree;
 /*~~  */
 
 import java.util.*;
@@ -35,7 +35,7 @@ import mesquite.pairwise.lib.*;
 import mesquite.soga.lib.ASTRALLiaison;
 
 /* ======================================================================== */
-public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
+public class AttachASTRAL3DiagnosticsToTree extends TreeAlterer {
 	/*.................................................................................................................*/
 	public boolean loadModule() {
 		return true;
@@ -126,7 +126,7 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
-			outputBuffer.append(geneTree.writeTreeSimpleByNames()); 
+			outputBuffer.append(geneTree.writeTreeByT0Names(true)); 
 			outputBuffer.append(StringUtil.lineEnding());
 		}
 		MesquiteFile.putFileContents(rootDir + unique+"genes.tre", outputBuffer,false);
@@ -135,7 +135,7 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 		speciesTree.removeAllInternalNodeLabels(speciesTree.getRoot());
 		
 		//Debugg.println if name as _ or other special, gets quoted, therefore ASTRAL fails. need to use t0!!!!!!!
-		MesquiteFile.putFileContents(rootDir + unique+"species.tre", speciesTree.writeTreeSimpleByNames(),false);
+		MesquiteFile.putFileContents(rootDir + unique+"species.tre", speciesTree.writeTreeByT0Names(true),false);
 
 		String scriptPath = rootDir + "astralScipt" + unique + ".bat";
 		String outputPath = rootDir + unique + "output.tre";
@@ -147,6 +147,7 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 		//	else 
 		//		script += StringUtil.protectFilePath(liaison.getASTRALPath()) + " -C -c " + unique+"species.tre" + "  -s 0 -u 2 -o " + unique + "output.tre  " + unique + "genes.tre 2> " + unique + "Astral.log";
 		MesquiteFile.putFileContents(scriptPath, script, false);
+		System.err.println("About to send gene trees to ASTRAL III");
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
 		NameReference 	q1Ref = NameReference.getNameReference("q1");
 		NameReference 	q2Ref = NameReference.getNameReference("q2");
@@ -156,12 +157,16 @@ public class AttachASTRALDiagnosticsToTree extends TreeAlterer {
 		if (success){
 			if (!MesquiteFile.fileExists(outputPath)) {
 				//deleteSupportDirectory(); //Debugg.print
+				System.err.println("No results recovered from from ASTRAL III ");
+				MesquiteFile.showDirectory(rootDir);
+				
 				return false;
 			}
+			System.err.println("Results recovered from ASTRAL III");
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
 			if (outputFile.openReading()) {
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, null, "@newickDialect.ASTRAL", "ASTRAL");
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, null, "@newickDialect.ASTRAL", "ASTRAL");
 				if (trees != null) {
 					for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree treeO = (MesquiteTree)trees.elementAt(itr);
