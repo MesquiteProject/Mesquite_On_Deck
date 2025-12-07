@@ -198,7 +198,7 @@ public class SplitTGZBlocks extends DNADataAlterer implements DataAltererParalle
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Split TGZ Blocks";
+		return "Split (De-homologize) TGZ Blocks";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
