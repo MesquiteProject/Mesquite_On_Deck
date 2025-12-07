@@ -582,6 +582,7 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 		if (ownerModule.showColors.getValue()){
 			decoratorMain.drawOnTree(tree, drawnRoot,  colorsAtNodesMain, colorStates, true, g); //decorator
 		}
+
 	}
 
 	void drawLine(int xMain, int yMain, int xExtra, int yExtra, Graphics g){
@@ -594,6 +595,9 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 		drawOnTree(tree, drawnRoot, g);
+	}
+	public boolean requestTraceMode(){
+		return ownerModule.showColors.getValue();
 	}
 	/* ========================================= */
 
@@ -747,6 +751,7 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 			}
 
 		}
+		g.drawString(extraTree.getName(), 4, extraTreeDisplay.getHeight()-6); 
 	}
 
 	void drawLine(int xMain, int yMain, int xExtra, int yExtra, Graphics g){
