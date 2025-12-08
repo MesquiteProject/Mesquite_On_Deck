@@ -33,7 +33,8 @@ public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {
 		return "ASTRAL-III";
 	}
 	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath+ " -t 8 -o " + outputPath + " 2> " +logPath + "\n";
+		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath+ " -t " + getNumThreads() + " -o " + outputPath + " 2> " +logPath + "\n";
+		System.err.println("@ command3 " + command);
 		return command;
 	}
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){

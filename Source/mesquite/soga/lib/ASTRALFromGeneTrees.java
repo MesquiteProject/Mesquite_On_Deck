@@ -93,7 +93,11 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			storePreferences();
 	}
 	/*.................................................................................................................*/
-	
+	protected int getNumThreads(){
+		if (liaison == null)
+			return 1;
+		return liaison.numThreads;
+	}
 	/*.................................................................................................................*/
    /** TreeBlockFillers should override this if they want special commands to be sent to a tree window if a tree window is created after they are used. */
  	 public String getExtraTreeWindowCommands (boolean finalTree, long treeBlockID){

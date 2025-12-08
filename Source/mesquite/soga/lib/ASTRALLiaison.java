@@ -33,6 +33,7 @@ public class ASTRALLiaison {
 	MesquiteModule ownerModule;
 	String versionCodeName;
 	String versionPublicName;
+	public int numThreads = 1;
 	
 	public ASTRALLiaison(MesquiteModule ownerModule, String versionCodeName, String versionPublicName) {
 		this.ownerModule = ownerModule;
@@ -55,6 +56,8 @@ public class ASTRALLiaison {
 			alternativeManualPath = content;
 		else if ("useBuiltInIfAvailable".equalsIgnoreCase(tag)) 
 			useBuiltInIfAvailable = MesquiteBoolean.fromTrueFalseString(content);
+		else if ("numThreads".equalsIgnoreCase(tag)) 
+			numThreads = MesquiteInteger.fromString(content);
 	
 	}
 	/*.................................................................................................................*/
@@ -63,6 +66,7 @@ public class ASTRALLiaison {
 		if (!StringUtil.blank(alternativeManualPath))
 			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
+		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -73,6 +77,7 @@ public class ASTRALLiaison {
 	/*.................................................................................................................*/
 	SingleLineTextField programPathField =  null;
 	SingleLineTextField manualOptionsField =  null;
+	IntegerField threadsField;
 	Checkbox ua3 = null;
 	public boolean queryOptions() {
 		if (!ownerModule.okToInteractWithUser(ownerModule.CAN_PROCEED_ANYWAY, "Querying Options")) 
@@ -84,7 +89,10 @@ public class ASTRALLiaison {
 		AppChooser appChooser = new AppChooser(versionCodeName, versionPublicName, useBuiltInIfAvailable, alternativeManualPath);
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
-
+		
+		//System.err.println("@ Add threadsField only if ASTRAL  version used allows threads setting
+		threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
+		
 		dialog.addLargeOrSmallTextLabel("This is a very early draft of ASTRAL communication. Eventually, there were will options for running ASTRAL. "
 				+" Also, there will be a choice to either use existing gene trees, or to infer them now, before sending them to ASTRAL. "
 				+"For now, it will use a block of gene trees already in the file.");
@@ -97,6 +105,7 @@ public class ASTRALLiaison {
 			alternativeManualPath = appChooser.getManualPath(); //for preference writing
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
+			numThreads = threadsField.getValue();
 			ownerModule.storePreferences();
 		}
 		dialog.dispose();
