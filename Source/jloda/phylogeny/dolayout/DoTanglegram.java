@@ -25,6 +25,7 @@ import java.util.*;
 import java.util.concurrent.atomic.DoubleAdder;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import jloda.graph.Node;
 
 import static jloda.phylogeny.dolayout.Common.*;
 

@@ -25,16 +25,21 @@ public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		return super.startJob(arguments, condition, hiredByName);
 	}
-
+	public boolean loadModule(){
+		return false;
+	}
 	protected  String getOfficialAppNameInAppInfo() {
 		return "ASTRAL3";
 	}
 	protected  String getProgramNameForDisplay() {
 		return "ASTRAL-III";
 	}
-	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath+ " -t " + getNumThreads() + " -o " + outputPath + " 2> " +logPath + "\n";
-		System.err.println("@ command3 " + command);
+	protected String executionCommand(String ASTRALPath) {
+		String command = "java -jar " +StringUtil.protectFilePath(ASTRALPath);
+		return command;
+	}
+	protected String executionArguments(String geneTreesPath, String outputPath) {
+		String command = "  -i " + geneTreesPath+ " -t " + getNumThreads() + " -o " + outputPath;
 		return command;
 	}
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){

@@ -15,7 +15,6 @@ package mesquite.soga.ShowOtherTreeInTreeWindow;
 
 import java.awt.*;
 
-import mesquite.ancstates.ShadeStatesOnTree.ShadeStatesOnTree;
 import mesquite.cont.lib.ContinuousAdjustable;
 import mesquite.cont.lib.ContinuousDistribution;
 import mesquite.cont.lib.ContinuousHistory;
@@ -38,9 +37,13 @@ import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteCMenuItemSpec;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteImage;
+import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MiniScroll;
 import mesquite.lib.ui.MousePanel;
+import mesquite.soga.lib.GeneScoreOfTree;
+import mesquite.soga.lib.RotateTreeToMatchTree;
+import mesquite.trees.ShadeNumbersOnTree.ShadeNumbersOnTree;
 import mesquite.trees.lib.TaxonPolygon;
 
 /* ======================================================================== */
@@ -48,10 +51,12 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 	DrawTreeCoordinator treeDrawCoordTask;
 	TreeSource extraTreeSource;
 	ShowOtherTreeExtra extra;
-
-	ShadeStatesOnTree colorTask;
+	RotateTreeToMatchTree rotatorTask;
+	ShadeNumbersOnTree colorTask;
 	int mainPending = 0;
 	int extraPending = 0;
+	MesquiteCommand ctC = null;
+	MesquiteString rotatorTaskName = new MesquiteString();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		makeMenu("Compare_Tree");
@@ -60,11 +65,20 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 		extraTreeSource= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 		rotateMenuItem = addCheckMenuItem(null, "Rotate Main Tree for Better Match", new MesquiteCommand("rotateMain", this), rotateMainTree);
 		showColorsMenuItem = addCheckMenuItem(null, "Show Colors", new MesquiteCommand("showColors", this), showColors);
-		colorTask = (ShadeStatesOnTree)hireNamedEmployee(ShadeStatesOnTree.class, "#ShadeStatesOnTree");
+		colorTask = (ShadeNumbersOnTree)hireNamedEmployee(ShadeNumbersOnTree.class, "#ShadeNumbersOnTree");
 		colorTask.doCommand("showTerminalBoxes", "off", CommandChecker.defaultChecker);
 		colorTask.setUseMenubar(false);
-		addMenuItem("Close Compare Tree", new MesquiteCommand("close", this));
-		addMenuSeparator();
+		rotatorTask = (RotateTreeToMatchTree)hireEmployee(RotateTreeToMatchTree.class, "Rotator to make trees align as well as possible");
+		if (rotatorTask == null)
+			return sorry("Rotator not found!");
+		ctC = makeCommand("setRotator",  this);
+		rotatorTaskName.setValue(rotatorTask.getName());
+		if (numModulesAvailable(RotateTreeToMatchTree.class)>1) {
+			MesquiteSubmenuSpec mss = addSubmenu(null, "Rotator to Align Trees", ctC, RotateTreeToMatchTree.class);
+			mss.setSelected(rotatorTaskName);
+		}
+				addMenuItem("Close Compare Tree", new MesquiteCommand("close", this));
+				addMenuSeparator();
 		return true;
 	}
 
@@ -128,6 +142,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 		sn.addLine("setTaxa " + getProject().getTaxaReferenceExternal(taxa));
 		sn.addLine("getTreeSource", extraTreeSource);
 		sn.addLine("getTreeDrawCoordinator", treeDrawCoordTask);
+		sn.addLine("setRotator", rotatorTask);
 		sn.addLine("setExtraTree " + (currentTree+1));
 
 		sn.addLine("rotateMain " + rotateMainTree.toOffOnString());
@@ -152,6 +167,16 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 			rotateMainTree.toggleValue(arguments);
 			if (extra!= null){
 				extra.rotateAndRefresh();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Rotator module to use", "[module]", commandName, "setRotator")) {
+			RotateTreeToMatchTree temp = (RotateTreeToMatchTree)replaceEmployee(RotateTreeToMatchTree.class, arguments, "Rotator to make trees align as well as possible", rotatorTask);
+			if (temp !=null){
+				rotatorTask = temp;
+				rotatorTaskName.setValue(rotatorTask.getName());
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+				return rotatorTask;
 			}
 		}
 		else if (checker.compare(this.getClass(), "Whether to show colors", "[true/false]", commandName, "showColors")) {
@@ -239,7 +264,7 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 	ContinuousAdjustable colorStates;
 	Rectangle rotateRect = new Rectangle(0,0,0,0);
 	SquaredReconstructor colorReconstructor = new SquaredReconstructor();
-	ContinuousHistory colorsAtNodesMain, colorsAtNodesExtra;
+	NumberArray colorsAtNodesMain, colorsAtNodesExtra;
 	ExtraExtraColor colorTDE = null;
 	public TScroll extraTreeScroll = null;
 	Image rotateImage;
@@ -271,8 +296,8 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 		extraTreeDisplay.addExtra(extraExtra);
 		extraTreeDisplay.setVisible(true);
 		extraTreeScroll.setVisible(true); 
-		colorsAtNodesMain = new ContinuousHistory(treeDisplay.getTaxa(), 1, null);
-		colorsAtNodesExtra = new ContinuousHistory(treeDisplay.getTaxa(), 1, null);
+		colorsAtNodesMain = new NumberArray(1);
+		colorsAtNodesExtra = new NumberArray(1);
 		decoratorMain = ownerModule.colorTask.createTreeDecorator( treeDisplay,  this);
 		decoratorMain.useColorTable(MesquiteColorTable.DEFAULTALLCOLORTABLE);
 		decoratorExtra = ownerModule.colorTask.createTreeDecorator( extraTreeDisplay,  this);
@@ -380,9 +405,13 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 		mainTreeDisplay.forceRepaint();
 	}
 	/*=======================================================*/
+	boolean nearRoot(Tree tree, int  node){
+		int depth = tree.depthToAncestor(node, tree.getRoot());
+		return depth>0 && depth<5;
+	}
 	/*-----------------------------------------*/
 	/** Fills array with sequence of taxa for coloring */
-	private void fillTaxonSequence(Tree tree, int node, double[] states, MesquiteInteger num) {
+	private void fillTaxonSequence(Tree tree, int node, double[] states, MesquiteInteger num, int jump) {
 		if (tree.nodeIsTerminal(node)){
 			int t = tree.taxonNumberOfNode(node);
 			states[t] = num.getValue();
@@ -390,11 +419,11 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 		}
 			
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (tree.motherOfNode(node) == tree.getRoot())
-				num.increment();
-			fillTaxonSequence(tree, d, states, num);
-			if (tree.motherOfNode(node) == tree.getRoot())
-				num.increment();
+			if (nearRoot(tree, node))
+				num.add(jump);
+			fillTaxonSequence(tree, d, states, num, jump);
+			if (nearRoot(tree, node))
+				num.add(jump);
 		}
 	}
 
@@ -406,29 +435,32 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 			int tries = 0;
 			boolean rotated = true;
 			while (tries++<20 && rotated){
-				extraRotated = TreeUtil.rotateToMatch(extraTree, mainTree, false);
+				extraRotated = ownerModule.rotatorTask.rotate(extraTree, mainTree, null);
 				if (ownerModule.rotateMainTree.getValue()) {
-					mainRotated = TreeUtil.rotateToMatch(mainTree, extraTree, false);
+					ownerModule.rotatorTask.rotate(mainTree, extraTree, null);
 				}
 				rotated = extraRotated || mainRotated;
 			}
-			extraRotated = TreeUtil.rotateToMatch(extraTree, mainTree, false);
+			extraRotated = ownerModule.rotatorTask.rotate(extraTree, mainTree, null);
 		}
 		if (ownerModule.showColors.getValue()){
 			double[][] colorStatesM = new double[1][taxa.getNumTaxa()];
 			MesquiteInteger num = new MesquiteInteger(1);
-			fillTaxonSequence(mainTree, mainTree.getRoot(), colorStatesM[0], num);
+			int jump = mainTree.numberOfVisibleTerminalsInClade(mainTree.getRoot())/8;
+			if (jump<5)
+				jump = 5;
+			fillTaxonSequence(mainTree, mainTree.getRoot(), colorStatesM[0], num, jump);
 			colorReconstructor.reconstruct(mainTree, colorStatesM, false, true, null);
-			colorsAtNodesMain = (ContinuousHistory)colorsAtNodesMain.adjustSize(mainTree);
-			colorsAtNodesMain.deassignStates();
+			colorsAtNodesMain.resetSize(mainTree.getNumNodeSpaces());
+			colorsAtNodesMain.deassignArray();
 			colorReconstructor.placeReconstructedStates(colorsAtNodesMain);
 			colorStates = new ContinuousAdjustable(taxa, taxa.getNumTaxa());
 			for (int it = 0; it< taxa.getNumTaxa(); it++)
 				colorStates.setState(it, 0, colorStatesM[0][it]);
 
 			colorReconstructor.reconstruct(extraTree, colorStatesM, false, true, null);
-			colorsAtNodesExtra = (ContinuousHistory)colorsAtNodesExtra.adjustSize(extraTree);
-			colorsAtNodesExtra.deassignStates();
+			colorsAtNodesExtra.resetSize(extraTree.getNumNodeSpaces());
+			colorsAtNodesExtra.deassignArray();
 			colorReconstructor.placeReconstructedStates(colorsAtNodesExtra);
 
 		}

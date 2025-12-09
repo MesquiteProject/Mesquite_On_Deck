@@ -16,18 +16,20 @@ package mesquite.soga.lib;
 
 import java.util.*;
 
-
+import mesquite.assoc.lib.TaxaAssociation;
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
+import mesquite.lib.taxa.BasicTaxonNamer;
 import mesquite.lib.taxa.Taxa;
+import mesquite.lib.taxa.Taxon;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 
 /* ======================================================================== */
 public abstract class ASTRALFromGeneTrees extends TreeSearcher implements SpeciesTreeGeneTreeAnalysis {  
-	ASTRALLiaison liaison;
-
+	protected ASTRALLiaison liaison;
+	protected TaxonNamerByContaining namer;
 	TreeSource treeSourceTask;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -36,6 +38,8 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			return false;
 		liaison = new ASTRALLiaison(this, getOfficialAppNameInAppInfo(), getProgramNameForDisplay());
 		loadPreferences();
+		namer = new TaxonNamerByContaining();
+		namer.setUseT0(true);
 		if (!MesquiteThread.isScripting()) {
 			if (!liaison.queryOptions())
 				return false;
@@ -50,8 +54,10 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	}
 	protected abstract String getOfficialAppNameInAppInfo();
 	protected abstract String getProgramNameForDisplay();
-	protected abstract String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath);
-	protected String getTreeString(MesquiteTree geneTree){
+	protected abstract String executionCommand(String ASTRALPath);
+	protected abstract String executionArguments(String geneTreesPath, String outputPath);
+	
+	protected String getTreeString(MesquiteTree geneTree, Taxa speciesTaxa){
 		return geneTree.writeTreeByT0Names(true);
 	}
 	protected abstract Taxa getGeneTaxa(Taxa speciesTaxa);
@@ -132,7 +138,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*geneTaxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(geneTaxa, itr);
-			outputBuffer.append(getTreeString(geneTree)); 
+			outputBuffer.append(getTreeString(geneTree, speciesTaxa)); 
 			outputBuffer.append(StringUtil.lineEnding());
 		}
 		MesquiteFile.putFileContents(rootDir + unique+"genes.tre", outputBuffer,false);
@@ -140,16 +146,18 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		String scriptPath = rootDir + "astralScipt" + unique + ".bat";
 		String outputPath = rootDir + unique + "output.tre";
 
-
+		
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		script += executionCommand(liaison.getASTRALPath(), unique + "genes.tre", unique + "output.tre ", unique + "Astral.log");
-
+		String command = executionCommand(liaison.getASTRALPath());
+		command += executionArguments(unique + "genes.tre", unique + "output.tre ");
+		System.err.println("@ASTRAL script: " + command);
+		script +=  command + " 2> " +unique + "Astral.log" + "\n";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		logln("Sending gene trees to ASTRAL for analysis.");
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
 		if (success){
 			logln("ASTRAL finished; harvesting results.");
-			if (!MesquiteFile.fileExists(outputPath)) {
+			if (!MesquiteFile.fileExists(outputPath) && !MesquiteTrunk.developmentMode) {
 				deleteSupportDirectory();
 				return ResultCodes.NOTHING_RETURNED;
 			}
@@ -205,5 +213,6 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	}
 
 }
+
 
 

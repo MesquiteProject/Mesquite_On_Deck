@@ -65,8 +65,12 @@ public class ASTRALPro3FromGeneFamilies extends ASTRALFromGeneTrees {
 		return getProgramNameForDisplay() + " Tree from Gene Families...";
 	}
 	/*.................................................................................................................*/
-	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath + " -a " + assocPath + " -t " + getNumThreads() + " -o " + outputPath  + " 2> " +logPath + "\n";
+	protected String executionCommand(String ASTRALPath) {
+		String command = StringUtil.protectFilePath(ASTRALPath);
+		return command;
+	}
+	protected String executionArguments(String geneTreesPath, String outputPath) {
+		String command = "  -i " + geneTreesPath + " -a " + assocPath + " -t " + getNumThreads() + " -o " + outputPath;
 		return command;
 	}
 

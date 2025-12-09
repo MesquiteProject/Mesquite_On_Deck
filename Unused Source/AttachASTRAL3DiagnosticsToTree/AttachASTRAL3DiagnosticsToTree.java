@@ -143,7 +143,7 @@ public class AttachASTRAL3DiagnosticsToTree extends TreeAlterer {
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		//	if (liaison.usingASTRAL_III())
-		script += "java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -i " + unique + "genes.tre  -q " + unique+"species.tre -t " + liaison.numThreads + " -o " + unique + "output.tre 2> " + unique + "Astral.log";
+		script += "java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath()) + "  -i " + unique + "genes.tre  -q " + unique+"species.tre -t 2 -o " + unique + "output.tre 2> " + unique + "Astral.log";
 		//	else 
 		//		script += StringUtil.protectFilePath(liaison.getASTRALPath()) + " -C -c " + unique+"species.tre" + "  -s 0 -u 2 -o " + unique + "output.tre  " + unique + "genes.tre 2> " + unique + "Astral.log";
 		MesquiteFile.putFileContents(scriptPath, script, false);
@@ -195,7 +195,8 @@ public class AttachASTRAL3DiagnosticsToTree extends TreeAlterer {
 		else 
 			MesquiteMessage.warnUser("ASTRAL communication didn't work!");
 		
-		deleteSupportDirectory(); //Debugg.print
+		if (!MesquiteTrunk.developmentMode)
+			deleteSupportDirectory(); //Debugg.print
 		return success;
 	/*	if (false) {
 			MesquiteModule mb = findEmployerWithDuty(TreeWindowMaker.class);

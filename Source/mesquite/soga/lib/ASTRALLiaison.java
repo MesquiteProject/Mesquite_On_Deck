@@ -31,6 +31,7 @@ public class ASTRALLiaison {
 	String astralPath = ""; 
 	String alternativeManualPath ="";
 	MesquiteModule ownerModule;
+	
 	String versionCodeName;
 	String versionPublicName;
 	public int numThreads = 1;
@@ -40,6 +41,7 @@ public class ASTRALLiaison {
 		this.versionCodeName = versionCodeName;
 		this.versionPublicName = versionPublicName;
 	}
+	
 	
 	public String getASTRALPath() {
 		return astralPath;
@@ -90,12 +92,11 @@ public class ASTRALLiaison {
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
 		
-		//System.err.println("@ Add threadsField only if ASTRAL  version used allows threads setting
 		threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
 		
-		dialog.addLargeOrSmallTextLabel("This is a very early draft of ASTRAL communication. Eventually, there were will options for running ASTRAL. "
-				+" Also, there will be a choice to either use existing gene trees, or to infer them now, before sending them to ASTRAL. "
-				+"For now, it will use a block of gene trees already in the file.");
+		dialog.addLabel("[This is an early draft of ASTRAL communication.]");
+		if (ownerModule instanceof ASTRALFromGeneTrees)
+			dialog.addLargeOrSmallTextLabel("Arguments: " + ((ASTRALFromGeneTrees) ownerModule).executionArguments("[input_file]", "[output_file]"));
 
 		dialog.addBlankLine();
 
@@ -158,6 +159,7 @@ public class ASTRALLiaison {
 			double q2= tree.getAssociatedDouble(q2Ref, node);
 			double q3= tree.getAssociatedDouble(q3Ref, node);
 			if (MesquiteDouble.isCombinable(q1)){
+				System.err.println("@ q1 " + MesquiteDouble.toString(q1));
 				double R = 2.0; //imbalance factor of q2, q3 to deserve colour
 				//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
 				double secondary = q2;

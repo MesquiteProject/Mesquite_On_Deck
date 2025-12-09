@@ -38,8 +38,12 @@ public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {
 	public String getNameForMenuItem() {
 		return getProgramNameForDisplay() + " Tree (1 Gene Copy /Species)...";
 	}
-	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = StringUtil.protectFilePath(ASTRALPath) + "  -u 2 -t " + getNumThreads() + " -o " + outputPath + " " + geneTreesPath  + " 2> " +logPath + "\n";
+	protected String executionCommand(String ASTRALPath) {
+		String command = StringUtil.protectFilePath(ASTRALPath);
+		return command;
+	}
+	protected String executionArguments(String geneTreesPath, String outputPath) {
+		String command =  "  -u 2 -t " + getNumThreads() + " -o " + outputPath + " " + geneTreesPath;
 		return command;
 	}
 

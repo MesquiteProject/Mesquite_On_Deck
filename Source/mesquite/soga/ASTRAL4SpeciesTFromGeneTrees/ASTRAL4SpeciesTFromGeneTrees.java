@@ -14,25 +14,13 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.ASTRAL4SpeciesTFromGeneTrees;
 /*~~  */
 
-import java.util.*;
-
-import java.awt.*;
-import java.awt.image.ImageObserver;
 
 import mesquite.lib.*;
-import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
-import mesquite.lib.taxa.Taxon;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.soga.SpeciesTreeGeneTreeSearcher.SpeciesTreeGeneTreeSearcher;
 import mesquite.soga.lib.ASTRALFromGeneTrees;
-import mesquite.soga.lib.ASTRALLiaison;
-import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
 import mesquite.assoc.lib.AssociationSource;
-import mesquite.assoc.lib.AssociationsManager;
 import mesquite.assoc.lib.TaxaAssociation;
-import mesquite.distance.lib.*;
-import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
 public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {  
@@ -59,19 +47,26 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return getProgramNameForDisplay() + " Tree (Mult. Gene Copies /Species)";
+		return getProgramNameForDisplay() + " Species Tree (Mult. Gene Copies /Species)";
 	}
 	public String getNameForMenuItem() {
-		return getProgramNameForDisplay() + " Tree (Mult. Gene Copies /Species)...";
+		return getProgramNameForDisplay() + " Species Tree (Mult. Gene Copies /Species)...";
 	}
 	/*.................................................................................................................*/
-	protected String executionCommand(String ASTRALPath, String geneTreesPath, String outputPath, String logPath) {
-		String command = StringUtil.protectFilePath(ASTRALPath) + "  -i " + geneTreesPath + " -a " + assocPath + " -t " + getNumThreads() + " -o " + outputPath  + " 2> " +logPath + "\n";
+	protected String executionCommand(String ASTRALPath) {
+		String command = StringUtil.protectFilePath(ASTRALPath);
 		return command;
 	}
-
-	protected String getTreeString(MesquiteTree geneTree){
-		return geneTree.writeTreeByT0Names(true);
+	protected String executionArguments(String geneTreesPath, String outputPath) {
+		String command = "  -i " + geneTreesPath + " -t " + getNumThreads() + " -o " + outputPath;
+	//	String command = "  -i " + geneTreesPath + " -a " + assocPath + " -t " + getNumThreads() + " -o " + outputPath;
+		return command;
+	}
+	protected String getTreeString(MesquiteTree geneTree, Taxa speciesTaxa){
+		TaxaAssociation assoc = assocSource.getCurrentAssociation(speciesTaxa);
+		namer.setAssociation(assoc);
+		namer.setUseT0(true);
+		return geneTree.writeTreeWithNamer( namer, true, false);
 	}
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){
 		TaxaAssociation assoc = assocSource.getCurrentAssociation(speciesTaxa);
@@ -82,6 +77,7 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 		return taxa;
 	}
 	
+	/*
 	String assocPath = "";
 	protected void writeExtraFiles(String pathStart, Taxa speciesTaxa, Taxa geneTaxa){
 		String assocS = "";
@@ -97,7 +93,7 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 		MesquiteFile.putFileContents(assocPath, assocS,false);
 
 	}
-
+*/
 }
 
 
