@@ -119,6 +119,8 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
   		extras += "setTreeDrawer  #mesquite.trees.SquareLineTree.SquareLineTree; tell It; setEdgeWidth 6; endTell;";
  		extras += "endTell;";
   		extras += "endTell;";
+  		extras += "newWindowAssistant  #mesquite.soga.ShowConcordanceFactorsASTRAL.ShowConcordanceFactorsASTRAL;";
+
  		return extras;
 	 }
 	/*.................................................................................................................*/

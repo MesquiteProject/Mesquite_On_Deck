@@ -42,6 +42,12 @@ public class ASTRAL4FromGeneTrees extends ASTRALFromGeneTrees {
 		String command = StringUtil.protectFilePath(ASTRALPath);
 		return command;
 	}
+	
+	/*
+	 * ASTER algorithm first performs R (4 by default) rounds of search and then repeatedly performs S (4 by default) rounds of subsampling and exploration until no improvement found.
+
+bin/astral4 -r R -s S -o OUTPUT_FILE INPUT_FILE 2>LOG_FILE
+	 * */
 	protected String executionArguments(String geneTreesPath, String outputPath) {
 		String command =  "  -u 2 -t " + getNumThreads() + " -o " + outputPath + " " + geneTreesPath;
 		return command;

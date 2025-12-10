@@ -41,6 +41,8 @@ public class QuartetPainter extends TreeWindowAssistantSGA {  //SHOULD BE ONE TR
 	public Vector extras;
 	OneTreeSource geneTreeSource;
 	QuartetSupportExtra qSExtra;
+	
+	
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
@@ -57,7 +59,7 @@ public class QuartetPainter extends TreeWindowAssistantSGA {  //SHOULD BE ONE TR
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Show Quartet Support";
+		return "[Show Quartet Support]";
 	}
 
 	/*.................................................................................................................*
@@ -93,7 +95,7 @@ public class QuartetPainter extends TreeWindowAssistantSGA {  //SHOULD BE ONE TR
 	}
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
-		return false;
+		return true;
 	}
 
 	public void setTree(Tree tree) {

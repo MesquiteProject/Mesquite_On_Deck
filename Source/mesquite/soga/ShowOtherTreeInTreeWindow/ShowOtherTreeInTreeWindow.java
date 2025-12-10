@@ -66,7 +66,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 		rotateMenuItem = addCheckMenuItem(null, "Rotate Main Tree for Better Match", new MesquiteCommand("rotateMain", this), rotateMainTree);
 		showColorsMenuItem = addCheckMenuItem(null, "Show Colors", new MesquiteCommand("showColors", this), showColors);
 		colorTask = (ShadeNumbersOnTree)hireNamedEmployee(ShadeNumbersOnTree.class, "#ShadeNumbersOnTree");
-		colorTask.doCommand("showTerminalBoxes", "off", CommandChecker.defaultChecker);
+		//colorTask.doCommand("showTerminalBoxes", "off", CommandChecker.defaultChecker);
 		colorTask.setUseMenubar(false);
 		rotatorTask = (RotateTreeToMatchTree)hireEmployee(RotateTreeToMatchTree.class, "Rotator to make trees align as well as possible");
 		if (rotatorTask == null)

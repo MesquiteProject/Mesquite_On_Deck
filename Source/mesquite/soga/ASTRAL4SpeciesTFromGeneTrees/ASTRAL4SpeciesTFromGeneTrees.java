@@ -58,7 +58,7 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 		return command;
 	}
 	protected String executionArguments(String geneTreesPath, String outputPath) {
-		String command = "  -i " + geneTreesPath + " -t " + getNumThreads() + " -o " + outputPath;
+		String command = " -u 2  -i " + geneTreesPath + " -t " + getNumThreads() + " -o " + outputPath;
 	//	String command = "  -i " + geneTreesPath + " -a " + assocPath + " -t " + getNumThreads() + " -o " + outputPath;
 		return command;
 	}
@@ -71,7 +71,7 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){
 		TaxaAssociation assoc = assocSource.getCurrentAssociation(speciesTaxa);
 		if (assoc == null){
-			alert("For ASTRAL-IV to work, there must be two levels of taxa, species and gene copies, and a Taxa Association block linking them");
+			alert("For ASTRAL-IV to estimate a species tree with multiple gene copies within species, there must be two levels of taxa, species and gene copies, and a Taxa Association block linking them");
 		}
 		Taxa taxa = assoc.getOtherTaxa(speciesTaxa);
 		return taxa;

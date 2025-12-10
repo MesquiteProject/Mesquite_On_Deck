@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.DisplayConcordanceFactorsASTRAL;
+package mesquite.soga.ShowConcordanceFactorsIQTREE;
 /*~~  */
 
 import java.util.*;
@@ -21,7 +21,6 @@ import org.apache.commons.math3.stat.inference.ChiSquareTest;
 import java.awt.*;
 import java.awt.image.*;
 
-import mesquite.ancstates.TraceCharacterHistory.TraceCharacterOperator;
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.tree.MesquiteTree;
@@ -29,13 +28,15 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.soga.lib.Quartet;
 
 /* ======================================================================== */
-public class DisplayConcordanceFactorsASTRAL extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
+public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	public Vector extras;
-	NameReference q1 =  NameReference.getNameReference("q1");
-	NameReference q2 = NameReference.getNameReference("q2");
-	NameReference q3 = NameReference.getNameReference("q3");
+	NameReference gDF1nr =  NameReference.getNameReference("gDF1_N");
+	NameReference gDF2nr = NameReference.getNameReference("gDF2_N");
+	NameReference gDFPnr = NameReference.getNameReference("gDFP_N");
+	NameReference gNnr = NameReference.getNameReference("gN");
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
@@ -43,28 +44,7 @@ public class DisplayConcordanceFactorsASTRAL extends TreeWindowAssistantSGA { //
 		addMenuItem( "Close Show Concordance", makeCommand("closeConcordance",  this));
 		return true;
 	} 
-	public double getDiscordantLeft(Tree tree, int node){
-		return tree.getAssociatedDouble(q2, node);
-	}
-	public double getDiscordantRight(Tree tree, int node){
-		return tree.getAssociatedDouble(q3, node);
-	}
-	public double getConcordant(Tree tree, int node){
-		return  tree.getAssociatedDouble(q1, node);
-	}
-
-	/*.................................................................................................................*/
-	public String getName() {
-		return "Show Concordance Factors from ASTRAL";
-	}
-
-
-	/*.................................................................................................................*/
-	/** returns an explanation of what the module does.*/
-	public String getExplanation() {
-		return "Shows gene concordance factors from ASTRAL on the tree." ;
-	}
-
+	
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Closes display of concordance factors", "[on or off]", commandName, "closeConcordance")) {
@@ -74,35 +54,42 @@ public class DisplayConcordanceFactorsASTRAL extends TreeWindowAssistantSGA { //
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
 	}
+
+	public long getDiscordantCountLeft(Tree tree, int node){
+		return tree.getAssociatedLong(gDF1nr, node);
+	}
+	public long getDiscordantCountRight(Tree tree, int node){
+		return tree.getAssociatedLong(gDF2nr, node);
+	}
+	public long getConcordantCount(Tree tree, int node){
+		long left = getDiscordantCountLeft(tree, node);
+		long right = getDiscordantCountRight(tree, node);
+		long poly = tree.getAssociatedLong(gDFPnr, node);
+		long total = getTotalDecisiveCount(tree, node);
+		if (MesquiteLong.isCombinable(total) && MesquiteLong.isCombinable(left) && MesquiteLong.isCombinable(right) && MesquiteLong.isCombinable(poly))
+			return total - left - right - poly;
+		return MesquiteLong.unassigned;
+	}
+	public long getTotalDecisiveCount(Tree tree, int node){
+		return tree.getAssociatedLong(gNnr, node);
+	}
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
 		ConcordanceExtra newPj = new ConcordanceExtra(this, treeDisplay);
 		extras.addElement(newPj);
 		return newPj;
 	}
-	/*.................................................................................................................*/
-	public void closeAllTraceOperators() {
-		if (extras==null)
-			return;
-		Enumeration e = extras.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof TreeDisplayExtra) {
-				TreeDisplayExtra tCO = (TreeDisplayExtra)obj;
-				tCO.turnOff();
-			}
-		}
-	}
-	/*.................................................................................................................*/
-	public void endJob() {
-		closeAllTraceOperators();
-		super.endJob();
-	}
 
 	/*.................................................................................................................*/
-	public boolean isSubstantive(){
-		return true;
-	}   	 
+	public String getName() {
+		return "Show Concordance Factors from IQ-TREE";
+	}
+	/*.................................................................................................................*/
+	/** returns an explanation of what the module does.*/
+	public String getExplanation() {
+		return "Shows gene concordance factors from IQ-TREE on the tree." ;
+	}
+	 
 	/*.................................................................................................................*/
 	/** returns the version number at which this module was first released.  If 0, then no version number is claimed.  If a POSITIVE integer
 	 * then the number refers to the Mesquite version.  This should be used only by modules part of the core release of Mesquite.
@@ -114,20 +101,26 @@ public class DisplayConcordanceFactorsASTRAL extends TreeWindowAssistantSGA { //
 	public boolean isPrerelease(){
 		return true;
 	}
+
+	@Override
 	public void setTree(Tree tree) {
+		// TODO Auto-generated method stub
+		
 	}
+	
 
 
 }
+
 /* ======================================================================== */
 class ConcordanceExtra extends TreeDisplayExtra   {
-	DisplayConcordanceFactorsASTRAL module;
+	ShowConcordanceFactorsIQTREE module;
 	ColorDistribution colorYes = new ColorDistribution(Color.green);
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	ColorDistribution colorWhite = new ColorDistribution(Color.white);
 
 	MesquiteTree myTree;
-	public ConcordanceExtra (DisplayConcordanceFactorsASTRAL ownerModule, TreeDisplay treeDisplay) {
+	public ConcordanceExtra (ShowConcordanceFactorsIQTREE ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 
@@ -136,72 +129,51 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 	ChiSquareTest chi2 = new ChiSquareTest();
 
 	double chiSqEqualFreq(long[] obs){
-		return chi2.chiSquareTest(expEqual, obs);
+		 return chi2.chiSquareTest(expEqual, obs);
+	}
+	public boolean requestTraceMode(){
+		return true;
 	}
 
-	/* 
+	/* Possible highlights
+	 * If concordant is in minority, colour by how bad it is, i.e. how unequal compared to highest of two discordant
+	 * If concordant is in majority
+	 *  -- add spot to show how strongly in majority, i.e. how unequal compared to highest of two discordant, as long as p<0.1, e.g.
+	 *  -- colour to show how unequal are two discordant
+	 * 
 	 * */
-	int paleComponent(int c, double palenessMultiplier) {
-		c = (int)(255 - palenessMultiplier*(255-c));
-		if (c<0) {
-			return 0;
-		}
-		if (c>255) {
-			return 255;
-		}
-		return c;
-	}
-	Color baseRed = ColorDistribution.colorFromHex("#c80546");
-	Color baseGreen = ColorDistribution.colorFromHex("#00c832");
-	Color baseBlue= ColorDistribution.colorFromHex("#0000ff");
 	ColorDistribution getColor(Tree tree, int node){
-		double q2 = module.getDiscordantLeft(tree,node);
-		double q3 = module.getDiscordantRight(tree,node);
-		double q1 = module.getConcordant(tree,node);
-		if (!MesquiteDouble.isCombinable(q1) || !MesquiteDouble.isCombinable(q2) || !MesquiteDouble.isCombinable(q3)){
+		long gLeft = module.getDiscordantCountLeft(tree,node);
+		long gRight = module.getDiscordantCountRight(tree,node);
+		long gN = module.getTotalDecisiveCount(tree,node);
+		//System.err.println("@n " + node + " gLeft " + gLeft + " gRight " + gRight + " gTotal " + gN);
+		if (!MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gN)){
 			return colorNeutral;
 		}
-		double palenessMultiplier = 0;
-		Color color = Color.white;
-		/*double R = 1.0; //imbalance factor of q2, q3 to deserve colour; default 2
-		//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
-		double secondary = q2;
-		if (q3>q2)
-			secondary = q3;
-		if (q2>q1 || q3>q1) 
-			color = baseRed;
-		else if (q2>q3*R && q2>=0.15)
-			color = baseGreen;
-		else	if (q3 > q2*R && q3 >=0.15)
-			color = baseBlue;
-		double palenessMultiplier = (q1-secondary)+0.1;
-		if (q2>q1 || q3>q1) {
-			if (q2>q3)
-				palenessMultiplier = (q2-q1)+0.2;
-			else 
-				palenessMultiplier = (q3-q1)+0.2;
-		}
-		*/
-		double propImbalance = (Math.abs(q2-q3)*2/(q2+q3));
-		if (q2> q1 || q3>q1)
-			color = baseRed;
-		else if (propImbalance <0.1)
-			color = Color.gray;
-		else if (q3>q2)
-			color = baseBlue;
-		else if (q2>q3)
-			color = baseGreen;
-		double ceiling = 0.3;
-		//System.err.println("@n " + node + " q1 " + q1 + " q2 " + q2 + " q3 " + q3 + " pale " + palenessMultiplier + " color " + color);
-		if (palenessMultiplier<ceiling) {
-			Color c = color;
-			int red =paleComponent(c.getRed(), ceiling-palenessMultiplier);
-			int green =paleComponent(c.getGreen(), ceiling-palenessMultiplier);
-			int blue =paleComponent(c.getBlue(), ceiling-palenessMultiplier);
-			color = new Color(red, green, blue);
-		}
-		return new ColorDistribution(color);
 
+		float ch2pDiscordantUnequal = 1.0F;  //highlight these if unequal (suggests introgression)
+		if (gLeft>0 || gRight>0){
+			if (gLeft == gRight)
+				return colorWhite;
+			ch2pDiscordantUnequal = (float)chiSqEqualFreq(new long[]{gLeft, gRight});
+			//System.err.println("@n " + node + " p " + ch2pDiscordantUnequal +  " gLeft " + gLeft + " gRight " + gRight);
+			double whiteCutoff = 0.3;
+			if (ch2pDiscordantUnequal>whiteCutoff)
+				return colorWhite;
+			
+			float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
+			if (gRight>gLeft){  //
+			//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " bscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
+				//return new ColorDistribution(new Color(0.86F, 0.86F, 1.0F));  //blue
+				return new ColorDistribution(new Color(scaled, scaled, 1.0F));  //blue
+			}
+			else {
+				float greenBrightness = 0.9F*(1-scaled) + scaled; 
+			//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " gscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
+				return new ColorDistribution(new Color(scaled, greenBrightness, scaled)); //green
+			}
+		}
+		return colorNeutral;
 	}
 
 	/*.................................................................................................................*/
@@ -211,7 +183,7 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			drawOnTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-
+		
 		//support inapplicable
 		if (tree.getRoot() == node || tree.nodeIsTerminal(node) || 
 				(tree.getRoot() == tree.motherOfNode(node) && 
@@ -220,7 +192,7 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 			return;
 		}
-
+		
 		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, getColor(tree, node), g);			
 
 
@@ -248,5 +220,4 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 	public void setTree(Tree tree) {
 	}
 }
-
 

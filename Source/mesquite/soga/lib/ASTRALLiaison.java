@@ -159,7 +159,6 @@ public class ASTRALLiaison {
 			double q2= tree.getAssociatedDouble(q2Ref, node);
 			double q3= tree.getAssociatedDouble(q3Ref, node);
 			if (MesquiteDouble.isCombinable(q1)){
-				System.err.println("@ q1 " + MesquiteDouble.toString(q1));
 				double R = 2.0; //imbalance factor of q2, q3 to deserve colour
 				//NOTE: Details here are temporary! Set green/blue/black, but then e.g. brDrWdMult for branch draw with multiplier, and drawPale to brighten the base colour
 				double secondary = q2;
@@ -208,7 +207,7 @@ public class ASTRALLiaison {
 		if (tree.getAssociatedDoubles(palenessRef)==null)
 			tree.makeAssociatedDoubles(palenessRef.getValue());
 
-		captureASTRALSupportAtNode(tree, tree.getRoot());
+//		captureASTRALSupportAtNode(tree, tree.getRoot());
 		return tree;
 	}
 	

@@ -13,30 +13,23 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.InterpretIQTREEConcordance;
 /*~~  */
 
-import mesquite.categ.lib.CategoricalState;
-import mesquite.categ.lib.DNAState;
-import mesquite.categ.lib.ProteinState;
+import mesquite.lib.CommandChecker;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteProject;
-import mesquite.lib.MesquiteStringBuffer;
 import mesquite.lib.NameReference;
 import mesquite.lib.SimpleNamesTaxonNamer;
-import mesquite.lib.StringArray;
 import mesquite.lib.StringUtil;
-import mesquite.lib.characters.CharacterData;
-import mesquite.lib.duties.CharactersManager;
 import mesquite.lib.duties.FileInterpreterITree;
 import mesquite.lib.duties.TaxaManager;
 import mesquite.lib.duties.TreesManager;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeContext;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
-import org.apache.commons.math3.stat.inference.ChiSquareTest;
+import mesquite.soga.lib.IQTREEUtils;
 
 
 /* ============  a file interpreter for phylip trees ============*/
@@ -91,45 +84,7 @@ public class InterpretIQTREEConcordance extends FileInterpreterITree  {
 	public boolean requestPrimaryChoice(){
 		return false;  
 	}
-	private int findRow(String nodeLabel, String[][] table){
-		for (int r = 1; r< table.length; r++){
-			if (table[r] != null && table[r].length>0){
-				String rowLabel = table[r][0];
-				if (nodeLabel.equals(rowLabel))
-					return r;
-			}
-		}
-		return -1;
-	}
-	/*-----------------------------------------*/
-	private void applyStats(MesquiteTree tree, int node, String[][] table) {
-		String nodeLabel = tree.getNodeLabel(node);
-		int row = findRow(nodeLabel, table);
-		if (row>=0){
-			for (int column = 1; column < table[0].length && column < table[row].length; column++){
-				String columnName = table[0][column];
-				String cell = table[row][column];
-				if (!StringUtil.blank(cell)){
-					NameReference nr = NameReference.getNameReference(columnName);
-					int intValue = MesquiteInteger.fromString(cell);
-					if (MesquiteInteger.isCombinable(intValue)){
-						if (tree.getAssociatedDoubles(nr)!= null)
-							tree.setAssociatedDouble(nr, node, intValue);
-						else
-							tree.setAssociatedLong(nr, node, intValue);
-					}
-					else {
-						double doubleValue = MesquiteDouble.fromString(cell);
-						if (MesquiteDouble.isCombinable(doubleValue))
-							tree.setAssociatedDoubleUpgradeIfNeeded(nr, node, doubleValue);
-					}
-				}
-			}
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			applyStats(tree, d, table);
-
-	}
+	
 	/*.................................................................................................................*/
 	public void readTreeFile(MesquiteProject mf, MesquiteFile file, String arguments) {
 		boolean enlargeTaxaBlock = false;
@@ -144,9 +99,9 @@ public class InterpretIQTREEConcordance extends FileInterpreterITree  {
 		}
 		incrementMenuResetSuppression();
 		if (file.openReading()) {
-			SimpleNamesTaxonNamer taxonNamer = new SimpleNamesTaxonNamer();
+			//SimpleNamesTaxonNamer taxonNamer = new SimpleNamesTaxonNamer();
 
-			TreeVector trees = TreeUtil.readNewickTreeFile(file, null, taxa, enlargeTaxaBlock, taxonNamer,arguments, "tree");
+			TreeVector trees = TreeUtil.readNewickTreeFile(file, null, taxa, enlargeTaxaBlock, null,arguments, "tree");
 			if (trees != null) {
 				trees.addToFile(file,mf,(TreesManager)findElementManager(TreeVector.class));
 				String dir = file.getDirectoryName();
@@ -159,7 +114,7 @@ public class InterpretIQTREEConcordance extends FileInterpreterITree  {
 					String[][] table = MesquiteFile.getTabDelimitedTextFile(dir + statsFileName, false, true);
 					if (table != null && table.length > 0){
 
-						applyStats(tree, tree.getRoot(), table);
+						IQTREEUtils.applyStats(tree, tree.getRoot(), table);
 						
 						success = true;
 					}
@@ -176,6 +131,9 @@ public class InterpretIQTREEConcordance extends FileInterpreterITree  {
 		readTreeFile( mf,  file,  arguments);
 	}
 
+	public void doCommandToNewTreeWindow(MesquiteModule treeWindowModule){
+		treeWindowModule.doCommand("newWindowAssistant", "#ShowConcordanceFactorsIQTREE", CommandChecker.defaultChecker);
+	}
 
 
 }

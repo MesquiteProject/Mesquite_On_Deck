@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.ShowBranchesAttractedToSelBranch;
+package mesquite.soga.BranchesAttractedToSelBranch;
 /*~~  */
 
 import java.util.*;
@@ -49,7 +49,7 @@ import mesquite.soga.lib.GeneScoreOfTree;
 			BUT that may because the move allows townsendii & longimanus to form a clade!!!
  */
 /* ======================================================================== */
-public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  //SHOULD BE ONE TREE ONLY
+public class BranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  //SHOULD BE ONE TREE ONLY
 	TreeSource geneTreeSource;
 	GeneScoreOfTree scoreTask;
 	AttractedBranchesExtra qSExtra;
@@ -255,7 +255,7 @@ public class ShowBranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  
 /* ======================================================================== */
 /* ======================================================================== */
 class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable, Commandable   {
-	ShowBranchesAttractedToSelBranch module;
+	BranchesAttractedToSelBranch module;
 	//Quartet quartet;
 	ColorDistribution colorSelected = new ColorDistribution(Color.green);
 	ColorDistribution colorChecking = new ColorDistribution(Color.red);
@@ -275,7 +275,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	int numGenes = 0;
 
 	MesquiteTree myTree;
-	public AttractedBranchesExtra (ShowBranchesAttractedToSelBranch ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public AttractedBranchesExtra (BranchesAttractedToSelBranch ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		this.numThreads = numThreads;
 		parallelizer = new Parallelizer(this, numThreads);
@@ -294,6 +294,11 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 			parallelizer.setNumThreads(numThreads);
 		}
 	}
+	
+	public boolean requestTraceMode(){
+		return true;
+	}
+
 	/* ................................................................................................................. */
 	void resetLegend(){
 		String s = null;
