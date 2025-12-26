@@ -480,9 +480,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		calculationsPending = true;
 		myCountOfCalculated = 0;
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-		//x System.err.println("@GO " + getNextParallelItem());
 		parallelizer.go();
-		//x System.err.println("\n@GONE");
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
 		areAllAttractableDone(myTree, myTree.getRoot());
@@ -553,21 +551,23 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public synchronized int getNextParallelItem(){ //return -1 if none more
+	public synchronized int getNextParallelItemAndReserve(Parallelizer parallelizer){ //return -1 if none more
 		int iN = 0;
 		while (iN< myTree.getNumNodeSpaces()){
 			//String iNProgress = progressRecord.getValue(iN);
 			//if (iNProgress == null)
 
-			if (myTree.nodeInTree(iN) && myTree.legalBranchMove(iN, selectedBranch) && parallelizer.itemUncalculated(iN))
+			if (myTree.nodeInTree(iN) && myTree.legalBranchMove(iN, selectedBranch) && parallelizer.itemUncalculated(iN)) {
+				parallelizer.setItemStatus(iN, Parallelizer.BEINGCALCULATED);
 				return iN;
+			}
 			iN++;
 		}
 		return -1;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public void markInappropriateItems(){ 
+	public void markInappropriateItems(Parallelizer parallelizer){ 
 		//for debugging
 		if (progressRecord == null)
 			progressRecord = new StringArray(myTree.getNumNodeSpaces());
@@ -584,8 +584,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public ParallelParams doFirstCalculation_Parallel(int firstItem){
-		//x System.err.println("@GO dFPC " + getNextParallelItem());
+	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer){
 		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
 		resetLegend("Calculations underway.");
 
@@ -637,7 +636,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		if (verbose) System.err.println("@ doFirstParallelCalculation 3");
 		//now calculating happiness with first alternative tree
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
-		int result = doItemCalculation_Parallel(firstItem, pp);
+		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
 		//x System.err.println("@ doFirstParallelCalculation " + firstItem);
 		repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 4");
@@ -646,7 +645,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public synchronized ParallelParams cloneForParallel(ParallelParams params){
+	public synchronized ParallelParams cloneForParallel(ParallelParams params, Parallelizer parallelizer){
 		if (params == null)
 			return null;
 		ParallelParams pp = new ParallelParams();
@@ -665,7 +664,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	boolean verbose = false;
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public int doItemCalculation_Parallel(int item, ParallelParams params){ //returns success result when finished
+	public int doItemCalculation_Parallel(int item, ParallelParams params, Parallelizer parallelizer){ //returns success result when finished
 		if (verbose) System.err.println("doParallelCalculation 1 ITEM " + item);
 		repaintTree();
 		MesquiteTree alternativeTree = (MesquiteTree)params.threadObjects[0];
