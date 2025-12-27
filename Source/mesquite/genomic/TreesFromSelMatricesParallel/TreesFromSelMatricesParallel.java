@@ -72,7 +72,7 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		inferenceTask = (TreeSearcherFromMatrix)hireCompatibleEmployee(TreeSearcherFromMatrix.class, "acceptImposedMatrixSource", "Tree inference method");
+		inferenceTask = (TreeSearcherFromMatrix)hireCompatibleEmployee(TreeSearcherFromMatrix.class, new String[]{"acceptImposedMatrixSource", "parallelReady"}, "Tree inference method");
 		machine = new TreeInferenceParallelMachine(this, 1);
 		matrixSourceTask = new ThreadListOfMatrices(machine);
 		if (inferenceTask == null || matrixSourceTask == null)
