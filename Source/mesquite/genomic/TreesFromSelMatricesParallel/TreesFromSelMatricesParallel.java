@@ -95,14 +95,15 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 		String infoString = "The tree inferences will be performed in parallel, on several threads. Choose the number of parallel threads according to your computer's multiprocessing capabilities.";
 		if (minCores>1){
 			if (minCores == maxCores)
-				infoString += "\nNote: the chosen tree inference program requires " + minCores + " processing cores for each of the separate threads.";
+				infoString += "\n\nNote: the chosen tree inference program requires " + minCores + " processing cores for each of the separate threads.";
 			else {
 				if (MesquiteInteger.isCombinable(maxCores)) {
-					infoString += "\nNote: the chosen tree inference program requires, for each of the separate threads, " + minCores + " processing cores, and can use as many as " + maxCores + " cores.";
+					infoString += "\n\nNote: the chosen tree inference program requires, for each of the separate threads, " + minCores + " processing cores, and can use as many as " + maxCores + " cores.";
 				}
-				else infoString += "\nNote: the chosen tree inference program requires at least " + minCores + " processing cores for each of the separate threads.";	
+				else infoString += "\n\nNote: the chosen tree inference program requires at least " + minCores + " processing cores for each of the separate threads.";	
 			}
 		}
+		infoString += "\n\nYour computer has " + Runtime.getRuntime().availableProcessors() + " processing cores available.";
 		queryDialog.addLargeOrSmallTextLabel(infoString);
 		
 		IntegerField threadsField = queryDialog.addIntegerField("Number of Mesquite threads", numThreads, 20, 1, 255);
@@ -134,20 +135,28 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 				OK = false;
 			}
 			else	if (coresField != null && !coresField.isValidInteger()) {
-				alert("The number of programming cores must be a valid integer.");
+				alert("The number of processor cores must be a valid integer.");
 				OK = false;
 			}
 			else {
 				int temp = threadsField.getValue();
 				int tempCores = coresField.getValue();
-				if (MesquiteInteger.isCombinable(temp) && temp > 0 && temp < 256) {
+				boolean storeP = false;
+				if (MesquiteInteger.isCombinable(temp) && temp > 0 && temp < 256) 
 					numThreads = temp;
-					storePreferences();
-				}
 				else {
 					alert("The number of threads must be between 1 and 255.");
 					OK = false;
 				}
+				if (MesquiteInteger.isCombinable(tempCores) && tempCores >= minCores && temp < 256) 
+					numCoresPerInference = tempCores;
+				else {
+					alert("The number of processor cores must be between " + minCores + " and 255.");
+					OK = false;
+				}
+				if (OK)
+					storePreferences();
+
 			}
 		}
 		queryDialog.dispose();
@@ -296,6 +305,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		this.ownerModule = ownerModule;
 		this.numThreads = numThreads;
 		parallelizer = new Parallelizer(this, numThreads);
+		parallelizer.setStopWithFirstItemFailure(true);
 	}
 	void setDatas(ListableVector datas){
 		this.datas = datas;
@@ -364,6 +374,8 @@ class TreeInferenceParallelMachine implements Parallelizable {
 
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
 		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
+		if (result != ResultCodes.NO_ERROR)
+			return null;
 		ownerModule.logln("Remaining trees will be inferred quietly, without logging.");
 		return pp;
 	}
@@ -406,6 +418,8 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		int result = inferenceTask.fillTreeBlock(trees);
 		MesquiteThread.releaseThreadMaxLogLevel();
 		MesquiteThread.setHintToSuppressProgressIndicatorCurrentThread(false);
+		if (result !=ResultCodes.NO_ERROR)
+			return result;
 		for (int itr = 0; itr<trees.size(); itr++) { //multiple trees from same matrix; number trees .#1, 2, 3
 			String num = "";
 			if (trees.size()>1)
@@ -436,8 +450,8 @@ class TreeInferenceParallelMachine implements Parallelizable {
 class ThreadListOfMatrices extends MatrixSourceCoord  {
 	TreeInferenceParallelMachine machine;
 	Taxa taxa = null;
-	public ThreadListOfMatrices(TreeInferenceParallelMachine parallelizer) {
-		this.machine = parallelizer;
+	public ThreadListOfMatrices(TreeInferenceParallelMachine machine) {
+		this.machine = machine;
 	}
 	/** Called to provoke any necessary initialization.  This helps prevent the module's intialization queries to the user from
   	happening at inopportune times (e.g., while a long chart calculation is in mid-progress)*/
