@@ -391,7 +391,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		((TreeSearcherFromMatrix)mb).setMultipleMatrixMode(true);
 		mesquite.lib.Commandable runner = (mesquite.lib.Commandable)mb.doCommand("getRunner", null, CommandChecker.defaultChecker); 
 		runner.doCommand("forceNumProcessors", MesquiteInteger.toString(ownerModule.numCoresPerInference), CommandChecker.defaultChecker);
-		runner.doCommand("setVerbose", "force", CommandChecker.defaultChecker);
+		runner.doCommand("setVerbose", "false", CommandChecker.defaultChecker);
 		runner.doCommand("optionsHaveBeenSet", "true", CommandChecker.defaultChecker);  
 		mb.setUseMenubar(false); 
 		ThreadListOfMatrices matrixSourceTask = new ThreadListOfMatrices(this);
