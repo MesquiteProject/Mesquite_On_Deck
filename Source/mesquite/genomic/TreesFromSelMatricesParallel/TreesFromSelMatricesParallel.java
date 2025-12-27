@@ -14,6 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.genomic.TreesFromSelMatricesParallel;
 /* created May 02 */
 
+import java.awt.Point;
 import java.util.Vector;
 
 import mesquite.categ.lib.MolecularData;
@@ -78,29 +79,67 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 		if (inferenceTask == null || matrixSourceTask == null)
 			return false;
 		inferenceTask.setMatrixSource(matrixSourceTask);
-		queryOptions();
-		return true;
+		return queryOptions();
 	}
 	/* ................................................................................................................. */
 	public boolean queryOptions() {
+		Point coreRequests = getEmployeeCoreRequests();
+		int minCores = 1;
+		int maxCores = MesquiteInteger.infinite;
+		if (coreRequests != null) {
+			minCores = coreRequests.x;
+			maxCores = coreRequests.y;
+		}
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog queryDialog = new ExtensibleDialog(containerOfModule(), "Number of Parallel Tree Inferences", buttonPressed);
-		queryDialog.addLargeOrSmallTextLabel("The tree inferences will be performed in parallel, on several threads. Choose the number of parallel threads according to your computer's multiprocessing capabilities.");
-		IntegerField integerField = queryDialog.addIntegerField("Number of threads", numThreads, 20, 1, 255);
+		String infoString = "The tree inferences will be performed in parallel, on several threads. Choose the number of parallel threads according to your computer's multiprocessing capabilities.";
+		if (minCores>1){
+			if (minCores == maxCores)
+				infoString += "\nNote: the chosen tree inference program requires " + minCores + " processing cores for each of the separate threads.";
+			else {
+				if (MesquiteInteger.isCombinable(maxCores)) {
+					infoString += "\nNote: the chosen tree inference program requires, for each of the separate threads, " + minCores + " processing cores, and can use as many as " + maxCores + " cores.";
+				}
+				else infoString += "\nNote: the chosen tree inference program requires at least " + minCores + " processing cores for each of the separate threads.";	
+			}
+		}
+		queryDialog.addLargeOrSmallTextLabel(infoString);
+		
+		IntegerField threadsField = queryDialog.addIntegerField("Number of Mesquite threads", numThreads, 20, 1, 255);
+		IntegerField coresField = null;
+		
+		if (minCores>1){
+			if (minCores == maxCores)
+				numCoresPerInference = minCores;
+			else {
+				
+				if (MesquiteInteger.isCombinable(maxCores))
+					maxCores = MesquiteInteger.infinite;
+				if (numCoresPerInference<minCores)
+					numCoresPerInference = minCores;
+				coresField = queryDialog.addIntegerField("Number of processor cores for each thread", numCoresPerInference, 20, minCores, maxCores);
+			}
+		}
+		
 		queryDialog.addLargeOrSmallTextLabel("(Note: the first matrix will be processed alone, and then the others in parallel.)");
-		queryDialog.setDefaultTextComponent(integerField.getTextField());
-		queryDialog.setDefaultComponent(integerField.getTextField());
+		queryDialog.setDefaultTextComponent(threadsField.getTextField());
+		queryDialog.setDefaultComponent(threadsField.getTextField());
 
 		queryDialog.completeAndShowDialog(true);
 
 		boolean OK = buttonPressed.getValue() == 0;
 		if (OK) {
-			if (!integerField.isValidInteger()) {
+			if (!threadsField.isValidInteger()) {
 				alert("The number of threads must be a valid integer.");
 				OK = false;
 			}
+			else	if (coresField != null && !coresField.isValidInteger()) {
+				alert("The number of programming cores must be a valid integer.");
+				OK = false;
+			}
 			else {
-				int temp = integerField.getValue();
+				int temp = threadsField.getValue();
+				int tempCores = coresField.getValue();
 				if (MesquiteInteger.isCombinable(temp) && temp > 0 && temp < 256) {
 					numThreads = temp;
 					storePreferences();
