@@ -216,7 +216,8 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 			}
 		}
 		machine.setDatas(datas);
-		inferenceTask.doCommand("numProcessors", "1", CommandChecker.defaultChecker);
+		inferenceTask.doCommand("forceNumProcessors", Integer.toString(numCoresPerInference), CommandChecker.defaultChecker);
+		System.err.println("@@@@@@@ force " + numCoresPerInference);
 		inferenceTask.initialize(taxa);
 		inferenceTask.setMultipleMatrixMode(true);
 		TreeInferer inferer = inferenceTask.getTreeInferer();
@@ -239,12 +240,10 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 		progIndicator.goAway();
 		MesquiteThread.setQuietPlease(false);
 		if (!userCancel) {
-			System.err.println("@  " + machine.treeBlocks.size());
 			//harvesttrees
 			for (int i= 0; i< machine.treeBlocks.size(); i++){
 				TreeVector tV = (TreeVector)machine.treeBlocks.elementAt(i);
 				for (int it = 0; it<tV.size(); it++){
-					//System.err.println("@  " + tV.elementAt(it));
 					trees.addElement(tV.elementAt(it), false);
 				}
 			}
@@ -315,7 +314,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		progIndicator.start();
 		progIndicator.toFront();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-		parallelizer.go();
+		int result = parallelizer.go();
 		parallelizer.shutDown();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	}
@@ -365,7 +364,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer) {
+	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer, MesquiteInteger resultCode) {
 
 		ParallelParams pp = new ParallelParams();
 		pp.responsibleEmployer = ownerModule;
@@ -374,6 +373,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
 		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
+		resultCode.setValue(result);
 		if (result != ResultCodes.NO_ERROR)
 			return null;
 		ownerModule.logln("Remaining trees will be inferred quietly, without logging.");
@@ -390,7 +390,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		MesquiteModule mb = parallelizer.cloneEmployee(ownerModule, (MesquiteModule)ownerModule.inferenceTask, TreeSearcherFromMatrix.class);
 		((TreeSearcherFromMatrix)mb).setMultipleMatrixMode(true);
 		mesquite.lib.Commandable runner = (mesquite.lib.Commandable)mb.doCommand("getRunner", null, CommandChecker.defaultChecker); 
-		runner.doCommand("numProcessors", "1", CommandChecker.defaultChecker);
+		runner.doCommand("forceNumProcessors", MesquiteInteger.toString(ownerModule.numCoresPerInference), CommandChecker.defaultChecker);
 		runner.doCommand("setVerbose", "false", CommandChecker.defaultChecker);
 		runner.doCommand("optionsHaveBeenSet", "true", CommandChecker.defaultChecker);  
 		mb.setUseMenubar(false); 
@@ -418,7 +418,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		int result = inferenceTask.fillTreeBlock(trees);
 		MesquiteThread.releaseThreadMaxLogLevel();
 		MesquiteThread.setHintToSuppressProgressIndicatorCurrentThread(false);
-		if (result !=ResultCodes.NO_ERROR)
+	if (result !=ResultCodes.NO_ERROR)
 			return result;
 		for (int itr = 0; itr<trees.size(); itr++) { //multiple trees from same matrix; number trees .#1, 2, 3
 			String num = "";
@@ -438,7 +438,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		if (tot% 100 == 0)
 			progIndicator.toFront();
 		progIndicator.setCurrentValue(tot);
-			return 0;
+			return ResultCodes.NO_ERROR;
 	}
 
 	public boolean pleaseReuseParallelThreads() { //doesn't really matter here, becuase not persistent

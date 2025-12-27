@@ -584,7 +584,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer){
+	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer, MesquiteInteger resultCode){
 		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
 		resetLegend("Calculations underway.");
 
@@ -701,7 +701,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		}
 		int soFar = parallelizer.getTotalCalculated();
 		resetLegend("Branches examined " + soFar + " of " + totalAlternatives);
-		return 0;
+		return ResultCodes.NO_ERROR;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
