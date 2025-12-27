@@ -216,8 +216,8 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 			}
 		}
 		machine.setDatas(datas);
-		inferenceTask.doCommand("forceNumProcessors", Integer.toString(numCoresPerInference), CommandChecker.defaultChecker);
-		System.err.println("@@@@@@@ force " + numCoresPerInference);
+		mesquite.lib.Commandable runner = (mesquite.lib.Commandable)inferenceTask.doCommand("getRunner", null, CommandChecker.defaultChecker); 
+		runner.doCommand("forceNumProcessors", MesquiteInteger.toString(numCoresPerInference), CommandChecker.defaultChecker);
 		inferenceTask.initialize(taxa);
 		inferenceTask.setMultipleMatrixMode(true);
 		TreeInferer inferer = inferenceTask.getTreeInferer();
@@ -391,7 +391,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		((TreeSearcherFromMatrix)mb).setMultipleMatrixMode(true);
 		mesquite.lib.Commandable runner = (mesquite.lib.Commandable)mb.doCommand("getRunner", null, CommandChecker.defaultChecker); 
 		runner.doCommand("forceNumProcessors", MesquiteInteger.toString(ownerModule.numCoresPerInference), CommandChecker.defaultChecker);
-		runner.doCommand("setVerbose", "false", CommandChecker.defaultChecker);
+		runner.doCommand("setVerbose", "force", CommandChecker.defaultChecker);
 		runner.doCommand("optionsHaveBeenSet", "true", CommandChecker.defaultChecker);  
 		mb.setUseMenubar(false); 
 		ThreadListOfMatrices matrixSourceTask = new ThreadListOfMatrices(this);
