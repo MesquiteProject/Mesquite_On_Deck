@@ -105,15 +105,15 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 		}
 		infoString += "\n\nYour computer has " + Runtime.getRuntime().availableProcessors() + " processing cores available.";
 		queryDialog.addLargeOrSmallTextLabel(infoString);
-		
+
 		IntegerField threadsField = queryDialog.addIntegerField("Number of Mesquite threads", numThreads, 20, 1, 255);
 		IntegerField coresField = null;
-		
+
 		if (minCores>1){
 			if (minCores == maxCores)
 				numCoresPerInference = minCores;
 			else {
-				
+
 				if (MesquiteInteger.isCombinable(maxCores))
 					maxCores = MesquiteInteger.infinite;
 				if (numCoresPerInference<minCores)
@@ -121,7 +121,7 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 				coresField = queryDialog.addIntegerField("Number of processor cores for each thread", numCoresPerInference, 20, minCores, maxCores);
 			}
 		}
-		
+
 		queryDialog.addLargeOrSmallTextLabel("(Note: the first matrix will be processed alone, and then the others in parallel.)");
 		queryDialog.setDefaultTextComponent(threadsField.getTextField());
 		queryDialog.setDefaultComponent(threadsField.getTextField());
@@ -140,15 +140,18 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 			}
 			else {
 				int temp = threadsField.getValue();
-				int tempCores = coresField.getValue();
-				boolean storeP = false;
+				int tempCores = -1;
+				if (coresField !=null)
+					tempCores = coresField.getValue();
 				if (MesquiteInteger.isCombinable(temp) && temp > 0 && temp < 256) 
 					numThreads = temp;
 				else {
 					alert("The number of threads must be between 1 and 255.");
 					OK = false;
 				}
-				if (MesquiteInteger.isCombinable(tempCores) && tempCores >= minCores && temp < 256) 
+				if (coresField == null)
+					;
+				else if (MesquiteInteger.isCombinable(tempCores) && tempCores >= minCores && temp < 256) 
 					numCoresPerInference = tempCores;
 				else {
 					alert("The number of processor cores must be between " + minCores + " and 255.");
@@ -259,7 +262,7 @@ public class TreesFromSelMatricesParallel extends CharMatricesListUtility {
 			}
 		}
 		long totalTime = System.currentTimeMillis() - startTime;
-		
+
 		logln("\nTime used for parallel tree inferences: " + (totalTime/1000) +" seconds."); 
 		unpauseAllPausables(v);
 
@@ -418,7 +421,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		int result = inferenceTask.fillTreeBlock(trees);
 		MesquiteThread.releaseThreadMaxLogLevel();
 		MesquiteThread.setHintToSuppressProgressIndicatorCurrentThread(false);
-	if (result !=ResultCodes.NO_ERROR)
+		if (result !=ResultCodes.NO_ERROR)
 			return result;
 		for (int itr = 0; itr<trees.size(); itr++) { //multiple trees from same matrix; number trees .#1, 2, 3
 			String num = "";
@@ -438,7 +441,7 @@ class TreeInferenceParallelMachine implements Parallelizable {
 		if (tot% 100 == 0)
 			progIndicator.toFront();
 		progIndicator.setCurrentValue(tot);
-			return ResultCodes.NO_ERROR;
+		return ResultCodes.NO_ERROR;
 	}
 
 	public boolean pleaseReuseParallelThreads() { //doesn't really matter here, becuase not persistent
