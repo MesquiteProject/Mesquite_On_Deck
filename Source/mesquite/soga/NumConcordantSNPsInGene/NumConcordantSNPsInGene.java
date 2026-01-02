@@ -52,6 +52,9 @@ public class NumConcordantSNPsInGene extends NumCharsInformativeConcordant imple
 		return true;
 	}
 
+public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?
+return true;
+}
 	/*.................................................................................................................*/
 	 public String getName() {
 	return "Number of Concordant SNPs in Gene";

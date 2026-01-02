@@ -626,7 +626,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		if (verbose) System.err.println("@ doFirstParallelCalculation 2");
 		//calculating happiness with current tree
 		calculateHappinessWithTreeP(myTree, module.scoreTask, geneHappinessWithCurrent, false);
-
+		
 		repaintTree();
 		ParallelParams pp = new ParallelParams();
 		pp.responsibleEmployer = module;

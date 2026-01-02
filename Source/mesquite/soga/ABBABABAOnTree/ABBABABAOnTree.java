@@ -18,6 +18,7 @@ import java.applet.*;
 
 import java.util.*;
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.geom.Arc2D;
 
 import mesquite.categ.lib.CategoricalHistory;
@@ -80,6 +81,8 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Alternative Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
 		}
+		MesquiteMenuItemSpec mmis = addMenuItem( "Clear Focal Taxa", makeCommand("clearFocus", this));
+		mmis.setShortcut(KeyEvent.VK_8); 
 		addMenuItem( "Select/Deselect ABBA (Red)", makeCommand("selectABBA", this));
 		addMenuItem( "Select/Deselect BABA (Blue)", makeCommand("selectBABA", this));
 		addMenuItem( "Select/Deselect BBAA (Gray)", makeCommand("selectBBAA", this));
@@ -155,6 +158,9 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 			}
 
 		}
+		else if (checker.compare(this.getClass(), "Clear focus", null, commandName, "clearFocus")) {
+			clearFocusAllTraceOperators();
+		}
 		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA style analysis", null, commandName, "closeAB")) {
 			iQuit();
 			resetContainingMenuBar();
@@ -180,6 +186,20 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 			Object obj = e.nextElement();
 			if (obj instanceof ABBABABAOperator) {
 				ABBABABAOperator tCO = (ABBABABAOperator) obj;
+				tCO.getTreeDisplay().repaint();
+			}
+		}
+	}
+	void clearFocusAllTraceOperators() {
+		if (suppressed)
+			return;
+		Enumeration e = traces.elements();
+		while (e.hasMoreElements()) {
+			Object obj = e.nextElement();
+			if (obj instanceof ABBABABAOperator) {
+				ABBABABAOperator tCO = (ABBABABAOperator) obj;
+				tCO.clearFocus();
+				tCO.doCalcs();
 				tCO.getTreeDisplay().repaint();
 			}
 		}
@@ -327,6 +347,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			s += "\n" + legendMessage;
 		legend.setText(s);
 		legend.checkSize();
+		legend.repaint();
 	}
 	/* ................................................................................................................. */
 	public void refresh() {
@@ -437,6 +458,12 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		if (verbose) System.err.println("@ASSESS setSpacesOccupied " + setSpacesOccupied + " card " + CategoricalState.cardinality(setSpacesOccupied) + " triple " + tripleFound + " pair " + pairFound);
 
 	}
+	
+	public void clearFocus(){
+		Taxa taxa = treeDisplay.getTree().getTaxa();
+		if (taxa != null)
+			taxa.clearAllAssociatedBits(focusNR);
+	}
 	/* ................................................................................................................. */
 	public void doCalcs(){
 		assessSubtree();
@@ -460,8 +487,10 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				ready = true;
 				legendMessage = resultMessage.getValue();
 				legendMessage += "\nABBA " + factors[0] + " (Red, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
-				legendMessage += "\nBABA " + factors[1] + " (Blue, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalA) + ")";
+				legendMessage += "\nBABA " + factors[1] + " (Blue, " + myTree.getTaxa().getTaxonName(focalD) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
 				legendMessage += "\n* * *\nBBAA " + factors[2] + " (Gray, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
+			
+				
 			}
 		}
 		resetLegend();
@@ -554,7 +583,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
 		//g.setColor(ColorDistribution.lightBlue);
 		g.setColor(Color.blue);
-		drawArcNodeToNode(g, nodeC, nodeA, baseWidth*BABA/max);
+		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/max);
 	}
 	/*_________________________________________________*/
 	private int drawOnNodes(TreeDisplay treeDisplay, MesquiteTree tree, Graphics g, int node) {
