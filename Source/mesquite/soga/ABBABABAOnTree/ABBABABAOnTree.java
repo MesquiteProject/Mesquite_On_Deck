@@ -486,8 +486,20 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			else {
 				ready = true;
 				legendMessage = resultMessage.getValue();
-				legendMessage += "\nABBA " + factors[0] + " (Red, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
-				legendMessage += "\nBABA " + factors[1] + " (Blue, " + myTree.getTaxa().getTaxonName(focalD) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
+				String abbaColor = "Green";
+				String babaColor = "Green";
+				if (factors[1].greaterThan(factors[0])){
+					abbaColor = "Blue";
+					if (factors[1].greaterThan(factors[2]))
+						babaColor = "Red";
+				}
+				else {
+					babaColor = "Blue";
+					if (factors[0].greaterThan(factors[2]))
+						abbaColor = "Red";
+				}
+				legendMessage += "\nABBA " + factors[0] + " (" + abbaColor + ", " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
+				legendMessage += "\nBABA " + factors[1] + " (" + babaColor + ", " + myTree.getTaxa().getTaxonName(focalD) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
 				legendMessage += "\n* * *\nBBAA " + factors[2] + " (Gray, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
 			
 				
@@ -576,13 +588,27 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		double max = MesquiteDouble.maximum(ABBA, BABA);
 		max = MesquiteDouble.maximum(max, BBAA);
 		//	g.setColor(ColorDistribution.veryLightGray);
-		g.setColor(Color.lightGray);
 		double baseWidth = 32;
+		g.setColor(Color.gray);
 		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/max)); //BBAA, factors[2]
-		g.setColor(Color.red);
+		g.setColor(Color.white);
+		drawArcNodeToNode(g, nodeC, nodeD, 0.9*baseWidth*(BBAA/max)); //BBAA, factors[2]
+		if (BABA > ABBA)
+			g.setColor(Color.blue);
+		else if (BABA > BBAA)
+			g.setColor(Color.red);
+		else
+			g.setColor(ColorDistribution.strongGreen);
 		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
 		//g.setColor(ColorDistribution.lightBlue);
-		g.setColor(Color.blue);
+		if (BABA > ABBA){
+			if (BABA > BBAA)
+				g.setColor(Color.red);
+			else
+				g.setColor(ColorDistribution.strongGreen);
+		}
+		else
+			g.setColor(Color.blue);
 		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/max);
 	}
 	/*_________________________________________________*/
