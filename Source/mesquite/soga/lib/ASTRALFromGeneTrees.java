@@ -174,6 +174,9 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 					}
 				outputFile.closeReading();
 			}
+			else
+				showSupportDirectory();
+			
 			logln("ASTRAL results harvested.");
 
 		}

@@ -593,22 +593,23 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/max)); //BBAA, factors[2]
 		g.setColor(Color.white);
 		drawArcNodeToNode(g, nodeC, nodeD, 0.9*baseWidth*(BBAA/max)); //BBAA, factors[2]
-		if (BABA > ABBA)
-			g.setColor(Color.blue);
-		else if (BABA > BBAA)
-			g.setColor(Color.red);
-		else
-			g.setColor(ColorDistribution.strongGreen);
-		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
-		//g.setColor(ColorDistribution.lightBlue);
-		if (BABA > ABBA){
-			if (BABA > BBAA)
-				g.setColor(Color.red);
-			else
-				g.setColor(ColorDistribution.strongGreen);
+		Color abbaColor = ColorDistribution.strongGreen;
+		Color babaColor = ColorDistribution.strongGreen;
+		
+		if (factors[1].greaterThan(factors[0])){
+			abbaColor = Color.blue;
+			if (factors[1].greaterThan(factors[2]))
+				babaColor = Color.red;
 		}
-		else
-			g.setColor(Color.blue);
+		else {
+			babaColor = Color.blue;
+			if (factors[0].greaterThan(factors[2]))
+				abbaColor = Color.red;
+		}
+
+			g.setColor(abbaColor);
+		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
+		g.setColor(babaColor);
 		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/max);
 	}
 	/*_________________________________________________*/

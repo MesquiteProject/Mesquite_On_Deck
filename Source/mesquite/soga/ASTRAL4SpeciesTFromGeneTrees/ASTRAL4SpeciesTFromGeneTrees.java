@@ -72,8 +72,9 @@ public class ASTRAL4SpeciesTFromGeneTrees extends ASTRALFromGeneTrees {
 		TaxaAssociation assoc = assocSource.getCurrentAssociation(speciesTaxa);
 		if (assoc == null){
 			alert("For ASTRAL-IV to estimate a species tree with multiple gene copies within species, there must be two levels of taxa, species and gene copies, and a Taxa Association block linking them");
+			return null;
 		}
-		Taxa taxa = assoc.getOtherTaxa(speciesTaxa);
+		Taxa taxa = assoc.getOtherTaxa(speciesTaxa);  
 		return taxa;
 	}
 	
