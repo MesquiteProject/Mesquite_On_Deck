@@ -522,6 +522,27 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 		alarmLevel.zeroArray();
 		selectedTips = new boolean[num];
 		MesquiteNumber addAlarm = new MesquiteNumber();
+		long total = 0;
+		for (int focal1 = 0; focal1< num; focal1++){
+			for (int focal2 = focal1+1; focal2< num; focal2++){
+				for (int focal3 = focal2+1; focal3< num; focal3++){
+					for (int focal4 = focal3+1; focal4< num; focal4++){
+						for (int i = 0; i<num; i++)  //initialize to first 4
+							selectedTips[i] = false;
+						selectedTips[focal1] = true;
+						selectedTips[focal2] = true;
+						selectedTips[focal3] = true;
+						selectedTips[focal4] = true;
+
+						if (assessSubtree()){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
+							total++;
+						}
+					}
+				}
+			}
+		}
+		ownerModule.logln("total " + total);
+		int done = 0;
 		for (int focal1 = 0; focal1< num; focal1++){
 			for (int focal2 = focal1+1; focal2< num; focal2++){
 				for (int focal3 = focal2+1; focal3< num; focal3++){
@@ -544,6 +565,10 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 							}
 							if (verbose) System.err.println("@ about to calculated with " + abbababaModule.getName());
 							factors = abbababaModule.getABBA_BABA_BBAA(myTree.getTaxa(),  focalA,  focalB,  focalC,  focalD,  resultMessage);
+							done++;
+							if (done % 100 == 0)
+								ownerModule.logln("done " + done);
+
 							if (factors != null) {
 								addAlarm.setToUnassigned();
 								boolean alarm = (factors[0].greaterThan(factors[2]) || factors[1].greaterThan(factors[2]));
@@ -563,7 +588,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 									//alarmLevel.addValue(myTree.nodeOfTaxonNumber(focalC), addAlarm);
 									//addAlarm.setValue(1);
 									//alarmLevel.addValue(myTree.nodeOfTaxonNumber(focalD), addAlarm);
-									System.err.println("@ALARM at " + mrcaCD + " " + addAlarm);
+									//System.err.println("@ALARM at " + mrcaCD + " " + addAlarm);
 
 								}
 								//here should do actual test to see if significant asymmetry between 0 and 1, and secondarily if greater than 2
@@ -582,7 +607,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 			resetLegend();
 		}
 		calculationPending = false;
-		}
+	}
 	/* ................................................................................................................. */
 	public void setTree(Tree tree) {
 		myTree = (MesquiteTree)tree;
@@ -629,11 +654,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 				for (int i = 0; i< v.size(); i++){
 					int[] q = (int[])v.elementAt(i);
 					//if this node is a descendant of one of the listed nodes, add a layer
-				//	for (int k = 0; k<4; k++){
-						int nQ = tree.nodeOfTaxonNumber(q[2]);
-						if (node == nQ) // || tree.isAncestor(node, nQ))
-							numLayers++;
-			//		}
+					//	for (int k = 0; k<4; k++){
+					int nQ = tree.nodeOfTaxonNumber(q[2]);
+					if (node == nQ) // || tree.isAncestor(node, nQ))
+						numLayers++;
+					//		}
 				}
 			}
 			if (maxLayers.getValue() < numLayers)
@@ -657,14 +682,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra   {
 				for (int i = 0; i< v.size(); i++){
 					int[] q = (int[])v.elementAt(i);
 					//if this node is a descendant of one of the listed nodes, add a layer
-				//	for (int k = 0; k<4; k++){
-						int nQ = tree.nodeOfTaxonNumber(q[2]);
-						if (node == nQ) // || tree.isAncestor(node, nQ))
-							numLayers++;
-			//		}
+					//	for (int k = 0; k<4; k++){
+					int nQ = tree.nodeOfTaxonNumber(q[2]);
+					if (node == nQ) // || tree.isAncestor(node, nQ))
+						numLayers++;
+					//		}
 				}
 			}
-		//	System.err.println("@ " + numLayers + " (node " + node + ")");
+			//	System.err.println("@ " + numLayers + " (node " + node + ")");
 			double strength =  1.0 - numLayers*numLayers*1.0/(maxLayers*maxLayers);
 			//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
 			if (strength<0)
