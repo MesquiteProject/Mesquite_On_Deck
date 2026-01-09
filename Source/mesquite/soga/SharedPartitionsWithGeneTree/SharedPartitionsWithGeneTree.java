@@ -26,14 +26,15 @@ import mesquite.treefarm.SharedPartitions2Trees.SharedPartitions2Trees;
 
 /* ======================================================================== */
 /**A wrapper class for SharedPartitions2Trees to serve as a number for a tree and a gene.*/
-
 public class SharedPartitionsWithGeneTree extends SharedPartitions2Trees implements GeneScoreOfTree {
    	
 	public int getObjectUsed(){
 		return TREE;
 	}
 
- 	//gene is either a tree or a matrix
+	/*NOTE: This requires the tree t1 to be of the same taxa block as the gene tree or matrix, i.e. be a concat tree, NOT a containing species tree
+	*/
+	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, MesquiteNumber result, MesquiteString resultString){
 		calculateNumber(t1, (Tree)gene, result, resultString);
 	}

@@ -54,9 +54,6 @@ import mesquite.soga.lib.ABBABABACalculator;
 
 /*======================================================================== */
 public class ABBABABAOnTree extends TreeWindowAssistantSGA {
-	public void getEmployeeNeeds() { // This gets called on startup to harvest information; override this and inside, call registerEmployeeNeed
-		EmployeeNeed e2 = registerEmployeeNeed(MatrixSourceCoord.class, getName() + " needs a source of matrices whose ancestral states will be reconstructed", "The source of characters is chosen initially or in the Source of Character Matrices submenu");
-	}
 
 	ABBABABACalculator calculatorTask;
 	Vector traces;
@@ -142,13 +139,13 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 			}
 			return calculatorTask;
 		}
-		else if (checker.compare(this.getClass(), "Selects/deselects BABA.", "[]", commandName, "selectABBA")) {
+		else if (checker.compare(this.getClass(), "Selects/deselects BABA loci/gene trees.", "[]", commandName, "selectABBA")) {
 			operator.togglePattern(0);
 		}
-		else if (checker.compare(this.getClass(), "Selects/deselects ABBA.", "[]", commandName, "selectBABA")) {
+		else if (checker.compare(this.getClass(), "Selects/deselects ABBA loci/gene trees.", "[]", commandName, "selectBABA")) {
 			operator.togglePattern(1);
 		}
-		else if (checker.compare(this.getClass(), "Selects/deselects BBAA.", "[]", commandName, "selectBBAA")) {
+		else if (checker.compare(this.getClass(), "Selects/deselects BBAA loci/gene trees.", "[]", commandName, "selectBBAA")) {
 			operator.togglePattern(2);
 		}
 		else if (checker.compare(this.getClass(), "Sets last touched taxon, A, B, C, D.", "[integer, 0 to 3]", commandName, "setLastTouched")) {
