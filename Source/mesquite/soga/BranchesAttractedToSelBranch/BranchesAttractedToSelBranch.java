@@ -551,7 +551,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
-	public synchronized int getNextParallelItemAndReserve(Parallelizer parallelizer){ //return -1 if none more
+	public synchronized int getNextParallelItemAndReserve(ParallelParams pp, Parallelizer parallelizer){ //return -1 if none more
 		int iN = 0;
 		while (iN< myTree.getNumNodeSpaces()){
 			//String iNProgress = progressRecord.getValue(iN);
