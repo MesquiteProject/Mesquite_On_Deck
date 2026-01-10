@@ -246,7 +246,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 	/* ................................................................................................................. */
 	public String getName() {
-		return "ABBA-BABA Style Analysis";
+		return "Interactive ABBA-BABA";
 	}
 
 	/* ................................................................................................................. */
