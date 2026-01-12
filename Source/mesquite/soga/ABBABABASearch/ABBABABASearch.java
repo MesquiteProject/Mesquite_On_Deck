@@ -520,12 +520,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 			//===========OPTIONS =============
 			boolean discordantExceedsConcordantAlarm = false;
-			boolean asymmetryAlarm = true;
+			boolean asymmetryAlarm = false;
+			boolean asymmetryBinomialAlarm = true;
 			double asymThreshold = 1.5;
 			//===============================
 
 			double alarmDisCon = 1;
 			double alarmCvsD = 1;
+			double probTailBinomialAsymm = 0.5;
 			double f0 = pqt.factors[0].getDoubleValue();
 			double f1 = pqt.factors[1].getDoubleValue();
 			double f2 = pqt.factors[2].getDoubleValue();
@@ -546,9 +548,24 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 						ex10 = f1/f0;
 					alarmCvsD = MesquiteDouble.maximum(ex01, ex10);
 				}
+			//third version, if there is ABBA/BABA asymmetry, approx of real test (binomial on # ABBA vs. #BABA).
+			if (asymmetryBinomialAlarm) {
+				int	 iOne = (int)(f0+0.0001);
+				int	 iTwo = (int)(f1+0.0001);
+				if (iOne<iTwo){
+					int temp = iOne;
+					iOne = iTwo;
+					iTwo = temp;
+				}
+				// iOne is the bigger.
+				double sum = 0;
+		        for (int i=iOne; i<=iOne+iTwo; i++)
+		            sum += Binomial.probability(iOne+iTwo, i, 0.5);
+		        probTailBinomialAsymm = sum;
+			}
 
-			if (alarmDisCon>1 || alarmCvsD>1){
-				double alarmSize = alarmDisCon*alarmCvsD;
+			if (alarmDisCon>1 || alarmCvsD>1 || probTailBinomialAsymm < 0.05){
+				double alarmSize = alarmDisCon*alarmCvsD * (1.0/(probTailBinomialAsymm * 2.0));
 				int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalC);
 				int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalD);
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalD));
