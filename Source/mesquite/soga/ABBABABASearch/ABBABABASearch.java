@@ -17,6 +17,9 @@ package mesquite.soga.ABBABABASearch;
 import java.applet.*;
 
 import java.util.*;
+
+import org.apache.commons.math3.distribution.BinomialDistribution;
+
 import java.awt.*;
 import java.awt.geom.Arc2D;
 
@@ -552,16 +555,24 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			if (asymmetryBinomialAlarm) {
 				int	 iOne = (int)(f0+0.0001);
 				int	 iTwo = (int)(f1+0.0001);
+				BinomialDistribution binom = new BinomialDistribution(iOne+iTwo, 0.5);
 				if (iOne<iTwo){
 					int temp = iOne;
 					iOne = iTwo;
 					iTwo = temp;
 				}
 				// iOne is the bigger.
+				
+				/*
 				double sum = 0;
 		        for (int i=iOne; i<=iOne+iTwo; i++)
-		            sum += Binomial.probability(iOne+iTwo, i, 0.5);
-		        probTailBinomialAsymm = sum;
+		            sum += Binomial.probability(iOne+iTwo, i, 0.5);  //BinomialDistribution (apache);
+		        probTailBinomialAsymm = sum;*/
+				double probTailBinomialAsymmLTE = binom.cumulativeProbability(iOne-1);
+				probTailBinomialAsymm = 1.0 - binom.cumulativeProbability(iOne-1);
+				if (probTailBinomialAsymm < 0.00001)
+					probTailBinomialAsymm = 0.00001;
+				System.err.println("@ " + probTailBinomialAsymm + "  " + probTailBinomialAsymmLTE + " " + iOne + " " + iTwo + " " + (iOne+iTwo));
 			}
 
 			if (alarmDisCon>1 || alarmCvsD>1 || probTailBinomialAsymm < 0.05){
