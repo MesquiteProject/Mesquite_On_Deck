@@ -21,7 +21,6 @@ import java.util.*;
 import org.apache.commons.math3.distribution.BinomialDistribution;
 
 import java.awt.*;
-import java.awt.geom.Arc2D;
 
 import mesquite.categ.lib.CategoricalState;
 import mesquite.lib.*;
@@ -33,13 +32,10 @@ import mesquite.lib.parallel.Parallelizer;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeDecorator;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.tree.TreeDisplayLegend;
 import mesquite.lib.tree.TreeDisplayLegendSimpleText;
-import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.ProgressIndicator;
@@ -73,6 +69,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		}
 		addMenuItem( "Recalculate", makeCommand("desuppress", this));
 		addMenuItem( "Close ABBA-BABA Search", makeCommand("close", this));
+		addMenuItem( "-", null);
 
 		return true;
 	}
@@ -124,7 +121,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 			}
 			return calculatorTask;
 		}
-		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA style analysis", null, commandName, "close")) {
+		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA search", null, commandName, "close")) {
 			iQuit();
 			resetContainingMenuBar();
 		}
@@ -277,7 +274,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			pFocals[3] = 3; 
 			skip = false;
 		}
-		int num = pqt.selectedTips.length;
+		int num = pqt.quartetTips.length;
 		for (int focal0 = 0; focal0< num; focal0++){  //yes, this is rather silly
 			for (int focal1 = focal0+1; focal1< num; focal1++){
 				for (int focal2 = focal1+1; focal2< num; focal2++){
@@ -288,11 +285,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 						}
 						else {
 							for (int i = 0; i<num; i++)  //initialize to first 4
-								pqt.selectedTips[i] = false;
-							pqt.selectedTips[focal0] = true;
-							pqt.selectedTips[focal1] = true;
-							pqt.selectedTips[focal2] = true;
-							pqt.selectedTips[focal3] = true;
+								pqt.quartetTips[i] = false;
+							pqt.quartetTips[focal0] = true;
+							pqt.quartetTips[focal1] = true;
+							pqt.quartetTips[focal2] = true;
+							pqt.quartetTips[focal3] = true;
 
 							if (assessAndPrepareCandidateSubtree(pqt, countQuartets)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 								pFocals[0] = focal0;
@@ -310,7 +307,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	}
 	/* ................................................................................................................. */
 	synchronized int[] getNextFocalTipNodes(int[] pFocals, PQT pqt, boolean countQuartets){
-		int num = pqt.selectedTips.length;
+		int num = pqt.quartetTips.length;
 		if (pFocals == null){
 			pFocals = new int[4];
 			pFocals[0] = 0;
@@ -322,11 +319,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					for (int focal2 = focal1+1; focal2< num; focal2++){
 						for (int focal3 = focal2+1; focal3< num; focal3++){
 							for (int i = 0; i<num; i++)  //initialize to first 4
-								pqt.selectedTips[i] = false;
-							pqt.selectedTips[focal0] = true;
-							pqt.selectedTips[focal1] = true;
-							pqt.selectedTips[focal2] = true;
-							pqt.selectedTips[focal3] = true;
+								pqt.quartetTips[i] = false;
+							pqt.quartetTips[focal0] = true;
+							pqt.quartetTips[focal1] = true;
+							pqt.quartetTips[focal2] = true;
+							pqt.quartetTips[focal3] = true;
 							if (assessAndPrepareCandidateSubtree(pqt, countQuartets)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 								pFocals[0] = focal0;
 								pFocals[1] = focal1;
@@ -365,11 +362,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			else
 				return null;
 			for (int i = 0; i<num; i++)  //initialize to first 4
-				pqt.selectedTips[i] = false;
-			pqt.selectedTips[focal0] = true;
-			pqt.selectedTips[focal1] = true;
-			pqt.selectedTips[focal2] = true;
-			pqt.selectedTips[focal3] = true;
+				pqt.quartetTips[i] = false;
+			pqt.quartetTips[focal0] = true;
+			pqt.quartetTips[focal1] = true;
+			pqt.quartetTips[focal2] = true;
+			pqt.quartetTips[focal3] = true;
 
 			if (assessAndPrepareCandidateSubtree(pqt, countQuartets)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 				pFocals[0] = focal0;
@@ -385,6 +382,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 	//  information for each thread
 	class PQT {
+		int ID = 0;
 		long pairFound = 0;
 		long tripleFound = 0;
 		int pairNode = -1;
@@ -400,7 +398,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		int whichItemBeingCalculated = -2;
 		MesquiteNumber[] factors;
 		//long setSpacesOccupied = 0L;
-		boolean[] selectedTips;
+		boolean[] quartetTips;
 		MesquiteNumber addAlarm = new MesquiteNumber();
 		public PQT(){
 			reset();
@@ -417,7 +415,6 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			ABBA = 0;
 			BABA = 0;
 			whichItemBeingCalculated = -2;
-
 		}
 	}
 	int[] numPassages;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
@@ -432,7 +429,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			return 0;
 		if (tree.nodeIsTerminal(node)) {
 			int tipInSequence = IntegerArray.indexOf(terminalNodes, node);
-			boolean emphasized = tipInSequence >=0  && pqt.selectedTips[tipInSequence];
+			boolean emphasized = tipInSequence >=0  && pqt.quartetTips[tipInSequence];
 			if (emphasized){
 				if (countPassages)
 					numPassages[node]++;
@@ -499,15 +496,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			int focalD = pqt.focalTaxa[CategoricalState.maximum(pqt.pairFound)];
 			int focalB = pqt.focalTaxa[CategoricalState.maximum(pqt.tripleFound-pqt.pairFound)];
 			int focalA = pqt.focalTaxa[CategoricalState.maximum(setSpacesOccupied-pqt.tripleFound)];
-
 			Taxa taxa = myTree.getTaxa();
 			if (taxa.anySelected()){
 				if (!taxa.isSelected(focalA))
 					return false;
 				if (taxa.isSelected(focalB) || taxa.isSelected(focalC) || taxa.isSelected(focalD))
 					return false;
-
 			}
+		//	System.err.println("@@ A " + focalA + " B "  + focalB + " C "  + focalC + " D "  + focalD);
 			pqt.focalC = focalC;
 			pqt.focalD = focalD;
 			pqt.focalB = focalB;
@@ -520,28 +516,34 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		MesquiteString resultMessage = new MesquiteString();
 		pqt.factors = pqt.calculatorTask.getABBA_BABA_BBAA(myTree.getTaxa(),  pqt.focalA,  pqt.focalB,  pqt.focalC,  pqt.focalD,  resultMessage);
 		if (pqt.factors != null) {
-
+		//	boolean keyFound = false;
+		//	if (pqt.focalA == 0 && pqt.focalB ==5 && ((pqt.focalC == 4 && pqt.focalD == 1)|| (pqt.focalC == 5 && pqt.focalD == 1)))
+		//		keyFound = true;
 			//===========OPTIONS =============
 			boolean discordantExceedsConcordantAlarm = false;
-			boolean asymmetryAlarm = false;
-			boolean asymmetryBinomialAlarm = true;
+			boolean asymmetryAlarm = true;
+			boolean asymmetryBinomialAlarm = false;
 			double asymThreshold = 1.5;
 			//===============================
 
 			double alarmDisCon = 1;
 			double alarmCvsD = 1;
-			double probTailBinomialAsymm = 0.5;
+			double alarmBinomial = 1;
 			double f0 = pqt.factors[0].getDoubleValue();
 			double f1 = pqt.factors[1].getDoubleValue();
 			double f2 = pqt.factors[2].getDoubleValue();
 			//first version, if either ABBA BABA is greater than BBAA
 			if (discordantExceedsConcordantAlarm){
-				if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2]))
-					alarmDisCon = MesquiteDouble.maximum(f0/f2, f1/f2);
+				if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2])){
+					if (f2 == 0)
+						alarmDisCon = 2;
+					else
+						alarmDisCon = MesquiteDouble.maximum(f0/f2, f1/f2);
+				}
 			}
 
 			//second version, if there is ABBA/BABA asymmetry. Crudely, if ABBA is twice BABA or vice versa
-			if (asymmetryAlarm) 
+			if (asymmetryAlarm)  {
 				if ((f0> f1*asymThreshold || f1> f0*asymThreshold)){
 					double ex01 = 1;
 					double ex10 = 1;
@@ -550,7 +552,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					if (f0>0)
 						ex10 = f1/f0;
 					alarmCvsD = MesquiteDouble.maximum(ex01, ex10);
+			//		if (keyFound)
+			//			System.err.println("@##### f0 " + f0 + " f1 " + f1 + " ex01 " + ex01 + " ex10 " + ex10);
 				}
+		//		else if (keyFound)
+		//			System.err.println("@##### f0 " + f0 + " f1 " + f1);
+			}
+
+			//String binomRecord = null;
 			//third version, if there is ABBA/BABA asymmetry, approx of real test (binomial on # ABBA vs. #BABA).
 			if (asymmetryBinomialAlarm) {
 				int	 iOne = (int)(f0+0.0001);
@@ -562,51 +571,107 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					iTwo = temp;
 				}
 				// iOne is the bigger.
-				
-				/*
-				double sum = 0;
-		        for (int i=iOne; i<=iOne+iTwo; i++)
-		            sum += Binomial.probability(iOne+iTwo, i, 0.5);  //BinomialDistribution (apache);
-		        probTailBinomialAsymm = sum;*/
+
+
 				double probTailBinomialAsymmLTE = binom.cumulativeProbability(iOne-1);
-				probTailBinomialAsymm = 1.0 - binom.cumulativeProbability(iOne-1);
+				//if less than 0.95 (i.e., above is >0.05) then treat as 1
+				//if above, scale between 1 and 10 for 0.95 to 1
+				double probTailBinomialAsymm = 1.0 - probTailBinomialAsymmLTE;
 				if (probTailBinomialAsymm < 0.00001)
 					probTailBinomialAsymm = 0.00001;
-				System.err.println("@ " + probTailBinomialAsymm + "  " + probTailBinomialAsymmLTE + " " + iOne + " " + iTwo + " " + (iOne+iTwo));
+				if (probTailBinomialAsymmLTE>0.95)
+					alarmBinomial = 10*(probTailBinomialAsymmLTE-0.95)/0.05;
+				//System.err.println("@ " + probTailBinomialAsymm + "  " + probTailBinomialAsymmLTE + " " + iOne + " " + iTwo + " " + (iOne+iTwo));
 			}
 
-			if (alarmDisCon>1 || alarmCvsD>1 || probTailBinomialAsymm < 0.05){
-				double alarmSize = alarmDisCon*alarmCvsD * (1.0/(probTailBinomialAsymm * 2.0));
+			if (alarmDisCon>1 || alarmCvsD>1 || alarmBinomial>1){
+				double alarmSize = alarmDisCon*alarmCvsD *alarmBinomial;
 				int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalC);
 				int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalD);
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalD));
-				if (numPassages[mrcaCD]>0)
+
+				/*if (numPassages[mrcaCD]>0)
 					pqt.addAlarm.setValue(alarmSize/numPassages[mrcaCD]);
 				alarmLevelInternal.addValue(mrcaCD, pqt.addAlarm);
-				if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba
-					((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD});
-					if (numPassages[focalCNode]>0)
-						pqt.addAlarm.setValue(alarmSize/numPassages[focalCNode]);
-					alarmLevelTerminal.addValue(focalCNode, pqt.addAlarm);
+				 */
 
+				QuartetRecord forkRecord = new QuartetRecord();
+				forkRecord.alarmLevel = alarmSize;
+				forkRecord.forkNode = mrcaCD;
+				forkRecord.setFactors(pqt.factors);
+				forkRecord.setFocalTaxa(pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD);
+				forkRecord.ID = pqt.ID;
+				QuartetRecord  tipRecord = new QuartetRecord();
+				tipRecord.alarmLevel = alarmSize;
+				tipRecord.forkNode = mrcaCD;
+				tipRecord.tipRecord = true;
+				tipRecord.setFactors(pqt.factors);
+				tipRecord.setFocalTaxa(pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD);
+				((Vector)alarmQuartets.getValue(mrcaCD)).addElement(forkRecord);
+			//	System.err.println("@Alarm quartet " + forkRecord);
+				if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba
+					forkRecord.movingNode = focalCNode;
+					tipRecord.movingNode = focalCNode;
+					((Vector)alarmQuartets.getValue(focalCNode)).addElement(tipRecord);
+
+					/*	if (numPassages[focalCNode]>0)
+						pqt.addAlarm.setValue(alarmSize/numPassages[focalCNode]);  //possibly divide by numPassages?
+					alarmLevelTerminal.addValue(focalCNode, pqt.addAlarm);
+					 */
 				}
 				else if (pqt.factors[1].greaterThan(pqt.factors[0])){ //baba
-					((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalD, pqt.focalC});
-					if (numPassages[focalDNode]>0)
+					forkRecord.movingNode = focalDNode;
+					tipRecord.movingNode = focalDNode;
+					((Vector)alarmQuartets.getValue(focalDNode)).addElement(tipRecord);
+					/*	if (numPassages[focalDNode]>0)
 						pqt.addAlarm.setValue(alarmSize/numPassages[focalDNode]);
 					alarmLevelTerminal.addValue(focalDNode, pqt.addAlarm);
+					 */
 				}
 				else {
-					((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD});
-					((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalD, pqt.focalC});
+					//((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD});
+					//((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalD, pqt.focalC});
 				}
 			}
 		}	}
-	/* ................................................................................................................. */
 
+	/* ................................................................................................................. */
+	int taxonOfNode(int node){
+		return myTree.taxonNumberOfNode(node);
+	}
+	int nodeOfTaxon(int taxon){
+		return myTree.nodeOfTaxonNumber(taxon);
+	}
+	/* ................................................................................................................. */
+	class QuartetRecord {
+		int ID = 0;
+		int[] focals = new int[4];
+		int movingNode = -1;  //if 0, then both C and D
+		int forkNode = -1;
+		MesquiteNumber[] factors = new MesquiteNumber[3];
+		boolean tipRecord = false; //is it for a moving tip, or for an internal focalC/focalD fork?
+		double alarmLevel = 0;
+
+		public QuartetRecord(){
+			for (int i = 0; i<3; i++)
+				factors[i] = new MesquiteNumber();
+		}
+		void setFocalTaxa(int A, int B, int mover, int sitter){
+			focals[0] = A; focals[1] = B; focals[2]=mover; focals[3]=sitter;
+		}
+		void setFactors(MesquiteNumber[] fs){
+			factors[0].setValue(fs[0]); factors[1].setValue(fs[1]); factors[2].setValue(fs[2]);
+		}
+		public String toString(){
+			String sC = Integer.toString(focals[2]);
+			String sD = Integer.toString(focals[3]);
+			if (movingNode == nodeOfTaxon(focals[2])) sC += "*";
+			if (movingNode == nodeOfTaxon(focals[3])) sD += "*";
+			String s = "(" + (focals[0]) + ",(" + (focals[1]) + "(" + sC + "," + sD + "))) alarm " + alarmLevel + " pqt " + ID;
+			return s;
+		}
+	}
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
-	NumberArray alarmLevelInternal = new NumberArray(8);
-	NumberArray alarmLevelTerminal = new NumberArray(8);
 	ObjectArray alarmQuartets = new ObjectArray(8);
 	boolean ready = false;
 	String legendMessage = "";
@@ -636,21 +701,18 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			else
 				((Vector)v).removeAllElements();
 		}
-		alarmLevelInternal.resetSize(myTree.getNumNodeSpaces());
-		alarmLevelInternal.deassignArray(true);
-		alarmLevelInternal.zeroArray();
-		alarmLevelTerminal.resetSize(myTree.getNumNodeSpaces());
-		alarmLevelTerminal.deassignArray(true);
-		alarmLevelTerminal.zeroArray();
 
+		//store together in object: quartet the different alarm levels, the focal taxa, the actual factors
+		//display by highest for at tip, or average, etc.
 
 		PQT pqt = new PQT();
-		pqt.selectedTips = null;
+		pqt.ID = 1;
+		pqt.quartetTips = null;
 		if (numPassages == null || numPassages.length != myTree.getNumNodeSpaces())
 			numPassages =new int[myTree.getNumNodeSpaces()];
 		else for (int i = 0; i< myTree.getNumNodeSpaces(); i++)
 			numPassages[i] = 0;
-		pqt.selectedTips = new boolean[num];
+		pqt.quartetTips = new boolean[num];
 		int[] focals = null;
 		totalQuartets = 0;
 		while ((focals = getNextFocalTipNodes(focals, pqt, true)) != null) {
@@ -661,7 +723,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 
 		currentFocals = null;
-		first_pqt.selectedTips = new boolean[terminalNodes.length];
+		first_pqt.quartetTips = new boolean[terminalNodes.length];
+		first_pqt.ID = 3;
+
 		first_pqt.calculatorTask =abbababaModule.calculatorTask; 
 		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Searching for ABBA-BABA signals", "", totalQuartets, true);
 		progIndicator.setTotalValue(totalQuartets);
@@ -692,11 +756,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	int whichFocals = -1;
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public synchronized int getNextParallelItemAndReserve(ParallelParams pp, Parallelizer parallelizer) {
-		PQT pqt = null;
 		if (pp == null)
-			pqt = first_pqt;
-		else
-			pqt = (PQT)pp.threadObjects[1];
+			return 0;
+		PQT pqt = (PQT)pp.threadObjects[1];
 		if (whichFocals>=totalQuartets){
 			return -1;
 		}
@@ -741,7 +803,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		mb.setUseMenubar(false); 
 		pp.employees = new MesquiteModule[]{mb};
 		PQT pqt = new PQT();
-		pqt.selectedTips = new boolean[terminalNodes.length];
+		pqt.ID = 2;
+		pqt.quartetTips = new boolean[terminalNodes.length];
 		pqt.calculatorTask = (ABBABABACalculator)mb;
 		pp.threadObjects = new Object[]{ myTree.cloneTree(), pqt};
 		return pp; 
@@ -777,285 +840,226 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	}
 
 	/*.................................................................................................................*/
-	public   void drawOnTreeAlarm(Tree tree, int node, Graphics g) {
+	public   void assessOnTreeAlarm(Tree tree, int node, MesquiteNumber minInternal, MesquiteNumber minTerminal, MesquiteNumber maxInternal, MesquiteNumber maxTerminal) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			drawOnTreeAlarm(tree, d, g);
+			assessOnTreeAlarm(tree, d, minInternal, minTerminal, maxInternal, maxTerminal);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (alarmLevelInternal != null) {
-			NumberArray alarmLevel = alarmLevelInternal;
-			if (tree.nodeIsTerminal(node))
-				alarmLevel = alarmLevelTerminal;
-			MesquiteNumber value = new MesquiteNumber();
-			alarmLevel.placeValue(node, value);
-			double alarm = value.getDoubleValue();
-			alarmLevel.placeMaximumValue(value);
-			double max = value.getDoubleValue();
-			double strength =  1.0 - alarm/(max);
-			//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
-			if (strength<0)
-				strength = 0;
-			ColorDistribution c = null;
-			if (tree.nodeIsTerminal(node))
-				c = new ColorDistribution(new Color((float)strength, 1.0F, (float)strength));
-			else
-				c = new ColorDistribution(new Color((float)strength, (float)strength, 1.0F));
-			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
+		if (tree.nodeIsTerminal(node)) {
+			updateLowestAlarm(node, minTerminal);
+			updateHighestAlarm(node, maxTerminal);
 		}
-		else 
-			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
-
-
-	}
-	/*.................................................................................................................*
-	public   void assessOnTreeQuartetLayers(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, MesquiteInteger maxLayersWithin, MesquiteInteger maxLayersOutside) {
-		if (alarmQuartets == null)
-			return;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			assessOnTreeQuartetLayers(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode, maxLayersWithin, maxLayersOutside);
-		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
-			return;
-		if (tree.nodeIsTerminal(node)){
-			int quartetMember = 1;
-			if (withinHighlight)
-				quartetMember = 2;
-			int numLayers = 0;
-			Object obj = alarmQuartets.getValue(layerHighlightNode);
-			if (obj != null){
-				Vector v = (Vector)obj;
-				for (int i = 0; i< v.size(); i++){
-					int[] q = (int[])v.elementAt(i);
-					//if this node is focalC, then it wants to move
-					int nQ = tree.nodeOfTaxonNumber(q[quartetMember]);
-					if (node == nQ) 
-						numLayers++;
-
-				}
-			}
-			if (withinHighlight){
-				if (maxLayersWithin.getValue() < numLayers)
-					maxLayersWithin.setValue(numLayers);
-			}
-			else 
-				if (maxLayersOutside.getValue() < numLayers)
-					maxLayersOutside.setValue(numLayers);
+		else {
+			updateLowestAlarm(node, minInternal);
+		updateHighestAlarm(node, maxInternal);
 		}
 	}
-	/*.................................................................................................................*
-	public   void drawOnTreeQuartetLayers(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, int maxLayersWithin, int maxLayersOutside, Graphics g) {
-		if (alarmQuartets == null)
+	void updateLowestAlarm(int node, MesquiteNumber value){
+		//find highest alarm among quartets at this node
+		Vector alarms = (Vector)alarmQuartets.getValue(node);
+		if (alarms == null)
 			return;
+		for (int k = 0; k<alarms.size(); k++){
+			QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
+			value.setMeIfIAmMoreThan(qRecord.alarmLevel);  //find highestAlarm at node
+		}
+	}
+	void updateHighestAlarm(int node, MesquiteNumber value){
+		//find highest alarm among quartets at this node
+		Vector alarms = (Vector)alarmQuartets.getValue(node);
+		if (alarms == null)
+			return;
+		for (int k = 0; k<alarms.size(); k++){
+			QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
+			value.setMeIfIAmLessThan(qRecord.alarmLevel);  //find highestAlarm at node
+		}
+	}
+	double getHighestAlarmAtNode(int node){
+		//find highest alarm among quartets at this node
+		MesquiteNumber value = new MesquiteNumber();
+		updateHighestAlarm(node, value);
+		return value.getDoubleValue();
+	}
+	/*.................................................................................................................*/
+	public   void drawOnTreeAlarm(Tree tree, int node, Graphics g, MesquiteNumber minInternal, MesquiteNumber minTerminal, MesquiteNumber maxInternal, MesquiteNumber maxTerminal) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			drawOnTreeQuartetLayers(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode, maxLayersWithin, maxLayersOutside, g);
+			drawOnTreeAlarm(tree, d, g, minInternal, minTerminal, maxInternal, maxTerminal);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (tree.nodeIsTerminal(node)){
-			if (maxLayersWithin == 0){
-				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, new ColorDistribution(Color.white), g);			
-			}
-			else {
-				int quartetMember = 1;
-				double maxLayers = maxLayersOutside;
-				if (withinHighlight) {
-					quartetMember = 2;
-					maxLayers = maxLayersWithin;
-				}	
-				int numLayers = 0;
-				Object obj = alarmQuartets.getValue(layerHighlightNode);
-
-				if (obj != null){
-					Vector v = (Vector)obj;
-					for (int i = 0; i< v.size(); i++){
-						int[] q = (int[])v.elementAt(i);
-						//if this node is focalC, then it wants to move
-						int nQ = tree.nodeOfTaxonNumber(q[quartetMember]);
-						if (node == nQ) {
-							numLayers++;
-						}
-					}
-				}
-				double strength =  1.0 - numLayers*numLayers*1.0/(maxLayers*maxLayers);
-				//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
+		//for strength of color, use alarm as proportion of highest alarm among similar nodes
+		ColorDistribution c = null;
+		double alarm = getHighestAlarmAtNode(node);
+		if (!MesquiteDouble.isCombinable(alarm) || (tree.nodeIsTerminal(node) && maxTerminal.getDoubleValue() == minTerminal.getDoubleValue()) || (tree.nodeIsInternal(node) && maxInternal.getDoubleValue() == minInternal.getDoubleValue()))
+			c = new ColorDistribution(Color.white);
+		else {
+			double strength = 0;
+			if (tree.nodeIsTerminal(node)) {
+				strength = 1.0 - (alarm-minTerminal.getDoubleValue())/(maxTerminal.getDoubleValue()-minTerminal.getDoubleValue());
 				if (strength<0)
 					strength = 0;
-				ColorDistribution c; 
-				if (numLayers == 0)
-					c = new ColorDistribution(Color.white);
-				else {
-					if (withinHighlight)
-						c = new ColorDistribution(new Color((float)strength, 1.0F, (float)strength));
-					else
-						c = new ColorDistribution(new Color(1.0F, (float)strength, (float)strength));
-				}
-				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
-
+				c = new ColorDistribution(new Color((float)strength, 1.0F, (float)strength));  //GREEN for mover terminal
+		}
+			else {
+				strength = 1.0 - (alarm-minInternal.getDoubleValue())/(maxInternal.getDoubleValue()-minInternal.getDoubleValue());
+				if (strength<0)
+					strength = 0;
+				c = new ColorDistribution(new Color((float)strength, (float)strength, 1.0F));  //BLUE for internal fork with alarm
 			}
 		}
-		else
-			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
-
+		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
 	}
 	/*.................................................................................................................*/
-	public   void assessOnTreeWithHighlightedNode(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, MesquiteInteger maxLayersWithin, MesquiteInteger maxLayersOutside) {
-		if (alarmQuartets == null)
-			return;
+	/*.................................................................................................................*/
+	public   void assessOnTreeWithHighlightedNode(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, MesquiteNumber minAlarmWithin, MesquiteNumber minAlarmOutside, MesquiteNumber maxAlarmWithin, MesquiteNumber maxAlarmOutside) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			assessOnTreeWithHighlightedNode(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode, maxLayersWithin, maxLayersOutside);
+			assessOnTreeWithHighlightedNode(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode,minAlarmWithin, minAlarmOutside, maxAlarmWithin, maxAlarmOutside);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
+		//when node is highlighted, show only terminal nodes, green within clade (movers) and red outside (receivers)
 		if (tree.nodeIsTerminal(node)){
-			int quartetMember = 1;
-			if (withinHighlight)
-				quartetMember = 2;
-
-			int numLayers = 0;
-			Object obj = alarmQuartets.getValue(layerHighlightNode);
-			if (obj != null){
-				Vector v = (Vector)obj;
-				for (int i = 0; i< v.size(); i++){
-					int[] q = (int[])v.elementAt(i);
-					//if this node is focalC, then it wants to move
-					int nQ = tree.nodeOfTaxonNumber(q[quartetMember]);
-					if (node == nQ) {
-						numLayers++;
+			Vector alarms = (Vector)alarmQuartets.getValue(layerHighlightNode); //look only at alarming quartets of highlighted node
+			if (alarms == null)
+				return;
+			for (int k = 0; k<alarms.size(); k++){
+				QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
+				//determine if this quartet includes this terminal node as a participant
+				if (qRecord.movingNode == node){
+					//moving node
+					if (nodeOfTaxon(qRecord.focals[2]) != node && nodeOfTaxon(qRecord.focals[3]) != node)
+						System.err.println("@ THIS SHOULDN't HAPPEN");
+					else  {
+						minAlarmWithin.setMeIfIAmMoreThan(qRecord.alarmLevel);
+						maxAlarmWithin.setMeIfIAmLessThan(qRecord.alarmLevel);
 					}
-
+				}
+				else if (nodeOfTaxon(qRecord.focals[1])== node){ //recipient
+					minAlarmOutside.setMeIfIAmMoreThan(qRecord.alarmLevel);
+					maxAlarmOutside.setMeIfIAmLessThan(qRecord.alarmLevel);
 				}
 			}
-			if (withinHighlight){
-				if (maxLayersWithin.getValue() < numLayers)
-					maxLayersWithin.setValue(numLayers);
-			}
-			else 
-				if (maxLayersOutside.getValue() < numLayers)
-					maxLayersOutside.setValue(numLayers);
 		}
 	}
 	/*.................................................................................................................*/
-	public   void drawOnTreeWithHighlightedNode(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, int maxLayersWithin, int maxLayersOutside, Graphics g) {
-		if (alarmQuartets == null)
-			return;
+	public   void drawOnTreeWithHighlightedNode(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, MesquiteNumber minAlarmWithin, MesquiteNumber minAlarmOutside, MesquiteNumber maxAlarmWithin, MesquiteNumber maxAlarmOutside, Graphics g) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			drawOnTreeWithHighlightedNode(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode, maxLayersWithin, maxLayersOutside, g);
+			drawOnTreeWithHighlightedNode(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode,minAlarmWithin, minAlarmOutside, maxAlarmWithin, maxAlarmOutside, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
 		if (tree.nodeIsTerminal(node)){
-			if (maxLayersWithin == 0){
+			if (maxAlarmWithin.isUnassigned() ||  maxAlarmWithin.getDoubleValue()== 0){
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, new ColorDistribution(Color.white), g);			
 			}
 			else {
+				Vector alarms = (Vector)alarmQuartets.getValue(layerHighlightNode); //look only at alarming quartets of highlighted node
+				if (alarms == null) {
+					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, new ColorDistribution(Color.white), g);			
+					return;
+				}
+			//	System.err.println("!!!!!! " + taxonOfNode(node));
+				MesquiteNumber maxAtNode = new MesquiteNumber();
+				for (int k = 0; k<alarms.size(); k++){
+					QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
+					//determine if this quartet includes this terminal node as a participant
+					if (qRecord.movingNode == node && withinHighlight){ //moving node or recipient node
+						maxAtNode.setMeIfIAmLessThan(qRecord.alarmLevel);
+					//	System.err.println("! mover " + taxonOfNode(node) + " qRecord " +  qRecord+ " withinHighlight " + withinHighlight + " maxInside " + maxAlarmWithin.getDoubleValue());
+					}
+					else if (nodeOfTaxon(qRecord.focals[1])== node && !withinHighlight){ // recipient node
+						maxAtNode.setMeIfIAmLessThan(qRecord.alarmLevel);
+				//		System.err.println("! recipient " + taxonOfNode(node) +  " qRecord " +  qRecord + " withinHighlight " + withinHighlight + " maxOutside " + maxAlarmOutside.getDoubleValue());
+					}
+				}
 
 				double strength = 0;
-				boolean alarmFound = false;
-				if (withinHighlight) {
-					boolean showNumLayersForTips = false;
-					//calculating the number of alarming quartets in which this node particpates as the one that wants to move
-					int numLayers = 0;
-					Object obj = alarmQuartets.getValue(layerHighlightNode);
-					if (obj != null){
-						Vector v = (Vector)obj;
-						for (int i = 0; i< v.size(); i++){
-							int[] q = (int[])v.elementAt(i);
-							//if this node is focalC, then it wants to move
-							int nQ = tree.nodeOfTaxonNumber(q[2]);
-							if (node == nQ) {
-								numLayers++;
-							}
-						}
-					}
-					alarmFound = numLayers>0;
-					if (alarmFound){
-						if (showNumLayersForTips){
-							strength =  1.0 - numLayers*numLayers*1.0/(maxLayersWithin*maxLayersWithin);
-						}
-						else {
-							MesquiteNumber value = new MesquiteNumber();
-							alarmLevelTerminal.placeValue(node, value);
-							double alarm = value.getDoubleValue();
-							alarmLevelTerminal.placeMaximumValue(value);
-							double max = value.getDoubleValue();
-							strength =  1.0 - alarm/(max); ///numLayers;
-						}
-					}
-				}	
-				else {
-					//calculating the number of alarming quartets in which this node particpates as the one that wants to receive
-					int numLayers = 0;
-					Object obj = alarmQuartets.getValue(layerHighlightNode);
-					if (obj != null){
-						Vector v = (Vector)obj;
-						for (int i = 0; i< v.size(); i++){
-							int[] q = (int[])v.elementAt(i);
-							//if this node is focalB, then it wants to receive
-							int nQ = tree.nodeOfTaxonNumber(q[1]);
-							if (node == nQ) {
-								numLayers++;
-							}
-						}
-					}
-					alarmFound = numLayers>0;
-					strength =  1.0 - numLayers*numLayers*1.0/(maxLayersOutside*maxLayersOutside);
-				}
-
-				//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
-				if (strength<0)
-					strength = 0;
 				ColorDistribution c; 
-				if (!alarmFound)
+				//for strength of color, use alarm as proportion of highest alarm among similar nodes
+				double alarm = maxAtNode.getDoubleValue();
+				if (!MesquiteDouble.isCombinable(alarm))
 					c = new ColorDistribution(Color.white);
 				else {
-					if (withinHighlight)
-						c = new ColorDistribution(new Color((float)strength, 1.0F, (float)strength));
-					else
-						c = new ColorDistribution(new Color(1.0F, (float)strength, (float)strength));
+					if (withinHighlight){
+						if (maxAlarmWithin.getDoubleValue()== minAlarmWithin.getDoubleValue())
+							c = new ColorDistribution(Color.white);
+						else {
+							strength = 1.0 - (alarm - minAlarmWithin.getDoubleValue())/(maxAlarmWithin.getDoubleValue()-minAlarmWithin.getDoubleValue());
+						if (strength<0)
+							strength = 0;	
+						Color q = new Color((float)strength, 1.0F, (float)strength);
+					//	System.err.println("within node " + taxonOfNode(node) + " alarm " + alarm + " strength " +  strength + " color " + q);
+						c = new ColorDistribution(q);
+						}
+					}
+					else {
+						if (maxAlarmOutside.getDoubleValue()== minAlarmOutside.getDoubleValue())
+							c = new ColorDistribution(Color.white);
+						else {						
+							strength = 1.0 - (alarm - minAlarmOutside.getDoubleValue())/(maxAlarmOutside.getDoubleValue()-minAlarmOutside.getDoubleValue());
+				//		System.err.println("outside node " + taxonOfNode(node) + " strength " +  strength);
+						if (strength<0)
+							strength = 0;	
+						Color q = new Color(1.0F, (float)strength, (float)strength);
+						c = new ColorDistribution(q);
+						}
+					}
 				}
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
-
 			}
 		}
 		else
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 
-	}	/*.................................................................................................................*/
+	}	
+
+	boolean showNumLayersForTips = false;
+	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
-		if (calculationPending)
+		if (calculationPending || alarmQuartets == null)
 			return;
 		myTree = (MesquiteTree)tree;
 		if (!MesquiteTree.OK(tree)) 
 			return;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+		/*	for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			drawOnTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (layerQuartetDisplay){
-			MesquiteInteger maxWithin = new MesquiteInteger(0);
-			MesquiteInteger maxOutside = new MesquiteInteger(0);
-			assessOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, maxWithin, maxOutside);
-			drawOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, maxWithin.getValue(), maxOutside.getValue(), g);
+		 */
+		MesquiteNumber minInternal = new MesquiteNumber();
+		MesquiteNumber minTerminal = new MesquiteNumber();
+		MesquiteNumber maxInternal = new MesquiteNumber();
+		MesquiteNumber maxTerminal = new MesquiteNumber();
+		assessOnTreeAlarm(tree, node, minInternal, minTerminal, maxInternal, maxTerminal);
+		if (highlightedNodeDisplay){
+			MesquiteNumber minWithin = new MesquiteNumber();
+			MesquiteNumber minOutside = new MesquiteNumber();
+			MesquiteNumber maxWithin = new MesquiteNumber();
+			MesquiteNumber maxOutside = new MesquiteNumber();
+			assessOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside);
+	//		System.err.println("@ node " + layerHighlightNode + " max within " + maxWithin + " max outside " + maxOutside);
+			drawOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside, g);
 		}
-		else 
-			drawOnTreeAlarm(tree, node, g);
-
+		else {
+			drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
+		}
 
 	}
 
-	boolean layerQuartetDisplay = false;
+	boolean highlightedNodeDisplay = false;
 	int layerHighlightNode = -1;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
-		layerQuartetDisplay = true;
+		highlightedNodeDisplay = true;
 		layerHighlightNode = N;
-		boolean showList = true;
+		boolean showList = false;
 
 		Object obj = alarmQuartets.getValue(layerHighlightNode);
-
 		if (obj != null){
 			Vector v = (Vector)obj;
 			if (v.size()>0){
-				System.err.println("@#### " + v.size() + " alarming quartets branch C/D here");
+			System.err.println("@#### " + v.size() + " alarming quartets branch C/D here");
 				if (showList)
 					for (int i = 0; i< v.size(); i++){
-						int[] q = (int[])v.elementAt(i);
-						System.err.println("    " + IntegerArray.toString(q));
+						QuartetRecord qR = (QuartetRecord)v.elementAt(i);
+						if (qR.forkNode == N)
+							System.err.println("@>> " + qR);
 					}
 				//System.err.println("\n");*/
 			}
@@ -1064,14 +1068,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		treeDisplay.repaint();
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g){
-		layerQuartetDisplay = false;
+		highlightedNodeDisplay = false;
 		layerHighlightNode = -1;
 		treeDisplay.repaint();
 
 	}
 	public void cursorMove(Tree tree, int x, int y, Graphics g){
 		if (layerHighlightNode >=0){
-			layerQuartetDisplay = false;
+			highlightedNodeDisplay = false;
 			layerHighlightNode = -1;
 			treeDisplay.repaint();
 		}
