@@ -73,7 +73,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
 	}
  	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
-	public MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
+	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAA = 0;
 		int ABBA = 0;
 		int BABA = 0;
@@ -107,7 +107,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		if (matrix.getParentData()!=null)
 			matrixName = " " + matrix.getParentData().getName();
 		resultMessage.setValue("Number of SNPs in matrix: " + matrixName + " with pattern");
-		return new MesquiteNumber[]{new MesquiteNumber(ABBA), new MesquiteNumber(BABA), new MesquiteNumber(BBAA)};
+		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
 	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
 	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){

@@ -161,7 +161,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 }
 /*.................................................................................................................*/
 	//must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
-	public MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
+	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAA = 0;
 		int ABBA = 0;
 		int BABA = 0;
@@ -185,7 +185,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			}
 		}
 		resultMessage.setValue("Number of gene trees with matching pattern (" + treeSourceTask.getNameAndParameters() + ")");
-		return new MesquiteNumber[]{new MesquiteNumber(ABBA), new MesquiteNumber(BABA), new MesquiteNumber(BBAA)};
+		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
 
 	/*.................................................................................................................*/

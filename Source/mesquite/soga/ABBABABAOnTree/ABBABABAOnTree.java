@@ -51,6 +51,7 @@ import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.StringInABox;
 import mesquite.lib.ui.TextRotator;
 import mesquite.soga.lib.ABBABABACalculator;
+import mesquite.soga.lib.ABBABABAUtils;
 
 /*======================================================================== */
 public class ABBABABAOnTree extends TreeWindowAssistantSGA {
@@ -64,7 +65,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		traces = new Vector();
-		makeMenu("ABBA-BABA");
+		makeMenu("Select_ABBA-BABA");
 		calculatorTask = (ABBABABACalculator)hireEmployee(ABBABABACalculator.class, "Calculator for alternative support for ABBA-BABA style analysis");
 		suppressed = MesquiteThread.isScripting();
 		if (calculatorTask == null) {
@@ -96,7 +97,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	}
 
 
-	public MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
+	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		return calculatorTask.getABBA_BABA_BBAA( taxa,  focalA,  focalB,  focalC,  focalD,  resultMessage);
 
 	}
@@ -246,7 +247,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 	/* ................................................................................................................. */
 	public String getName() {
-		return "Interactive ABBA-BABA";
+		return "Select ABBA-BABA";
 	}
 
 	/* ................................................................................................................. */
@@ -368,7 +369,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	int ABBA = 0;
 	int BABA = 0;
 	String legendMessage = "";
-	MesquiteNumber[] factors;
+	MesquiteInteger[] factors;
 	long setSpacesOccupied = 0L;
 	/*_________________________________________________*/
 	/* two conditions must be met:
@@ -513,63 +514,13 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	}
 
 	/* ................................................................................................................. */
-	void drawArc(Graphics g, Point center, Point startPoint, Point endPoint, double lineWidth){
-		int centerX = center.x;
-		int centerY = center.y;
-		int startX = startPoint.x;
-		int startY = startPoint.y;
-		int endX = endPoint.x;
-		int endY = endPoint.y;
-		int q = (startX-endX)*(startY-endY);
-		if (q<0){
-			int tempX = startX;
-			startX = endX;
-			endX = tempX;
-			int tempY = startY;
-			startY = endY;
-			endY = tempY;
-		}
-		int radius = (int) Math.sqrt(Math.pow(startX - centerX, 2) + Math.pow(startY - centerY, 2));
-
-		int x = centerX - radius;
-		int y = centerY - radius;
-		int width = 2 * radius;
-		int height = 2 * radius;
-
-		double startAngle = -Math.toDegrees(Math.atan2(-(startY - centerY), -(startX - centerX)));
-		double endAngle = -Math.toDegrees(Math.atan2(-(endY - centerY), -(endX - centerX)));
-		if (q<0){
-			double temp = startAngle;
-			startAngle = endAngle;
-			endAngle = temp;
-		}
-
-		double extent = endAngle - startAngle;
-		//	if (extent < 0) 
-		//		extent += 360;
-		double useAngle;
-		if (startAngle>endAngle)
-			useAngle = startAngle;
-		else
-			useAngle = endAngle;
-
-		Graphics2D g2 = (Graphics2D)g;
-		Stroke stroke = g2.getStroke();
-		g2.setStroke(new BasicStroke((int)lineWidth));
-		Composite composite = ColorDistribution.getComposite(g);
-		ColorDistribution.setTransparentGraphics3(g);		
-		g.drawArc(x, y, width, height, (int) useAngle, (int) extent);
-		ColorDistribution.setComposite(g, composite);		
-		g2.setStroke(stroke);
-	}
-	/* ................................................................................................................. */
 	void drawArcNodeToNode(Graphics g, int node1, int node2, double width){
 		double Cx = treeDisplay.getTreeDrawing().x[node1] + offsetX;
 		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
 		double Dx = treeDisplay.getTreeDrawing().x[node2] + offsetX;
 		double Dy = treeDisplay.getTreeDrawing().y[node2] + offsetY;
 
-		drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width);
+		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, 0.3F);
 	}
 	/* ................................................................................................................. */
 	private void drawArcs(Graphics g, MesquiteTree tree){
@@ -579,17 +530,17 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		int nodeB = tree.nodeOfTaxonNumber(focalB);
 		int nodeC = tree.nodeOfTaxonNumber(focalC);
 		int nodeD = tree.nodeOfTaxonNumber(focalD);
-		double ABBA = factors[0].getDoubleValue();  //BC
-		double BABA = factors[1].getDoubleValue();  //AC
-		double BBAA = factors[2].getDoubleValue();
-		double max = MesquiteDouble.maximum(ABBA, BABA);
-		max = MesquiteDouble.maximum(max, BBAA);
+		int ABBA = factors[0].getValue();  //BC
+		int BABA = factors[1].getValue();  //AC
+		int BBAA = factors[2].getValue();
+		int max = MesquiteInteger.maximum(ABBA, BABA);
+		max = MesquiteInteger.maximum(max, BBAA);
 		//	g.setColor(ColorDistribution.veryLightGray);
 		double baseWidth = 32;
 		g.setColor(Color.gray);
-		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/max)); //BBAA, factors[2]
+		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/(double)max)); //BBAA, factors[2]
 		g.setColor(Color.white);
-		drawArcNodeToNode(g, nodeC, nodeD, 0.9*baseWidth*(BBAA/max)); //BBAA, factors[2]
+		drawArcNodeToNode(g, nodeC, nodeD, 0.9*baseWidth*(BBAA/(double)max)); //BBAA, factors[2]
 		Color abbaColor = ColorDistribution.strongGreen;
 		Color babaColor = ColorDistribution.strongGreen;
 		
@@ -605,14 +556,15 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		}
 
 			g.setColor(abbaColor);
-		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/max);
+		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/(double)max);
 		g.setColor(babaColor);
-		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/max);
+		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/(double)max);
 	}
 	/*_________________________________________________*/
 	private int drawOnNodes(TreeDisplay treeDisplay, MesquiteTree tree, Graphics g, int node) {
 		if (tree.withinCollapsedClade(node))
 			return 0;
+		Color coral = ColorDistribution.colorFromHex("#F0A0F0");
 		if (tree.nodeIsTerminal(node)) {
 			boolean emphasized = tree.getTaxa().getAssociatedBit(focusNR, tree.taxonNumberOfNode(node));
 			if (emphasized){
@@ -623,10 +575,10 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 					spotSize = 4*spotSize;
 				else if (tree.taxonNumberOfNode(node) == focalC)
 					spotSize = (int)(2*spotSize);
-				GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, Color.green);
+				GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, coral);
 				if (ready) {
 					Color oldColor = g.getColor();
-					g.setColor(Color.green);
+					g.setColor(coral);
 					treeDisplay.getTreeDrawing().fillBranch(tree, node, g);
 					g.setColor(oldColor);
 				}
@@ -652,13 +604,13 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				}
 				if ((numInClade<4 || numSources>1) && numInClade>0){
 					Color oldColor = g.getColor();
-					g.setColor(Color.green);
+					g.setColor(coral);
 					treeDisplay.getTreeDrawing().fillBranch(tree, node, g);
 					if (numSources>1){
 						double x = treeDisplay.getTreeDrawing().x[node] + offsetX;
 						double y = treeDisplay.getTreeDrawing().y[node] + offsetY;
 						int spotSize = 16; //nsModule.spotSize;
-						GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, Color.green);
+						GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, coral);
 					}
 					g.setColor(oldColor);
 				}

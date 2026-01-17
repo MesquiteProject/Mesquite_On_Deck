@@ -33,7 +33,7 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
    	 }
 
    	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
- 	public abstract MesquiteNumber[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage);
+ 	public abstract MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage);
   	
   	 //instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
 	public abstract void selectSupporting(Taxa taxa, int focalA, int focalB, int focalC, int focalD,  int selectPattern, int select);

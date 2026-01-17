@@ -91,13 +91,6 @@ public class BranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  //SH
 		}
 		return true;
 	} 
-	/*.................................................................................................................*/
-	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		if (numThreads <0)
-			chooseNumThreads();
-		qSExtra = new AttractedBranchesExtra(this, treeDisplay, numThreads);
-		return qSExtra;
-	}
 
 	MCharactersDistribution getMatrix(Taxa taxa, int im){
 		if (im < getNumberOfMatrices(taxa)) {
@@ -109,6 +102,13 @@ public class BranchesAttractedToSelBranch extends TreeWindowAssistantSGA {  //SH
 	int getNumberOfMatrices(Taxa taxa){
 		return getProject().getNumberCharMatrices(null, taxa, MolecularData.class, true);
 
+	}
+	/*.................................................................................................................*/
+	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
+		if (numThreads <0)
+			chooseNumThreads();
+		qSExtra = new AttractedBranchesExtra(this, treeDisplay, numThreads);
+		return qSExtra;
 	}
 	/*.................................................................................................................*/
 	void chooseNumThreads(){
