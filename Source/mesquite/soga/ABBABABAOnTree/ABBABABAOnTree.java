@@ -519,6 +519,46 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
 		double Dx = treeDisplay.getTreeDrawing().x[node2] + offsetX;
 		double Dy = treeDisplay.getTreeDrawing().y[node2] + offsetY;
+		if (treeDisplay.isUp()){
+			if (Cx<Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isDown()){
+			if (Cx>Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isRight()){
+			if (Cy<Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isLeft()){
+			if (Cy>Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
 
 		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, 0.3F);
 	}

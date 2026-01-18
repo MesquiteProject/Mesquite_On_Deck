@@ -21,6 +21,7 @@ import java.util.*;
 
 
 import java.awt.*;
+import java.awt.geom.Path2D;
 import java.math.MathContext;
 
 import mesquite.categ.lib.CategoricalState;
@@ -37,11 +38,17 @@ import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDisplayLegendSimpleText;
+import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.DoubleField;
+import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteTool;
+import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.QueryDialogs;
+import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ABBABABAUtils;
 
@@ -58,27 +65,30 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 
 	ABBABABACalculator calculatorTask;
 	ABBABABASearchOperator operator = null;
-	Vector traces;
-	boolean suppressed = false;
+	boolean suppressed = true;  //until script is done, or options answered
 	MesquiteCommand ctC;
 	MesquiteString calcTaskName;
 	int lastTouched = 0;
-	int numThreads = -1;
-	double binomialThreshold = 0.000001;
 	static final int P_ALARM = 0;
 	static final int DISCORD_EXCEEDS_CONCORD_ALARM = 1;
+	//OPTIONS
+	int numThreads = 1;
+	double binomialThreshold = 0.000001;
 	int alarmToCalculate = P_ALARM;
 	int contrastPower = 3;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
-		traces = new Vector();
 		loadPreferences();
 		makeMenu("ABBA-BABA_Search");
 		calculatorTask = (ABBABABACalculator)hireEmployee(ABBABABACalculator.class, "Calculator for alternative support for ABBA-BABA style analysis");
-		suppressed = MesquiteThread.isScripting();
 		if (calculatorTask == null) {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
+		if (!MesquiteThread.isScripting()) {
+			if (!queryCalculations())
+				return false;
+		}
+
 		ctC = makeCommand("setCalculator",  this);
 		calculatorTask.setHiringCommand(ctC);
 		calcTaskName = new MesquiteString(calculatorTask.getName());
@@ -87,8 +97,10 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Alternative Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
 		}
-		addMenuItem("Number of parallel calculations...", new MesquiteCommand("numThreads", this));
-		addMenuItem( "Recalculate", makeCommand("desuppress", this));
+
+
+		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem( "Recalculate", makeCommand("recalculate", this));
 		addMenuItem( "Close ABBA-BABA Search", makeCommand("close", this));
 		addMenuItem( "-", null);
 
@@ -105,23 +117,39 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 
 
 	/* ................................................................................................................. */
-	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
+	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
 		if (numThreads <0)
-			chooseNumThreads();
+			queryCalculations();
 		operator = new ABBABABASearchOperator(this, treeDisplay, numThreads);
-		traces.addElement(operator);
 		return operator;
 	}
 	/*.................................................................................................................*/
-	
-	void chooseNumThreads(){
+
+	boolean queryCalculations(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Search for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		boolean ok = QueryDialogs.queryInteger(containerOfModule(), "Number of threads", "Number of parallel calculations (threads)", false, mi);
-		if (ok && mi.isCombinable() && mi.getValue()<128 && mi.getValue()>0)
-			numThreads = mi.getValue();
-		else
-			numThreads = 1;
-		storePreferences();
+		/*numprocessors
+		 * which alarm
+		 * binomial threshold
+		 */
+		dialog.addLabel("Highlight discordance signalled by:");
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry","Discordant signal outweighs concordant"},alarmToCalculate);
+		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm", binomialThreshold, 10, 0, 0.5);
+		dialog.addHorizontalLine(1);
+
+		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			numThreads = threadsField.getValue();
+			binomialThreshold = thresholdField.getValue();
+			alarmToCalculate = rb.getValue();
+			storePreferences();
+			suppressed = false;
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
 	}
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
@@ -140,6 +168,10 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		Snapshot temp = new Snapshot();
 		//	temp.addLine("setLastTouched " + lastTouched);
 		temp.addLine("setCalculator", calculatorTask);
+		temp.addLine("numThreads " + numThreads);
+		temp.addLine("binomialThreshold " + binomialThreshold);
+		temp.addLine("alarmToCalculate " + alarmToCalculate);
+		temp.addLine("contrastPower " + contrastPower);
 		temp.addLine("desuppress");
 		return temp;
 	}
@@ -148,8 +180,11 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "desuppress")) {
 			suppressed = false;
-			recalcAllTraceOperators();
-			resetAllTraceOperators();
+		}
+		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
+			suppressed = false;
+			operator.doCalcs();
+			operator.refresh();
 		}
 		else if (checker.compare(this.getClass(), "Returns the calculator module", null, commandName, "setCalculator")) {
 			ABBABABACalculator temp =  (ABBABABACalculator)replaceEmployee(ABBABABACalculator.class, arguments, "Calculator for alternative support for ABBA-BABA style analysis", calculatorTask);
@@ -158,26 +193,60 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 				calculatorTask.setHiringCommand(ctC);
 				calcTaskName.setValue(calculatorTask.getName());
 				if (!MesquiteThread.isScripting()){
-					resetAllTraceOperators();
-					recalcAllTraceOperators();
-					parametersChanged();
+					operator.doCalcs();
+					operator.refresh();
+				}
+				return calculatorTask;
+			}
+		}
+		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
+			if (queryCalculations()){
+				operator.setNumThreads(numThreads);
+				if (!MesquiteThread.isScripting()){
+					operator.doCalcs();
+					operator.refresh();
 				}
 			}
-			return calculatorTask;
+		}
+		else if (checker.compare(this.getClass(), "Sets which alarm to calculate.", "[integer]", commandName, "alarmToCalculate")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)){
+				alarmToCalculate = s; 
+				if (!MesquiteThread.isScripting()){
+					operator.doCalcs();
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets contrast gradient.", "[integer]", commandName, "contrastPower")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)){
+				contrastPower = s; 
+				if (!MesquiteThread.isScripting()){
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets binomial threshold.", "[decimal]", commandName, "binomialThreshold")) {
+			parser.setString(arguments);
+			double s = MesquiteDouble.fromString(parser);
+			if (MesquiteDouble.isCombinable(s)){
+				binomialThreshold = s; 
+				if (!MesquiteThread.isScripting()){
+					operator.doCalcs();
+					operator.refresh();
+				}
+			}
 		}
 		else if (checker.compare(this.getClass(), "Sets number of threads.", "[integer]", commandName, "numThreads")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
-
 			if (MesquiteInteger.isCombinable(s)){
 				numThreads = s;
-				storePreferences();
 				operator.setNumThreads(numThreads);
 			}
-			else {
-				chooseNumThreads();
-				operator.setNumThreads(numThreads);
-			}
-
 		}
 		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA search", null, commandName, "close")) {
 			iQuit();
@@ -191,60 +260,14 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (!suppressed && employee == calculatorTask) {
-			recalcAllTraceOperators();
-			resetAllTraceOperators();
+			operator.doCalcs();
+			operator.refresh();
 		}
 	}
 
-	void repaintAllTraceOperators() {
-		if (suppressed)
-			return;
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABASearchOperator) {
-				ABBABABASearchOperator tCO = (ABBABABASearchOperator) obj;
-				tCO.getTreeDisplay().repaint();
-			}
-		}
-	}
-	void recalcAllTraceOperators() {
-		if (suppressed)
-			return;
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABASearchOperator) {
-				ABBABABASearchOperator tCO = (ABBABABASearchOperator) obj;
-				tCO.doCalcs();
-			}
-		}
-	}
-	/* ................................................................................................................. */
-	public void resetAllTraceOperators() {
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABASearchOperator) {
-				ABBABABASearchOperator tCO = (ABBABABASearchOperator) obj;
-				tCO.refresh();
-			}
-		}
-	}
-	/* ................................................................................................................. */
-	public void closeAllTraceOperators() {
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABASearchOperator) {
-				ABBABABASearchOperator tCO = (ABBABABASearchOperator) obj;
-				tCO.turnOff();
-			}
-		}
-	}
 	/* ................................................................................................................. */
 	public void endJob() {
-		closeAllTraceOperators();
+		if (operator != null) operator.turnOff();
 		super.endJob();
 	}
 	/* ................................................................................................................. */
@@ -270,14 +293,15 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	}
 
 	public void setTree(Tree tree) {
-		if (operator != null)
-			operator.setTree(tree);
+		//let this happen via tree display extra
+		//if (operator != null)
+		//	operator.setTree(tree);
 
 	}
 }
 
 /* ======================================================================== */
-class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Parallelizable   {
+class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Parallelizable, Commandable   {
 	MesquiteTree myTree;
 	//TreeTool focusTool;
 
@@ -286,6 +310,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	TreeDisplayLegendSimpleText legend;
 	ProgressIndicator progIndicator;
 	int numThreads = 4;
+	TreeTool focusTool;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	Parallelizer parallelizer;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -302,11 +327,23 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		if (numThreads < 0)
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
+		focusTool = new TreeTool(this, "AddSpots", ownerModule.getPath(), "ABsearch.gif", 1,1,"ABBA-BABA Tool to show details", "This tool shows details of ABBA-BABA search, and sets the focus node. ");
+		focusTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocus",  this));
+		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTool);
+			//	((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
+		}
 
 	}
+	void setNumThreads(int n){
+		numThreads =n;
+		if (parallelizer != null){
+			parallelizer.setNumThreads(numThreads);
+		}
+	}
+
 	/*.................................................................................................................*/
 	boolean verbose = false;
-	MesquiteInteger pos = new MesquiteInteger();
 
 	/* ................................................................................................................. */
 	void resetLegend(){
@@ -575,7 +612,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 				double approxProbability = bH.getDoubleValue();
 				if (approxProbability <abbababaModule.binomialThreshold)
 					alarm = -bH.getLog10();  //remember as alarm only if below threshold
-				
+
 			}
 			//second version, if either ABBA BABA is greater than BBAA
 			else if (abbababaModule.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM){
@@ -594,23 +631,17 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 				int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalDTaxon);
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalDTaxon));
 
-				QuartetRecord forkRecord = new QuartetRecord();
-				forkRecord.alarmLevel = alarm;
-				forkRecord.forkNode = mrcaCD;
-				forkRecord.setFactors(pqt.factors);
+				QuartetRecord forkRecord = new QuartetRecord(alarm, mrcaCD, false, pqt.factors);
 				forkRecord.setFocalTaxa(pqt.focalATaxon, pqt.focalBTaxon, pqt.focalCTaxon, pqt.focalDTaxon);
 				forkRecord.ID = pqt.ID;
-				QuartetRecord  tipRecord = new QuartetRecord();
-				tipRecord.alarmLevel = alarm;
-				tipRecord.forkNode = mrcaCD;
-				tipRecord.tipRecord = true;
-				tipRecord.setFactors(pqt.factors);
+				QuartetRecord  tipRecord = new QuartetRecord(alarm, mrcaCD, true, pqt.factors);
 				tipRecord.setFocalTaxa(pqt.focalATaxon, pqt.focalBTaxon, pqt.focalCTaxon, pqt.focalDTaxon);
 				((Vector)alarmQuartets.getValue(mrcaCD)).addElement(forkRecord);
 				forkRecord.receivingNode = focalBNode;
 				tipRecord.receivingNode = focalBNode;
 				forkRecord.outgroupNode = focalANode;
 				tipRecord.outgroupNode = focalANode;
+				((Vector)alarmQuartets.getValue(focalBNode)).addElement(tipRecord);  //recipient
 				if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba
 					forkRecord.movingNode = focalCNode;
 					tipRecord.movingNode = focalCNode;
@@ -635,6 +666,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 	/* ##################################################################################################################. */
 	public void doCalcs(){
+		if (abbababaModule.suppressed)
+			return;
 		calculationPending = true;
 		whichFocals = -1;
 		//First, get terminal nodes in sequence, and initialize first set of 4
@@ -670,7 +703,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			totalQuartets++;
 			if (totalQuartets % 1000 == 0)
 				progIndicator.setText("Calculating total number of appropriate quartets: " + totalQuartets);
-				
+
 		}
 
 		ownerModule.logln("total " + totalQuartets);
@@ -881,6 +914,56 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
 		double Dx = treeDisplay.getTreeDrawing().x[node2] + offsetX;
 		double Dy = treeDisplay.getTreeDrawing().y[node2] + offsetY;
+		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
+		if (treeDisplay.isUp()){
+			Cy -= edgeWidth/2;
+			Dy -= edgeWidth/2;
+			if (Cx<Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isDown()){
+			Cy += edgeWidth/2;
+			Dy += edgeWidth/2;
+			if (Cx>Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isRight()){
+			Cx += edgeWidth/2;
+			Dx += edgeWidth/2;
+			if (Cy<Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isLeft()){
+			Cx -= edgeWidth/2;
+			Dx -= edgeWidth/2;
+			if (Cy>Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+
 		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, opacity);
 	}
 	/*.................................................................................................................*/
@@ -897,18 +980,35 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			for (int k = 0; k<alarms.size(); k++){
 				QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
 				//determine if this quartet includes this terminal node as a participant
-				if (qRecord.movingNode == node){
-					//moving node
-					if (nodeOfTaxon(qRecord.focals[2]) != node && nodeOfTaxon(qRecord.focals[3]) != node)
-						MesquiteMessage.sys_err_println("ABBA-BABA Search: Error 1");
-					else  {
-						minAlarmWithin.setMeIfIAmMoreThan(qRecord.alarmLevel);
-						maxAlarmWithin.setMeIfIAmLessThan(qRecord.alarmLevel);
+				if (!optionDown){
+					if (qRecord.movingNode == node ){
+						//moving node
+						if (nodeOfTaxon(qRecord.focals[2]) != node && nodeOfTaxon(qRecord.focals[3]) != node)
+							MesquiteMessage.sys_err_println("ABBA-BABA Search: Error 1");
+						else  {
+							minAlarmWithin.setMeIfIAmMoreThan(qRecord.alarmLevel);
+							maxAlarmWithin.setMeIfIAmLessThan(qRecord.alarmLevel);
+						}
+					}
+					else if (nodeOfTaxon(qRecord.focals[1])== node){ //recipient
+						minAlarmOutside.setMeIfIAmMoreThan(qRecord.alarmLevel);
+						maxAlarmOutside.setMeIfIAmLessThan(qRecord.alarmLevel);
 					}
 				}
-				else if (nodeOfTaxon(qRecord.focals[1])== node){ //recipient
-					minAlarmOutside.setMeIfIAmMoreThan(qRecord.alarmLevel);
-					maxAlarmOutside.setMeIfIAmLessThan(qRecord.alarmLevel);
+				else {
+					if (qRecord.receivingNode == node){
+						//moving node
+						if (nodeOfTaxon(qRecord.focals[1]) != node)
+							MesquiteMessage.sys_err_println("ABBA-BABA Search: Error 2");
+						else  {
+							minAlarmWithin.setMeIfIAmMoreThan(qRecord.alarmLevel);
+							maxAlarmWithin.setMeIfIAmLessThan(qRecord.alarmLevel);
+						}
+					}
+					else if (qRecord.movingNode== node){ //mover
+						minAlarmOutside.setMeIfIAmMoreThan(qRecord.alarmLevel);
+						maxAlarmOutside.setMeIfIAmLessThan(qRecord.alarmLevel);
+					}
 				}
 			}
 		}
@@ -932,7 +1032,6 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					return;
 				}
 				MesquiteNumber maxAtNode = new MesquiteNumber();
-				MesquiteNumber maxAtNodeMoving = new MesquiteNumber();
 				for (int k = 0; k<alarms.size(); k++){
 					QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
 					//determine if this quartet includes this terminal node as a participant
@@ -940,8 +1039,6 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 						maxAtNode.setMeIfIAmLessThan(qRecord.alarmLevel);
 					else if (nodeOfTaxon(qRecord.focals[1])== node && !withinHighlight) // recipient node
 						maxAtNode.setMeIfIAmLessThan(qRecord.alarmLevel);
-					if (qRecord.movingNode == node) //moving node or recipient node
-						maxAtNodeMoving.setMeIfIAmLessThan(qRecord.alarmLevel);
 
 				}
 
@@ -993,6 +1090,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		return d*d;
 	}
 	boolean showNumLayersForTips = false;
+	int basicArcOffset = 6;
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
 		if (calculationPending || alarmQuartets == null)
@@ -1003,18 +1101,19 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 		if (treeDisplay.isUp()){
 			offsetX = edgeWidth/2;
-			offsetY = edgeWidth/2;
+			offsetY = -basicArcOffset;
 		}
 		else if (treeDisplay.isDown()){
 			offsetX = edgeWidth/2;
-			offsetY = -edgeWidth/2;
+			offsetY = basicArcOffset;
 		}
 		else if (treeDisplay.isRight()){
 			offsetY = edgeWidth/2;
-			offsetX = -edgeWidth/2;
+			offsetX = basicArcOffset;
 		}
 		else if (treeDisplay.isLeft()){
 			offsetY = edgeWidth/2;
+			offsetX = -basicArcOffset;
 		}
 		/*	for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			drawOnTree(tree, d, g);
@@ -1039,23 +1138,39 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 				Vector alarms = (Vector)alarmQuartets.getValue(layerHighlightNode); //look only at alarming quartets of highlighted node
 				if (alarms != null) {
 					Color cc = g.getColor();
-					g.setColor(ColorDistribution.veryLightGray);
+					if (optionDown)
+						g.setColor(Color.red);
+					else
+						g.setColor(ColorDistribution.strongGreen);
 					for (int k = 0; k<alarms.size(); k++){
 						QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
-						if (qRecord.movingNode == layerHighlightNode){
+						if (!optionDown && qRecord.movingNode == layerHighlightNode){
 							drawArcNodeToNode( g, qRecord.movingNode, qRecord.receivingNode, edgeWidth*2*(qRecord.alarmLevel/maxTerminal.getDoubleValue()), 0.6F);
+							triangleAtNode(qRecord.movingNode, Color.green, g, false);
+						}
+						else if (optionDown && qRecord.receivingNode == layerHighlightNode){
+							drawArcNodeToNode( g, qRecord.movingNode, qRecord.receivingNode, edgeWidth*2*(qRecord.alarmLevel/maxTerminal.getDoubleValue()), 0.6F);
+							triangleAtNode(qRecord.receivingNode, Color.red, g, true);
 						}
 					}
 					g.setColor(cc);
 				}
-			}
+				if (maxAlarmQsHighlighted.size()>0){
+					for (int i = 0; i< maxAlarmQsHighlighted.size(); i++){
+						QuartetRecord qR = (QuartetRecord)maxAlarmQsHighlighted.elementAt(i);
+						if (!optionDown && qR.movingNode == layerHighlightNode)
+							triangleAtNode(qR.movingNode, Color.green, g, false);
+						else if (optionDown && qR.receivingNode == layerHighlightNode)
+							triangleAtNode(qR.receivingNode, Color.red, g, true);
 
-			//PUT SPOTS ON MAX MOVE
-			if (maxAlarmQsHighlighted.size()>0){
+					}
+				}			
+			}
+			else if (maxAlarmQsHighlighted.size()>0){//PUT SPOTS ON MAX MOVE
 				for (int i = 0; i< maxAlarmQsHighlighted.size(); i++){
 					QuartetRecord qR = (QuartetRecord)maxAlarmQsHighlighted.elementAt(i);
-					spotAtNode(qR.movingNode, Color.green, g);
-					spotAtNode(qR.receivingNode, Color.red, g);
+					triangleAtNode(qR.movingNode, Color.green, g, false);
+					triangleAtNode(qR.receivingNode, Color.red, g, true);
 					spotAtNode(qR.sittingNode, Color.gray, g);
 					spotAtNode(qR.outgroupNode, Color.gray, g);
 
@@ -1069,13 +1184,113 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	}
 
 	Vector maxAlarmQsHighlighted = new Vector();
+	boolean holdHighlight = false;
+	boolean optionDown = false;
 	boolean highlightedNodeDisplay = false;
 	int layerHighlightNode = -1;
-	public void cursorEnterBranch(Tree tree, int N, Graphics g){
-		highlightedNodeDisplay = true;
+	void spotAtNode(int node, Color color, Graphics g){
+		int spotSize = 32; //nsModule.spotSize;
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, color);
+	}
+	void triangleAtNode(int node, Color color, Graphics g, boolean triangleRootward){
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		Path2D.Double poly = new Path2D.Double();
+		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
+		if (treeDisplay.isUp()){
+			if (!triangleRootward ){
+				poly.moveTo(x-edgeWidth,y-basicArcOffset);
+				poly.lineTo(x+edgeWidth*2,y-basicArcOffset);
+				poly.lineTo(x+edgeWidth*0.5, y-edgeWidth*2-basicArcOffset);
+				poly.lineTo(x-edgeWidth,y-basicArcOffset);
+			}
+			else {
+				poly.moveTo(x-edgeWidth,y-basicArcOffset);
+				poly.lineTo(x+edgeWidth*2,y-basicArcOffset);
+				poly.lineTo(x+edgeWidth*0.5, y+edgeWidth*2-basicArcOffset);
+				poly.lineTo(x-edgeWidth,y-basicArcOffset);
+			}
+		}
+		else if (treeDisplay.isDown()){
+			if (triangleRootward ){
+				poly.moveTo(x-edgeWidth,y+basicArcOffset);
+				poly.lineTo(x+edgeWidth*2,y+basicArcOffset);
+				poly.lineTo(x+edgeWidth*0.5, y-edgeWidth*2+basicArcOffset);
+				poly.lineTo(x-edgeWidth,y+basicArcOffset);
+			}
+			else {
+				poly.moveTo(x-edgeWidth,y+basicArcOffset);
+				poly.lineTo(x+edgeWidth*2,y+basicArcOffset);
+				poly.lineTo(x+edgeWidth*0.5, y+edgeWidth*2+basicArcOffset);
+				poly.lineTo(x-edgeWidth,y+basicArcOffset);
+			}
+		}
+		else if (treeDisplay.isRight()){
+			if (!triangleRootward){
+				poly.moveTo(x+basicArcOffset,y-edgeWidth);
+				poly.lineTo(x+basicArcOffset,y+edgeWidth*2);
+				poly.lineTo(x+edgeWidth*2+basicArcOffset, y+edgeWidth*0.5);
+				poly.lineTo(x+basicArcOffset,y-edgeWidth);
+			}
+			else {
+				poly.moveTo(x+basicArcOffset,y-edgeWidth);
+				poly.lineTo(x+basicArcOffset,y+edgeWidth*2);
+				poly.lineTo(x-edgeWidth*2+basicArcOffset, y+edgeWidth*0.5);
+				poly.lineTo(x+basicArcOffset,y-edgeWidth);
+			}
+		}
+		else if (treeDisplay.isLeft()){
+			if (triangleRootward){
+				poly.moveTo(x-basicArcOffset,y-edgeWidth);
+				poly.lineTo(x-basicArcOffset,y+edgeWidth*2);
+				poly.lineTo(x+edgeWidth*2-basicArcOffset, y+edgeWidth*0.5);
+				poly.lineTo(x-basicArcOffset,y-edgeWidth);
+			}
+			else {
+				poly.moveTo(x-basicArcOffset,y-edgeWidth);
+				poly.lineTo(x-basicArcOffset,y+edgeWidth*2);
+				poly.lineTo(x-edgeWidth*2-basicArcOffset, y+edgeWidth*0.5);
+				poly.lineTo(x-basicArcOffset,y-edgeWidth);
+			}
+		}
+		GraphicsUtil.fillTransparentPolygon ((Graphics2D)g, poly, color, -1);
+	}
 
+	public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID, MesquiteTool tool){
+		if (tool != focusTool)
+			return false;
+		holdHighlight = false;
+		highlightedNodeDisplay = false;
+		layerHighlightNode = -1;
+		legendMessage = "";
+		resetLegend();
+		treeDisplay.repaint();
+		return true;
+	}
+	public void cursorTouchBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
+		if (tool != focusTool)
+			return;
+		if (holdHighlight && N == layerHighlightNode){
+			holdHighlight = false;
+			highlightedNodeDisplay = false;
+			layerHighlightNode = -1;
+			legendMessage = "";
+			resetLegend();
+			treeDisplay.repaint();
+		}
+		else {
+			holdHighlight = true;
+			onDetails(tree, N, g, MesquiteEvent.optionKeyDown(modifiers));
+		}
+	}
+	void onDetails(Tree tree, int N, Graphics g, boolean optionDown){
+		highlightedNodeDisplay = true;
 		layerHighlightNode = N;
 		boolean showList = false;
+		this.optionDown =optionDown;
+
 		Object obj = alarmQuartets.getValue(layerHighlightNode);
 		maxAlarmQsHighlighted.removeAllElements();
 		if (obj != null){
@@ -1088,7 +1303,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 				else {
 					s = "" + v.size() + " alarming quartets branch C/D here";
 					if (tree.deepestPath(N)>1)
-				s += " (cyan divergence)";
+						s += " (cyan divergence)";
 				}
 				String maxes = "";
 				for (int i = 0; i< v.size(); i++){
@@ -1105,9 +1320,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 						maxes += "\nFrom " + moving + " to " + receiving + " " + qR;
 
 					}
-					
 				}
 				s += "\nMax Alarm: " + maxAlarm;
+				if (abbababaModule.alarmToCalculate == ABBABABASearch.P_ALARM)
+					s += " (-log of approx. P-value)\n";
+				else if (abbababaModule.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM)
+					s += " (Ratio of discordant to concordant)\n";
+				if (!StringUtil.blank(maxes))
+					s+= "\nHighest alarm moves:";
 				s += maxes;
 				legendMessage = s;
 			}
@@ -1117,27 +1337,34 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 		treeDisplay.repaint();
 	}
-	void spotAtNode(int node, Color color, Graphics g){
-		int spotSize = 32; //nsModule.spotSize;
-		double x = treeDisplay.getTreeDrawing().x[node];
-		double y = treeDisplay.getTreeDrawing().y[node];
-		GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, color);
+	public void cursorEnterBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){
+		if (tool != focusTool)
+			return;
+		if (!holdHighlight)
+			onDetails(tree, N, g, MesquiteEvent.optionKeyDown(modifiers));
 	}
-	public void cursorExitBranch(Tree tree, int N, Graphics g){
-		highlightedNodeDisplay = false;
-		layerHighlightNode = -1;
-		legendMessage = "";
-		resetLegend();
-		treeDisplay.repaint();
-
-	}
-	public void cursorMove(Tree tree, int x, int y, Graphics g){
-		if (layerHighlightNode >=0){
+	public void cursorExitBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){
+		if (tool != focusTool)
+			return;
+		if (!holdHighlight){
 			highlightedNodeDisplay = false;
 			layerHighlightNode = -1;
 			legendMessage = "";
 			resetLegend();
 			treeDisplay.repaint();
+		}
+	}
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		if (tool != focusTool)
+			return;
+		if (layerHighlightNode >=0){
+			if (!holdHighlight){
+				highlightedNodeDisplay = false;
+				layerHighlightNode = -1;
+				legendMessage = "";
+				resetLegend();
+				treeDisplay.repaint();
+			}
 		}
 	}
 	/* ................................................................................................................. */
@@ -1153,9 +1380,13 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		boolean tipRecord = false; //is it for a moving tip, or for an internal focalC/focalD fork?
 		double alarmLevel = 0;
 
-		public QuartetRecord(){
+		public QuartetRecord(double alarm, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs){
 			for (int i = 0; i<3; i++)
 				factors[i] = new MesquiteInteger();
+			this.alarmLevel = alarm;
+			this.forkNode = mrcaCD;
+			this.tipRecord = true;
+			setFactors(fs);
 		}
 		void setFocalTaxa(int A, int B, int mover, int sitter){
 			focals[0] = A; focals[1] = B; focals[2]=mover; focals[3]=sitter;
@@ -1168,8 +1399,12 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			String sD = Integer.toString(focals[3]);
 			if (movingNode == nodeOfTaxon(focals[2])) sC += "*";
 			if (movingNode == nodeOfTaxon(focals[3])) sD += "*";
-			String s = "(" + (focals[0]) + ",(" + (focals[1]) + "(" + sC + "," + sD + "))) alarm " + alarmLevel; // + " pqt " + ID;
-			s += " discordance imbalance: " + factors[0] +" vs " + factors[1];
+			String s = "(" + (focals[0]) + ",(" + (focals[1]) + "(" + sC + "," + sD + ")))";
+			if (abbababaModule.alarmToCalculate == ABBABABASearch.P_ALARM)
+				s += " -log approx. P-value: " + alarmLevel;
+			else if (abbababaModule.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM)
+				s += " Ratio of discordant to concordant: " + alarmLevel;
+			s += " Discordance imbalance: " + factors[0] +" vs " + factors[1];
 			return s;
 		}
 	}
@@ -1190,11 +1425,15 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		drawOnTree(tree, drawnRoot, g);
 	}
 
-	void setNumThreads(int n){
-		numThreads =n;
-		if (parallelizer != null){
-			parallelizer.setNumThreads(numThreads);
+	MesquiteInteger pos = new MesquiteInteger();
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Focus for ABBA-BABBA", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocus")) {
+			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
+				return null;
+
 		}
+		return null;
 	}
 
 	public void turnOff() {
@@ -1202,6 +1441,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		if (parallelizer != null)
 			parallelizer.shutDown();
 		removePanelPlease(legend);
+		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusTool);
+		}
 		super.turnOff();
 	}
 
