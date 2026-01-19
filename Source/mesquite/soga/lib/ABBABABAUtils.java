@@ -21,11 +21,87 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Stroke;
 
+import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.ui.ColorDistribution;
-import mesquite.lib.ui.GraphicsUtil;
 
 /*====================================*/
 public class ABBABABAUtils {
+	/* ................................................................................................................. */
+	public static int basicArcOffset = 6;
+	public static void drawArcNodeToNode(Graphics g, TreeDisplay treeDisplay, int node1, int node2, double width, float opacity){
+		double offsetX = 0, offsetY = 0;
+		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
+		if (treeDisplay.isUp()){
+			offsetX = edgeWidth/2;
+			offsetY = -basicArcOffset - width/2;
+		}
+		else if (treeDisplay.isDown()){
+			offsetX = edgeWidth/2;
+			offsetY = basicArcOffset + width/2;
+		}
+		else if (treeDisplay.isRight()){
+			offsetY = edgeWidth/2;
+			offsetX = basicArcOffset + width/2;
+		}
+		else if (treeDisplay.isLeft()){
+			offsetY = edgeWidth/2;
+			offsetX = -basicArcOffset - width/2;
+		}
+		double Cx = treeDisplay.getTreeDrawing().x[node1] + offsetX;
+		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
+		double Dx = treeDisplay.getTreeDrawing().x[node2] + offsetX;
+		double Dy = treeDisplay.getTreeDrawing().y[node2] + offsetY;
+		if (treeDisplay.isUp()){
+			//Cy -= edgeWidth/2;
+			//Dy -= edgeWidth/2;
+			if (Cx<Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isDown()){
+		//	Cy += edgeWidth/2;
+		//	Dy += edgeWidth/2;
+			if (Cx>Dx){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isRight()){
+		//	Cx += edgeWidth/2;
+		//	Dx += edgeWidth/2;
+			if (Cy<Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+		else if (treeDisplay.isLeft()){
+		//	Cx -= edgeWidth/2;
+		//	Dx -= edgeWidth/2;
+			if (Cy>Dy){
+				double tX = Cx;
+				double tY = Cy;
+				Cx = Dx;
+				Cy = Dy;
+				Dx = tX;
+				Dy = tY;
+			}
+		}
+
+		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, opacity);
+	}
 	/* ................................................................................................................. */
 	public static void drawArc(Graphics g, Point center, Point startPoint, Point endPoint, double lineWidth, float opacity){
 		int centerX = center.x;

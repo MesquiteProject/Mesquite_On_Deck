@@ -513,7 +513,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		doCalcs();
 	}
 
-	/* ................................................................................................................. */
+	/* ................................................................................................................. *
 	void drawArcNodeToNode(Graphics g, int node1, int node2, double width){
 		double Cx = treeDisplay.getTreeDrawing().x[node1] + offsetX;
 		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
@@ -578,9 +578,9 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		//	g.setColor(ColorDistribution.veryLightGray);
 		double baseWidth = 32;
 		g.setColor(Color.gray);
-		drawArcNodeToNode(g, nodeC, nodeD, baseWidth*(BBAA/(double)max)); //BBAA, factors[2]
+		ABBABABAUtils.drawArcNodeToNode(g,treeDisplay, nodeC, nodeD, baseWidth*(BBAA/(double)max), 0.3F); //BBAA, factors[2]
 		g.setColor(Color.white);
-		drawArcNodeToNode(g, nodeC, nodeD, 0.9*baseWidth*(BBAA/(double)max)); //BBAA, factors[2]
+		ABBABABAUtils.drawArcNodeToNode(g, treeDisplay,nodeC, nodeD, 0.9*baseWidth*(BBAA/(double)max), 0.3F); //BBAA, factors[2]
 		Color abbaColor = ColorDistribution.strongGreen;
 		Color babaColor = ColorDistribution.strongGreen;
 		
@@ -594,11 +594,10 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			if (factors[0].greaterThan(factors[2]))
 				abbaColor = Color.red;
 		}
-
 			g.setColor(abbaColor);
-		drawArcNodeToNode(g, nodeC, nodeB , baseWidth*ABBA/(double)max);
+			ABBABABAUtils.drawArcNodeToNode(g, treeDisplay,nodeC, nodeB , baseWidth*ABBA/(double)max, 0.3F);
 		g.setColor(babaColor);
-		drawArcNodeToNode(g, nodeD, nodeB, baseWidth*BABA/(double)max);
+		ABBABABAUtils.drawArcNodeToNode(g, treeDisplay,nodeD, nodeB, baseWidth*BABA/(double)max, 0.3F);
 	}
 	/*_________________________________________________*/
 	private int drawOnNodes(TreeDisplay treeDisplay, MesquiteTree tree, Graphics g, int node) {
