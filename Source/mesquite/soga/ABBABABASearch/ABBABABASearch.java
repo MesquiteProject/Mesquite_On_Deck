@@ -837,8 +837,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 		//if (whichFocals % 1000 == 0)
 		//	ownerModule.logln("Completed " + numCompleted);
-		if (progIndicator != null)
+		if (progIndicator != null){
 			progIndicator.setCurrentValue(numCompleted);
+			if (numCompleted != totalQuartets)
+			progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(100.0*numCompleted/totalQuartets, 1) + "% of " + totalQuartets + " quartets examined");
+			else
+				progIndicator.setText("All quartets examined; making sure nothing is missing");
+
+		}
 		return ResultCodes.NO_ERROR;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -860,7 +866,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 	double contrast(double strength){
 		double s = strength;
-		for (int i=1; i<abbababaModule.contrastPower; i++)
+		for (int i=1; i<abbababaModule.contrastPower; i++) 
 			s *= strength;
 		return s;
 	}
@@ -921,15 +927,15 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			if (tree.nodeIsTerminal(node)) {
 				double strength = (alarm-minTerminal.getDoubleValue())/(maxTerminal.getDoubleValue()-minTerminal.getDoubleValue());
 				paleness = 1.0 - contrast(strength);
-				if (paleness<0)
-					paleness = 0;
-				c = new ColorDistribution(new Color((float)paleness, 1.0F, (float)paleness));  //GREEN for introgressed terminal
+				if (paleness<0.4)
+					paleness = 0.4;
+				c = new ColorDistribution(new Color((float)paleness, (float)paleness, 1.0F));  //blue for terminal
 			}
 			else {
 				paleness = 1.0 - (alarm-minInternal.getDoubleValue())/(maxInternal.getDoubleValue()-minInternal.getDoubleValue());
 				if (paleness<0)
 					paleness = 0;
-				c = new ColorDistribution(new Color((float)paleness, (float)paleness, 1.0F));  //BLUE for internal fork with alarm
+				c = new ColorDistribution(new Color((float)paleness, (float)paleness, (float)paleness));  //grey for internal fork with alarm
 			}
 			resultsShown = true;
 		}
@@ -1142,8 +1148,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		else {
 			drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
 			legendMessage = "\n---\nTotal number of quartets: " + totalQuartets;
-			legendMessage += "\nGreen tips show relative strength of signal for introgression to or from taxon."
-			+ "\nBlue internal branches show relative strength of signal for introgression in a quartet involving a descendant taxon of the branch, and some taxon outside the clade.";
+			legendMessage += "\nBlue tips show relative strength of signal for introgression to or from taxon."
+			+ "\nGray internal branches show relative strength of signal for introgression in a quartet involving a descendant taxon of the branch, and some taxon outside the clade.";
 			resetLegend();
 		}
 
