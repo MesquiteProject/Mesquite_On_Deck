@@ -340,7 +340,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	/* ................................................................................................................. */
 	void resetLegend(){
 		String s = null;
-		s = "ABBA-BABA";
+		s = "ABBA-BABA with selected taxa";
 		if (!StringUtil.blank(legendMessage))
 			s += "\n" + legendMessage;
 		legend.setText(s);

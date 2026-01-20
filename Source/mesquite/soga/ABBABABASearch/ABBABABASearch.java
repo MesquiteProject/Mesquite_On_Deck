@@ -98,7 +98,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	int numThreads = 1;
 	double binomialThreshold = 0.0001;
 	int alarmToCalculate = P_ALARM;
-	int contrastPower = 3;
+	int contrastPower = 4;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
@@ -367,7 +367,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	/* ................................................................................................................. */
 	void resetLegend(){
 		String s = null;
-		s = "ABBA-BABA";
+		s = "ABBA-BABA Search for Introgression Signal";
 		if (!StringUtil.blank(legendMessage))
 			s += "\n" + legendMessage;
 		legend.setText(s);
@@ -1334,6 +1334,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					s += " (-log of approx. P-value)\n";
 				else if (abbababaModule.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM)
 					s += " (Ratio of discordant to concordant)\n";
+				if (!tree.nodeIsTerminal(N))
 				s += "\nThe curve shows the introgression suggested by the quartet with highest signal. The triangles and spots show the 4 taxa forming the highest-signal quartet.";
 				if (!StringUtil.blank(maxes))
 					s+= "\n---\nHighest signals of introgression:";
