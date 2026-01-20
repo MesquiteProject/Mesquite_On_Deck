@@ -1093,6 +1093,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					else
 						g.setColor(ColorDistribution.strongGreen);
 					highestToOtherNode.zeroArray();
+					
 					for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 						QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
 						if (!optionDown && qRecord.introgressedNode == layerHighlightNode){
@@ -1106,15 +1107,16 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 								highestToOtherNode.setValue(qRecord.introgressedNode, qRecord.alarmLevel);
 						}
 					}
+					double highest = highestToOtherNode.maximum();
 					for (int k = 0; k < highestToOtherNode.getSize(); k++){
 						double alarm = highestToOtherNode.getValue(k);
 						if (alarm > 0.0){
 							if (!optionDown){
-								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, layerHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), 0.4F);
+								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, layerHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
 								triangleAtNode(layerHighlightNode, Color.green, g, true); 
 							}
 							else {
-								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, k, layerHighlightNode, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), 0.4F);
+								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, k, layerHighlightNode, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
 								triangleAtNode(layerHighlightNode, Color.red, g, false);
 							}
 						}
