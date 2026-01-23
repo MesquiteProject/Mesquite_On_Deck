@@ -396,8 +396,12 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		s = "ABBA-BABA Search for Introgression Signal";
 		if (calculationPending)
 			s += "\n---\nCalculations in progress.";
-		else if (calculationsStale)
-			s += "\n---\nCalculations need to be done. Designate taxa as outgroups if desired using the Outgroup tool. Then, choose Recalculate from the menu.";
+		else if (calculationsStale){
+			if (anyDesignatedOutgroups())
+				s += "\n---\nCalculations need to be done. The violet spots indicate taxa designated as outgroups. If desired, change this using the Outgroup tool. Then, choose Recalculate from the menu.";
+			else
+				s += "\n---\nCalculations need to be done. Designate taxa as outgroups if desired using the Outgroup tool. Then, choose Recalculate from the menu.";
+		}
 		else
 			s += "\nSignal measured by " + metricExplanation();
 		if (!StringUtil.blank(legendMessage))
@@ -659,7 +663,7 @@ return false;
 	/* ................................................................................................................. */
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	ColorDistribution colorWhite = new ColorDistribution(Color.white);
-	Color colorViolet = ColorDistribution.colorFromHex("#8d02f9");
+	Color colorViolet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
 	ObjectArray alarmQuartets = new ObjectArray(8);
 	DoubleArray highestToOtherNode = new DoubleArray(8);
 	boolean ready = false;
