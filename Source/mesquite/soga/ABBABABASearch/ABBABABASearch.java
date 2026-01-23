@@ -630,7 +630,7 @@ return false;
 		if (terminalNodes == null)
 			return false;
 		for (int i = 0; i< terminalNodes.length; i++){
-			boolean emphasized = taxa.getAssociatedBit(outgroupNR, terminalNodes[i]);
+			boolean emphasized = taxa.getAssociatedBit(outgroupNR, taxonOfNode(terminalNodes[i]));
 			if (emphasized)
 				return true;
 		}
@@ -1654,7 +1654,6 @@ return false;
 		}
 		else if (checker.compare(this.getClass(), "Available outgroups for ABBA-BABBA search", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchOutgroupNode")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
-
 			if (MesquiteInteger.isCombinable(branchFound) && myTree.getRoot() != branchFound){
 				boolean selectBelow = (StringUtil.indexOfIgnoreCase(arguments, "option")>=0);
 				boolean accumulate = arguments.indexOf("command")>=0;
@@ -1683,6 +1682,7 @@ return false;
 		return null;
 	}
 	void flipDesignationTaxon(int it){
+	
 		boolean emphasized = isDesignatedOutgroup(it);
 		designateTaxon(it, !emphasized);
 	}
