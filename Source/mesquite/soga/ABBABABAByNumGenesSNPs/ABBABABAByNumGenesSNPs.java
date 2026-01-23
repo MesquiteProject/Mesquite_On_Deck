@@ -15,10 +15,12 @@ package mesquite.soga.ABBABABAByNumGenesSNPs;
 /*~~  */
 
 import mesquite.lib.*;
+import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.categ.lib.CategoricalState;
+import mesquite.categ.lib.DNAData;
 import mesquite.categ.lib.DNAState;
 import mesquite.categ.lib.MCategoricalDistribution;
 
@@ -65,54 +67,62 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 		int ABBAGenes = 0;
 		int BABAGenes = 0;
 
-		for (int im = 0; im<characterSourceTask.getNumberOfMatrices(taxa); im++){
+		ListableVector datas = getProject().getCharacterMatrices();
+		int numMatrices = datas.size();
+		boolean mistakeInCalcMultDistAssessed = false;
+
+		for (int im = 0; im<numMatrices; im++){
+			//			timers[0].start();
 			int BBAA = 0;
 			int ABBA = 0;
 			int BABA = 0;
-			MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getMatrix(taxa, im);
-			if (matrix == null){
-				resultMessage.setValue("Alignment not obtained ");
-				return null;
-			}
-			for (int ic = 0; ic<matrix.getNumChars(); ic++){
-				long stateA = matrix.getState(ic, focalA);
-				long stateB = matrix.getState(ic, focalB);
-				long stateC = matrix.getState(ic, focalC);
-				long stateD = matrix.getState(ic, focalD);
-				if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
-					boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
-					boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
-					boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
-					if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
-						resultMessage.setValue("Mistake in calculations: multiple distinctions assessed");
-					else {
-						if (distinctBBAA)
-							BBAA++;
-						else if (distinctABBA)
-							ABBA++;
-						else if (distinctBABA)
-							BABA++;
+			CharacterData data = (CharacterData)datas.elementAt(im);
+
+			if (data instanceof DNAData && data.getTaxa() == taxa){
+				//		timers[1].start();
+				MCategoricalDistribution matrix = (MCategoricalDistribution)data.getMCharactersDistribution();
+				if (matrix == null){
+					resultMessage.setValue("Alignment not obtained ");
+					return null;
+				}
+				for (int ic = 0; ic<matrix.getNumChars(); ic++){
+					long stateA = matrix.getState(ic, focalA);
+					long stateB = matrix.getState(ic, focalB);
+					long stateC = matrix.getState(ic, focalC);
+					long stateD = matrix.getState(ic, focalD);
+					if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
+						boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
+						boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
+						boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
+						if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
+							resultMessage.setValue("Mistake in calculations: multiple distinctions assessed");
+						else {
+							if (distinctBBAA)
+								BBAA++;
+							else if (distinctABBA)
+								ABBA++;
+							else if (distinctBABA)
+								BABA++;
+						}
 					}
 				}
+				if (ABBA>BABA && ABBA  > BBAA)
+					ABBAGenes++;
+				if (BABA>ABBA && BABA  > BBAA)
+					BABAGenes++;
+				if (BBAA>ABBA && BBAA  > BABA)
+					BBAAGenes++;
 			}
-			if (ABBA>BABA && ABBA  > BBAA)
-				ABBAGenes++;
-			if (BABA>ABBA && BABA  > BBAA)
-				BABAGenes++;
-			if (BBAA>ABBA && BBAA  > BABA)
-				BBAAGenes++;
 		}
 		resultMessage.setValue("Number of genes favouring SNP pattern");
 		return new MesquiteInteger[]{new MesquiteInteger(ABBAGenes), new MesquiteInteger(BABAGenes), new MesquiteInteger(BBAAGenes)};
 	}
-	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
+	//instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
 	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
 		Selectionable selectionable = characterSourceTask.getSelectionable();
-		System.err.println("@ select Supportinga");
 		if (selectionable == null )
 			return;
 		int count = 1;
-		System.err.println("@ select Supporting b");
 
 		for (int im = 0; im<characterSourceTask.getNumberOfMatrices(taxa); im++){
 			int BBAA = 0;
@@ -121,7 +131,7 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 			MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getMatrix(taxa, im);
 			if (matrix == null)
 				return;
-			
+
 			for (int ic = 0; ic<matrix.getNumChars(); ic++){
 				long stateA = matrix.getState(ic, focalA);
 				long stateB = matrix.getState(ic, focalB);

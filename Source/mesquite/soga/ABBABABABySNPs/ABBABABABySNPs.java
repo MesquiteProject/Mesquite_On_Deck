@@ -61,7 +61,9 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 	boolean distinct(long x, long xx, long y, long yy){
 		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
 	}
- 	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
+	
+	String matrixName = "";
+	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
 	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAA = 0;
 		int ABBA = 0;
@@ -71,6 +73,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 			resultMessage.setValue("Alignment not obtained ");
 			return null;
 		}
+		matrixName = matrix.getName();
 		for (int ic = 0; ic<matrix.getNumChars(); ic++){
 			long stateA = matrix.getState(ic, focalA);
 			long stateB = matrix.getState(ic, focalB);
@@ -138,6 +141,12 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		return "SNPs in a matrix";
 	}
   	
+	/*.................................................................................................................*/
+	public String getNameAndParameters() {
+		if (!StringUtil.blank(matrixName))
+			return getName() + " [" + matrixName + "]";
+		return getName();
+	}
 
 
 }
