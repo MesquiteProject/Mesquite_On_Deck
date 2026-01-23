@@ -35,6 +35,7 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
+import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDisplayLegendSimpleText;
@@ -195,7 +196,9 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		temp.addLine("alarmToCalculate " + alarmToCalculate);
 		temp.addLine("contrastPower " + contrastPower);
 		if (operator != null && ((MesquiteWindow)containerOfModule()).getCurrentTool() == operator.focusTool)
-			temp.addLine("setToolAsCurrent");
+			temp.addLine("setFocusToolAsCurrent");
+		else if (operator != null && ((MesquiteWindow)containerOfModule()).getCurrentTool() == operator.outgroupTool)
+			temp.addLine("setOutgroupToolAsCurrent");
 		temp.addLine("desuppress");
 		return temp;
 	}
@@ -227,9 +230,14 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
 		}
-		else if (checker.compare(this.getClass(), "Sets tool as window's current tool", null, commandName, "setToolAsCurrent")) {
+		else if (checker.compare(this.getClass(), "Sets focus tool as window's current tool", null, commandName, "setFocusToolAsCurrent")) {
 			if (operator != null)
 				((MesquiteWindow)containerOfModule()).setCurrentTool(operator.focusTool);
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Sets outgroup tool as window's current tool", null, commandName, "setOutgroupToolAsCurrent")) {
+			if (operator != null)
+				((MesquiteWindow)containerOfModule()).setCurrentTool(operator.outgroupTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
@@ -283,7 +291,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (!suppressed && employee == calculatorTask) {
-			operator.doCalcs();
+			operator.calculationsStale = true;
 			operator.refresh();
 		}
 	}
@@ -324,7 +332,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 }
 
 /* ======================================================================== */
-class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Parallelizable, Commandable   {
+class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Parallelizable, Commandable   {
 	MesquiteTree myTree;
 	//TreeTool focusTool;
 
@@ -334,9 +342,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	ProgressIndicator progIndicator;
 	int numThreads = 4;
 	TreeTool focusTool;
+	TreeTool outgroupTool;
 	boolean firstShow = true;
 	boolean resultsShown = false;
-	
+	NameReference outgroupNR = NameReference.getNameReference("ABBABABBAOutgroup");
+	boolean calculationsStale = true;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	Parallelizer parallelizer;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -353,12 +363,18 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		if (numThreads < 0)
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
-		focusTool = new TreeTool(this, "AddSpots", ownerModule.getPath(), "ABsearch.gif", 1,1,"ABBA-BABA Tool to show details", "This tool shows details of ABBA-BABA search, and sets the focus node. ");
+		focusTool = new TreeTool(this, "Show details", ownerModule.getPath(), "ABsearch.gif", 1,1,"Show details from ABBA-BABA search", "This tool shows details of ABBA-BABA search, and sets the focus node. ");
 		focusTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocus",  this));
+		outgroupTool = new TreeTool(this, "Designate outgroups", ownerModule.getPath(), "ABoutgroup.gif", 1,1,"Outgroup designator for ABBA-BABA search", "This tool designates taxa available as outgroups for ABBA-BABA search. ");
+		outgroupTool.setTouchedTaxonCommand(new MesquiteCommand("touchOutgroupTaxon",  this));
+		outgroupTool.setTouchedCommand(new MesquiteCommand("touchOutgroupNode",  this));
+		//outgroupTool.setOptionsCommand(new MesquiteCommand("touchOutgroupNodeOption",  this));
+		outgroupTool.setOptionImageFileName("ABoutgroupOption.gif", 1, 15);
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTool);
+			((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
 			if (!MesquiteThread.isScripting())
-				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
+				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(outgroupTool);
 		}
 
 	}
@@ -371,25 +387,35 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 	/*.................................................................................................................*/
 	boolean verbose = false;
-
+	public boolean requestTraceMode(){
+		return true;
+	}
 	/* ................................................................................................................. */
 	void resetLegend(){
 		String s = null;
 		s = "ABBA-BABA Search for Introgression Signal";
-		s += "\nSignal measured by " + metricExplanation();
+		if (calculationPending)
+			s += "\n---\nCalculations in progress.";
+		else if (calculationsStale)
+			s += "\n---\nCalculations need to be done. Designate taxa as outgroups if desired using the Outgroup tool. Then, choose Recalculate from the menu.";
+		else
+			s += "\nSignal measured by " + metricExplanation();
 		if (!StringUtil.blank(legendMessage))
 			s += "\n" + legendMessage;
 		legend.setText(s);
 		legend.checkSize();
 		legend.adjustLocation();
 		legend.repaint();
+		legendMessage = "";
 	}
+	/* ................................................................................................................. */
+
 	/* ................................................................................................................. */
 	public void refresh() {
 		if (turnedOff)
 			return;
 		resetLegend();
-		treeDisplay.repaint();
+		treeDisplay.pleaseUpdate();
 	}
 	/* ................................................................................................................. */
 	synchronized int[] getNextFocalTipNodes(int[] pFocals, PQT pqt, boolean countQuartets){
@@ -575,10 +601,10 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			int focalB = pqt.focalTaxa[CategoricalState.maximum(pqt.tripleFound-pqt.pairFound)];
 			int focalA = pqt.focalTaxa[CategoricalState.maximum(setSpacesOccupied-pqt.tripleFound)];
 			Taxa taxa = myTree.getTaxa();
-			if (anyTipsSelected()){
-				if (!taxa.isSelected(focalA))
+			if (anyDesignatedOutgroups()){
+				if (!isDesignatedOutgroup(focalA))
 					return false;
-				if (taxa.isSelected(focalB) || taxa.isSelected(focalC) || taxa.isSelected(focalD))
+				if (isDesignatedOutgroup(focalB) || isDesignatedOutgroup(focalC) || isDesignatedOutgroup(focalD))
 					return false;
 			}
 			pqt.focalCTaxon = focalC;
@@ -588,11 +614,24 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 			return true;
 		}
 	}
-	
-	boolean anyTipsSelected(){
+	boolean isDesignatedOutgroup(int it){
 		Taxa taxa = myTree.getTaxa();
+		if (it<0 || it>=taxa.getNumTaxa())
+return false;
+		if (taxa.getAssociatedBits(outgroupNR) == null)
+			return false;
+		return taxa.getAssociatedBit(outgroupNR, it);
+	}
+
+	boolean anyDesignatedOutgroups(){
+		Taxa taxa = myTree.getTaxa();
+		if (taxa.getAssociatedBits(outgroupNR) == null)
+			return false;
+		if (terminalNodes == null)
+			return false;
 		for (int i = 0; i< terminalNodes.length; i++){
-			if (taxa.isSelected(taxonOfNode(terminalNodes[i])))
+			boolean emphasized = taxa.getAssociatedBit(outgroupNR, terminalNodes[i]);
+			if (emphasized)
 				return true;
 		}
 		return false;
@@ -620,6 +659,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	/* ................................................................................................................. */
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	ColorDistribution colorWhite = new ColorDistribution(Color.white);
+	Color colorViolet = ColorDistribution.colorFromHex("#8d02f9");
 	ObjectArray alarmQuartets = new ObjectArray(8);
 	DoubleArray highestToOtherNode = new DoubleArray(8);
 	boolean ready = false;
@@ -782,8 +822,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		progIndicator.goAway();
 		abbababaModule.okToReuse = true;
-
+		numCompleted = totalQuartets;
 		calculationPending = false;
+		calculationsStale = false;
 	}
 	/* ##################################################################################################################. */
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -904,7 +945,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		myTree = (MesquiteTree)tree;
 		if (turnedOff)
 			return;
-		doCalcs();
+		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
+		calculationsStale = true;
+		refresh();
 	}
 
 	double contrast(double strength){
@@ -1112,90 +1155,91 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	int basicArcOffset = 6;
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
-		if (calculationPending || alarmQuartets == null)
-			return;
 		myTree = (MesquiteTree)tree;
 		if (!MesquiteTree.OK(tree)) 
 			return;
 		resultsShown = false;
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
-		MesquiteNumber minInternal = new MesquiteNumber();
-		MesquiteNumber minTerminal = new MesquiteNumber();
-		MesquiteNumber maxInternal = new MesquiteNumber();
-		MesquiteNumber maxTerminal = new MesquiteNumber();
-		assessOnTreeAlarm(tree, node, minInternal, minTerminal, maxInternal, maxTerminal);
-		if (highlightedNodeDisplay){  // ==================== HIGHLIGHTED NODE =================
-			MesquiteNumber minWithin = new MesquiteNumber();
-			MesquiteNumber minOutside = new MesquiteNumber();
-			MesquiteNumber maxWithin = new MesquiteNumber();
-			MesquiteNumber maxOutside = new MesquiteNumber();
-			assessOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside);
-			drawOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside, g);
+		boolean colourBranches = !calculationPending && !calculationsStale && alarmQuartets != null;
+		colourBranches  = colourBranches && (!highlightedNodeDisplay || (!isDesignatedOutgroup(taxonOfNode(layerHighlightNode)) && !allDesignated((MesquiteTree)tree, layerHighlightNode)));
+		if (colourBranches){
+			
+			MesquiteNumber minInternal = new MesquiteNumber();
+			MesquiteNumber minTerminal = new MesquiteNumber();
+			MesquiteNumber maxInternal = new MesquiteNumber();
+			MesquiteNumber maxTerminal = new MesquiteNumber();
+			assessOnTreeAlarm(tree, node, minInternal, minTerminal, maxInternal, maxTerminal);
+			if (highlightedNodeDisplay){  // ==================== HIGHLIGHTED NODE =================
+				MesquiteNumber minWithin = new MesquiteNumber();
+				MesquiteNumber minOutside = new MesquiteNumber();
+				MesquiteNumber maxWithin = new MesquiteNumber();
+				MesquiteNumber maxOutside = new MesquiteNumber();
+				assessOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside);
+				drawOnTreeWithHighlightedNode(tree, node, layerHighlightNode, node == layerHighlightNode, minWithin, minOutside, maxWithin, maxOutside, g);
 
-			if (tree.nodeIsTerminal(layerHighlightNode)){
-				//If this the highlighted node is terminal, then draw all of its arcs to or from others
-				Vector alarms = (Vector)alarmQuartets.getValue(layerHighlightNode); //look only at alarming quartets of highlighted node
-				if (alarms != null) {
-					Color cc = g.getColor();
-					if (optionDown)
-						g.setColor(Color.red);
-					else
-						g.setColor(ColorDistribution.strongGreen);
-					highestToOtherNode.zeroArray();
+				if (tree.nodeIsTerminal(layerHighlightNode)){
+					//If this the highlighted node is terminal, then draw all of its arcs to or from others
+					Vector alarms = (Vector)alarmQuartets.getValue(layerHighlightNode); //look only at alarming quartets of highlighted node
+					if (alarms != null) {
+						Color cc = g.getColor();
+						if (optionDown)
+							g.setColor(Color.red);
+						else
+							g.setColor(ColorDistribution.strongGreen);
+						highestToOtherNode.zeroArray();
 
-					for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-						QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
-						if (!optionDown && qRecord.introgressedNode == layerHighlightNode){
-							double currentHigh = highestToOtherNode.getValue(qRecord.donatingNode);
-							if (currentHigh < qRecord.alarmLevel)
-								highestToOtherNode.setValue(qRecord.donatingNode, qRecord.alarmLevel);
-						}
-						else if (optionDown && qRecord.donatingNode == layerHighlightNode){
-							double currentHigh = highestToOtherNode.getValue(qRecord.introgressedNode);
-							if (currentHigh < qRecord.alarmLevel)
-								highestToOtherNode.setValue(qRecord.introgressedNode, qRecord.alarmLevel);
-						}
-					}
-					double highest = highestToOtherNode.maximum();
-					for (int k = 0; k < highestToOtherNode.getSize(); k++){
-						double alarm = highestToOtherNode.getValue(k);
-						if (alarm > 0.0){
-							if (!optionDown){
-								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, layerHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
-								triangleAtNode(layerHighlightNode, Color.green, g, true); 
+						for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
+							QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
+							if (!optionDown && qRecord.introgressedNode == layerHighlightNode){
+								double currentHigh = highestToOtherNode.getValue(qRecord.donatingNode);
+								if (currentHigh < qRecord.alarmLevel)
+									highestToOtherNode.setValue(qRecord.donatingNode, qRecord.alarmLevel);
 							}
-							else {
-								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, k, layerHighlightNode, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
-								triangleAtNode(layerHighlightNode, Color.red, g, false);
+							else if (optionDown && qRecord.donatingNode == layerHighlightNode){
+								double currentHigh = highestToOtherNode.getValue(qRecord.introgressedNode);
+								if (currentHigh < qRecord.alarmLevel)
+									highestToOtherNode.setValue(qRecord.introgressedNode, qRecord.alarmLevel);
 							}
 						}
+						double highest = highestToOtherNode.maximum();
+						for (int k = 0; k < highestToOtherNode.getSize(); k++){
+							double alarm = highestToOtherNode.getValue(k);
+							if (alarm > 0.0){
+								if (!optionDown){
+									ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, layerHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
+									triangleAtNode(layerHighlightNode, Color.green, g, true); 
+								}
+								else {
+									ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, k, layerHighlightNode, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(contrast(alarm/highest)*0.6F));
+									triangleAtNode(layerHighlightNode, Color.red, g, false);
+								}
+							}
+						}
+						g.setColor(cc);
 					}
-					g.setColor(cc);
 				}
-			}
-			else if (maxAlarmQsHighlighted.size()>0){//PUT SPOTS ON MAX MOVE
-				Color c = g.getColor();
-				g.setColor(Color.gray);
-				for (int i = 0; i< maxAlarmQsHighlighted.size(); i++){
-					QuartetRecord qR = (QuartetRecord)maxAlarmQsHighlighted.elementAt(i);
-					spotAtNode(qR.sittingNode, Color.gray, g);
-					spotAtNode(qR.outgroupNode, Color.gray, g);
-					triangleAtNode(qR.introgressedNode, Color.gray, g, true);
-					triangleAtNode(qR.donatingNode, Color.gray, g, false);
-					ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, qR.introgressedNode, qR.donatingNode, edgeWidth*2*(qR.alarmLevel/maxOutside.getDoubleValue()), 0.4F);
+				else if (maxAlarmQsHighlighted.size()>0){//PUT SPOTS ON MAX MOVE
+					Color c = g.getColor();
+					g.setColor(Color.gray);
+					for (int i = 0; i< maxAlarmQsHighlighted.size(); i++){
+						QuartetRecord qR = (QuartetRecord)maxAlarmQsHighlighted.elementAt(i);
+						spotAtNode(qR.sittingNode, Color.gray, g);
+						spotAtNode(qR.outgroupNode, colorViolet, g);
+						triangleAtNode(qR.introgressedNode, Color.gray, g, true);
+						triangleAtNode(qR.donatingNode, Color.gray, g, false);
+						ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, qR.introgressedNode, qR.donatingNode, edgeWidth*2*(qR.alarmLevel/maxOutside.getDoubleValue()), 0.4F);
 
+					}
+					g.setColor(c);
 				}
-				g.setColor(c);
 			}
-		}
-		else { // ==================== NO HIGHLIGHTED NODE =================
-			drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
-			if (terminalNodes != null)
+			else { // ==================== NO HIGHLIGHTED NODE =================
+				drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
 				for (int i = 0; i< numTerminals(); i++){
 					Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); //look only at alarming quartets of highlighted node
 					if (alarms != null) {
 						Color cc = g.getColor();
-						g.setColor(Color.blue);
+						g.setColor(ColorDistribution.aquamarine);
 						highestToOtherNode.zeroArray();
 						for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 							QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
@@ -1216,17 +1260,40 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 					}
 
 				}
-			if (numCompleted < totalQuartets)
-				legendMessage = "\n---\nINCOMPLETE SEARCH. " + numCompleted + " of " +  totalQuartets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
-			else
-				legendMessage = "\n---\nTotal number of quartets: " + totalQuartets;
-			if (!anyTipsSelected())
-				legendMessage += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
-			legendMessage += "\nBlue tips show relative strength of signal for introgression to or from taxon."
-					+ "\nGray internal branches show relative strength of signal for introgression in a quartet involving a descendant taxon of the branch, and some taxon outside the clade.";
-			resetLegend();
-		}
 
+				if (numCompleted < totalQuartets)
+					legendMessage = "\n---\nINCOMPLETE SEARCH. " + numCompleted + " of " +  totalQuartets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
+				else
+					legendMessage = "\n---\nTotal number of quartets: " + totalQuartets;
+				if (!anyDesignatedOutgroups())
+					legendMessage += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
+				legendMessage += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
+						+ "\nGray internal branches show relative strength of signal for introgression in a quartet involving a descendant taxon of the branch, and some taxon outside the clade."
+						+ "\nViolet spots show taxa designated as outgroups.";
+				resetLegend();
+			}
+		}
+		if (terminalNodes != null && (!highlightedNodeDisplay || tree.nodeIsTerminal(layerHighlightNode))) {
+			if (anyDesignatedOutgroups()){
+				for (int i = 0; i< numTerminals(); i++){
+					int it = taxonOfNode(terminalNodes[i]);
+					if (isDesignatedOutgroup(it)) {
+						spotAtNode(nodeOfTaxon(it), colorViolet, g);
+					}
+				}
+			}
+
+		}
+	}
+	/*.................................................................................................................*/
+	public   void drawUnderTree(Tree tree, int node, Graphics g) {
+		if (highlightedNodeDisplay)
+			spotAtNode(layerHighlightNode, Color.lightGray, g);
+	}
+	/*.................................................................................................................*/
+	public   void printUnderTree(Tree tree, int node, Graphics g) {
+		if (highlightedNodeDisplay)
+			spotAtNode(layerHighlightNode, Color.lightGray, g);
 	}
 
 	Vector maxAlarmQsHighlighted = new Vector();
@@ -1318,41 +1385,26 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		g.setColor(c);
 	}
 
-	public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID, MesquiteTool tool){
-		if (tool != focusTool)
-			return false;
-		holdHighlight = false;
-		highlightedNodeDisplay = false;
-		layerHighlightNode = -1;
-		legendMessage = "";
-		resetLegend();
-		treeDisplay.repaint();
-		return true;
-	}
-	public void cursorTouchBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
-		if (tool != focusTool)
-			return;
-		if (tree.getTaxa().isSelected(taxonOfNode(N))){
-			legendMessage = "\nThis taxon is selected, and therefore is treated as an outgroup. There are therefore no results for it.";
+	boolean respondToOutgroup(Tree tree, int node){
+		if (isDesignatedOutgroup(taxonOfNode(node))){
+			legendMessage += "\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.";
 			resetLegend();
-			return;
-		}
-		if (holdHighlight && N == layerHighlightNode){
-			holdHighlight = false;
-			highlightedNodeDisplay = false;
-			layerHighlightNode = -1;
-			legendMessage = "";
+			return true;
+			}
+		else if (allDesignated((MesquiteTree)tree, node)){
+			legendMessage += "\n- - -\nThere are no quartets in this region because all are designated as outgroups.";
 			resetLegend();
-			treeDisplay.repaint();
-		}
-		else {
-			holdHighlight = true;
-			onDetails(tree, N, g, MesquiteEvent.optionKeyDown(modifiers));
-		}
+			return true;
+			}
+		return false;
 	}
 	void onDetails(Tree tree, int N, Graphics g, boolean optionDown){
+		if (calculationPending || calculationsStale)
+			return;
 		highlightedNodeDisplay = true;
 		layerHighlightNode = N;
+		if (respondToOutgroup(tree, N))
+			return;
 		boolean showList = false;
 		this.optionDown =optionDown;
 		boolean alarmsFound = false;
@@ -1445,19 +1497,52 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 
 		treeDisplay.repaint();
 	}
-	public void cursorEnterBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){
-		if (tool != focusTool)
-			return;
-		if (tree.getTaxa().isSelected(taxonOfNode(N))){
-			legendMessage = "\nThis taxon is selected, and therefore is treated as an outgroup. There are therefore no results for it.";
+	public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID, MesquiteTool tool){
+		if (tool != focusTool && tool != outgroupTool)
+			return false;
+		if (calculationPending)
+			return false;
+		holdHighlight = false;
+		highlightedNodeDisplay = false;
+		layerHighlightNode = -1;
+		legendMessage = "";
+		resetLegend();
+		treeDisplay.repaint();
+		return true;
+	}
+	public boolean cursorTouchBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
+		if (tool != focusTool && tool != outgroupTool)
+			return false;
+		if (calculationPending)
+			return false;
+		if (respondToOutgroup(tree, N))
+			return true;
+		if (holdHighlight && N == layerHighlightNode){
+			holdHighlight = false;
+			highlightedNodeDisplay = false;
+			layerHighlightNode = -1;
+			legendMessage = "";
 			resetLegend();
-			return;
+			treeDisplay.repaint();
 		}
+		else {
+			holdHighlight = true;
+			onDetails(tree, N, g, MesquiteEvent.optionKeyDown(modifiers));
+		}
+		return true;
+	}
+	public void cursorEnterBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){
+		if (tool != focusTool && tool != outgroupTool)
+			return;
+		if (calculationPending)
+			return;
 		if (!holdHighlight)
 			onDetails(tree, N, g, MesquiteEvent.optionKeyDown(modifiers));
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g, int modifiers, MesquiteTool tool){
-		if (tool != focusTool)
+		if (tool != focusTool && tool != outgroupTool)
+			return;
+		if (calculationPending)
 			return;
 		if (layerHighlightNode >=0){
 			if (!holdHighlight){
@@ -1470,7 +1555,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 		}
 	}
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
-		if (tool != focusTool)
+		if (tool != focusTool && tool != outgroupTool)
+			return;
+		if (calculationPending)
 			return;
 		if (layerHighlightNode >=0){
 			if (!holdHighlight){
@@ -1537,18 +1624,125 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements Paralleliz
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 		drawOnTree(tree, drawnRoot, g);
 	}
+	/*	private void outgroupClade(MesquiteTree tree, int node, int touched, boolean withinClade, boolean downward) {  //returns bits of focal taxa in clade
+		if (tree.nodeIsTerminal(node)) {
+			if (withinClade && !downward){
+			}
+		}
+		else {
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+				outgroupClade(tree,  d, touched, withinClade || d == touched, downward);
+			}
 
+		}
+	}
+	 */
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Focus for ABBA-BABBA", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocus")) {
+		if (checker.compare(this.getClass(), "Focus for ABBA-BABBA search", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocus")) {
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
 
 		}
+		else if (checker.compare(this.getClass(), "Available outgroups for ABBA-BABBA search", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchOutgroupTaxon")) {
+			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (MesquiteInteger.isCombinable(taxonFound)){
+				flipDesignationTaxon(taxonFound);
+				treeDisplay.repaint();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Available outgroups for ABBA-BABBA search", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchOutgroupNode")) {
+			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
+
+			if (MesquiteInteger.isCombinable(branchFound) && myTree.getRoot() != branchFound){
+				boolean selectBelow = (StringUtil.indexOfIgnoreCase(arguments, "option")>=0);
+				boolean accumulate = arguments.indexOf("command")>=0;
+				if (selectBelow){
+					if (allDesignatedBelow(myTree, myTree.getRoot(), branchFound))
+						designateUnClade(myTree, myTree.getRoot(), branchFound, false);
+					else {
+						if (!accumulate)
+							deDesignateAll();
+						designateUnClade(myTree, myTree.getRoot(), branchFound, true);
+					}
+				}
+				else {
+					if (allDesignated(myTree, branchFound))
+						designateClade(myTree, branchFound, false);
+					else {
+						if (!accumulate)
+							deDesignateAll();
+						designateClade(myTree, branchFound, true);
+					}
+				}
+				treeDisplay.repaint();
+			}
+
+		}
 		return null;
 	}
-
+	void flipDesignationTaxon(int it){
+		boolean emphasized = isDesignatedOutgroup(it);
+		designateTaxon(it, !emphasized);
+	}
+	void designateTaxon(int it, boolean designate){
+		myTree.getTaxa().setAssociatedBit(outgroupNR, it, designate);
+	}
+	void deDesignateAll(){
+		Bits b = myTree.getTaxa().getAssociatedBits(outgroupNR);
+		if (b != null)
+			b.clearAllBits();
+	}
+	/*-----------------------------------------*/
+	/** Designates or dedesignates all nodes in the clade */
+	private void designateClade(MesquiteTree tree, int node, boolean select) {
+		if (tree.nodeIsTerminal(node)){
+			int t = tree.taxonNumberOfNode(node);
+			designateTaxon(t, select);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			designateClade(tree, d, select);
+		}
+	}
+	/*-----------------------------------------*/
+	/** Selects or deselects all nodes outside the clade */
+	private void designateUnClade(MesquiteTree tree, int node, int targetNode, boolean select) {
+		if (tree.nodeIsTerminal(node)){
+			int t = tree.taxonNumberOfNode(node);
+			designateTaxon(t, select);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d) && d != targetNode; d = tree.nextSisterOfNode(d)) {
+			designateUnClade(tree, d, targetNode, select);
+		}
+	}
+	/*-----------------------------------------*/
+	/** Returns whether all nodes in clade selected */
+	private boolean allDesignated(MesquiteTree tree, int node) {
+		if (tree.nodeIsTerminal(node)){
+			int t = tree.taxonNumberOfNode(node);
+			return (isDesignatedOutgroup(t));
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			if (!allDesignated(tree, d))
+				return false;
+		}
+		return true;
+	}
+	/*-----------------------------------------*/
+	/** Returns whether all nodes in clade selected */
+	private boolean allDesignatedBelow(MesquiteTree tree, int node, int targetNode) {
+		if (tree.nodeIsTerminal(node)){
+			int t = tree.taxonNumberOfNode(node);
+			return (isDesignatedOutgroup(t));
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d) && d!= targetNode; d = tree.nextSisterOfNode(d)) {
+			if (!allDesignatedBelow(tree, d, targetNode))
+				return false;
+		}
+		return true;
+	}
+	/*-----------------------------------------*/
 	public void turnOff() {
 		turnedOff = true;
 		if (parallelizer != null)

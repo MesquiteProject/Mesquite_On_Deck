@@ -21,11 +21,7 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.geom.Arc2D;
 
-import mesquite.categ.lib.CategoricalHistory;
 import mesquite.categ.lib.CategoricalState;
-import mesquite.categ.lib.DNAState;
-import mesquite.categ.lib.MCategoricalDistribution;
-import mesquite.categ.lib.MCategoricalStates;
 import mesquite.lib.*;
 import mesquite.lib.characters.*;
 import mesquite.lib.characters.CharacterData;
