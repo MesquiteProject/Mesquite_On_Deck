@@ -77,7 +77,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 		}
 		MesquiteMenuItemSpec mmis = addMenuItem( "Clear Focal Taxa", makeCommand("clearFocus", this));
 		mmis.setShortcut(KeyEvent.VK_8); 
-		addMenuItem( "Select/Deselect ABBA (Red)", makeCommand("selectABBA", this));
+		addMenuItem( "Select/Deselect ABBA (Green)", makeCommand("selectABBA", this));
 		addMenuItem( "Select/Deselect BABA (Blue)", makeCommand("selectBABA", this));
 		addMenuItem( "Select/Deselect BBAA (Gray)", makeCommand("selectBBAA", this));
 		addMenuItem( "Close ABBA-BABA", makeCommand("closeAB", this));
