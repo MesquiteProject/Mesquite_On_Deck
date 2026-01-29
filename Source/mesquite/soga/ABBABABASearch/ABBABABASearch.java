@@ -563,9 +563,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		if (qR == null)
 			return;
 		if (discordant)
-			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, 2);
+			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, 0);
 		else
-			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, 2);
+			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, 0);
 
 
 	}

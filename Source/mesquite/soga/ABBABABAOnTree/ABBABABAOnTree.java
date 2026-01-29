@@ -329,7 +329,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	}
 	void togglePattern(int pattern){
 		if (pairFound != 0 && tripleFound != 0){
-			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 2);
+			abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 0);
 		}
 
 	}
