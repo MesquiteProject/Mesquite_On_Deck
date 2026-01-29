@@ -191,7 +191,7 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Genes favoring SNP pattern";
+		return "Matrices favoring SNP pattern";
 	}
 
 
