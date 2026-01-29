@@ -103,7 +103,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	double binomialThreshold = 0.0001;
 	int alarmToCalculate = P_ALARM;
 	int widthContrast = 1;
-	int colorContrast = 4;
+	int colorContrast = 0;
 	MesquiteMenuItemSpec mmSelectSignal, mmSelectConcordant, nextLowerMmis;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -1637,6 +1637,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 						ABBABABAUtils.drawArcNodeToNode( g, treeDisplay,qR.donatingNode, qR.introgressedNode, edgeWidth*2*widthContrast(alarm/maxTerminal.getDoubleValue()), 0.3F);
 						ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(qR.alarmLevel, 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest. Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".\n---\n";
 						g.setColor(cc);
+						resetLegend(null);
 					}
 				}
 				else for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
@@ -1687,7 +1688,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		}
 		else if (tree.nodeIsTerminal(node)){
 			if (isDesignatedNode(node, outgroupNR) && ordinalShown<0) 
-				spotAtNode(node, colorViolet, g, 0.6);
+				spotAtNode(node, colorViolet, g, 0.9);
 			if (isDesignatedNode(node, excludeNR) && ordinalShown<0) 
 				XAtNode(node, colorViolet, g);
 		}
@@ -1711,7 +1712,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 	int legendHighlightNode = -1;
 
 	void XAtNode(int node, Color color, Graphics g){
-		int spotSize = (int)(treeDisplay.getTaxonSpacing()*0.4); 
+		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+		return;
+		int XSize = (int)(treeDisplay.getTaxonSpacing()*0.7);
+		double lineWidth = 12;
+		if (lineWidth > treeDisplay.getTreeDrawing().getEdgeWidth())
+			lineWidth = (int)treeDisplay.getTreeDrawing().getEdgeWidth()-2;
+		if (lineWidth < 6)
+			lineWidth = 6;
 		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
 		double x = treeDisplay.getTreeDrawing().x[node];
 		double y = treeDisplay.getTreeDrawing().y[node];
@@ -1719,12 +1727,14 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			x += offset;
 		else if (treeDisplay.isLeft() || treeDisplay.isRight())
 			y += offset;
-		int xLeft = (int)(x-spotSize/2);
-		int yTop = (int)(y-spotSize/2);
-		GraphicsUtil.drawTransparentLine (g, xLeft, yTop, xLeft+ spotSize, yTop + spotSize, Color.black, 13);
-		GraphicsUtil.drawTransparentLine (g, xLeft, yTop+spotSize, xLeft + spotSize, yTop, Color.black, 13);
+		int xLeft = (int)(x-XSize/2);
+		int yTop = (int)(y-XSize/2);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop, xLeft+ XSize, yTop + XSize, Color.black, lineWidth);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop+XSize, xLeft + XSize, yTop, Color.black, lineWidth);
 	}
 	void spotAtNode(int node, Color color, Graphics g, double sizeAdjustment){
+		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+		return;
 		double spotSize = treeDisplay.getTaxonSpacing()*sizeAdjustment; 
 		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
 		double x = treeDisplay.getTreeDrawing().x[node];
@@ -1736,6 +1746,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, color);
 	}
 	void triangleAtNode(int node, Color color, Graphics g, boolean triangleRootward){
+		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+		return;
 		double x = treeDisplay.getTreeDrawing().x[node];
 		double y = treeDisplay.getTreeDrawing().y[node];
 		Path2D.Double poly = new Path2D.Double();
@@ -1808,7 +1820,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 	}
 
 	boolean respondToOutgroup(Tree tree, int node){
-		if (isDesignatedNode(taxonOfNode(node), outgroupNR)){
+		if (isDesignatedNode(node, outgroupNR)){
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.");
 			return true;
 		}
