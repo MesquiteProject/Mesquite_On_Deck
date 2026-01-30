@@ -639,18 +639,21 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 				for (int focal1 = focal0+1; focal1< num; focal1++){
 					for (int focal2 = focal1+1; focal2< num; focal2++){
 						for (int focal3 = focal2+1; focal3< num; focal3++){
-							for (int i = 0; i<num; i++)  //initialize to first 4
-								pqt.quartetTips[i] = false;
-							pqt.quartetTips[focal0] = true; pqt.quartetTips[focal1] = true; pqt.quartetTips[focal2] = true; pqt.quartetTips[focal3] = true;
-							if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
-								pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
-								if (countQuartets){
-									numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalCTaxon)]++;
-									numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalDTaxon)]++;
-									numQuartetsAsB[nodeOfTaxon(pqt.focalBTaxon)]++;
-									numQuartetsAsFork[pqt.pairNode]++;
+							//make sure they are not excluded
+							if (!isDesignatedNode(terminalNodes[focal1], excludeNR) && !isDesignatedNode(terminalNodes[focal2], excludeNR) &&!isDesignatedNode(terminalNodes[focal3], excludeNR) &&!isDesignatedNode(terminalNodes[focal0], excludeNR)){
+								for (int i = 0; i<num; i++)  //initialize to first 4
+									pqt.quartetTips[i] = false;
+								pqt.quartetTips[focal0] = true; pqt.quartetTips[focal1] = true; pqt.quartetTips[focal2] = true; pqt.quartetTips[focal3] = true;
+								if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
+									pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
+									if (countQuartets){
+										numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalCTaxon)]++;
+										numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalDTaxon)]++;
+										numQuartetsAsB[nodeOfTaxon(pqt.focalBTaxon)]++;
+										numQuartetsAsFork[pqt.pairNode]++;
+									}
+									return pFocals;
 								}
-								return pFocals;
 							}
 						}
 					}
@@ -682,19 +685,21 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			}
 			else
 				return null;
-			for (int i = 0; i<num; i++)  //initialize to first 4
-				pqt.quartetTips[i] = false;
-			pqt.quartetTips[focal0] = true; pqt.quartetTips[focal1] = true; pqt.quartetTips[focal2] = true; pqt.quartetTips[focal3] = true;
+			if (!isDesignatedNode(terminalNodes[focal1], excludeNR) && !isDesignatedNode(terminalNodes[focal2], excludeNR) &&!isDesignatedNode(terminalNodes[focal3], excludeNR) &&!isDesignatedNode(terminalNodes[focal0], excludeNR)){
+				for (int i = 0; i<num; i++)  //initialize to first 4
+					pqt.quartetTips[i] = false;
+				pqt.quartetTips[focal0] = true; pqt.quartetTips[focal1] = true; pqt.quartetTips[focal2] = true; pqt.quartetTips[focal3] = true;
 
-			if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
-				pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
-				if (countQuartets){
-					numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalCTaxon)]++;
-					numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalDTaxon)]++;
-					numQuartetsAsB[nodeOfTaxon(pqt.focalBTaxon)]++;
-					numQuartetsAsFork[pqt.pairNode]++;
+				if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
+					pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
+					if (countQuartets){
+						numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalCTaxon)]++;
+						numQuartetsAsC_or_D[nodeOfTaxon(pqt.focalDTaxon)]++;
+						numQuartetsAsB[nodeOfTaxon(pqt.focalBTaxon)]++;
+						numQuartetsAsFork[pqt.pairNode]++;
+					}
+					return pFocals;
 				}
-				return pFocals;
 			}
 		}
 	}
@@ -738,7 +743,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		public String toString(){
 			String s = "PQT " + ID + " focal taxa " + focalATaxon+ " " + focalBTaxon+ " " + focalCTaxon+ " " + focalDTaxon;
 			return s;
-	}
+		}
 	}
 	int[] numQuartetsAsB;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
 	int[] numQuartetsAsC_or_D;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
@@ -751,6 +756,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 
 	private long findFocalTips(MesquiteTree tree, int node, PQT pqt) {  //returns bits of focal taxa in clade
 		if (tree.withinCollapsedClade(node))
+			return 0;
+		if (isDesignatedNode(node, excludeNR))
 			return 0;
 		if (tree.nodeIsTerminal(node)) {
 			int tipInSequence = IntegerArray.indexOf(terminalNodes, node);
@@ -1021,7 +1028,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 
 	/* ##################################################################################################################. */
 	void OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
-		//this is here just to make it easy to find doCalcs in Outline view
+		//this is here just to make it easy to find doCalcs in Outline view in Eclipse
 	}
 
 	/* ##################################################################################################################. */
@@ -1050,7 +1057,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			else
 				((Vector)v).removeAllElements();
 		}
-
+		designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
+		
 		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Searching for ABBA-BABA signals", "", 0, true);
 		progIndicator.toFront();
 
@@ -1149,7 +1157,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		if (System.currentTimeMillis() - startTime > 60000)
 			MesquiteMessage.beep();
 	}
-	
+
 	void summarizeQuartets(Vector alarms, String title){
 		System.err.println(title);
 		for (int i = 0; i<alarms.size(); i++)
@@ -1363,6 +1371,10 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		updateHighestAlarm(node, value);
 		return value.getDoubleValue();
 	}
+	/* ##################################################################################################################. */
+	void OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
+		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
+	}
 	/*.................................................................................................................*/
 	public   void drawOnTreeAlarm(Tree tree, int node, Graphics g, MesquiteNumber minInternal, MesquiteNumber minTerminal, MesquiteNumber maxInternal, MesquiteNumber maxTerminal) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -1526,14 +1538,10 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		/*else if (tree.motherOfNode(node) == layerHighlightNode)
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, new ColorDistribution(Color.cyan), g);			
 		else */
-			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
+		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 
 	}	
-	double square(double d){
-		return d*d;
-	}
-	boolean showNumLayersForTips = false;
-	int basicArcOffset = 6;
+
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int node, Graphics g) {
 		myTree = (MesquiteTree)tree;
@@ -1713,7 +1721,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 
 	void XAtNode(int node, Color color, Graphics g){
 		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
-		return;
+			return;
 		int XSize = (int)(treeDisplay.getTaxonSpacing()*0.7);
 		double lineWidth = 12;
 		if (lineWidth > treeDisplay.getTreeDrawing().getEdgeWidth())
@@ -1734,7 +1742,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 	}
 	void spotAtNode(int node, Color color, Graphics g, double sizeAdjustment){
 		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
-		return;
+			return;
 		double spotSize = treeDisplay.getTaxonSpacing()*sizeAdjustment; 
 		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
 		double x = treeDisplay.getTreeDrawing().x[node];
@@ -1745,9 +1753,10 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			y += offset;
 		GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, color);
 	}
+	int basicArcOffset = 6;
 	void triangleAtNode(int node, Color color, Graphics g, boolean triangleRootward){
 		if (!myTree.isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
-		return;
+			return;
 		double x = treeDisplay.getTreeDrawing().x[node];
 		double y = treeDisplay.getTreeDrawing().y[node];
 		Path2D.Double poly = new Path2D.Double();
@@ -2203,6 +2212,18 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		return myTree.getAssociatedBit(nr, node);
 	}
 
+	boolean designateInternals(MesquiteTree tree, int node, NameReference nr){
+		if (tree.nodeIsTerminal(node))
+			return (isDesignatedNode(node, nr));
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			if (!designateInternals(tree, d, nr)) {
+				designateNode(node, false, nr);
+				return false;
+			}
+		}
+		designateNode(node, true, nr);
+		return true;
+	}
 	boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
 		if (tree.nodeIsTerminal(node)){
 			if (isDesignatedNode(node, nr))

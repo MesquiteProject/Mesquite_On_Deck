@@ -26,7 +26,7 @@ public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {
 		return super.startJob(arguments, condition, hiredByName);
 	}
 	public boolean loadModule(){
-		return false;
+		return true;
 	}
 	protected  String getOfficialAppNameInAppInfo() {
 		return "ASTRAL3";
