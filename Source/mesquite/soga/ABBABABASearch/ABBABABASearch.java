@@ -480,7 +480,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(excludeTool);
 			if (!MesquiteThread.isScripting())
-				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(outgroupTool);
+				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
 		}
 
 	}
@@ -989,13 +989,23 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 				int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalCTaxon);
 				int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalDTaxon);
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalDTaxon));
-
+				boolean passesGlobalBonferroni = true;
+				if (module.alarmToCalculate == module.P_ALARM){
+					MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0);
+					tempMBD.setValueLog10(-alarm);
+					// System.err.println("@ " + value  + " received " + tempMBD);
+					tempMBD.multiply(totalValidQuartets);
+					passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
+				}
 				QuartetRecord forkRecord = new QuartetRecord(alarm, mrcaCD, false, pqt.factors, mrcaCD);
+				forkRecord.passesGlobalBonferroni = passesGlobalBonferroni;
 				forkRecord.setFocalTaxa(pqt.focalATaxon, pqt.focalBTaxon, pqt.focalCTaxon, pqt.focalDTaxon);
 				forkRecord.ID = pqt.ID;
 				QuartetRecord  tipRecordDonor = new QuartetRecord(alarm, mrcaCD, true, pqt.factors, focalBNode);
+				tipRecordDonor.passesGlobalBonferroni = passesGlobalBonferroni;
 				tipRecordDonor.setFocalTaxa(pqt.focalATaxon, pqt.focalBTaxon, pqt.focalCTaxon, pqt.focalDTaxon);
 				QuartetRecord  tipRecordRecip = new QuartetRecord(alarm, mrcaCD, true, pqt.factors, 0);
+				tipRecordRecip.passesGlobalBonferroni = passesGlobalBonferroni;
 				tipRecordRecip.setFocalTaxa(pqt.focalATaxon, pqt.focalBTaxon, pqt.focalCTaxon, pqt.focalDTaxon);
 				forkRecord.donatingNode = focalBNode;
 				tipRecordDonor.donatingNode = focalBNode;
@@ -1360,7 +1370,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 	}
 
 
-	MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0, 0); 
+	/*MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0, 0); 
 	double getBonferroniMultiplier(){
 		if (module.alarmToCalculate != module.P_ALARM || module.showOnlyBonferroni == module.BF_IGNORE)
 			return 1.0;
@@ -1369,22 +1379,24 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		//	multiplier = totalValidQuartets;
 	}
 	boolean passesBonferroniForDisplay(double value, double multiplier){
+		if (multiplier == 1.0)
+			return true;
 		tempMBD.setValueLog10(-value);
-// System.err.println("@ " + value  + " received " + tempMBD);
+		// System.err.println("@ " + value  + " received " + tempMBD);
 		tempMBD.multiply(multiplier);
 		boolean passes = !tempMBD.greaterThan(module.binomialThreshold, 0);
-//		System.err.println("     @ " + passes + " adjusted " +  tempMBD + " <= " + module.binomialThreshold);
+		//		System.err.println("     @ " + passes + " adjusted " +  tempMBD + " <= " + module.binomialThreshold);
 		return passes;
 	}
+	*/
 	void updateLowestAlarm(int node, MesquiteNumber value){
 		//find highest alarm among quartets at this node
 		Vector alarms = (Vector)alarmQuartets.getValue(node);
 		if (alarms == null)
 			return;
-		double multiplier = getBonferroniMultiplier();
 		for (int k = 0; k<alarms.size(); k++){
 			QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
-			if (multiplier == 1.0 || passesBonferroniForDisplay(qRecord.alarmLevel, multiplier))
+			if (qRecord.passesGlobalBonferroni)
 				value.setMeIfIAmMoreThan(qRecord.alarmLevel);  //find highestAlarm at node
 		}
 	}
@@ -1393,10 +1405,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		Vector alarms = (Vector)alarmQuartets.getValue(node);
 		if (alarms == null)
 			return;
-		double multiplier = getBonferroniMultiplier();
 		for (int k = 0; k<alarms.size(); k++){
 			QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
-			if (multiplier == 1.0 || passesBonferroniForDisplay(qRecord.alarmLevel, multiplier))
+			if (qRecord.passesGlobalBonferroni)
 				value.setMeIfIAmLessThan(qRecord.alarmLevel);  //find highestAlarm at node
 		}
 	}
@@ -1639,8 +1650,8 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 			}
 			else { // ==================== NO HIGHLIGHTED NODE =================
 				drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
-				double bonferroniMultiplier = getBonferroniMultiplier();
-			/*	System.err.println("@ === " + bonferroniMultiplier);
+			//	double bonferroniMultiplier = getBonferroniMultiplier();
+				/*	System.err.println("@ === " + bonferroniMultiplier);
 				System.err.println("@ ============ ");
 				MesquiteBigDecimal test = new MesquiteBigDecimal(0, 0);
 				test.setValue(2, -10);
@@ -1682,15 +1693,17 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 						resetLegend(null);
 					}
 				}
-				else for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
+				else {
+					Color cc = g.getColor();
+					int arcsDrawn = 0;
+				for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
 					Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); //look only at alarming quartets of highlighted node
 					if (alarms != null) {
-						Color cc = g.getColor();
 						g.setColor(ColorDistribution.aquamarine);
 						highestToOtherNode.zeroArray();
 						for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 							QuartetRecord qRecord = (QuartetRecord)alarms.elementAt(k);
-							if (passesBonferroniForDisplay(qRecord.alarmLevel, bonferroniMultiplier)){
+							if (qRecord.passesGlobalBonferroni){
 								if (qRecord.introgressedNode == terminalNodes[i]){
 									double currentHigh = highestToOtherNode.getValue(qRecord.donatingNode);
 									if (currentHigh < qRecord.alarmLevel)
@@ -1702,13 +1715,15 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 							double alarm = highestToOtherNode.getValue(k);
 							if (alarm > 0.0) {
 								double aD = alarm/maxTerminal.getDoubleValue();
+								arcsDrawn++;
 								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aD), (float)(colorContrast(aD)*0.3));
 							}
 						}
-						g.setColor(cc);
 					}
 
 				}
+				g.setColor(cc);
+			}
 
 			}
 		}
@@ -2081,7 +2096,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		static int favourABBA = 0;
 		static int favourBABA = 1;
 		static int favourBBAA = 2;
-
+		boolean passesGlobalBonferroni = false;
 		int favoursWhich = favourBBAA;
 
 		public QuartetRecord(double alarm, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs, int storedAtNode){
@@ -2343,6 +2358,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		removePanelPlease(legend);
 		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusTool);
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(excludeTool);
 			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(outgroupTool);
 		}
 		super.turnOff();
