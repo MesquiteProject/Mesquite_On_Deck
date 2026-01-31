@@ -103,9 +103,9 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	double binomialThreshold = 0.0001;
 	int alarmToCalculate = P_ALARM;
 
-	static final int BF_GLOBAL = 0;
-	static final int BF_LOCAL = 1;
-	static final int BF_IGNORE = 2;
+	static final int BF_GLOBAL = 1;
+	static final int BF_LOCAL = 2;
+	static final int BF_IGNORE = 0;
 	int showOnlyBonferroni = BF_GLOBAL;
 	int widthContrast = 1;
 	int colorContrast = 0;
@@ -186,7 +186,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 
 		dialog.addLabel("Highlight discordance signalled by:");
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry","Discordant signal outweighs concordant"},alarmToCalculate);
-		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm", binomialThreshold, 10, 0, 0.5);
+		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
 		dialog.addHorizontalLine(1);
 
 		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
@@ -216,11 +216,17 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"Low (Proportional)", "Medium", "High", "Very high"},widthContrast);
 		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High"},colorContrast);
 
+		dialog.addLabel("Show arcs for high p-value signals if they exceed");
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"the basic alpha (see Calculations Options)","alpha Bonferroni-corrected by total quartets"},showOnlyBonferroni);
+	//	RadioButtons rb = dialog.addRadioButtons(new String[]{"the basic alpha (see Calculations Options)","alpha Bonferroni-corrected by total quartets","alpha Bonferroni-corrected by local quartets"},showOnlyBonferroni);
+		dialog.addLabel("(Local quartets are those in a view focusing on a single branch, using the ? tool.)");
+
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			widthContrast = widthChoice.getSelectedIndex();
 			colorContrast = colorChoice.getSelectedIndex();
+			showOnlyBonferroni = rb.getValue();
 			storePreferences();
 		}
 		dialog.dispose();
@@ -247,6 +253,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		temp.addLine("alarmToCalculate " + alarmToCalculate);
 		temp.addLine("colorContrast " + colorContrast);
 		temp.addLine("widthContrast " + widthContrast);
+		temp.addLine("showOnlyBonferroni " + showOnlyBonferroni);
 		if (operator != null){
 			if (((MesquiteWindow)containerOfModule()).getCurrentTool() == operator.focusTool)
 				temp.addLine("setFocusToolAsCurrent");
@@ -343,6 +350,15 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 				alarmToCalculate = s; 
 				if (!MesquiteThread.isScripting()){
 					operator.doCalcs();
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets the Bonferroni filter for display.", "[integer]", commandName, "showOnlyBonferroni")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)){
+				showOnlyBonferroni = s; 
+				if (!MesquiteThread.isScripting()){
 					operator.refresh();
 				}
 			}
@@ -1039,7 +1055,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		}	}
 
 	/* ##################################################################################################################. */
-	void OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
+	void OOOOOOOOOOOOOOO___CALC___OOOOOOOOOOOOOOOOOOOO(){
 		//this is here just to make it easy to find doCalcs in Outline view in Eclipse
 	}
 
@@ -1369,11 +1385,9 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		//	multiplier = totalValidQuartets;
 	}
 	boolean passesBonferroniForDisplay(double value, double multiplier){
-		tempMBD.setValueLog10(-value);
-// System.err.println("@ " + value  + " received " + tempMBD);
+		tempMBD.setValueLog10(-value); //since used for drawing, no re-entrancy problems
 		tempMBD.multiply(multiplier);
 		boolean passes = !tempMBD.greaterThan(module.binomialThreshold, 0);
-//		System.err.println("     @ " + passes + " adjusted " +  tempMBD + " <= " + module.binomialThreshold);
 		return passes;
 	}
 	void updateLowestAlarm(int node, MesquiteNumber value){
@@ -1407,7 +1421,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		return tempMN.getDoubleValue();
 	}
 	/* ##################################################################################################################. */
-	void OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
+	void OOOOOOOOOOOOOOO___DRAW___OOOOOOOOOOOOOOOOOOOO(){
 		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
 	}
 	/*.................................................................................................................*/
@@ -1562,11 +1576,11 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 		if (colourBranches){
 			ordinalMessage = "";
 
-			MesquiteNumber minInternal = new MesquiteNumber();
-			MesquiteNumber minTerminal = new MesquiteNumber();
-			MesquiteNumber maxInternal = new MesquiteNumber();
-			MesquiteNumber maxTerminal = new MesquiteNumber();
-			assessOnTreeAlarm(tree, node, minInternal, minTerminal, maxInternal, maxTerminal);
+			MesquiteNumber minGlobalInternal = new MesquiteNumber();
+			MesquiteNumber minGlobalTerminal = new MesquiteNumber();
+			MesquiteNumber maxGlobalInternal = new MesquiteNumber();
+			MesquiteNumber maxGlobalTerminal = new MesquiteNumber();
+			assessOnTreeAlarm(tree, node, minGlobalInternal, minGlobalTerminal, maxGlobalInternal, maxGlobalTerminal);
 			if (highlightedNodeDisplay){  // ==================== HIGHLIGHTED NODE =================
 				MesquiteNumber minWithin = new MesquiteNumber();
 				MesquiteNumber minOutside = new MesquiteNumber();
@@ -1605,7 +1619,7 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 						for (int k = 0; k < highestToOtherNode.getSize(); k++){
 							double alarm = highestToOtherNode.getValue(k);
 							if (alarm > 0.0){
-								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, displayHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(widthContrast(alarm/highest)*0.6F));
+								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, displayHighlightNode, k, edgeWidth*2*(alarm/maxGlobalTerminal.getDoubleValue()), (float)(widthContrast(alarm/highest)*0.6F));
 								if (whichLoops == INCOMING){
 									//ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, displayHighlightNode, k, edgeWidth*2*(alarm/maxTerminal.getDoubleValue()), (float)(widthContrast(alarm/highest)*0.6F));
 									triangleAtNode(displayHighlightNode, g.getColor(), g, true); 
@@ -1638,51 +1652,27 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 				}
 			}
 			else { // ==================== NO HIGHLIGHTED NODE =================
-				drawOnTreeAlarm(tree, node, g, minInternal, minTerminal, maxInternal, maxTerminal);
-				double bonferroniMultiplier = getBonferroniMultiplier();
-			/*	System.err.println("@ === " + bonferroniMultiplier);
-				System.err.println("@ ============ ");
-				MesquiteBigDecimal test = new MesquiteBigDecimal(0, 0);
-				test.setValue(2, -10);
-				System.err.println("@ gt 2.1 x 10^-10 " + test.greaterThan(2.1, -10));
-				System.err.println("@ gt 21 x 10^-11 " + test.greaterThan(21, -11));
-				System.err.println("@ gt 0.21 x 10^-9 " + test.greaterThan(0.21, -9));
-			System.err.println("@ gt 1.9 x 10^-10 " + test.greaterThan(1.9, -10));
-				System.err.println("@ gt 19 x 10^-11 " + test.greaterThan(19, -11));
-				System.err.println("@ gt 0.19 x 10^-9 " + test.greaterThan(0.19, -9));
-				System.err.println("@ lt 2.1 x 10^-10 " + test.lessThan(2.1, -10));
-				System.err.println("@ lt 21 x 10^-11 " + test.lessThan(21, -11));
-				System.err.println("@ lt 0.21 x 10^-9 " + test.lessThan(0.21, -9));
-			System.err.println("@ lt 1.9 x 10^-10 " + test.lessThan(1.9, -10));
-				System.err.println("@ lt 19 x 10^-11 " + test.lessThan(19, -11));
-				System.err.println("@ lt 0.19 x 10^-9 " + test.lessThan(0.19, -9));
-	/*			test.multiply(10000);
-				System.err.println("@ 2 x 10^-6 " + test);
-				test.setValueLog10(10.3);
-				System.err.println("@ 10.3 " + test);
-				test.setValueLog10(-10.3);
-				System.err.println("@ log-10.3 " + test + " Math.pow(10, -10.3) " + Math.pow(10, -10.3));
-				test.multiply(10000);
-				System.err.println("@ -6.3 " + test);
-	/**/
+				drawOnTreeAlarm(tree, node, g, minGlobalInternal, minGlobalTerminal, maxGlobalInternal, maxGlobalTerminal);
 				if (ordinalShown>=0){
 					if (ordinalShown<arcsHighestToLowest.size()){
 						QuartetRecord qR = (QuartetRecord)arcsHighestToLowest.elementAt(ordinalShown);
 						double alarm = qR.alarmLevel;
-						double aD = alarm/maxTerminal.getDoubleValue();
+						double aD = alarm/maxGlobalTerminal.getDoubleValue();
 						Color cc = g.getColor();
 						spotAtNode(qR.sittingNode, Color.gray, g, 0.7);
 						spotAtNode(qR.outgroupNode, colorViolet, g, 0.7);
 						triangleAtNode(qR.introgressedNode, Color.gray, g, true);
 						triangleAtNode(qR.donatingNode, Color.gray, g, false);
 						g.setColor(ColorDistribution.aquamarine);
-						ABBABABAUtils.drawArcNodeToNode( g, treeDisplay,qR.donatingNode, qR.introgressedNode, edgeWidth*2*widthContrast(alarm/maxTerminal.getDoubleValue()), 0.3F);
+						ABBABABAUtils.drawArcNodeToNode( g, treeDisplay,qR.donatingNode, qR.introgressedNode, edgeWidth*2*widthContrast(alarm/maxGlobalTerminal.getDoubleValue()), 0.3F);
 						ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(qR.alarmLevel, 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest. Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".\n---\n";
 						g.setColor(cc);
 						resetLegend(null);
 					}
 				}
-				else for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
+				else {
+					double bonferroniMultiplier = getBonferroniMultiplier();
+					for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
 					Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); //look only at alarming quartets of highlighted node
 					if (alarms != null) {
 						Color cc = g.getColor();
@@ -1701,28 +1691,18 @@ class ABBABABASearchOperator extends TreeDisplayDrawnExtra implements TreeDispla
 						for (int k = 0; k < highestToOtherNode.getSize(); k++){
 							double alarm = highestToOtherNode.getValue(k);
 							if (alarm > 0.0) {
-								double aD = alarm/maxTerminal.getDoubleValue();
+								double aD = alarm/maxGlobalTerminal.getDoubleValue();
 								ABBABABAUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aD), (float)(colorContrast(aD)*0.3));
 							}
 						}
 						g.setColor(cc);
 					}
-
+					}
 				}
 
 			}
 		}
-		/*	if (terminalNodes != null && (!highlightedNodeDisplay || tree.nodeIsTerminal(layerHighlightNode))) {
-			if (anyDesignatedOutgroups()){
-				for (int i = 0; i< numTerminals(); i++){
-					int it = taxonOfNode(terminalNodes[i]);
-					if (isDesignatedOutgroup(it)) {
-						spotAtNode(nodeOfTaxon(it), colorViolet, g);
-					}
-				}
-			}
 
-		}*/
 	}
 	/*.................................................................................................................*/
 	public   void drawUnderTree(Tree tree, int node, Graphics g) {
