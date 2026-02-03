@@ -153,7 +153,8 @@ public class ABBABABAUtils {
 			ColorDistribution.setTransparentGraphics3(g);		
 		else if (transparency == 5)
 			ColorDistribution.setTransparentGraphics5(g);*/
-		
+		if (opacity > 1.0F)
+			opacity = 1.0F;
 		ColorDistribution.setTransparentGraphics(g, AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
 		g.drawArc(x, y, width, height, (int) useAngle, (int) extent);
 		ColorDistribution.setComposite(g, composite);		
