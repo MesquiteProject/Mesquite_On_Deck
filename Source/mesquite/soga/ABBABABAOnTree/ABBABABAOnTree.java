@@ -119,8 +119,8 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "desuppress")) {
 			suppressed = false;
-			recalcAllTraceOperators();
-			resetAllTraceOperators();
+			operator.doCalcs();
+			operator.refresh();
 		}
 		else if (checker.compare(this.getClass(), "Returns the calculator module", null, commandName, "setCalculator")) {
 			ABBABABACalculator temp =  (ABBABABACalculator)replaceEmployee(ABBABABACalculator.class, arguments, "Calculator for alternative support for ABBA-BABA style analysis", calculatorTask);
@@ -129,8 +129,8 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 				calculatorTask.setHiringCommand(ctC);
 				calcTaskName.setValue(calculatorTask.getName());
 				if (!MesquiteThread.isScripting()){
-					resetAllTraceOperators();
-					recalcAllTraceOperators();
+					operator.doCalcs();
+					operator.refresh();
 					parametersChanged();
 				}
 			}
@@ -153,7 +153,9 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 		}
 		else if (checker.compare(this.getClass(), "Clear focus", null, commandName, "clearFocus")) {
-			clearFocusAllTraceOperators();
+			operator.clearFocus();
+			operator.doCalcs();
+			operator.getTreeDisplay().repaint();
 		}
 		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA style analysis", null, commandName, "closeAB")) {
 			iQuit();
@@ -167,77 +169,15 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (!suppressed) {
-			recalcAllTraceOperators();
-			resetAllTraceOperators();
+			operator.doCalcs();
+			operator.refresh();
 		}
 	}
 
-	void repaintAllTraceOperators() {
-		if (suppressed)
-			return;
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABAOperator) {
-				ABBABABAOperator tCO = (ABBABABAOperator) obj;
-				tCO.getTreeDisplay().repaint();
-			}
-		}
-	}
-	void clearFocusAllTraceOperators() {
-		if (suppressed)
-			return;
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABAOperator) {
-				ABBABABAOperator tCO = (ABBABABAOperator) obj;
-				tCO.clearFocus();
-				tCO.doCalcs();
-				tCO.getTreeDisplay().repaint();
-			}
-		}
-	}
-	void recalcAllTraceOperators() {
-		if (suppressed)
-			return;
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABAOperator) {
-				ABBABABAOperator tCO = (ABBABABAOperator) obj;
-				tCO.doCalcs();
-			}
-		}
-	}
-
-	/* ................................................................................................................. */
-	public void resetAllTraceOperators() {
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABAOperator) {
-				ABBABABAOperator tCO = (ABBABABAOperator) obj;
-				tCO.refresh();
-			}
-		}
-	}
-
-	/* ................................................................................................................. */
-	public void closeAllTraceOperators() {
-		Enumeration e = traces.elements();
-		while (e.hasMoreElements()) {
-			Object obj = e.nextElement();
-			if (obj instanceof ABBABABAOperator) {
-				ABBABABAOperator tCO = (ABBABABAOperator) obj;
-				tCO.turnOff();
-			}
-		}
-	}
 
 	/* ................................................................................................................. */
 	public void endJob() {
-		closeAllTraceOperators();
+		operator.turnOff();
 		super.endJob();
 	}
 
@@ -290,40 +230,51 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		legend.setVisible(true);	
 		focusTool = new TreeTool(this, "AddSpots", ownerModule.getPath(), "AB.gif", 1,1,"ABBA-BABA Tool to Set/Remove Focus on Taxon", "This tool sets the taxon as one of the four for participating in an ABBA-BABA test. ");
 		focusTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocus",  this));
+		focusTool.setTouchedCommand(new MesquiteCommand("toggleFocusNode",  this));
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
+			if (!MesquiteThread.isScripting())
+				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTool);
 
 		}
 	}
 	/*.................................................................................................................*/
+	void toggleFocus(int taxonFound){
+		if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(taxonFound))
+			return;
+		Taxa taxa = treeDisplay.getTree().getTaxa();
+		if (taxa != null && taxonFound >= 0 && taxonFound<taxa.getNumTaxa()){
+			boolean emphasized = taxa.getAssociatedBit(focusNR, taxonFound);
+			taxa.setAssociatedBit(focusNR, taxonFound, !emphasized);
+			if (verbose) System.err.println("@ assessingSubtree ==============");
+			assessSubtree();
+			if (verbose) System.err.println("@ numFound " + numFound + " spoccupied " + CategoricalState.cardinality(setSpacesOccupied) + " focalA " + focalA);
+			if (CategoricalState.cardinality(setSpacesOccupied) > 4 || numFound>4){
+				if (verbose) System.err.println("@ emphasized " + emphasized + " abbababaModule.lastTouched " + abbababaModule.lastTouched + " focalA " + focalA);
+				if (!emphasized){  //this adding a new one. If there are 5, then unselect the last touched
+					if (abbababaModule.lastTouched >= 0)
+						taxa.setAssociatedBit(focusNR, abbababaModule.lastTouched, false);
+				}
+			}
+			doCalcs();
+			abbababaModule.lastTouched = taxonFound;
+			if (verbose) System.err.println("@ abbababaModule.lastTouched " + abbababaModule.lastTouched);
+			treeDisplay.repaint();
+		}
+		}
+	
 	boolean verbose = false;
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Focus for ABBA-BABBA", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocus")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
-			if (verbose) System.err.println("@ touched " + taxonFound);
-			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(taxonFound))
+			toggleFocus(taxonFound);
+		}
+		else if (checker.compare(this.getClass(), "Focus for ABBA-BABBA", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusNode")) {
+			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-			Taxa taxa = treeDisplay.getTree().getTaxa();
-			if (taxa != null && taxonFound >= 0 && taxonFound<taxa.getNumTaxa()){
-				boolean emphasized = taxa.getAssociatedBit(focusNR, taxonFound);
-				taxa.setAssociatedBit(focusNR, taxonFound, !emphasized);
-				if (verbose) System.err.println("@ assessingSubtree ==============");
-				assessSubtree();
-				if (verbose) System.err.println("@ numFound " + numFound + " spoccupied " + CategoricalState.cardinality(setSpacesOccupied) + " focalA " + focalA);
-				if (CategoricalState.cardinality(setSpacesOccupied) > 4 || numFound>4){
-					if (verbose) System.err.println("@ emphasized " + emphasized + " abbababaModule.lastTouched " + abbababaModule.lastTouched + " focalA " + focalA);
-					if (!emphasized){  //this adding a new one. If there are 5, then unselect the last touched
-						if (abbababaModule.lastTouched >= 0)
-							taxa.setAssociatedBit(focusNR, abbababaModule.lastTouched, false);
-					}
-				}
-				doCalcs();
-				abbababaModule.lastTouched = taxonFound;
-				if (verbose) System.err.println("@ abbababaModule.lastTouched " + abbababaModule.lastTouched);
-				treeDisplay.repaint();
-			}
+		toggleFocus(treeDisplay.getTree().taxonNumberOfNode(nodeFound));
 		}
 		return null;
 	}
@@ -496,7 +447,8 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				legendMessage += "\nBABA " + factors[1] + " (" + babaColor + ", " + myTree.getTaxa().getTaxonName(focalD) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
 				legendMessage += "\n* * *\nBBAA " + factors[2] + " (Gray, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
 			
-				
+				MesquiteBigDecimal bH = ABBABABAUtils.pValueCoinFlip(factors[0], factors[1]);
+				legendMessage += "\n---\nApproximate P-value (probability of " + abbaColor + "/" + babaColor + " assymetry as or more extreme): " + bH.toString();
 			}
 		}
 		resetLegend();

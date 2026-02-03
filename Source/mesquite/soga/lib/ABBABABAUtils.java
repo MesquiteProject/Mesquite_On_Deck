@@ -21,11 +21,33 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Stroke;
 
+import mesquite.lib.Binomial;
+import mesquite.lib.MesquiteBigDecimal;
+import mesquite.lib.MesquiteInteger;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
 public class ABBABABAUtils {
+
+	public static MesquiteBigDecimal pValueCoinFlip(int heads, int tails){
+		int	 iOne = heads;
+		int	 iTwo = tails;
+		if (iOne<iTwo){
+			int temp = iOne;
+			iOne = iTwo;
+			iTwo = temp;
+		}
+		// iOne is the bigger; use it as defining the right tail.
+		MesquiteBigDecimal bH = Binomial.rightTailMBD(iOne+iTwo, iOne, 0.5, false);
+		return bH;
+	}
+	public static MesquiteBigDecimal pValueCoinFlip(MesquiteInteger heads, MesquiteInteger tails){
+		if (!heads.isCombinable() || !tails.isCombinable())
+			return null;
+		return pValueCoinFlip(heads.getValue(), tails.getValue());
+	}
+
 	/* ................................................................................................................. */
 	public static int basicArcOffset = 6;
 	public static void drawArcNodeToNode(Graphics g, TreeDisplay treeDisplay, int node1, int node2, double width, float opacity){
@@ -64,8 +86,8 @@ public class ABBABABAUtils {
 			}
 		}
 		else if (treeDisplay.isDown()){
-		//	Cy += edgeWidth/2;
-		//	Dy += edgeWidth/2;
+			//	Cy += edgeWidth/2;
+			//	Dy += edgeWidth/2;
 			if (Cx>Dx){
 				double tX = Cx;
 				double tY = Cy;
@@ -76,8 +98,8 @@ public class ABBABABAUtils {
 			}
 		}
 		else if (treeDisplay.isRight()){
-		//	Cx += edgeWidth/2;
-		//	Dx += edgeWidth/2;
+			//	Cx += edgeWidth/2;
+			//	Dx += edgeWidth/2;
 			if (Cy<Dy){
 				double tX = Cx;
 				double tY = Cy;
@@ -88,8 +110,8 @@ public class ABBABABAUtils {
 			}
 		}
 		else if (treeDisplay.isLeft()){
-		//	Cx -= edgeWidth/2;
-		//	Dx -= edgeWidth/2;
+			//	Cx -= edgeWidth/2;
+			//	Dx -= edgeWidth/2;
 			if (Cy>Dy){
 				double tX = Cx;
 				double tY = Cy;
