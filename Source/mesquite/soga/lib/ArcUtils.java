@@ -15,20 +15,23 @@ package mesquite.soga.lib;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Stroke;
+import java.awt.geom.Path2D;
 
 import mesquite.lib.Binomial;
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.GraphicsUtil;
 
 /*====================================*/
-public class ABBABABAUtils {
+public class ArcUtils {
 
 	public static MesquiteBigDecimal pValueCoinFlip(int heads, int tails){
 		int	 iOne = heads;
@@ -122,7 +125,7 @@ public class ABBABABAUtils {
 			}
 		}
 
-		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, opacity);
+		ArcUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, opacity);
 	}
 	/* ................................................................................................................. */
 	public static void drawArc(Graphics g, Point center, Point startPoint, Point endPoint, double lineWidth, float opacity){
@@ -183,5 +186,125 @@ public class ABBABABAUtils {
 		g2.setStroke(stroke);
 	}
 
+	public static void spotAtNode(TreeDisplay treeDisplay,int node, Color color, Graphics g, double sizeAdjustment){
+		spotAtNode(treeDisplay, node, color, g, sizeAdjustment, 0);
+	}
+	public static void spotAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g, double sizeAdjustment, double sizeOfPaleCenter){
+		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+			return;
+		double spotSize = treeDisplay.getTaxonSpacing()*sizeAdjustment; 
+		if (spotSize>48)
+			spotSize = 48;
+		
+		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		if (treeDisplay.isUp() || treeDisplay.isDown())
+			x += offset;
+		else if (treeDisplay.isLeft() || treeDisplay.isRight())
+			y += offset;
+		GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, color);
+		if (sizeOfPaleCenter>0){
+			spotSize *= sizeOfPaleCenter;
+			GraphicsUtil.fillTransparentOval5(g,  x-spotSize/2, y-spotSize/2, spotSize,spotSize, Color.white);
+		}
+		
+	}
+	public static void XAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g){
+		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+			return;
+		int XSize = (int)(treeDisplay.getTaxonSpacing()*0.7);
+		if (XSize>48)
+			XSize = 48;
+		double lineWidth = 12;
+		if (lineWidth > treeDisplay.getTreeDrawing().getEdgeWidth())
+			lineWidth = (int)treeDisplay.getTreeDrawing().getEdgeWidth()-2;
+		if (lineWidth < 6)
+			lineWidth = 6;
+		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		if (treeDisplay.isUp() || treeDisplay.isDown())
+			x += offset;
+		else if (treeDisplay.isLeft() || treeDisplay.isRight())
+			y += offset;
+		int xLeft = (int)(x-XSize/2);
+		int yTop = (int)(y-XSize/2);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop, xLeft+ XSize, yTop + XSize, color, lineWidth);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop+XSize, xLeft + XSize, yTop, color, lineWidth);
+	}
+	public static void triangleAtNode(TreeDisplay treeDisplay, int node, Color color, double sizeBoost, Graphics g, boolean triangleRootward){
+		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+			return;
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		Path2D.Double poly = new Path2D.Double();
+		double triangleSize = treeDisplay.getTreeDrawing().getEdgeWidth()/1.5*sizeBoost;
+		if (treeDisplay.isUp()){
+			x += triangleSize/4;
+			if (!triangleRootward ){
+				poly.moveTo(x-triangleSize,y-basicArcOffset);
+				poly.lineTo(x+triangleSize*2,y-basicArcOffset);
+				poly.lineTo(x+triangleSize*0.5, y-triangleSize*2-basicArcOffset);
+				poly.lineTo(x-triangleSize,y-basicArcOffset);
+			}
+			else {
+				poly.moveTo(x-triangleSize,y-basicArcOffset);
+				poly.lineTo(x+triangleSize*2,y-basicArcOffset);
+				poly.lineTo(x+triangleSize*0.5, y+triangleSize*2-basicArcOffset);
+				poly.lineTo(x-triangleSize,y-basicArcOffset);
+			}
+		}
+		else if (treeDisplay.isDown()){
+			x += triangleSize/4;
+			if (triangleRootward ){
+				poly.moveTo(x-triangleSize,y+basicArcOffset);
+				poly.lineTo(x+triangleSize*2,y+basicArcOffset);
+				poly.lineTo(x+triangleSize*0.5, y-triangleSize*2+basicArcOffset);
+				poly.lineTo(x-triangleSize,y+basicArcOffset);
+			}
+			else {
+				poly.moveTo(x-triangleSize,y+basicArcOffset);
+				poly.lineTo(x+triangleSize*2,y+basicArcOffset);
+				poly.lineTo(x+triangleSize*0.5, y+triangleSize*2+basicArcOffset);
+				poly.lineTo(x-triangleSize,y+basicArcOffset);
+			}
+		}
+		else if (treeDisplay.isRight()){
+			y += triangleSize/4;
+			if (!triangleRootward){
+				poly.moveTo(x+basicArcOffset,y-triangleSize);
+				poly.lineTo(x+basicArcOffset,y+triangleSize*2);
+				poly.lineTo(x+triangleSize*2+basicArcOffset, y+triangleSize*0.5);
+				poly.lineTo(x+basicArcOffset,y-triangleSize);
+			}
+			else {
+				poly.moveTo(x+basicArcOffset,y-triangleSize);
+				poly.lineTo(x+basicArcOffset,y+triangleSize*2);
+				poly.lineTo(x-triangleSize*2+basicArcOffset, y+triangleSize*0.5);
+				poly.lineTo(x+basicArcOffset,y-triangleSize);
+			}
+		}
+		else if (treeDisplay.isLeft()){
+			y += triangleSize/4;
+			if (triangleRootward){
+				poly.moveTo(x-basicArcOffset,y-triangleSize);
+				poly.lineTo(x-basicArcOffset,y+triangleSize*2);
+				poly.lineTo(x+triangleSize*2-basicArcOffset, y+triangleSize*0.5);
+				poly.lineTo(x-basicArcOffset,y-triangleSize);
+			}
+			else {
+				poly.moveTo(x-basicArcOffset,y-triangleSize);
+				poly.lineTo(x-basicArcOffset,y+triangleSize*2);
+				poly.lineTo(x-triangleSize*2-basicArcOffset, y+triangleSize*0.5);
+				poly.lineTo(x-basicArcOffset,y-triangleSize);
+			}
+		}
+		GraphicsUtil.fillTransparentPolygon ((Graphics2D)g, poly, color, -1);
+		Color c = g.getColor();
+		g.setColor(Color.darkGray);
+		((Graphics2D)g).draw(poly);
+		g.setColor(c);
+	}
 
 }

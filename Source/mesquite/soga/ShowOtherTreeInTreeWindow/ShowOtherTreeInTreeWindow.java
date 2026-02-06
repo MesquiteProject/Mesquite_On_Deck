@@ -687,6 +687,7 @@ class OffPanel extends MousePanel {
 	}
 	public void mouseClicked(int modifiers, int x, int y, MesquiteTool tool) {
 		ownerModule.turnOff();
+		ownerModule.iQuit();
 	}
 
 	public void paint(Graphics g){

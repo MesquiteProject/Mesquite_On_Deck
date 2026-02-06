@@ -99,8 +99,6 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 	//Thus BBAA is bits 0 and 1 (=1+2) or bits 2 and 3 (=4+8) = 3 or 12
 	//And returns in MesquiteInteger which of the patterns is found, 0=ABBA, 1=BABA, or 3=BBAA; -1 = none
 	private long whichAB(Tree tree, int node, int focalA, int focalB, int focalC, int focalD, MesquiteInteger pattern) {  //returns bits of focal taxa in clade
-		if (pattern.getValue()>=0)
-			return 0;
 		if (tree.withinCollapsedClade(node))
 			return 0;
 		if (tree.nodeIsTerminal(node)) {
@@ -121,12 +119,12 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 				long foundInClade = whichAB(tree,  d, focalA, focalB, focalC, focalD, pattern);
 				setFound |= foundInClade;
 			}
-				if (setFound == 9L || setFound == 6L)
+			if (setFound == 9L || setFound == 6L)
 				pattern.setValue(0); //ABBA
 			else if (setFound == 5L || setFound == 10L)
 				pattern.setValue(1); //BABA
 			else if (setFound == 3L || setFound == 12L)
-				pattern.setValue(2); //BABA
+				pattern.setValue(2); //BBAA
 			
 			return setFound;
 		}
