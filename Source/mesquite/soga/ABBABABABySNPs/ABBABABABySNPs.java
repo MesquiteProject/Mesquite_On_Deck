@@ -59,6 +59,11 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 	}	
 	
 	boolean distinct(long x, long xx, long y, long yy){
+		/*
+		 * ((x & xx) != 0L) => the Xs share a state
+			((y & yy) != 0L) => the Ys share a state
+			 (((x | xx) & (y | yy)) == 0L) => none of the Xs have any state in common with any of the Ys
+		 * */
 		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
 	}
 	

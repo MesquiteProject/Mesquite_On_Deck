@@ -48,10 +48,8 @@ import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.StringInABox;
 import mesquite.lib.ui.TextRotator;
-import mesquite.soga.GhostParserRunner.GhostParserRunner;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ArcUtils;
-import mesquite.soga.lib.GhostParserResult;
 
 /*======================================================================== */
 public class ABBABABAOnTree extends TreeWindowAssistantSGA {
@@ -62,7 +60,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	MesquiteCommand ctC;
 	MesquiteString calcTaskName;
 	int lastTouched = 0;
-	GhostParserRunner ghostRunner;
+	//GhostParserRunner ghostRunner;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		traces = new Vector();
@@ -151,7 +149,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 		else if (checker.compare(this.getClass(), "Selects/deselects BBAA loci/gene trees.", "[]", commandName, "selectBBAA")) {
 			operator.togglePattern(2);
 		}
-		else if (checker.compare(this.getClass(), "Sends for GhostParser query.", "[]", commandName, "sendToGhostParser")) {
+		/*else if (checker.compare(this.getClass(), "Sends for GhostParser query.", "[]", commandName, "sendToGhostParser")) {
 			if (ghostRunner == null)
 				ghostRunner = (GhostParserRunner)hireNamedEmployee(GhostParserRunner.class, "#GhostParserRunner");
 			if (ghostRunner == null)
@@ -159,7 +157,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 			operator.setActivationGhostRunnerResults(true);
 			operator.calculateGhostRunnerResults();
-		}
+		}*/
 		else if (checker.compare(this.getClass(), "Sets last touched taxon, A, B, C, D.", "[integer, 0 to 3]", commandName, "setLastTouched")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
@@ -221,7 +219,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 	public void setTree(Tree tree) {
 		if (operator != null)
 			operator.setTree(tree);
-		
+
 	}
 }
 
@@ -273,13 +271,13 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			}
 			doCalcs();
 			treeDisplay.redoCalculations(522243);
-				
+
 			abbababaModule.lastTouched = taxonFound;
 			if (verbose) System.err.println("@ abbababaModule.lastTouched " + abbababaModule.lastTouched);
 			treeDisplay.repaint();
 		}
-		}
-	
+	}
+
 	boolean verbose = false;
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -291,7 +289,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-		toggleFocus(treeDisplay.getTree().taxonNumberOfNode(nodeFound));
+			toggleFocus(treeDisplay.getTree().taxonNumberOfNode(nodeFound));
 		}
 		return null;
 	}
@@ -301,7 +299,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		}
 
 	}
-	
+
 	double longestArc = 0;
 	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
 	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
@@ -428,7 +426,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		if (verbose) System.err.println("@ASSESS setSpacesOccupied " + setSpacesOccupied + " card " + CategoricalState.cardinality(setSpacesOccupied) + " triple " + tripleFound + " pair " + pairFound);
 
 	}
-	
+
 	public void clearFocus(){
 		Taxa taxa = treeDisplay.getTree().getTaxa();
 		if (taxa != null)
@@ -437,7 +435,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	/* ................................................................................................................. */
 	public void doCalcs(){
 		longestArc = 0;
-		ghostRunnerResults = null;
+	//	ghostRunnerResults = null;
 		assessSubtree();
 		if (setSpacesOccupied == -1 || CategoricalState.cardinality(setSpacesOccupied)!=4){  // too many
 			legendMessage = "You must have exactly 4 taxon names highlighted with the ABBA-BABA tool.";
@@ -456,8 +454,8 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				return;
 			}
 			else {
-				if (ghostRunnerActive)
-					calculateGhostRunnerResults();
+			//	if (ghostRunnerActive)
+			//		calculateGhostRunnerResults();
 				ready = true;
 				legendMessage = resultMessage.getValue();
 				String abbaColor = "Green";
@@ -475,16 +473,16 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 				legendMessage += "\nABBA " + factors[0] + " (" + abbaColor + ", " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
 				legendMessage += "\nBABA " + factors[1] + " (" + babaColor + ", " + myTree.getTaxa().getTaxonName(focalD) + " + " + myTree.getTaxa().getTaxonName(focalB) + ")";
 				legendMessage += "\n* * *\nBBAA " + factors[2] + " (Gray, " + myTree.getTaxa().getTaxonName(focalC) + " + " + myTree.getTaxa().getTaxonName(focalD) + ")";
-			
+
 				MesquiteBigDecimal bH = ArcUtils.pValueCoinFlip(factors[0], factors[1]);
 				legendMessage += "\n---\nApproximate P-value (probability of " + abbaColor + "/" + babaColor + " assymetry as or more extreme): " + bH.toString();
-				if (ghostRunnerResults != null){
+			/*	if (ghostRunnerResults != null){
 					System.err.println("@ ghostRunnerResults.conclusion " + ghostRunnerResults.conclusion);
 					if (ghostRunnerResults.conclusion >=0){
 						String concl = GhostParserResult.conclusionStrings[ghostRunnerResults.conclusion];
 						legendMessage += "\nGhostParser conclusion: " + concl;
 					}
-				}
+				}*/
 			}
 		}
 		double[]xPos = treeDisplay.getTreeDrawing().x;
@@ -494,16 +492,16 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 		int focalBNode = myTree.nodeOfTaxonNumber(focalB);
 		int focalCNode = myTree.nodeOfTaxonNumber(focalC);
 		int focalDNode = myTree.nodeOfTaxonNumber(focalC);
-				if (treeDisplay.isUp() || treeDisplay.isDown()){
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalBNode]- xPos[focalCNode]));
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalBNode]- xPos[focalDNode]));
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalCNode]- xPos[focalDNode]));
-				}
-				else {
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalBNode]- yPos[focalCNode]));
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalBNode]- yPos[focalDNode]));
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalCNode]- yPos[focalDNode]));
-				}
+		if (treeDisplay.isUp() || treeDisplay.isDown()){
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalBNode]- xPos[focalCNode]));
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalBNode]- xPos[focalDNode]));
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[focalCNode]- xPos[focalDNode]));
+		}
+		else {
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalBNode]- yPos[focalCNode]));
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalBNode]- yPos[focalDNode]));
+			longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[focalCNode]- yPos[focalDNode]));
+		}
 		resetLegend();
 	}
 	/* ................................................................................................................. */
@@ -513,105 +511,31 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 			return;
 		doCalcs();
 	}
-	
-	/*class GhostRunnerResults{
-		int taxonA, taxonB, taxonCDonating, taxonOut;
-		String conclusionString;
-		int conclusion = -1;
-		static int noEvidenceConclusion = 0;
-		static int inflowConclusion = 1;
-		static int noInflowConclusion = 2;
-		static int unsampledIntrConclusion = 3;
 
-		static String[] conclusionStrings = new String[]{"No evidence of introgression.",
-				"Evidence of sampled introgression, possibly involving inflow.",
-				"Evidence of sampled introgression, likely not involving inflow.",
-				"Evidence of unsampled introgression."};
-		public GhostRunnerResults(String[][] grr){
-			//Columns 0-3 taxonCdonating, taxonA, taxonB, taxonOut;
-			// Column 4-5 DCT_statistic, DCT_p_value
-			//Columns 6-8 AB_count, BC_count, AC_coount
-			// Columns 9-10 THT_statistic	THT_p_value
-			// Columns 11-12 AB_median, BC_median
-			// Column 13 Test_conclusion
-			conclusionString = grr[1][13];
-			conclusion = StringArray.indexOf(conclusionStrings, conclusionString);
-			System.err.println("@cGRR3 " + conclusionString);
-		
-		}
-	}*/
+
+/*
 	GhostParserResult ghostRunnerResults;	
 	boolean ghostRunnerActive  = false;
-void setActivationGhostRunnerResults(boolean active){
-	ghostRunnerActive = active;
-}
-void calculateGhostRunnerResults(){
-	//Gene trees
-	//species trees
-	MesquiteTree speciesTree = myTree;
-	int[][] triplet = new int[1][3];
-	triplet[0][0]= focalB;
-	triplet[0][1]=focalC;
-	triplet[0][2]= focalD;
-	int out = focalA;
-	GhostParserResult[] grr = abbababaModule.ghostRunner.runGhostParser(speciesTree, triplet, out);
-	System.err.println("@cGRR1");
-	if (grr != null && grr.length>1){
-		System.err.println("@cGRR2");
-		ghostRunnerResults = grr[0];
-		treeDisplay.repaint();
+	void setActivationGhostRunnerResults(boolean active){
+		ghostRunnerActive = active;
 	}
-}
-
-	/* ................................................................................................................. *
-	void drawArcNodeToNode(Graphics g, int node1, int node2, double width){
-		double Cx = treeDisplay.getTreeDrawing().x[node1] + offsetX;
-		double Cy = treeDisplay.getTreeDrawing().y[node1] + offsetY;
-		double Dx = treeDisplay.getTreeDrawing().x[node2] + offsetX;
-		double Dy = treeDisplay.getTreeDrawing().y[node2] + offsetY;
-		if (treeDisplay.isUp()){
-			if (Cx<Dx){
-				double tX = Cx;
-				double tY = Cy;
-				Cx = Dx;
-				Cy = Dy;
-				Dx = tX;
-				Dy = tY;
-			}
+	void calculateGhostRunnerResults(){
+		MesquiteTree speciesTree = myTree;
+		int[][] triplet = new int[1][3];
+		triplet[0][0]= focalB;
+		triplet[0][1]=focalC;
+		triplet[0][2]= focalD;
+		int out = focalA;
+		GhostParserResult[] grr = abbababaModule.ghostRunner.runGhostParser(speciesTree, triplet, out);
+		System.err.println("@cGRR1");
+		if (grr != null && grr.length>1){
+			System.err.println("@cGRR2");
+			ghostRunnerResults = grr[0];
+			treeDisplay.repaint();
 		}
-		else if (treeDisplay.isDown()){
-			if (Cx>Dx){
-				double tX = Cx;
-				double tY = Cy;
-				Cx = Dx;
-				Cy = Dy;
-				Dx = tX;
-				Dy = tY;
-			}
-		}
-		else if (treeDisplay.isRight()){
-			if (Cy<Dy){
-				double tX = Cx;
-				double tY = Cy;
-				Cx = Dx;
-				Cy = Dy;
-				Dx = tX;
-				Dy = tY;
-			}
-		}
-		else if (treeDisplay.isLeft()){
-			if (Cy>Dy){
-				double tX = Cx;
-				double tY = Cy;
-				Cx = Dx;
-				Cy = Dy;
-				Dx = tX;
-				Dy = tY;
-			}
-		}
-
-		ABBABABAUtils.drawArc(g, new Point((int)(Cx+Dx)/2, (int)(Cy+Dy)/2), new Point((int)Cx, (int)Cy), new Point((int)Dx, (int)Dy), width, 0.3F);
 	}
+*/
+
 	/* ................................................................................................................. */
 	private void drawArcs(Graphics g, MesquiteTree tree){
 		if (factors == null)
@@ -633,7 +557,7 @@ void calculateGhostRunnerResults(){
 		ArcUtils.drawArcNodeToNode(g, treeDisplay,nodeC, nodeD, 0.9*baseWidth*(BBAA/(double)max), 0.3F); //BBAA, factors[2]
 		Color abbaColor = ColorDistribution.strongGreen;
 		Color babaColor = ColorDistribution.strongGreen;
-		
+
 		if (factors[1].greaterThan(factors[0])){
 			abbaColor = Color.blue;
 			if (factors[1].greaterThan(factors[2]))
@@ -644,8 +568,8 @@ void calculateGhostRunnerResults(){
 			if (factors[0].greaterThan(factors[2]))
 				abbaColor = Color.red;
 		}
-			g.setColor(abbaColor);
-			ArcUtils.drawArcNodeToNode(g, treeDisplay,nodeC, nodeB , baseWidth*ABBA/(double)max, 0.3F);
+		g.setColor(abbaColor);
+		ArcUtils.drawArcNodeToNode(g, treeDisplay,nodeC, nodeB , baseWidth*ABBA/(double)max, 0.3F);
 		g.setColor(babaColor);
 		ArcUtils.drawArcNodeToNode(g, treeDisplay,nodeD, nodeB, baseWidth*BABA/(double)max, 0.3F);
 	}

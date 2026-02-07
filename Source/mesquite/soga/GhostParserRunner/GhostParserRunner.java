@@ -120,19 +120,24 @@ public class GhostParserRunner extends MesquiteModule {
 		return tree.writeTreeByT0Names(true);
 	}
 	ExternalProcessManager externalProcessManager;
+	GhostThread thread;
+	MesquiteCommand returnedCommand;
+	String uniquePath;
 	/* returns file path to results of GhostParser */
-	public GhostParserResult[] runGhostParser(MesquiteTree speciesTree, int[][] triplets, int outgroup){
+	public boolean runGhostParser(MesquiteTree speciesTree, int[][] triplets, int outgroup, MesquiteCommand returnedCommand){
 		if (speciesTree == null)
-			return null;
+			return false;
+		results = null;
 		/*	if (!PythonUtil.python3Available())
 			PythonUtil.pythonSettings(this);
 		if (!PythonUtil.python3Available())
 			return null;
 		 */
+		this.returnedCommand = returnedCommand;
 		Taxa taxa = speciesTree.getTaxa();
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
-		//	unique = "";
+		uniquePath = rootDir + unique;
 		//Writing file of gene trees
 		treeSourceTask.setPreferredTaxa(taxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(taxa);
@@ -152,14 +157,14 @@ public class GhostParserRunner extends MesquiteModule {
 			outputBuffer.append(getTreeString(geneTree)+ ";"); 
 			outputBuffer.append(StringUtil.lineEnding());
 		}
-		MesquiteFile.putFileContents(rootDir + unique+"genes.tre", outputBuffer,false);
+		MesquiteFile.putFileContents(uniquePath+"genes.tre", outputBuffer,false);
 
 		//Writing file with the species tree
 		String spTree = getTreeString(speciesTree) +  ";";
-		MesquiteFile.putFileContents(rootDir + unique+"species.tre", spTree,false);
+		MesquiteFile.putFileContents(uniquePath+"species.tre", spTree,false);
 
 		//Writing file with the outgroup
-		MesquiteFile.putFileContents(rootDir + unique+"Out.txt", "t" + outgroup,false);
+		MesquiteFile.putFileContents(uniquePath+"Out.txt", "t" + outgroup,false);
 
 		//Writing file with the triplets
 		if (triplets != null){
@@ -178,7 +183,7 @@ public class GhostParserRunner extends MesquiteModule {
 		//script += "echo $PATH > path.log\n";
 		String pythonCommand = "python"; //PythonUtil.python3Path;
 		String arguments = StringUtil.protectFilePathForCommandLine(ghostDirectory + "ghostParser.py");
-		String argumentFilePath = rootDir + unique;
+		String argumentFilePath = uniquePath;
 		arguments += " --out_taxa " + argumentFilePath+"Out.txt";
 		arguments += " --input_trees " + argumentFilePath+"genes.tre";
 		arguments += " --species_tree " + argumentFilePath+"species.tre";
@@ -207,33 +212,30 @@ public class GhostParserRunner extends MesquiteModule {
 		MesquiteFile.putFileContents(scriptBashPath, scriptBash, false);
 
 		logln("Sending gene trees and species tree to GhostParser for analysis." + tripletString);
-		GhostThread thread = new GhostThread(this, scriptBashPath);
-		ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"GhostParser calculating", "", 0, true);
-		progIndicator.toFront();
+		thread = new GhostThread(this, scriptBashPath);
+		//ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"GhostParser calculating", "", 0, true);
+	//	progIndicator.toFront();
 
-		progIndicator.start();
-		progIndicator.setText("GhostParser examining " + tripletStringPI);
+		//progIndicator.start();
+		//progIndicator.setText("GhostParser examining " + tripletStringPI);
 		thread.start();
-		while (thread.status == 1 && !progIndicator.isAborted()){
-			try {
-				Thread.sleep(100);
-			}
-			catch (Exception e){
-			}
-		}
-		if (progIndicator.isAborted()){
-			logln("GhostParser calculations will continue; Mesquite cannot stop them.");
-		}
-		else if (thread.status == -1){
+		return true;
+	}
+	public GhostParserResult[] getGhostParserResults(){
+		return results;
+	}
+	
+	GhostParserResult[] results;
+	void resultsReturned(){
+		if (thread.status == -1){
 			logln("GhostParser calculations failed.");
 		}
-		progIndicator.goAway();
-		String outputFilePath = rootDir+unique+"GhostParserOutput.txt";
+		String outputFilePath = uniquePath+"GhostParserOutput.txt";
 		if (MesquiteFile.fileExists(outputFilePath)){
 			logln("GhostParser done; harvesting results.");
 			String[][] gpResults = MesquiteFile.getTabDelimitedTextFile(outputFilePath, false);
 			if (gpResults != null){
-				if (true){
+				if (false){
 					for (int i = 0; i<gpResults.length; i++){
 						for (int column = 0; column<gpResults[i].length; column++){
 							System.err.print("\t" + gpResults[i][column]);
@@ -248,21 +250,20 @@ public class GhostParserRunner extends MesquiteModule {
 				// Columns 11-12 AB_median, BC_median
 				// Column 13 Test_conclusion
 
-				GhostParserResult[] results = new GhostParserResult[gpResults.length];
+				results = new GhostParserResult[gpResults.length];
 				for (int i = 0; i<gpResults.length; i++){
 					results[i] = new GhostParserResult(gpResults[i]);
 				}
-
-				return results;
 			}
+			returnedCommand.doItMainThread("success", null, this);
 		}
-
+		else {
 			logln("GhostParser problems.");
 			showSupportDirectory();
-		
-		return null;
+			returnedCommand.doItMainThread("failure", null, this);
+			}
 	}
-
+	
 }
 
 class GhostThread extends Thread {
@@ -278,6 +279,7 @@ class GhostThread extends Thread {
 			status = 0;
 		else
 			status = -1;
+		module.resultsReturned();
 	}
 }
 

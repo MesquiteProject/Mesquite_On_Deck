@@ -35,12 +35,13 @@ public class GhostParserResult {
 	public double AB_median, BC_median;
 
 	public String Test_conclusion;
-	public int conclusion = -1;
+	public int conclusion;
 	public static int headerRow = -2;
-	public static int noEvidenceConclusion = 0;
+/*	public static int noEvidenceConclusion = 0;  //moved to ArcQuartetRecord
 	public static int inflowConclusion = 1;
 	public static int noInflowConclusion = 2;
 	public static int unsampledIntrConclusion = 3;
+	*/
 
 	public static String[] conclusionStrings = new String[]{"No evidence of introgression",
 			"Evidence of sampled introgression, possibly involving inflow.",
@@ -63,20 +64,20 @@ public class GhostParserResult {
 		BC_median = MesquiteDouble.fromString(row[12]);
 		Test_conclusion = row[13];
 		if (Test_conclusion.indexOf("No evidence")>=0)
-			conclusion = noEvidenceConclusion;
+			conclusion = ArcQuartetRecord.noEvidenceConclusion;
 		else if (Test_conclusion.indexOf("possibly involving inflow")>=0)
-			conclusion = inflowConclusion;
+			conclusion =ArcQuartetRecord.inflowConclusion;
 		else if (Test_conclusion.indexOf("likely not involving inflow")>=0)
-			conclusion = noInflowConclusion;
+			conclusion = ArcQuartetRecord.noInflowConclusion;
 		else if (Test_conclusion.indexOf("unsampled")>=0)
-			conclusion = unsampledIntrConclusion;
+			conclusion = ArcQuartetRecord.unsampledIntrConclusion;
 		else if (Test_conclusion.indexOf("Test_conclusion")>=0)
 			conclusion = headerRow;
 		if (conclusion == -1)
 			System.err.println("GhostParser result conclusion not parsed properly: " + Test_conclusion);
 	}
 	public boolean hasSignal(){
-		return conclusion != noEvidenceConclusion;
+		return conclusion != ArcQuartetRecord.noEvidenceConclusion;
 	}
 	int getTaxonNumber(String s){
 		s = s.substring(1, s.length());
@@ -86,13 +87,13 @@ public class GhostParserResult {
 		if (conclusion == -1)
 			return "Problem parsing conclusion: [" + Test_conclusion + "]";
 		String s = conclusionStrings[conclusion];
-		if (conclusion == inflowConclusion)
+		if (conclusion == ArcQuartetRecord.inflowConclusion)
 			s += " (From " + Taxon_C + " into " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == noInflowConclusion)
+		else if (conclusion == ArcQuartetRecord.noInflowConclusion)
 			s += " (Between " + Taxon_C + " and " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == unsampledIntrConclusion)
+		else if (conclusion == ArcQuartetRecord.unsampledIntrConclusion)
 			s += " (Between an unsampled taxon and " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == noEvidenceConclusion)
+		else if (conclusion == ArcQuartetRecord.noEvidenceConclusion)
 			s += " (Between " + Taxon_C + " and either " + Taxon_B + " or " + Taxon_A + ")";
 		s += " DCT p-value " + DCT_p_value + ", THT p-value " + THT_p_value;
 		return s;
