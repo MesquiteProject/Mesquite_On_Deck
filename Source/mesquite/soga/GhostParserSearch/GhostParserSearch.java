@@ -77,13 +77,12 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 	boolean suppressed = true;  //until script is done, or options answered
 	int lastTouched = 0;
 	//OPTIONS
-	int numThreads = 1;
 
 	MesquiteMenuItemSpec nextLowerMmis;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		makeMenu("GhostParser_Search");
+		makeMenu("GhostParser_Survey");
 		if (ghostRunner == null)
 			ghostRunner = (GhostParserRunner)hireNamedEmployee(GhostParserRunner.class, "#GhostParserRunner");
 		if (ghostRunner == null) {
@@ -112,7 +111,7 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
-		addMenuItem( "Close GhostParser Search", makeCommand("close", this));
+		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
 
 		return true;
@@ -129,9 +128,9 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
-		if (numThreads <0)
+		if (!MesquiteThread.isScripting())
 			queryCalculations();
-		operator = new GhostParserOperator(this, treeDisplay, numThreads);
+		operator = new GhostParserOperator(this, treeDisplay);
 		return operator;
 	}
 	/*.................................................................................................................*/
@@ -165,13 +164,13 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 	}
 	/*.................................................................................................................*/
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
 		return buffer.toString();
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("numThreads".equalsIgnoreCase(tag))
 			numThreads = MesquiteInteger.fromString(content);
@@ -198,11 +197,9 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
 			if (!operator.isReady()){
-				alert("You need to designate an outgroup using the outgroup tool.");
+				alert("You need to designate one outgroup (and only one outgroup) using the outgroup tool.");
 				return null;
-
 			}
-
 			suppressed = false;
 			operator.calculationsStale = true;
 			operator.treeDisplay.repaint();
@@ -215,6 +212,9 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 		}
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
+		}
+		else if (checker.compare(this.getClass(), "Returns the TreeDisplayExtra", null, commandName, "getOperator")) {
+			return operator;
 		}
 
 		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
@@ -252,7 +252,7 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 
 
 
-		else if (checker.compare(this.getClass(), "Turns off the GhostParser search", null, commandName, "close")) {
+		else if (checker.compare(this.getClass(), "Turns off the GhostParser survey", null, commandName, "close")) {
 			iQuit();
 			resetContainingMenuBar();
 		}
@@ -276,7 +276,7 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 	}
 	/* ................................................................................................................. */
 	public String getName() {
-		return "GhostParser Signals";
+		return "GhostParser Survey";
 	}
 
 	/* ................................................................................................................. */
@@ -286,7 +286,7 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	/* ................................................................................................................. */
 	public String getExplanation() {
-		return "Searches for GhostParser signal.";
+		return "Surveys a tree for GhostParser signals.";
 	}
 
 	public void setTree(Tree tree) {
@@ -301,17 +301,11 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 class GhostParserOperator extends ArcOperator   {
 
 	GhostParserSearch module;
-	int numThreads = 4;
 
-	public GhostParserOperator(GhostParserSearch ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public GhostParserOperator(GhostParserSearch ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		this.numThreads = numThreads;
-		if (numThreads < 0)
-			this.numThreads = 1;
-		outgroupNR = NameReference.getNameReference("GPOutgroup");
-		excludeNR = NameReference.getNameReference("GPExclude");
-		hiddenNR = NameReference.getNameReference("GPHidden");
+		resetLegend(null, true);
 
 	}
 	public  String getNameForCommands() {
@@ -322,7 +316,7 @@ class GhostParserOperator extends ArcOperator   {
 			return "module null";
 		if (module == null)
 			return "module.calculatorTask";
-		return "GhostParser Search for Introgression Signal";
+		return "GhostParser Survey for Introgression Signal";
 	}
 	public String getSignalExplanation(){
 		return ""; //\nSignal measured by " + metricExplanation();

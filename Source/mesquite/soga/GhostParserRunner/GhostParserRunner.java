@@ -24,6 +24,7 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
@@ -35,6 +36,7 @@ public class GhostParserRunner extends MesquiteModule {
 	TreeSource treeSourceTask;
 	String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
 	String ghostDirectory = "";
+	int numThreads = 1;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
@@ -55,11 +57,15 @@ public class GhostParserRunner extends MesquiteModule {
 		MesquiteInteger mi = new MesquiteInteger(4);
 		 SingleLineTextField pathAddF = dialog.addTextField ("Additions to PATH", pathAdditions, 30, true);
 		 SingleLineTextField ghostDirF = dialog.addTextField ("Directory of GhostParser", ghostDirectory, 30, true);
+		IntegerField thrF = dialog.addIntegerField("Number of threads:", numThreads, 3);
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			pathAdditions = pathAddF.getText();
 			ghostDirectory = ghostDirF.getText();
+			int temp = thrF.getValue();
+			if (temp >0 && temp < 100)
+				numThreads  = temp;
 			storePreferences();
 		}
 		dialog.dispose();
@@ -68,16 +74,14 @@ public class GhostParserRunner extends MesquiteModule {
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
-		
 		temp.addLine("getTreeSource", treeSourceTask);
-
-		
 		return temp;
 	}	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "ghostDirectory", StringUtil.tokenize(ghostDirectory));  
 		StringUtil.appendXMLTag(buffer, 2, "pathAdditions", StringUtil.tokenize(pathAdditions));  
+		StringUtil.appendXMLTag(buffer, 2, "numThreads ", numThreads);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -86,16 +90,16 @@ public class GhostParserRunner extends MesquiteModule {
 			pathAdditions = parser.getFirstToken(content);
 		if ("ghostDirectory".equalsIgnoreCase(tag))
 			ghostDirectory = parser.getFirstToken(content);
-	}
+		if ("numThreads".equalsIgnoreCase(tag))
+			numThreads = MesquiteInteger.fromString(content);
+}
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		
 		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
-			
 			if (queryCalculations()){
 				parametersChanged();
 				}
-		
 		}
 		else if (checker.compare(this.getClass(), "Gets the tree source task", null, commandName, "getTreeSource")) {
 			return treeSourceTask;
@@ -195,7 +199,7 @@ public class GhostParserRunner extends MesquiteModule {
 			tripletStringPI = " " + triplets.length + " triplets";
 		}
 		arguments += " --output_file " + argumentFilePath+"GhostParserOutput.txt";
-		arguments += " --threads " + 8;
+		arguments += " --threads " + numThreads;
 		script += pythonCommand + " " + arguments + " 2> " +argumentFilePath + "GhostParser.log" + "\n";
 		String scriptPath = rootDir + "GhostParserScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);

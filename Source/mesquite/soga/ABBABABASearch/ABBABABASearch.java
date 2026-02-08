@@ -118,7 +118,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		makeMenu("ABBA-BABA_Search");
+		makeMenu("ABBA-BABA_Survey");
 		calculatorTask = (ABBABABACalculator)hireEmployee(ABBABABACalculator.class, "Calculator for alternative support for ABBA-BABA style analysis");
 		if (calculatorTask == null) {
 			return sorry(getName() + " couldn't start because no calculator was obtained.");
@@ -161,7 +161,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
-		addMenuItem( "Close ABBA-BABA Search", makeCommand("close", this));
+		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
 
 		return true;
@@ -370,8 +370,9 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	}
 	/* ................................................................................................................. */
 	public String getName() {
-		return "Search for ABBA-BABA Signals";
+		return "ABBA-BABA Survey";
 	}
+	
 
 	/* ................................................................................................................. */
 	public boolean isPrerelease() {
@@ -382,12 +383,12 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	public String getParameters() {
 		if (calculatorTask == null)
 			return "";
-		return "Search for ABBA-BABA signals using:" + calculatorTask.getNameAndParameters();
+		return "Survey for ABBA-BABA signals using:" + calculatorTask.getNameAndParameters();
 	}
 
 	/* ................................................................................................................. */
 	public String getExplanation() {
-		return "Searches for ABBA/BABA signal.";
+		return "Surveys a tree for ABBA/BABA signal.";
 	}
 
 	public void setTree(Tree tree) {
@@ -409,9 +410,6 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 	public ABBABABASearchOperator(ABBABABASearch ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
-		outgroupNR = NameReference.getNameReference("ABBABABAOutgroup");
-		excludeNR = NameReference.getNameReference("ABBABABAExclude");
-		hiddenNR = NameReference.getNameReference("ABBABABAHidden");
 		module = ownerModule;
 		this.numThreads = numThreads;
 		if (numThreads < 0)
@@ -427,7 +425,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			return "module null";
 		if (module == null)
 			return "module.calculatorTask";
-	return "ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
+	return "ABBA-BABA Survey for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
 }
 	public String getSignalExplanation(){
 		return "\nSignal measured by " + metricExplanation();
