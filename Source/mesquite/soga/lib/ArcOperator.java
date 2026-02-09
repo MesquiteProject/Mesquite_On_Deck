@@ -104,10 +104,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	protected boolean cladeFocussedDisplay = false;
 	protected boolean tipFocussedDisplay = false;
-	//	protected int cladeFocusNode = -1; 
-	//	protected int tipFocusNode = -1;
 	ArcToolManager atManager;
 
+	protected int[] numQuartetsAsC_inOut;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
+	protected int[] numQuartetsAsA_or_B;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
+	protected int[] numQuartetsAsFork;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
+
+	
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		//module = ownerModule;
@@ -118,7 +121,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		addPanelPlease(legend);
 		legend.setVisible(true);	
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
-		registerWithArcToolManager();
+		if (atManager != null)
+			atManager.registerToListen(this);
 		outgroupNR = NameReference.getNameReference("IntrTestOutgr");
 		excludeNR = NameReference.getNameReference("IntrTestExcl");
 		hiddenNR = NameReference.getNameReference("IntrTestHid");
@@ -133,20 +137,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public abstract boolean canDistinguishPolarized();
 	public abstract boolean canDistinguishGhost();
 
-
-	public void registerWithArcToolManager(){
-
-		if (atManager != null)
-			atManager.registerToListen(this);
-	}
-	public void deregisterWithArcToolManager(){
-		if (atManager != null)
-			atManager.deregisterToListen(this);
-	}
 	public void changed(Object caller, Object obj, Notification notification) {
 		if (caller == atManager && obj instanceof NameReference){
 			NameReference whatChangedNR = (NameReference)obj;
-
 			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
 				calculationsStale = true;
 			cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
@@ -155,36 +148,17 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			treeDisplay.repaint();
 		}
 	}
-	public void disposing(Object obj) {
-	}
-	public boolean okToDispose(Object obj, int queryUser) {
-		return true;
-	}
+	public void disposing(Object obj) {}
+	public boolean okToDispose(Object obj, int queryUser) {return true;}
 
-	protected void logTop(int n){
-		if (arcsHighestToLowest != null){
-			for (int i = 0; i<n && i<arcsHighestToLowest.size(); i++){
-				ArcQuartetRecord qr = (ArcQuartetRecord)arcsHighestToLowest.elementAt(i);
-				ownerModule.logln("" + i + "  " + qr);
-			}
-		}
-	}
-	protected ArcQuartetRecord ordinalQuartetShown(){
-		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null){
-			return null;
-		}
-		if (ordinalShown<arcsHighestToLowest.size()){
-			ArcQuartetRecord qR = (ArcQuartetRecord)arcsHighestToLowest.elementAt(ordinalShown);
-			return qR;
-		}
-		return null;
-	}
-
+	/*_________________________________________________*/
 	protected boolean selectMenuItemsActive = false;
 	protected void resetSelectSubmenu(){
 		//only done if applies to module's case
 	}
 	
+	/*_________________________________________________*/
+
 	public String getListOfSignals(){
 		int contextCladeForDrawing = myTree.getRoot();
 		if (cladeFocussedDisplay) 
@@ -204,6 +178,17 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return msb.toString();
 	}
 
+	/*_________________________________________________*/
+	protected ArcQuartetRecord ordinalQuartetShown(){
+		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null){
+			return null;
+		}
+		if (ordinalShown<arcsHighestToLowest.size()){
+			ArcQuartetRecord qR = (ArcQuartetRecord)arcsHighestToLowest.elementAt(ordinalShown);
+			return qR;
+		}
+		return null;
+	}
 	public int getHighestOrdinal(){
 		if (arcsHighestToLowest == null || arcsHighestToLowest.size() == 0)
 			return -1;
@@ -247,6 +232,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return null;
 	}
 
+	/*_________________________________________________*/
 	public void showAll(){
 		ordinalShown = -1;
 		if (selectMenuItemsActive)
@@ -262,9 +248,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.repaint();
 	}
 	public void nextLower(){
-		//	if (cladeFocussedDisplay)//this will be removed when ordinals allowed for a focused node
-		//		return;
-
 		if (ordinalShown >=getHighestOrdinal())
 			return;
 		ordinalShown++;
@@ -273,24 +256,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.repaint();
 
 	}
-	/*
-	void togglePattern(boolean discordant){
-		ArcQuartetRecord qR = ordinalQuartetShown();
-		if (qR == null)
-			return;
-		if (discordant)
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, 0);
-		else
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, 0);
-
-
-	}
-	 */
-
-	/**/
-	protected int[] numQuartetsAsC_inOut;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
-	protected int[] numQuartetsAsA_or_B;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
-	protected int[] numQuartetsAsFork;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
+	
 	/*_________________________________________________*/
 
 	protected int taxonOfNode(int node){
@@ -333,17 +299,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected DoubleArray highestToOtherNode = new DoubleArray(8);
 	protected IntegerArray highestToOtherPolarity = new IntegerArray(8);
 	protected boolean ready = false;
-	//String legendMessage = "";
-	//	PQT first_pqt = new PQT();
 	/* ................................................................................................................. */
 	protected int[] terminalNodes;
 	protected boolean calculationPending = false;
 	protected int totalValidQuartets = 0;
 	protected int numCompleted = 0;
-	//	int totalQuartetsPassingGlobalBonferroni = 0;
 	protected int allQuartetsOfIncluded = 0;
 	protected int[] currentFocals = null;
-	//	double highestAlarmRegardlessWhetherPasses = 0;
 
 	/* ##################################################################################################################. */
 	void OOOOOOOOOOOOOOO___CALC___OOOOOOOOOOOOOOOOOOOO(){
@@ -352,19 +314,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/* ##################################################################################################################. */
 	public abstract void doCalcs();
-
-	protected void summarizeQuartets(Vector alarms, String title){
-		System.err.println(title);
-		for (int i = 0; i<alarms.size(); i++)
-			System.err.println(" alarm " + i + " " + alarms.elementAt(i));
-	}
-	
-	protected double alarmInVector(Vector v, int i){
-		if (v == null || i>= v.size())
-			return 0;
-		ArcQuartetRecord qR = (ArcQuartetRecord)v.elementAt(i);
-		return qR.alarmLevel;
-	}
 
 	/* ................................................................................................................. */
 	public void setTree(Tree tree) {
@@ -380,6 +329,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	void OOOOOO___DRAWING___OOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
 		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
 	}
+	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
+	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
+		borders.minimalHeightFromTips = (int)(longestArc/2);
+		return borders;
+	}
+
 
 	protected double colorContrast(double strength){
 		if (colorContrast == 0)
@@ -401,8 +356,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return s;
 	}
 
-	protected int basicArcOffset = 6;
-
 	/*.................................................................................................................*/
 	public   void assessMinMaxAlarm(Tree tree, int node, MesquiteNumber min, MesquiteNumber max, boolean global, int cladeFocusNode, int tipFocusNode) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -414,17 +367,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 
-	MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0, 0); 
-
-
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext){
 		return showableQuartetArc(qRecord,cladeFocusNode, tipFocusNode, global, countCladeContext, false);
 	}
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){
-		//all must pass Bonferroni if active
-		/*	if (module.alarmToCalculate == module.P_ALARM && module.showOnlyBonferroni && ! qRecord.passesGlobalBonferroni)
-			return false; //already figured out in calculations
-		 */
 		//pureDisplayContext disables global and countClade context
 		if (pureDisplayContext){
 			if (isDesignatedNode(qRecord.receivingNode, hiddenNR) || isDesignatedNode(qRecord.donatingNode, hiddenNR))
@@ -762,8 +708,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
 	}
 
-
-
 	/* ................................................................................................................. */
 	protected String calculationsUnderwayLegendMessage;
 	protected String calculationsSummaryLegendMessage;
@@ -901,14 +845,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		//treeDisplay.repaint();
 	}
 	
-	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
-	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
-		borders.minimalHeightFromTips = (int)(longestArc/2);
-		return borders;
-	}
-
 	/* ................................................................................................................. */
-	CharacterState cs = null;
 
 	/** return a text version of information at node */
 	public String textAtNode(Tree tree, int node) {
@@ -1000,14 +937,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return temp;
 	}
 
+	/* ................................................................................................................. */
 
 	public boolean queryDisplay(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Display of discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		/* color contrast
-		 * width contrast
-		 */
 		dialog.addLabel("When a clade is in focus:");
 		Checkbox restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
 		Checkbox rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
@@ -1028,7 +963,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high"},widthContrast);
 		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High"},colorContrast);
 
-		//dialog.addLabel("Show arcs for high p-value signals if they exceed");
 		dialog.addHorizontalLine(1);
 
 		Checkbox scaleToSpecifiedCB = dialog.addCheckBox("Scale signal width and colour to specified", scaleToSpecified);
@@ -1059,6 +993,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return (buttonPressed.getValue()==0);
 	}
 
+	/* ................................................................................................................. */
 	protected int getOutgroupNode(){
 		return findDesignatedNode(outgroupNR);
 	}
@@ -1165,7 +1100,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	/*-----------------------------------------*/
 	public void turnOff() {
 		turnedOff = true;
-		deregisterWithArcToolManager();
+		if (atManager != null)
+			atManager.deregisterToListen(this);
 		removePanelPlease(legend);
 
 		super.turnOff();
