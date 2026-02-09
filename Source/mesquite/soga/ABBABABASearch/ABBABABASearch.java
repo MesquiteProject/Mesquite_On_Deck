@@ -1047,6 +1047,11 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		if (System.currentTimeMillis() - startTime > 60000)
 			MesquiteMessage.beep();
 	}
+	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){
+		if (module.alarmToCalculate == module.P_ALARM && module.showOnlyBonferroni && !((ABBABABAQuartetRecord)qRecord).passesGlobalBonferroni)
+			return false; //already figured out in calculations
+		return super.showableQuartetArc(qRecord, cladeFocusNode,  tipFocusNode,  global,  countCladeContext,  pureDisplayContext);
+	}
 
 	/* ##################################################################################################################. */
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -1177,18 +1182,18 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 
 
-	protected boolean respondToOutgroup(Tree tree, int node){
+	/*protected boolean okToShowFocus(Tree tree, int node){
 		if (isDesignatedNode(node, outgroupNR)){
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false);
-			return true;
+			return false;
 		}
 		else if (allDesignated((MesquiteTree)tree, node, outgroupNR)){
 			resetLegend("\n- - -\nThere are no quartets in this region because all are designated as outgroups.", false);
-			return true;
+			return false;
 		}
-		return false;
+		return true;
 	}
-	
+	*/
 
 		
 	/*-----------------------------------------*/
