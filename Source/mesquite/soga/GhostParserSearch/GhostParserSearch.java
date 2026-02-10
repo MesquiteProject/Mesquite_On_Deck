@@ -456,7 +456,7 @@ class GhostParserOperator extends ArcOperator   {
 		GhostParserResult result;
 		public GPQuartetRecord(GhostParserResult result, int mrcaCD, boolean tipRecord, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
-			this.alarmLevel = -result.DCT_p_value.getLog10();
+			this.setPValueNegLog10(-result.DCT_p_value.getLog10());
 			this.result = result;
 			this.conclusion = result.conclusion;
 			focalTaxa[0] = result.Taxon_out; focalTaxa[1] = result.Taxon_C; focalTaxa[2]=result.Taxon_B; focalTaxa[3]=result.Taxon_A;
@@ -468,7 +468,7 @@ class GhostParserOperator extends ArcOperator   {
 		}
 		public String summary(){
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(alarmLevel);
+			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
 			//	if (factors != null)
 			//		s += " Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
@@ -492,7 +492,7 @@ class GhostParserOperator extends ArcOperator   {
 			return s;
 		}
 		public String getOrdinalMessage(int ordinalShown ){
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(alarmLevel, 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
 			ordinalMessage += "\nGhostParser conclusion and details:\n" + toString() + "\n";
 			return ordinalMessage;
@@ -753,7 +753,7 @@ class GhostParserOperator extends ArcOperator   {
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.alarmLevel>0){
+			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
 				highestOrdinal++;
 				if (qR.result.conclusion != ArcQuartetRecord.unsampledIntrConclusion){
 					if (treeDisplay.isUp() || treeDisplay.isDown())

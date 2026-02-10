@@ -152,7 +152,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		toolsShown = false;
 
 	}
-	
+	/*-----------------------------------------*/
+
 	public void showTools(boolean show){
 		if (show == toolsShown || ownerModule == null){
 			return;
@@ -693,5 +694,12 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 	}
+	
+	/*-----------------------------------------*/
+	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
+	public boolean pleaseDontNullClip(){
+		return true;
+	}
+
 }
 

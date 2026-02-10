@@ -106,12 +106,11 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	MesquiteString calcTaskName;
 	int lastTouched = 0;
 	boolean okToReuse = true;
-	static final int P_ALARM = 0;
-	static final int DISCORD_EXCEEDS_CONCORD_ALARM = 1;
+
 	//OPTIONS
 	int numThreads = 1;
 	double binomialThreshold = 0.0001;
-	int alarmToCalculate = P_ALARM;
+	int alarmToShow = ArcQuartetRecord.SHOW_ASYMMSCORE;
 
 	boolean showOnlyBonferroni = true;
 	MesquiteMenuItemSpec mmSelectSignal, mmSelectConcordant, nextLowerMmis;
@@ -191,7 +190,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		dialog.addLabel("Highlight discordance signalled by:");
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry","Discordant signal outweighs concordant"},alarmToCalculate);
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry", "Discordance asymmetry score", "Discordant signal outweighs concordant"},alarmToShow);
 		dialog.addHorizontalLine(1);
 		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
 		Checkbox bonferroniCB = dialog.addCheckBox("If P-value, use Bonferroni correction", showOnlyBonferroni);
@@ -203,8 +202,9 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		if (buttonPressed.getValue()==0)  {
 			numThreads = threadsField.getValue();
 			binomialThreshold = thresholdField.getValue();
-			alarmToCalculate = rb.getValue();
+			alarmToShow = rb.getValue();
 			showOnlyBonferroni = bonferroniCB.getState();
+
 			storePreferences();
 			suppressed = false;
 		}
@@ -230,7 +230,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		//	temp.addLine("setLastTouched " + lastTouched);
 		temp.addLine("setCalculator", calculatorTask);
 		temp.addLine("binomialThreshold " + binomialThreshold);
-		temp.addLine("alarmToCalculate " + alarmToCalculate);
+		temp.addLine("alarmToCalculate " + alarmToShow);
 		if (operator != null){
 			temp.addLine("getOperator");
 			temp.addLine("tell It");
@@ -238,7 +238,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 			temp.incorporate(opSnap, true);
 			temp.addLine("endTell");
 		}
-		
+
 		temp.addLine("desuppress");
 		return temp;
 	}
@@ -276,11 +276,11 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		}
 		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
 			double oldBinomThresh = binomialThreshold;
-			int oldAlarmToCalc = alarmToCalculate;
+			int oldAlarmToCalc = alarmToShow;
 			if (queryCalculations()){
 				operator.setNumThreads(numThreads);
 				if (!MesquiteThread.isScripting()){
-					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToCalculate)
+					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToShow)
 						operator.doCalcs();
 					operator.refresh();
 				}
@@ -317,7 +317,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		else if (checker.compare(this.getClass(), "Sets which alarm to calculate.", "[integer]", commandName, "alarmToCalculate")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)){
-				alarmToCalculate = s; 
+				alarmToShow = s; 
 				if (!MesquiteThread.isScripting()){
 					operator.doCalcs();
 					operator.refresh();
@@ -372,7 +372,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	public String getName() {
 		return "ABBA-BABA Survey";
 	}
-	
+
 
 	/* ................................................................................................................. */
 	public boolean isPrerelease() {
@@ -418,15 +418,15 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		resetLegend(null, true);
 	}
 	public  String getNameForCommands() {
-	return "ABBA-BABA";
-}
+		return "ABBA-BABA";
+	}
 	public  String getLegendHeading() {
 		if (module == null)
 			return "module null";
 		if (module == null)
 			return "module.calculatorTask";
-	return "ABBA-BABA Survey for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
-}
+		return "ABBA-BABA Survey for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
+	}
 	public String getSignalExplanation(){
 		return "\nSignal measured by " + metricExplanation();
 	}
@@ -443,9 +443,9 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			parallelizer.setNumThreads(numThreads);
 		}
 	}
-	
 
-	
+
+
 	protected void resetSelectSubmenu(){
 		ABBABABAQuartetRecord shownQuartet = (ABBABABAQuartetRecord)ordinalQuartetShown();
 		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null || shownQuartet == null){
@@ -470,7 +470,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 		}
 	}
-	
+
 	void togglePattern(boolean discordant){
 		ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)ordinalQuartetShown();
 		if (qR == null)
@@ -572,11 +572,13 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		MesquiteInteger[] factors = new MesquiteInteger[3];
 		boolean passesGlobalBonferroni = false;
 
-		public ABBABABAQuartetRecord(double alarm, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs, int storedAtNode){
+		public ABBABABAQuartetRecord(double pvalueNL, double asymScore, double discDom, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
 			for (int i = 0; i<3; i++)
 				factors[i] = new MesquiteInteger();
-			this.alarmLevel = alarm;
+			setPValueNegLog10(pvalueNL);
+			setAsymmetryScore(asymScore);
+			setDiscordanceDominance(discDom);
 			this.forkNode = mrcaCD;
 			this.tipRecord = true;
 			this.storedAtNode = storedAtNode;
@@ -598,7 +600,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		}
 		public String summary(){
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(alarmLevel);
+			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
 			if (factors != null)
 				s += " Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
@@ -622,9 +624,9 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			s += " [from node " + donatingNode + " to " +receivingNode + ", sitting " + sittingNode + " outgroup " + outgroupNode + "] [tip record: " + tipRecord + "] [stored at node: " + storedAtNode + "]";
 			return s;
 		}
-		public String getOrdinalMessage(int ordinalShown ){
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(alarmLevel, 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
-			ordinalMessage += "Discordance imbalance: " + factors[0] +" vs " + factors[1] + ".";
+		public String getOrdinalMessage(int ordinalShown, int alarmToShow ){
+			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+			ordinalMessage += "Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ").";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
 			return ordinalMessage;
 		}
@@ -760,22 +762,26 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 	}
 	/* ................................................................................................................. */
 	String metricExplanation(){
-		if (module.alarmToCalculate == ABBABABASearch.P_ALARM)
+		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
 			return "-log10 of approx. P-value of discordance asymmetry";
-		else if (module.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM)
+		else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)
 			return "Ratio of discordant to concordant";
+		else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)
+			return "Discordance asymmetry score";
 		return "?????";
 	}
 	/* ................................................................................................................. */
 	String metricExplanationVeryShort(){
-		if (module.alarmToCalculate == ABBABABASearch.P_ALARM)
+		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
 			return "-log10 P";
-		else if (module.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM)
+		else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)
 			return "disc./conc.";
+		else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)
+			return "asymm. score";
 		return "?????";
 	}
 	String metricValueToString(double value){
-		if (module.alarmToCalculate == ABBABABASearch.P_ALARM){
+		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE){
 			String s = MesquiteDouble.toStringDigitsSpecified(value, 4);
 			s += " (p = " + MesquiteBigDecimal.toStringFromLog10(-value) + ")";
 			return s;
@@ -788,64 +794,83 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 	/* ................................................................................................................. */
 	int totalQuartetsPassingGlobalBonferroni = 0;
 	int allQuartetsOfIncluded = 0;
-	double highestAlarmRegardlessWhetherPasses = 0;
+	double highestPValueAlarmRegardlessWhetherPasses = 0;
+	double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
+	double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
 	/* ................................................................................................................. */
 	public void calculateAlarm(PQT pqt, boolean record){  //struggling with the first quartet being done twice, so in first of parallel calculation is only a dummy! Not recorded
 		MesquiteString resultMessage = new MesquiteString();
 		pqt.factors = pqt.calculatorTask.getABBA_BABA_BBAA(myTree.getTaxa(),  pqt.focalOutgroupTaxon,  pqt.focalCTaxon_inOut,  pqt.focalATaxon,  pqt.focalBTaxon,  resultMessage);
 		if (pqt.factors != null && record) {
 
-			double alarm = 0;
+			boolean alarm = false;
+			double pValueNL = 0;
+			double discordDominance = 0;
+			double asymmScore = 0;
+
 			int f0 = pqt.factors[0].getValue();
 			int f1 = pqt.factors[1].getValue();
 			int f2 = pqt.factors[2].getValue();
-			//first version, if there is ABBA/BABA asymmetry, approx of real test (binomial on # ABBA vs. #BABA).
-			if (module.alarmToCalculate == ABBABABASearch.P_ALARM) {
-				MesquiteBigDecimal bH = ArcUtils.pValueCoinFlip(f0, f1);
-				double approxProbability = bH.getDoubleValue();
-				if (approxProbability <module.binomialThreshold)
-					alarm = -bH.getLog10();  //remember as alarm only if below threshold
-				double score = -bH.getLog10();
-				if (score > highestAlarmRegardlessWhetherPasses)
-					highestAlarmRegardlessWhetherPasses = score;
-			}
-			//second version, if either ABBA BABA is greater than BBAA
-			else if (module.alarmToCalculate == ABBABABASearch.DISCORD_EXCEEDS_CONCORD_ALARM){
-				if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2])){
-					if (f2 == 0)
-						alarm = 2;
-					else
-						alarm = MesquiteDouble.maximum(f0/f2, f1/f2);
-					if (alarm > highestAlarmRegardlessWhetherPasses)
-						highestAlarmRegardlessWhetherPasses = alarm;
-				}
-			}
 
-			if (alarm>0){
+			//first version, if there is ABBA/BABA asymmetry, approx of real test (binomial on # ABBA vs. #BABA).
+			MesquiteBigDecimal bH = ArcUtils.pValueCoinFlip(f0, f1);
+			double approxProbability = bH.getDoubleValue();
+			pValueNL = -bH.getLog10();  //remember as alarm only if below threshold
+			if (pValueNL > highestPValueAlarmRegardlessWhetherPasses)
+				highestPValueAlarmRegardlessWhetherPasses = pValueNL;
+			if (approxProbability<module.binomialThreshold)
+				alarm = true;
+
+			//second version, if either ABBA BABA is greater than BBAA
+			if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2]))
+				alarm = true;
+			if (f2 == 0)
+				discordDominance = 2;
+			else
+				discordDominance = MesquiteDouble.maximum(1.0*f0/f2, 1.0*f1/f2);
+			if (discordDominance > highestDiscordDominanceAlarmRegardlessWhetherPasses)
+				highestDiscordDominanceAlarmRegardlessWhetherPasses = discordDominance;
+			if (!module.showOnlyBonferroni && discordDominance>1)
+				alarm = true;
+
+			//third version, asymmetry score
+			//asymmScore
+
+			int minAll = MesquiteInteger.minimum(f0, f1, f2);
+			if (f0+f1+f2 == 0)
+				asymmScore = 0;
+			else
+				asymmScore = 1.0*(f0-minAll + f1-minAll)/(f0 + f1+ f2);
+
+
+			if (asymmScore > highestAsymmScoreAlarmRegardlessWhetherPasses)
+				highestAsymmScoreAlarmRegardlessWhetherPasses = asymmScore;
+			/**/
+
+			//System.err.println("@ pValueNL " + pValueNL + " discordDominance" + discordDominance + " asymmScore " + asymmScore);
+			if (alarm){
 				int focalANode = myTree.nodeOfTaxonNumber(pqt.focalOutgroupTaxon);
 				int focalBNode = myTree.nodeOfTaxonNumber(pqt.focalCTaxon_inOut);
 				int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalATaxon);
 				int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalBTaxon);
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalBTaxon));
-				boolean passesGlobalBonferroni = true;
-				if (module.alarmToCalculate == module.P_ALARM){
-					MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0);
-					tempMBD.setValueLog10(-alarm);
-					tempMBD.multiply(totalValidQuartets);
-					passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
-				}
+				MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0);
+				tempMBD.setValueLog10(-pValueNL);
+				tempMBD.multiply(totalValidQuartets);
+				boolean passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
+
 				if (passesGlobalBonferroni)
 					totalQuartetsPassingGlobalBonferroni++;
-				ABBABABAQuartetRecord forkRecord = new ABBABABAQuartetRecord(alarm, mrcaCD, false, pqt.factors, mrcaCD);
+				ABBABABAQuartetRecord forkRecord = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, false, pqt.factors, mrcaCD);
 				forkRecord.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
 				forkRecord.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
 				forkRecord.ID = pqt.ID;
 
-				ABBABABAQuartetRecord  tipRecordDonor = new ABBABABAQuartetRecord(alarm, mrcaCD, true, pqt.factors, focalBNode);
+				ABBABABAQuartetRecord  tipRecordDonor = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, focalBNode);
 				tipRecordDonor.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
 				tipRecordDonor.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
 
-				ABBABABAQuartetRecord  tipRecordRecip = new ABBABABAQuartetRecord(alarm, mrcaCD, true, pqt.factors, 0);
+				ABBABABAQuartetRecord  tipRecordRecip = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, 0);
 				tipRecordRecip.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
 				tipRecordRecip.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
 
@@ -893,8 +918,11 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			legend.setLocation(50, 20);
 			firstShow = false;
 		}
+		alarmToShow = module.alarmToShow;
 		calculationPending = true;
-		highestAlarmRegardlessWhetherPasses = 0;
+		highestPValueAlarmRegardlessWhetherPasses = 0;
+		highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
+		highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
 		ordinalShown = -1;
 		whichFocals = -1;
 		//First, get terminal nodes in sequence, and initialize first set of 4
@@ -956,6 +984,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		first_pqt.calculatorTask =module.calculatorTask; 
 		progIndicator.setTotalValue(totalValidQuartets);
 		progIndicator.setText("Examining " + totalValidQuartets + " quartets", true, true);
+		parallelizer.setProgressIndicator(progIndicator);
 		stopped = false;
 		long startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -987,7 +1016,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.alarmLevel>0){
+			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
 				highestOrdinal++;
 				if (treeDisplay.isUp() || treeDisplay.isDown())
 					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
@@ -1007,19 +1036,23 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		else
 			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show signal of introgression, out of " + totalValidQuartets + " total quartets.";
 		if (highestOrdinal <1) {
-			if (module.alarmToCalculate == module.P_ALARM)
-				cSLM += "\nHighest signal found: " + MesquiteBigDecimal.toStringFromLog10(-highestAlarmRegardlessWhetherPasses);
-			else 				
-				cSLM += "\nHighest signal found: " + highestAlarmRegardlessWhetherPasses;
+			double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
+			double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
+			if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
+				cSLM += "\nHighest signal found: " + MesquiteBigDecimal.toStringFromLog10(-highestPValueAlarmRegardlessWhetherPasses);
+			else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)	
+				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified( highestAsymmScoreAlarmRegardlessWhetherPasses, 5);
+			else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)	
+				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified( highestDiscordDominanceAlarmRegardlessWhetherPasses, 5);
 
 		}
-		if (module.alarmToCalculate == module.P_ALARM)
+		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
 			cSLM += " (The signal in " + totalQuartetsPassingGlobalBonferroni + " of these quartets is strong enough to be still significant under a Bonferroni correction for the total number of quartet comparisons, given the alpha chosen in Calculations Options.)";
 		if (arcsHighestToLowest.size()>0){
 			ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
-		if (module.alarmToCalculate == module.P_ALARM) {
+		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE) {
 			cSLM +="\nBonferroni correction: ";
 			if (!module.showOnlyBonferroni)
 				cSLM += "OFF (all individually significant signals shown)";
@@ -1048,7 +1081,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			MesquiteMessage.beep();
 	}
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){
-		if (module.alarmToCalculate == module.P_ALARM && module.showOnlyBonferroni && !((ABBABABAQuartetRecord)qRecord).passesGlobalBonferroni)
+		if (module.showOnlyBonferroni && !((ABBABABAQuartetRecord)qRecord).passesGlobalBonferroni)
 			return false; //already figured out in calculations
 		return super.showableQuartetArc(qRecord, cladeFocusNode,  tipFocusNode,  global,  countCladeContext,  pureDisplayContext);
 	}
@@ -1164,13 +1197,13 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	/* ##################################################################################################################. */
 	/* ##################################################################################################################. */
-	
+
 
 	/* ##################################################################################################################. */
 	void OOOOOO___DRAWING___OOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
 		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
 	}
-	
+
 	/* ##################################################################################################################. */
 	void OOOOOOOO___END__DRAWTREE___OOOOOOOOOOOOOOOOOOOOOOOOOOO(){
 		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
@@ -1193,9 +1226,9 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		}
 		return true;
 	}
-	*/
+	 */
 
-		
+
 	/*-----------------------------------------*/
 	public void turnOff() {
 		if (parallelizer != null)
