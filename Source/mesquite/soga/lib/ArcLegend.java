@@ -27,6 +27,7 @@ import mesquite.lib.ui.StringInABox;
 public class ArcLegend extends TreeDisplayLegend {
 
 	StringInABox text;
+	StringInABox printText;
 	MQTextArea scrollText;
 	int scrollHeight = 200; //make it enlargeable!
 	public ArcLegend(TreeDisplay treeDisplay) {
@@ -39,6 +40,7 @@ public class ArcLegend extends TreeDisplayLegend {
 		setSize(legendWidth, legendHeight);
 		int fontsize = MesquiteInteger.maximum(MesquiteFrame.resourcesFontSize, 12);
 		text = new StringInABox("", new Font("SansSerif", Font.PLAIN, fontsize), getWidth());
+		printText = new StringInABox("", new Font("SansSerif", Font.PLAIN, fontsize), getWidth());
 		scrollText = new MQTextArea("", 3, 3, TextArea.SCROLLBARS_VERTICAL_ONLY);
 		scrollText.setFont(new Font("SansSerif", Font.PLAIN, fontsize));
 		scrollText.setLocation(4, 4);
@@ -61,6 +63,17 @@ public class ArcLegend extends TreeDisplayLegend {
 			g.drawRect(0, 0, legendWidth-1, legendHeight-1);
 			text.setWidth(legendWidth-12);
 			text.draw(g, 6,0);
+		}
+	}
+	public void print(Graphics g){
+		if (text != null){
+			//g.setColor(Color.gray);
+			//g.drawRect(0, 0, legendWidth-1, legendHeight-1);
+			text.setWidth(legendWidth-12);
+			text.draw(g, 6,0);
+			printText.setString(scrollText.getText());
+			printText.setWidth(legendWidth-12);
+			printText.draw(g, 6,text.getHeight()+16);
 		}
 	}
 
