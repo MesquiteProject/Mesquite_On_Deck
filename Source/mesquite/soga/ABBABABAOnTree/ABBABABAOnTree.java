@@ -181,7 +181,7 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
-		if (!suppressed) {
+		if (!suppressed && operator != null) {
 			operator.doCalcs();
 			operator.refresh();
 		}
@@ -190,7 +190,8 @@ public class ABBABABAOnTree extends TreeWindowAssistantSGA {
 
 	/* ................................................................................................................. */
 	public void endJob() {
-		operator.turnOff();
+		if (operator != null)
+	operator.turnOff();
 		super.endJob();
 	}
 
