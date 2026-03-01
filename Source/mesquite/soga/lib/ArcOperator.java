@@ -25,6 +25,8 @@ import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
 import mesquite.lib.Debugg;
 import mesquite.lib.DoubleArray;
+import mesquite.lib.Integer2DArray;
+import mesquite.lib.Double2DArray;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteBoolean;
@@ -93,6 +95,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	public int widthContrast = 2;
 	public int colorContrast = 0;
+	public boolean fallToAncestor = false; //if a series of arcs all go from taxon A to all the members of clade B, then draw arc from A to MRCA of B; if all to all, then from MRCA A to MRCA B
 	public boolean rescaleWidthsWithinClade = false;
 	public boolean restrictArcsWithinFocalClade = false;
 	public boolean scaleToSpecified = false;
@@ -101,6 +104,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	boolean showPolarized = true;
 	boolean showGhost = true;
 	protected int alarmToShow = 1; //values SHOW_PVALUE=0 SHOW_ASYMMSCORE=1 SHOW_DISCORDDOM = 2
+	public double ancestorCollapseThreshold = 0;
 
 
 
@@ -112,14 +116,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected int[] numQuartetsAsA_or_B;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
 	protected int[] numQuartetsAsFork;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
 
-	
+
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		//module = ownerModule;
 		legend = new ArcLegend(treeDisplay);
 		legend.setSize(450, 400);
 		legend.setLocation(50, 50);
-		resetLegend(null, false);
+		resetLegend(null, false, false);
 		addPanelPlease(legend);
 		legend.setVisible(true);	
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
@@ -130,7 +134,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		hiddenNR = NameReference.getNameReference("IntrTestHid");
 		focalCladeNR = NameReference.getNameReference("IntrTestFocClade");
 		focalTipNR = NameReference.getNameReference("IntrTestFocTip");
-		}
+	}
 
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
 	public abstract String getLegendHeading(); //e.g. 	"ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
@@ -146,7 +150,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				calculationsStale = true;
 			cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
 			tipFocussedDisplay = anyDesignatedNodes(focalTipNR);
-			resetLegend(null, false);
+			resetLegend(null, false, false);
 			treeDisplay.repaint();
 		}
 	}
@@ -158,7 +162,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected void resetSelectSubmenu(){
 		//only done if applies to module's case
 	}
-	
+
 	/*_________________________________________________*/
 
 	public String getListOfSignals(){
@@ -258,7 +262,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.repaint();
 
 	}
-	
+
 	/*_________________________________________________*/
 
 	protected int taxonOfNode(int node){
@@ -298,8 +302,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected ColorDistribution colorWhite = new ColorDistribution(Color.white);
 	protected Color colorViolet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
 	protected ObjectArray alarmQuartets = new ObjectArray(8);
-	protected DoubleArray highestToOtherNode = new DoubleArray(8);
-	protected IntegerArray highestToOtherPolarity = new IntegerArray(8);
+	protected Double2DArray highestToOtherNode = new Double2DArray(8, 8);
+	protected Integer2DArray highestToOtherPolarity = new Integer2DArray(8,8);
 	protected boolean ready = false;
 	/* ................................................................................................................. */
 	protected int[] terminalNodes;
@@ -323,6 +327,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (turnedOff)
 			return;
 		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
+		cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
+		tipFocussedDisplay = anyDesignatedNodes(focalTipNR);
 		calculationsStale = true;
 		refresh();
 	}
@@ -366,7 +372,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return strength*strength*strength*strength;
 		else if (widthContrast == 5)
 			return strength*strength*strength*strength*strength*strength;
-			
+
 		return Math.pow(strength, 20);
 	}
 
@@ -449,7 +455,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		return tempMN.getDoubleValue();
 	}
 
-	
+
 	public boolean requestTraceMode(){
 		return true;
 	}
@@ -458,7 +464,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public void refresh() {
 		if (turnedOff)
 			return;
-		resetLegend(null, false);
+		resetLegend(null, false, false);
 		treeDisplay.redoCalculations(88129);
 		treeDisplay.repaint();
 	}
@@ -558,20 +564,25 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return;
 		int cladeFocusNode = getFocalClade();
 		int tipFocusNode = getFocalTip();
-		highestToOtherNode.resetSize(myTree.getNumNodeSpaces());
-		highestToOtherPolarity.resetSize(myTree.getNumNodeSpaces());
+		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
+		highestToOtherPolarity.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		resultsShown = false;
-		ordinalMessage = "";
+		visibleQuartetsMessage = "";
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
-		boolean colourBranches = !calculationPending && !calculationsStale && alarmQuartets != null;
-		colourBranches  = colourBranches && (!cladeFocussedDisplay || (!isDesignatedNode(cladeFocusNode, outgroupNR) && !allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR)));
-		colourBranches  = colourBranches && (!tipFocussedDisplay || (!isDesignatedNode(tipFocusNode, outgroupNR)));
-		if (colourBranches){
+
+		boolean drawSomething = !calculationPending && !calculationsStale && alarmQuartets != null;
+		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!isDesignatedNode(cladeFocusNode, outgroupNR) && !allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR)));
+		drawSomething  = drawSomething && (!tipFocussedDisplay || (!isDesignatedNode(tipFocusNode, outgroupNR)));
+		if (drawSomething){
+
+			//################################################  ASSESSING MIN MAX  ################################################
+			// Find the minimum and maximum alarm levels
 			MesquiteNumber minAlarmGlobal = new MesquiteNumber();  //Over the whole 
 			MesquiteNumber maxAlarmGlobal = new MesquiteNumber();
 			assessMinMaxAlarm(tree, tree.getRoot(), minAlarmGlobal, maxAlarmGlobal, !rescaleWidthsWithinClade, cladeFocusNode, tipFocusNode);
 			MesquiteNumber minAlarmContextClade = null;
 			MesquiteNumber maxAlarmContextClade = null;
+
 			int contextCladeForDrawing = drawnRoot;
 			if (cladeFocussedDisplay) {
 				//if the cladeFocusNode is not contained inside the drawn clade, the drawnRoot must stay the same
@@ -585,9 +596,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				minAlarmContextClade = minAlarmGlobal;
 				maxAlarmContextClade = maxAlarmGlobal;
 			}
+
+			//################################################  COLOUR BRANCHES  ################################################
 			drawOnTreeAlarm(tree, contextCladeForDrawing, g, minAlarmGlobal, maxAlarmGlobal, cladeFocusNode, tipFocusNode);
 
-			if (ordinalShown>=0){
+			//################################################  DRAW ARCS & SPOTS  ################################################
+			if (ordinalShown>=0){	//>>>>>>>>>>>>>>>>  SHOWING ORDINALS FOR CONTEXT  <<<<<<<<<<<<<<<<<<<
+
 				ArcQuartetRecord qR = getOrdinalQuartet(arcsHighestToLowest, ordinalShown);
 				if (qR != null) {
 					double alarm = qR.getAlarmLevel(alarmToShow);
@@ -599,7 +614,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.7);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.5);
-				if (qR.conclusion == ArcQuartetRecord.unsampledIntrConclusion) {
+					if (qR.conclusion == ArcQuartetRecord.unsampledIntrConclusion) {
 						ArcUtils.spotAtNode(treeDisplay, qR.receivingNode, Color.red, g, aD);
 						ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, Color.red, 1.4*aD, g, true);
 					}
@@ -616,23 +631,38 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 							g.setColor(ColorDistribution.aquamarine);
 						ArcUtils.drawArcNodeToNode( g, treeDisplay,qR.donatingNode, qR.receivingNode, edgeWidth*2*widthContrast(aD), 0.3F);
 					}
-					ordinalMessage = qR.getOrdinalMessage(ordinalShown, alarmToShow);
+					visibleQuartetsMessage = qR.getOrdinalMessage(ordinalShown, alarmToShow);
 					g.setColor(cc);
-					resetLegend(null, false);
+					resetLegend(null, false, false);
 				}
 			}
-			else {
+			else {	//>>>>>>>>>>>>>>>>  SHOWING ALL ARCS FOR CONTEXT  <<<<<<<<<<<<<<<<<<<
 				Color cc = g.getColor();
+				int numAlarmsInContext = 0;
+				Vector passingQuartets = new Vector();
+				highestToOtherNode.zeroArray();
+				highestToOtherPolarity.zeroArray(); // 0 no polarity; -1 incoming; 1 outgoing; 2 both
+
+				// @@@@@@@@@@@@@@@@@@@@@@@@  ASSESSING TERMINAL BY TERMINAL NODE @@@@@@@@@@@@@@@@@@@@@
 				for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
-					if (tree.isAncestor(contextCladeForDrawing, terminalNodes[i])) {
-						Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); //look only at alarming quartets of terminal node i
+					int thisTerminalNode = terminalNodes[i];
+					if (tree.isAncestor(contextCladeForDrawing, thisTerminalNode)) {
+						Vector alarms = (Vector)alarmQuartets.getValue(thisTerminalNode); //look only at alarming quartets of terminal node i
 						if (alarms != null) {
 							g.setColor(ColorDistribution.aquamarine);
-							highestToOtherNode.zeroArray();
-							highestToOtherPolarity.zeroArray(); // 0 no polarity; -1 incoming; 1 outgoing; 2 both
+
+							//******************* AMONG ARCS SHARING SAME DONATING+RECEIVING, FIND HIGHEST SIGNAL. WILL DRAW ONLY THAT ONE *********************
+							//highestToOtherNode.zeroArray();
+							//highestToOtherPolarity.zeroArray(); // 0 no polarity; -1 incoming; 1 outgoing; 2 both
 							for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 								ArcQuartetRecord qRecord = (ArcQuartetRecord)alarms.elementAt(k);
 								if (showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, false, false, true)){
+									/* Counting total signals in context is complex, because a signal could be counted twice
+										if both donating and receiving are within the visible context, but we can't simply divide by 2,
+										because some have only donating or receiving witin the visible context. Thus, need to keep track of quartet identities already counted.
+										Therefore here we simply keep vector of all passing quartets, and later filter, and then count.
+									 */
+									passingQuartets.addElement(qRecord);
 									boolean inflow = (qRecord.conclusion == ArcQuartetRecord.inflowConclusion);
 									if (qRecord.conclusion == ArcQuartetRecord.unsampledIntrConclusion) {
 										double aDWidth;
@@ -643,37 +673,98 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 										ArcUtils.spotAtNode(treeDisplay, qRecord.receivingNode, Color.red, g, aDWidth);
 										ArcUtils.triangleAtNode(treeDisplay, qRecord.receivingNode, Color.red, 1.4*aDWidth, g, true);
 									}
-									else if (qRecord.receivingNode == terminalNodes[i]){
-										double currentHigh = highestToOtherNode.getValue(qRecord.donatingNode);
+									else if (qRecord.receivingNode == thisTerminalNode){
+										double currentHigh = highestToOtherNode.getValue(thisTerminalNode, qRecord.donatingNode);
 										if (currentHigh < qRecord.getAlarmLevel(alarmToShow)){
 
-											highestToOtherNode.setValue(qRecord.donatingNode, qRecord.getAlarmLevel(alarmToShow));
-											if (inflow) highestToOtherPolarity.setValue(qRecord.donatingNode, -1);  //wrt donating node, it's treated as incoming
+											highestToOtherNode.setValue(thisTerminalNode, qRecord.donatingNode, qRecord.getAlarmLevel(alarmToShow));
+											if (inflow) highestToOtherPolarity.setValue(thisTerminalNode, qRecord.donatingNode, -1);  //wrt donating node, it's treated as incoming
 
 										} 
 										else if (currentHigh == qRecord.getAlarmLevel(alarmToShow)){
-											int currentPolarity = highestToOtherPolarity.getValue(qRecord.donatingNode);
+											int currentPolarity = highestToOtherPolarity.getValue(thisTerminalNode, qRecord.donatingNode);
 											if (currentPolarity == 1 && inflow)
-												highestToOtherPolarity.setValue(qRecord.donatingNode, 2);  //wrt donating node, it's treated as incoming
+												highestToOtherPolarity.setValue(thisTerminalNode, qRecord.donatingNode, 2);  //wrt donating node, it's treated as incoming
 										}
 									}
-									else if (qRecord.donatingNode == terminalNodes[i]){
-										double currentHigh = highestToOtherNode.getValue(qRecord.receivingNode);
+									else if (qRecord.donatingNode == thisTerminalNode){
+										double currentHigh = highestToOtherNode.getValue(thisTerminalNode, qRecord.receivingNode);
 										if (currentHigh < qRecord.getAlarmLevel(alarmToShow)){
-											highestToOtherNode.setValue(qRecord.receivingNode, qRecord.getAlarmLevel(alarmToShow));
-											if (inflow) highestToOtherPolarity.setValue(qRecord.receivingNode, 1);  //wrt introgressed node, it's treated as outgoing
+											highestToOtherNode.setValue(thisTerminalNode, qRecord.receivingNode, qRecord.getAlarmLevel(alarmToShow));
+											if (inflow) highestToOtherPolarity.setValue(thisTerminalNode, qRecord.receivingNode, 1);  //wrt introgressed node, it's treated as outgoing
 										}
 										else if (currentHigh == qRecord.getAlarmLevel(alarmToShow)){
-											int currentPolarity = highestToOtherPolarity.getValue(qRecord.receivingNode);
+											int currentPolarity = highestToOtherPolarity.getValue(thisTerminalNode, qRecord.receivingNode);
 											if (currentPolarity == 1 && inflow)
-												highestToOtherPolarity.setValue(qRecord.receivingNode, 2);  //wrt donating node, it's treated as incoming
+												highestToOtherPolarity.setValue(thisTerminalNode, qRecord.receivingNode, 2);  //wrt donating node, it's treated as incoming
 										}
 									}
 								}
 							}
-							for (int k = 0; k < highestToOtherNode.getSize(); k++){
-								double alarm = highestToOtherNode.getValue(k);
-								int polarity = highestToOtherPolarity.getValue(k);
+
+						}
+					}
+				}
+
+				// @@@@@@@@@@@@@@@@@@@@@@@@@ NOW DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+				if (!fallToAncestor){ //******************* DRAW THE ARCS TIP TO TIP *********************
+					for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
+						int thisTerminalNode = terminalNodes[i];
+						
+						for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
+							double alarm = highestToOtherNode.getValue(thisTerminalNode, k);
+							int polarity = highestToOtherPolarity.getValue(thisTerminalNode, k);
+							if (alarm > 0.0) {
+								double aDWidth = 0;
+								if (scaleToSpecified){
+									aDWidth= alarm/specifiedScale;
+									if (aDWidth >1)
+										aDWidth = 1;
+								}
+								else
+									if (rescaleWidthsWithinClade)
+										aDWidth = alarm/maxAlarmContextClade.getDoubleValue();
+									else
+										aDWidth = alarm/maxAlarmGlobal.getDoubleValue();
+								double aDColor = alarm/maxAlarmContextClade.getDoubleValue();
+								Color colorTriangle = ColorDistribution.strongGreen;
+								if (scaleToSpecified){
+									aDColor= alarm/specifiedScale;
+									if (aDColor>1){
+										aDColor = 1;
+										g.setColor(Color.blue);
+									}
+								}
+								ArcUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
+								if (polarity == -1 || polarity == 2) 
+									ArcUtils.triangleAtNode(treeDisplay,  terminalNodes[i], colorTriangle, 1.6*aDWidth, g, true);  //widthContrast
+								if (polarity ==1 || polarity == 2) 
+									ArcUtils.triangleAtNode(treeDisplay,terminalNodes[i], colorTriangle, 1.6*aDWidth, g, false);
+
+
+								if (scaleToSpecified)
+									g.setColor(ColorDistribution.aquamarine);
+							}
+						}
+					}
+				}
+				else {//******************* DRAW THE ARCS COLLAPSED TO ANCESTORS *********************
+					/* Collapse signals to MRCA of group of signals */
+					for (int i = 0; i< numTerminals(); i++)
+						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, terminalNodes[i]);
+					
+					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
+						collapseToAncestorsViewed((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
+					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
+						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
+					
+					double maxAlarm = highestToOtherNode.maximum();
+					if (maxAlarm > 0)
+					for (int node = 0; node<tree.getNumNodeSpaces(); node++){  //show all highest arcs
+						if (tree.nodeExists(node)){
+							//******************* NOW DRAW THE ARCS *********************
+							for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
+								double alarm = highestToOtherNode.getValue(node, k);
 								if (alarm > 0.0) {
 									double aDWidth = 0;
 									if (scaleToSpecified){
@@ -682,35 +773,97 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 											aDWidth = 1;
 									}
 									else
-										if (rescaleWidthsWithinClade)
-											aDWidth = alarm/maxAlarmContextClade.getDoubleValue();
-										else
-											aDWidth = alarm/maxAlarmGlobal.getDoubleValue();
-									double aDColor = alarm/maxAlarmContextClade.getDoubleValue();
-									Color colorTriangle = ColorDistribution.strongGreen;
+											aDWidth = alarm/maxAlarm;
+									double aDColor = alarm/maxAlarm;
+									Color colorArc = ColorDistribution.aquamarine;
+									if (tree.nodeIsInternal(node) || tree.nodeIsInternal(k))
+										colorArc = ColorDistribution.strongGreen;
 									if (scaleToSpecified){
 										aDColor= alarm/specifiedScale;
 										if (aDColor>1)
 											aDColor = 1;
-										g.setColor(Color.blue);
 									}
-									ArcUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
-									if (polarity == -1 || polarity == 2) 
-										ArcUtils.triangleAtNode(treeDisplay,  terminalNodes[i], colorTriangle, 1.6*aDWidth, g, true);  //widthContrast
-									if (polarity ==1 || polarity == 2) 
-										ArcUtils.triangleAtNode(treeDisplay,terminalNodes[i], colorTriangle, 1.6*aDWidth, g, false);
+									g.setColor(colorArc);
+									ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
 
-
-									if (scaleToSpecified)
-										g.setColor(ColorDistribution.aquamarine);
 								}
 							}
 						}
 					}
 				}
+				
+				
+				// @@@@@@@@@@@@@@@@@@@@@@@@@@@@@ FINISHED DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+				//>>>>>>>>>>>>>>>>  PREPARE LEGEND NOTES  <<<<<<<<<<<<<<<<<<<
+				if (passingQuartets.size() > 0 && (tipFocussedDisplay || cladeFocussedDisplay)){
+					for (int ip = 0; ip<passingQuartets.size(); ip++){
+						numAlarmsInContext++; 
+						ArcQuartetRecord qR = (ArcQuartetRecord)passingQuartets.elementAt(ip);
+						long id = qR.ID;
+						for (int k = passingQuartets.size()-1; k>ip; k--){
+							ArcQuartetRecord qRK = (ArcQuartetRecord)passingQuartets.elementAt(k);
+							if (qRK.ID == id) {
+								passingQuartets.removeElementAt(k);
+							}
+						}
+					}
+					visibleQuartetsMessage = Integer.toString(numAlarmsInContext) + " quartets show a threshold-passing signal in the chosen context (focusing on";
+					if (tipFocussedDisplay){
+						visibleQuartetsMessage += " taxon " + tree.getTaxa().getTaxonName(taxonOfNode(tipFocusNode));
+						if (cladeFocussedDisplay)
+							visibleQuartetsMessage += " and";
+					}
+					if (cladeFocussedDisplay)
+						visibleQuartetsMessage += " clade of orange spot";
+					visibleQuartetsMessage += ")";
+				}
+
 				g.setColor(cc);
+				resetLegend(null, false, false);
 			}
 		}
+	}
+	/* ................................................................................................................. */
+
+	protected double collapseToAncestorsViewing(MesquiteTree tree, int node, Double2DArray highestToOtherNode, int viewingNode){
+		double fromViewToHere = highestToOtherNode.getValue(viewingNode, node);
+		if (tree.nodeIsTerminal(node) || fromViewToHere>ancestorCollapseThreshold)
+			return fromViewToHere;
+
+		double cladeMin = MesquiteDouble.unassigned;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			cladeMin = MesquiteDouble.minimum(collapseToAncestorsViewing(tree, d, highestToOtherNode, viewingNode), cladeMin);
+			
+
+		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
+			//zap daughters since moved to here
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			highestToOtherNode.setValue(viewingNode, d, 0);
+			
+		}
+		highestToOtherNode.setValue(viewingNode, node, cladeMin);
+
+		return cladeMin;
+	}
+	protected double collapseToAncestorsViewed(MesquiteTree tree, int node, Double2DArray highestToOtherNode, int viewedNode){
+		double fromViewToHere = highestToOtherNode.getValue(node, viewedNode);
+		if (tree.nodeIsTerminal(node) || fromViewToHere>ancestorCollapseThreshold)
+			return fromViewToHere;
+
+		double cladeMin = MesquiteDouble.unassigned;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			cladeMin = MesquiteDouble.minimum(collapseToAncestorsViewed(tree, d, highestToOtherNode, viewedNode), cladeMin);
+			
+
+		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
+			//zap daughters since moved to here
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			highestToOtherNode.setValue(d, viewedNode, 0);
+			
+		}
+		highestToOtherNode.setValue(node, viewedNode, cladeMin);
+
+		return cladeMin;
 	}
 
 	/* ##################################################################################################################. */
@@ -725,13 +878,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	/* ................................................................................................................. */
 	protected String calculationsUnderwayLegendMessage;
 	protected String calculationsSummaryLegendMessage;
-	protected String ordinalMessage;
+	protected String visibleQuartetsMessage;
 	protected String previousLegendText = "";
 	/*We know ordinal is on because ordinal < 0
 	// we know calculations are pending or stale becuase of calculationPending or calculationsState
 	// basicLegendMessage tells us what is the calculations.
 	 * */
-	protected void resetLegend(String specialMessage, boolean force){
+	protected void resetLegend(String specialMessage, boolean force, boolean repaintTreeDisplay){
 		String introString = "";
 		String scrollString = "";
 		introString = getLegendHeading();
@@ -761,11 +914,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 		else {
 			introString += getSignalExplanation(); 
-			if (!StringUtil.blank(specialMessage)) {
+			if (!StringUtil.blank(specialMessage)) 
 				scrollString += specialMessage;
-			}
-			if (ordinalShown>=0 && !StringUtil.blank(ordinalMessage))
-				scrollString += ordinalMessage;
+
+			if (!StringUtil.blank(visibleQuartetsMessage))
+				scrollString += visibleQuartetsMessage;
 			if (!StringUtil.blank(calculationsSummaryLegendMessage)) {
 				if (!StringUtil.blank(scrollString))
 					scrollString += "\n---\n";
@@ -781,32 +934,35 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		legend.checkSize();
 		legend.adjustLocation();
 		legend.repaint();
-		treeDisplay.repaint();
+		if (repaintTreeDisplay)
+			treeDisplay.repaint();
 	}
 
 	protected boolean okToShowFocus(Tree tree, int node){
 		if (isDesignatedNode(node, outgroupNR)){
-			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false);
+			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false, true);
 			return false;
 		}
 		else if (allDesignated((MesquiteTree)tree, node, outgroupNR)){
-			resetLegend("\n- - -\nThere are no quartets in this region because all are designated as outgroups.", false);
+			resetLegend("\n- - -\nThere are no quartets in this region because all are designated as outgroups.", false, true);
 			return false;
 		}
 		else if (isDesignatedNode(node, excludeNR)){
-			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.", false);
+			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.", false, true);
 			return false;
 		}
 		else if (allDesignated((MesquiteTree)tree, node, excludeNR)){
-			resetLegend("\n- - -\nThere are no quartets in this region because all are excluded from the calculations.", false);
+			resetLegend("\n- - -\nThere are no quartets in this region because all are excluded from the calculations.", false, true);
 			return false;
 		}
 		return true;
 	}
 	protected void detailsToLegend(){
 		String legendMessage = "";
-		if (calculationPending || calculationsStale)
-			resetLegend("Calculations not done", false);
+		if (calculationPending || calculationsStale){
+			resetLegend("Calculations not done", false, true);
+			return;
+		}
 		int cladeFocusNode =getFocalClade();
 		int tipFocusNode = getFocalTip();
 		if (numCompleted < totalValidQuartets)
@@ -855,10 +1011,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				legendMessage += "\nIn " + (countVisible) + " quartets out of " + (numQuartetsAsC_inOut[tipFocusNode] + numQuartetsAsA_or_B[tipFocusNode]) +" involving this focal taxon (cyan spot), there is signal of introgression with another.";
 		}
 
-		resetLegend(legendMessage, false);
+		resetLegend(legendMessage, false, true);
 		//treeDisplay.repaint();
 	}
-	
+
 	/* ................................................................................................................. */
 
 	/** return a text version of information at node */
@@ -874,7 +1030,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 		drawOnTree(tree, drawnRoot, g);
 	}
-	
+
 	MesquiteInteger pos = new MesquiteInteger();
 	protected Parser parser = new Parser();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -882,6 +1038,15 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			if (temp != rescaleWidthsWithinClade){
 				rescaleWidthsWithinClade = temp; 
+				if (!MesquiteThread.isScripting()){
+					refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets whether to collapse signal to MRCAs.", "[true or false]", commandName, "fallToAncestor")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != fallToAncestor){
+				fallToAncestor = temp; 
 				if (!MesquiteThread.isScripting()){
 					refresh();
 				}
@@ -937,7 +1102,17 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					refresh();
 				}
 			}
-		}		return null;
+		}		
+		else if (checker.compare(this.getClass(), "Sets minimum common alarm threshold for collapsing to ancestor.", "[decimal]", commandName, "ancestorCollapseThreshold")) {
+			double s = MesquiteDouble.fromString(parser.getFirstToken(arguments));
+			if (MesquiteDouble.isCombinable(s)){
+				ancestorCollapseThreshold = s; 
+				if (!MesquiteThread.isScripting()){
+					refresh();
+				}
+			}
+		}		
+		return null;
 	}
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
@@ -946,6 +1121,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		temp.addLine("colorContrast " + colorContrast);
 		temp.addLine("widthContrast " + widthContrast);
 		temp.addLine("rescaleWidthsWithinClade " + rescaleWidthsWithinClade);
+		temp.addLine("fallToAncestor " + fallToAncestor);
+		temp.addLine("ancestorCollapseThreshold " + ancestorCollapseThreshold);
 		temp.addLine("restrictArcsWithinFocalClade " + restrictArcsWithinFocalClade);
 
 		return temp;
@@ -960,6 +1137,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		dialog.addLabel("When a clade is in focus:");
 		Checkbox restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
 		Checkbox rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
+		dialog.addHorizontalLine(1);
+		Checkbox fallToAncestorCB = dialog.addCheckBox("Collapse to ancestors", fallToAncestor);
+		DoubleField ancestorCollapseThresholdF = dialog.addDoubleField("Collapse to ancestor threshold:", ancestorCollapseThreshold, 5);
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("Show signal of these types:");
 
@@ -989,8 +1169,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			colorContrast = colorChoice.getSelectedIndex();
 			restrictArcsWithinFocalClade = restrictArcsCB.getState();
 			rescaleWidthsWithinClade = rescaleWidthsCB.getState();
+			fallToAncestor = fallToAncestorCB.getState();
 			scaleToSpecified = scaleToSpecifiedCB.getState();
 			specifiedScale = scaleF.getValue();
+			ancestorCollapseThreshold = ancestorCollapseThresholdF.getValue();
 			if (canDistinguishGhost() && canDistinguishPolarized()) {
 				showUnpolarized = row[0].getState();
 				showPolarized = row[1].getState();
@@ -1017,11 +1199,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected int getFocalTip(){
 		return findDesignatedNode(focalTipNR);
 	}
-	
+
 	protected void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
 		tree.setAssociatedBit(nr, node, designate);
 	}
-	protected 	boolean designateInternals(MesquiteTree tree, int node, NameReference nr){
+	protected boolean designateInternals(MesquiteTree tree, int node, NameReference nr){
 		if (tree.nodeIsTerminal(node))
 			return (isDesignatedNode(node, nr));
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
@@ -1111,7 +1293,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 		return true;
 	}
-	
+
 	/*-----------------------------------------*/
 	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
 	public boolean pleaseDontNullClip(){

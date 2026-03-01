@@ -138,7 +138,7 @@ public class ColorByAlignMatch extends DataWindowAssistantID implements CellColo
 			targetRC[len-1-i] = DNAState.complement(target[i]);
 		}
 		
-		Debugg.println("@#### calculate nums " + len);
+		//Debugg.println("@#### calculate nums " + len);
 		recalcWaiting = false;
 		firstLasts = new int[data.getNumTaxa()][2];
 		arrow = new boolean[data.getNumTaxa()];

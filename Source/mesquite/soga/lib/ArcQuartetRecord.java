@@ -19,7 +19,8 @@ import mesquite.lib.MesquiteInteger;
 
 /*====================================*/
 public class ArcQuartetRecord {
-	public int ID = 0;
+	public long ID = 0;
+	public static long lastID = 0;
 	public 	int[] focalTaxa = new int[4];  //taxa
 	public 	int receivingNode = -1;
 	public 	int donatingNode = -1;  
@@ -47,6 +48,8 @@ public class ArcQuartetRecord {
 		this.forkNode = mrcaCD;
 		this.tipRecord = true;
 		this.storedAtNode = storedAtNode;
+		lastID++;
+		ID = lastID;
 	}
 
 	public void setPValueNegLog10(double pValueNL){

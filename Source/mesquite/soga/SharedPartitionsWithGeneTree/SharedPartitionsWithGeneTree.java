@@ -35,7 +35,7 @@ public class SharedPartitionsWithGeneTree extends SharedPartitions2Trees impleme
 	/*NOTE: This requires the tree t1 to be of the same taxa block as the gene tree or matrix, i.e. be a concat tree, NOT a containing species tree
 	*/
 	//gene is either a tree or a matrix
-	public void calculateNumberForGene(Tree t1, Object gene, MesquiteNumber result, MesquiteString resultString){
+	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
 		calculateNumber(t1, (Tree)gene, result, resultString);
 	}
 	
@@ -44,6 +44,9 @@ public class SharedPartitionsWithGeneTree extends SharedPartitions2Trees impleme
 	}
 	public boolean requestPrimaryChoice(){
 		return true;
+	}
+	public boolean usesFocalNode(){
+	return false;
 	}
 	/*.................................................................................................................*/
 	 public String getName() {

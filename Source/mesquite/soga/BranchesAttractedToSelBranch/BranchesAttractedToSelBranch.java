@@ -270,6 +270,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	int selectedBranch = -1;
 	NumberArray geneHappinessWithCurrent; 
 	IntegerArray branchPreferenceForMoved;
+	IntegerArray branchPreferenceAgainstMoved;
 	boolean[][] genesPreferringBranchMoved;
 	Bits myRecordOfCalculations; 
 	int numGenes = 0;
@@ -408,7 +409,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		doCalcs();
 	}
 	public void resetForTree() {
-		System.err.println("@ resetForTree " + module.ready + " " + myTree);
+		//System.err.println("@ resetForTree " + module.ready + " " + myTree);
 		if (!module.ready)
 			return;
 		if (rememberedTree != null){
@@ -490,7 +491,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	}
 
 	/* ................................................................................................................. */
-	void calculateHappinessWithTreeP(Tree concatTree, GeneScoreOfTree scoreTask, NumberArray geneHappiness, boolean verbose){
+	void calculateHappinessWithTreeP(Tree concatTree, GeneScoreOfTree scoreTask, int focalNode, NumberArray geneHappiness, boolean verbose){
 		Taxa taxa = concatTree.getTaxa();
 		if (verbose) System.err.println(" concattree " + ((MesquiteTree)concatTree).writeTreeSimpleByNames(concatTree.getRoot(), false));
 
@@ -512,7 +513,7 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 				//	if (gene instanceof MCharactersDistribution)
 				//		gene = ((MCharactersDistribution)gene).getParentData();
 			}
-			scoreTask.calculateNumberForGene(concatTree, gene, result, null);
+			scoreTask.calculateNumberForGene(concatTree, gene, focalNode, result, null);
 			if (verbose)
 				System.err.println(" result " + result);
 			if (!scoreTask.largerIsBetter())
@@ -577,10 +578,26 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 
 		int iN = 0;
 		while (iN< myTree.getNumNodeSpaces()){
-			if (!myTree.nodeInTree(iN) || !myTree.legalBranchMove(iN, selectedBranch))
+			if (!myTree.nodeInTree(iN) || !myTree.legalBranchMove(iN, selectedBranch) || justRootReroot(iN, selectedBranch))
 				parallelizer.setItemStatus(iN, Parallelizer.INAPPLICABLE);
 			iN++;
 		}
+	}
+	boolean justRootReroot(int node1, int node2){
+		int root = myTree.getRoot();
+		if (myTree.numberOfDaughtersOfNode(root) != 2)
+		return false;
+		int mother1 = myTree.motherOfNode(node1);
+		int mother2 = myTree.motherOfNode(node2);
+		if (mother1 == root){
+			if (myTree.motherOfNode(mother2) == root && myTree.numberOfDaughtersOfNode(mother2) == 2)
+			return true;
+		}
+		else if (mother2== root){
+			if (myTree.motherOfNode(mother1) == root && myTree.numberOfDaughtersOfNode(mother1) == 2)
+			return true;
+		}
+		return false;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
@@ -589,8 +606,6 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		resetLegend("Calculations underway.");
 
 		calculationsPending = true;
-		if (branchPreferenceForMoved != null) 
-			branchPreferenceForMoved.zeroArray();
 		selectedBranch = myTree.singleSelected();
 		if (!ready()){
 			return null;
@@ -607,13 +622,18 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 			geneHappinessWithCurrent.resetSize(numGenes);
 			geneHappinessWithCurrent.deassignArray();
 		}
-		if (branchPreferenceForMoved == null) 
+		if (branchPreferenceForMoved == null) {
 			branchPreferenceForMoved = new IntegerArray(myTree.getNumNodeSpaces());
+			branchPreferenceAgainstMoved = new IntegerArray(myTree.getNumNodeSpaces());
+		}
 		else {
 			branchPreferenceForMoved.resetSize(myTree.getNumNodeSpaces());
-			branchPreferenceForMoved.deassignArray();
+			//branchPreferenceForMoved.deassignArray();
+			branchPreferenceAgainstMoved.resetSize(myTree.getNumNodeSpaces());
+			//branchPreferenceAgainstMoved.deassignArray();
 		}
 		branchPreferenceForMoved.zeroArray();
+		branchPreferenceAgainstMoved.zeroArray();
 
 		if (genesPreferringBranchMoved == null || genesPreferringBranchMoved.length != myTree.getNumNodeSpaces() || (genesPreferringBranchMoved[0].length !=numGenes) )
 			genesPreferringBranchMoved = new boolean[myTree.getNumNodeSpaces()][numGenes];
@@ -625,7 +645,10 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 		repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 2");
 		//calculating happiness with current tree
-		calculateHappinessWithTreeP(myTree, module.scoreTask, geneHappinessWithCurrent, false);
+		if (module.scoreTask.usesFocalNode())
+			geneHappinessWithCurrent.zeroArray();
+		else
+			calculateHappinessWithTreeP(myTree, module.scoreTask, 0, geneHappinessWithCurrent, false);
 		
 		repaintTree();
 		ParallelParams pp = new ParallelParams();
@@ -678,7 +701,12 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 
 		if (verbose) System.err.println("Calculating matches of gene trees to alternative tree (branch " + item + " moved)");
 		repaintTree();
-		calculateHappinessWithTreeP(alternativeTree, scoreTask, geneHappinessWithMoved, false);
+		
+		
+		if (module.scoreTask.usesFocalNode())
+			calculateHappinessWithTreeP(myTree, module.scoreTask, selectedBranch, geneHappinessWithCurrent, false);
+		
+		calculateHappinessWithTreeP(alternativeTree, scoreTask, selectedBranch, geneHappinessWithMoved, false);
 		CommandRecord.tick("Recording matches of genes to alternative tree (branch " + item + " moved)"); 
 		myCountOfCalculated++;
 		myRecordOfCalculations.setBit(item);
@@ -696,6 +724,9 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 				branchPreferenceForMoved.increment(item);
 				genesPreferringBranchMoved[item][iG] = true;
 				numGenesPreferringAlternative++;
+			}
+			else if(happinessC.greaterThan(happinessM)){
+				branchPreferenceAgainstMoved.increment(item);
 			}
 
 		}
@@ -717,7 +748,8 @@ class AttractedBranchesExtra extends TreeDisplayExtra implements Parallelizable,
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.getSize())
 			return;
-		resetLegend("Number of genes/genetrees preferring this branch be moved to selected: " + branchPreferenceForMoved.getValue(N));
+		
+		resetLegend("Number of genes/genetrees preferring this branch be moved to selected: " + branchPreferenceForMoved.getValue(N) + "; against move selected: " + branchPreferenceAgainstMoved.getValue(N));
 	}
 
 	/**Add any desired menu items to the right click popup*/

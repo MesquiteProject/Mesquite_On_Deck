@@ -17,6 +17,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.TextArea;
 
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayLegend;
@@ -88,7 +89,7 @@ public class ArcLegend extends TreeDisplayLegend {
 		checkSize();
 	}
 	public void legendResized(int widthChange, int heightChange){
-		scrollText.setSize(getWidth()-8, scrollHeight);
+		scrollText.setSize(scrollText.getWidth()+ widthChange, scrollText.getHeight() + heightChange);
 	}
 
 }

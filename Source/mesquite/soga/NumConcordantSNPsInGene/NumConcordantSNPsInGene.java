@@ -41,7 +41,7 @@ public class NumConcordantSNPsInGene extends NumCharsInformativeConcordant imple
 
 
  	//gene is either a tree or a matrix
-	public void calculateNumberForGene(Tree t1, Object gene, MesquiteNumber result, MesquiteString resultString){
+	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
 		calculateNumber(t1, (MCharactersDistribution)gene, result, resultString);
 	}
 	
@@ -50,6 +50,9 @@ public class NumConcordantSNPsInGene extends NumCharsInformativeConcordant imple
 	}
 	public boolean requestPrimaryChoice(){
 		return true;
+	}
+	public boolean usesFocalNode(){
+	return false;
 	}
 
 public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?

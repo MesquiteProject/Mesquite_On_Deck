@@ -415,7 +415,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		if (numThreads < 0)
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
-		resetLegend(null, true);
+		resetLegend(null, true, false);
 	}
 	public  String getNameForCommands() {
 		return "ABBA-BABA";
@@ -425,7 +425,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			return "module null";
 		if (module == null)
 			return "module.calculatorTask";
-		return "ABBA-BABA Survey for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
+		return "ABBA-BABA Survey for Introgression Signal \nDiscordance assessed by: " + module.calculatorTask.getNameAndParameters();
 	}
 	public String getSignalExplanation(){
 		return "\nSignal measured by " + metricExplanation();
@@ -625,8 +625,8 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			return s;
 		}
 		public String getOrdinalMessage(int ordinalShown, int alarmToShow ){
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
-			ordinalMessage += "Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ").";
+			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest. ";
+			ordinalMessage += "\nDiscordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ").";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
 			return ordinalMessage;
 		}
@@ -864,15 +864,16 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 				ABBABABAQuartetRecord forkRecord = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, false, pqt.factors, mrcaCD);
 				forkRecord.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
 				forkRecord.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
-				forkRecord.ID = pqt.ID;
 
 				ABBABABAQuartetRecord  tipRecordDonor = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, focalBNode);
 				tipRecordDonor.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
 				tipRecordDonor.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
+				tipRecordDonor.ID = forkRecord.ID;
 
 				ABBABABAQuartetRecord  tipRecordRecip = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, 0);
 				tipRecordRecip.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
 				tipRecordRecip.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
+				tipRecordRecip.ID = forkRecord.ID;
 
 				insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord);
 				insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalBNode), tipRecordDonor);
@@ -905,11 +906,6 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		}	}
 
 	/* ##################################################################################################################. */
-	void OOOOOOOOOOOOOOO___CALC___OOOOOOOOOOOOOOOOOOOO(){
-		//this is here just to make it easy to find doCalcs in Outline view in Eclipse
-	}
-
-	/* ##################################################################################################################. */
 	boolean stopped = false;
 	public void doCalcs(){
 		if (module.suppressed)
@@ -931,7 +927,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 			return;
 		int num = numTerminals();
 		alarmQuartets.resetSize(myTree.getNumNodeSpaces());
-		highestToOtherNode.resetSize(myTree.getNumNodeSpaces());
+		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		for (int i= 0; i<alarmQuartets.getSize();i++){
 			Object v = alarmQuartets.getValue(i);
 			if (v == null)
@@ -1197,36 +1193,6 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	/* ##################################################################################################################. */
 	/* ##################################################################################################################. */
-
-
-	/* ##################################################################################################################. */
-	void OOOOOO___DRAWING___OOOOOOOOOOOOOOOOOOOOOOOOOOOOO(){
-		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
-	}
-
-	/* ##################################################################################################################. */
-	void OOOOOOOO___END__DRAWTREE___OOOOOOOOOOOOOOOOOOOOOOOOOOO(){
-		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
-	}
-	/* ##################################################################################################################. */
-	void OOOOOOOO___LEGEND_AND_CURSOR___OOOOOOOOOOOOOOOOOOOOOOOOOOO(){
-		//this is here just to make it easy to find drawOnTree etc. in Outline view in Eclipse
-	}
-
-
-
-	/*protected boolean okToShowFocus(Tree tree, int node){
-		if (isDesignatedNode(node, outgroupNR)){
-			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false);
-			return false;
-		}
-		else if (allDesignated((MesquiteTree)tree, node, outgroupNR)){
-			resetLegend("\n- - -\nThere are no quartets in this region because all are designated as outgroups.", false);
-			return false;
-		}
-		return true;
-	}
-	 */
 
 
 	/*-----------------------------------------*/

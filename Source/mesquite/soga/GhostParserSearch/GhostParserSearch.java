@@ -305,7 +305,7 @@ class GhostParserOperator extends ArcOperator   {
 	public GhostParserOperator(GhostParserSearch ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		resetLegend(null, true);
+		resetLegend(null, true, false);
 
 	}
 	public  String getNameForCommands() {
@@ -602,6 +602,7 @@ class GhostParserOperator extends ArcOperator   {
 
 	int outgroupTaxon = -1;
 	int outgroupTaxonTip = -1;
+	int quartetIndex = 0;
 	/* ................................................................................................................. */
 	public void registerAlarm(GhostParserResult result){  
 		if (result.hasSignal()){
@@ -616,8 +617,10 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord forkRecord = new GPQuartetRecord(result, mrcaCD, false, mrcaCD);
 
 			GPQuartetRecord  tipRecordDonor = new GPQuartetRecord(result, mrcaCD, true, focalCNodeInsideOutgroup);
+			tipRecordDonor.ID = forkRecord.ID;
 
 			GPQuartetRecord  tipRecordRecip = new GPQuartetRecord(result, mrcaCD, true, focalBNode);
+			tipRecordRecip.ID = forkRecord.ID;
 
 			insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord);
 			insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalCNodeInsideOutgroup), tipRecordDonor);
@@ -701,7 +704,7 @@ class GhostParserOperator extends ArcOperator   {
 		calculationPending = true;
 
 		calculationsUnderwayLegendMessage = "Calculations underway. Results will be displayed when GhostParser is finished. Please keep this file open to be able to see the results.";
-		resetLegend(null, true);
+		resetLegend(null, true, true);
 		 startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		MesquiteTree speciesTree = myTree;
@@ -718,6 +721,7 @@ class GhostParserOperator extends ArcOperator   {
 
 		module.logln("Time used for GhostParser search " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.logln("Processing results");
+		quartetIndex = 0;
 		int numSignals = 0;
 		if (grr == null || grr.length<2){
 		}
@@ -765,7 +769,7 @@ class GhostParserOperator extends ArcOperator   {
 		}
 		calculationPending = false;
 		calculationsStale = false;
-		resetLegend(null, true);
+		resetLegend(null, true, true);
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
