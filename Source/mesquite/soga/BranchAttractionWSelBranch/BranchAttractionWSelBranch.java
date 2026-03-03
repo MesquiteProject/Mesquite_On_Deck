@@ -611,10 +611,14 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	}
 	
 	boolean legalBranchMove(int N, int selectedBranch){
-		if (module.chosenDonates)
-		return myTree.legalBranchMove(N, selectedBranch);
-		else 
+		if (module.chosenDonates){
+			if (myTree.isAncestor(selectedBranch, N))
+				return false;
+			return myTree.legalBranchMove(N, selectedBranch);
+		}
+		else {
 			return myTree.legalBranchMove(selectedBranch, N);
+		}
 
 	}
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
