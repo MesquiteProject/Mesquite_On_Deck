@@ -38,10 +38,12 @@ import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDisplayLegendSimpleText;
 import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.QueryDialogs;
+import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.GeneScoreOfTree;
@@ -57,15 +59,15 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	GeneScoreOfTree scoreTask;
 	BranchAttractionExtra qSExtra;
 	boolean ready = true;
-	int numThreads = -1;
+	int numThreads = 1;
 	boolean attractedTo = true;
 	MesquiteCommand ctC = null;
 	MesquiteString scoreTaskName = new MesquiteString();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
-		makeMenu("AttractedBranches");
-		addMenuItem( "Close Attracted Branches", makeCommand("closeAttracted",  this));
+		makeMenu("Branch_Attraction");
+		addMenuItem( "Close Branch Attraction", makeCommand("closeAttracted",  this));
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
@@ -77,6 +79,8 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 				((MesquiteModule)geneTreeSource).setUseMenubar(false);
 			((MesquiteModule)scoreTask).setHiringCommand(ctC);
 			scoreTaskName.setValue(scoreTask.getName());
+			if (!queryCalculations())
+				return false;
 		}
 		else
 			ready = false;
@@ -85,7 +89,7 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 			mss.setSelected(scoreTaskName);
 		}
 				
-		addMenuItem("Number of parallel calculations...", new MesquiteCommand("numThreads", this));
+		addMenuItem("Options...", new MesquiteCommand("queryCalculations", this));
 		if (MesquiteTrunk.developmentMode){
 			addMenuSeparator();
 			//addMenuItem("Dump current happiness", new MesquiteCommand("dumpCurrent", this));  //Debugg.println
@@ -109,12 +113,10 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	}
 	/*.................................................................................................................*/
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		if (numThreads <0)
-			chooseNumThreads();
 		qSExtra = new BranchAttractionExtra(this, treeDisplay, numThreads);
 		return qSExtra;
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	void chooseNumThreads(){
 		MesquiteInteger mi = new MesquiteInteger(4);
 		boolean ok = QueryDialogs.queryInteger(containerOfModule(), "Number of threads", "Number of parallel calculations (threads)", false, mi);
@@ -125,15 +127,44 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		storePreferences();
 	}
 	/*.................................................................................................................*/
+
+	boolean queryCalculations(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for Branch Attraction",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+		
+		dialog.addLabel("Highlight branches with signs of having");
+		int rdChoice = 1;
+		if (!attractedTo)
+			rdChoice = 0;
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes from chosen branch"},rdChoice);
+		dialog.addLabel("(Designate chosen branch using the Attraction (Sun) tool)");
+		dialog.addHorizontalLine(1);
+		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+		int choice = -1;
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+				attractedTo =  rb.getValue() == 1;
+				numThreads = threadsField.getValue();
+				storePreferences();
+		}
+		dialog.dispose();
+		return buttonPressed.getValue()==0;
+	}
+
+	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "attractedTo", attractedTo);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("numThreads".equalsIgnoreCase(tag))
 			numThreads = MesquiteInteger.fromString(content);
+		if ("attractedTo".equalsIgnoreCase(tag))
+			attractedTo = MesquiteBoolean.fromTrueFalseString(content);
 	}
 	/* ................................................................................................................. */
 	public void endJob(){
@@ -152,28 +183,22 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		Snapshot temp = new Snapshot();
 		temp.addLine("setGeneTreeSource ", geneTreeSource); 
 		temp.addLine("setDistance ", (MesquiteModule)scoreTask); 
+		temp.addLine("attractedTo " + attractedTo); 
 		temp.addLine("ready"); 
 		return temp;
 	}
 	MesquiteInteger pos = new MesquiteInteger();
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Closes display of branches attracted to selected branch", "[on or off]", commandName, "closeAttracted")) {
+		if (checker.compare(this.getClass(), "Closes display of branch attraction with selected branch", "[on or off]", commandName, "closeAttracted")) {
 			iQuit();
 		}
-		else if (checker.compare(this.getClass(), "Sets number of threads.", "[integer]", commandName, "numThreads")) {
-			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
-
-			if (MesquiteInteger.isCombinable(s)){
-				numThreads = s;
-				storePreferences();
-				qSExtra.setNumThreads(numThreads);
+		
+		else if (checker.compare(this.getClass(), "Ready", "[]", commandName, "queryCalculations")) {
+			if (queryCalculations()){
+			qSExtra.resetForTree();
+			parametersChanged();
 			}
-			else {
-				chooseNumThreads();
-				qSExtra.setNumThreads(numThreads);
-			}
-
 		}
 		else if (checker.compare(this.getClass(), "Ready", "[]", commandName, "ready")) {
 			ready = true;
@@ -187,6 +212,11 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpCurrent")) {
 			logln("Current happiness:");
 			logln(qSExtra.geneHappinessWithCurrent.toString("\t", false));
+		}
+		else if (checker.compare(this.getClass(), "Show attracted to versus attracting to", "[true or false]", commandName, "attractTo")) {
+			attractedTo = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			qSExtra.resetForTree();
+			parametersChanged();
 		}
 		else if (checker.compare(this.getClass(), "Sets gene tree source", "[module]", commandName, "setGeneTreeSource")) {
 			TreeSource temp = (TreeSource)replaceEmployee(TreeSource.class, arguments, "Source of gene trees", geneTreeSource);
@@ -222,13 +252,13 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Show Attracted Branches";
+		return "Show Branch Attraction";
 	}
 
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Shows other branches attracted to selected branch, i.e. if the other branch were moved to the selected, then some of the gene trees would fit better." ;
+		return "Shows other branches attracted to selected branch or vice versa, i.e. if the other branch were moved to the selected, or vice versa, then some of the gene trees would fit better." ;
 	}
 	public boolean isSubstantive(){
 		return true;
@@ -261,9 +291,9 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Parallelizable, Commandable   {
 	BranchAttractionWSelBranch module;
 	//Quartet quartet;
-	ColorDistribution colorSelected = new ColorDistribution(Color.green);
-	ColorDistribution colorChecking = new ColorDistribution(Color.red);
-	ColorDistribution colorDone = new ColorDistribution(Color.orange);
+	ColorDistribution colorSelected = new ColorDistribution(Color.orange);
+	ColorDistribution colorChecking = new ColorDistribution(Color.pink);
+	ColorDistribution colorDone = new ColorDistribution(Color.black);
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	TreeDisplayLegendSimpleText legend;
 	String legendMessage = "";
@@ -284,7 +314,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	MesquiteTree myTree;
 	public BranchAttractionExtra (BranchAttractionWSelBranch ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
-		focusBranchTool = new TreeTool(this, "Focus branch selected for Branch Attraction", ownerModule.getPath(), "attraction.gif", 1,1,"Focus on branch", "This tool sets the focal branch of the branch attraction survey.");
+		focusBranchTool = new TreeTool(this, "Focus branch selected for Branch Attraction", ownerModule.getPath(), "attraction.gif", 6,6,"Branch Attraction", "This tool sets the focal branch of the branch attraction survey.");
 		focusBranchTool.setTouchedCommand(new MesquiteCommand("toggleFocusBranch",  this));
 		focusBranchTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffBranch",  this));
 		((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusBranchTool);
@@ -360,8 +390,9 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
 		if (node == selectedBranch) {
-			ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.9);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 0.7);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 1.0, 0.8);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.8, 0.6);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 0.6, 0.3);
 		
 		}
 	}
@@ -410,7 +441,11 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 
 	public void turnOff() {
 		parallelizer.shutDown();
+		try {
 		((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusBranchTool);
+		}
+		catch (Exception e){
+		}
 		legend.setVisible(false);	
 		removePanelPlease(legend);
 		super.turnOff();
@@ -512,6 +547,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		areAllAttractableDone(myTree, myTree.getRoot());
 		resetLegend("Done " + parallelizer.getTotalCalculated() + " (my counts " + myCountOfCalculated + " " + myRecordOfCalculations.numBitsOn() + ") of " + totalAlternatives);
 		//x System.err.println("@DONE calculating################ " + Thread.currentThread() + "\n");
+		treeDisplay.repaint();
 
 	}
 
