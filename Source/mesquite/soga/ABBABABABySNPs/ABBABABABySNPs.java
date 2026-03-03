@@ -106,7 +106,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		resultMessage.setValue("Number of SNPs in matrix: " + matrixName + " with pattern");
 		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
-	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
+	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA). //0 deselect, 1 select,2 toggle
 	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
 		MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getCurrentMatrix(taxa);
 		if (matrix == null){

@@ -150,6 +150,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				calculationsStale = true;
 			cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
 			tipFocussedDisplay = anyDesignatedNodes(focalTipNR);
+			resetSelectSubmenu();
 			resetLegend(null, false, false);
 			treeDisplay.repaint();
 		}
@@ -186,7 +187,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/*_________________________________________________*/
 	protected ArcQuartetRecord ordinalQuartetShown(){
-		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null){
+		if (ordinalShown<0  || myTree == null){
 			return null;
 		}
 		if (ordinalShown<arcsHighestToLowest.size()){
@@ -241,24 +242,21 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	/*_________________________________________________*/
 	public void showAll(){
 		ordinalShown = -1;
-		if (selectMenuItemsActive)
-			resetSelectSubmenu();
+		resetSelectSubmenu();
 		treeDisplay.repaint();
 	}
 	public void nextHigher(){
 		if (ordinalShown <= 0)
 			return;
 		ordinalShown--;
-		if (!selectMenuItemsActive)
-			resetSelectSubmenu();
+		resetSelectSubmenu();
 		treeDisplay.repaint();
 	}
 	public void nextLower(){
 		if (ordinalShown >=getHighestOrdinal())
 			return;
 		ordinalShown++;
-		if (!selectMenuItemsActive)
-			resetSelectSubmenu();
+		resetSelectSubmenu();
 		treeDisplay.repaint();
 
 	}
@@ -710,7 +708,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				if (!fallToAncestor){ //******************* DRAW THE ARCS TIP TO TIP *********************
 					for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
 						int thisTerminalNode = terminalNodes[i];
-						
+
 						for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
 							double alarm = highestToOtherNode.getValue(thisTerminalNode, k);
 							int polarity = highestToOtherPolarity.getValue(thisTerminalNode, k);
@@ -752,47 +750,47 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					/* Collapse signals to MRCA of group of signals */
 					for (int i = 0; i< numTerminals(); i++)
 						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, terminalNodes[i]);
-					
+
 					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
 						collapseToAncestorsViewed((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
 					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
 						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
-					
+
 					double maxAlarm = highestToOtherNode.maximum();
 					if (maxAlarm > 0)
-					for (int node = 0; node<tree.getNumNodeSpaces(); node++){  //show all highest arcs
-						if (tree.nodeExists(node)){
-							//******************* NOW DRAW THE ARCS *********************
-							for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
-								double alarm = highestToOtherNode.getValue(node, k);
-								if (alarm > 0.0) {
-									double aDWidth = 0;
-									if (scaleToSpecified){
-										aDWidth= alarm/specifiedScale;
-										if (aDWidth >1)
-											aDWidth = 1;
-									}
-									else
+						for (int node = 0; node<tree.getNumNodeSpaces(); node++){  //show all highest arcs
+							if (tree.nodeExists(node)){
+								//******************* NOW DRAW THE ARCS *********************
+								for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
+									double alarm = highestToOtherNode.getValue(node, k);
+									if (alarm > 0.0) {
+										double aDWidth = 0;
+										if (scaleToSpecified){
+											aDWidth= alarm/specifiedScale;
+											if (aDWidth >1)
+												aDWidth = 1;
+										}
+										else
 											aDWidth = alarm/maxAlarm;
-									double aDColor = alarm/maxAlarm;
-									Color colorArc = ColorDistribution.aquamarine;
-									if (tree.nodeIsInternal(node) || tree.nodeIsInternal(k))
-										colorArc = ColorDistribution.strongGreen;
-									if (scaleToSpecified){
-										aDColor= alarm/specifiedScale;
-										if (aDColor>1)
-											aDColor = 1;
-									}
-									g.setColor(colorArc);
-									ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
+										double aDColor = alarm/maxAlarm;
+										Color colorArc = ColorDistribution.aquamarine;
+										if (tree.nodeIsInternal(node) || tree.nodeIsInternal(k))
+											colorArc = ColorDistribution.strongGreen;
+										if (scaleToSpecified){
+											aDColor= alarm/specifiedScale;
+											if (aDColor>1)
+												aDColor = 1;
+										}
+										g.setColor(colorArc);
+										ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
 
+									}
 								}
 							}
 						}
-					}
 				}
-				
-				
+
+
 				// @@@@@@@@@@@@@@@@@@@@@@@@@@@@@ FINISHED DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 				//>>>>>>>>>>>>>>>>  PREPARE LEGEND NOTES  <<<<<<<<<<<<<<<<<<<
 				if (passingQuartets.size() > 0 && (tipFocussedDisplay || cladeFocussedDisplay)){
@@ -833,13 +831,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		double cladeMin = MesquiteDouble.unassigned;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			cladeMin = MesquiteDouble.minimum(collapseToAncestorsViewing(tree, d, highestToOtherNode, viewingNode), cladeMin);
-			
+
 
 		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
 			//zap daughters since moved to here
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			highestToOtherNode.setValue(viewingNode, d, 0);
-			
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+				highestToOtherNode.setValue(viewingNode, d, 0);
+
 		}
 		highestToOtherNode.setValue(viewingNode, node, cladeMin);
 
@@ -853,13 +851,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		double cladeMin = MesquiteDouble.unassigned;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			cladeMin = MesquiteDouble.minimum(collapseToAncestorsViewed(tree, d, highestToOtherNode, viewedNode), cladeMin);
-			
+
 
 		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
 			//zap daughters since moved to here
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			highestToOtherNode.setValue(d, viewedNode, 0);
-			
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+				highestToOtherNode.setValue(d, viewedNode, 0);
+
 		}
 		highestToOtherNode.setValue(node, viewedNode, cladeMin);
 

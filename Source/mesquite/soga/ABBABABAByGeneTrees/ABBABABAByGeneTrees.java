@@ -68,6 +68,13 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			iQuit();
 	}
 	/* ................................................................................................................. */
+	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
+		if (employee != treeSourceTask || Notification.getCode(notification)!= MesquiteListener.SELECTION_CHANGED) {
+			super.employeeParametersChanged(employee, source,notification);
+		}
+	}
+
+	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
 		temp.addLine("setTreeSource", treeSourceTask);
@@ -132,7 +139,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 	
  	 //instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
 	// select 0 - deselect, 1 select 2 toggle
-	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
+	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){ //0 deselect, 1 select,2 toggle
 		Selectionable selectionable = treeSourceTask.getSelectionable();
 		if (selectionable == null )
 			return;
@@ -154,8 +161,12 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 		}
 		if (count>1)
 			selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
-		logln("" + count + " gene trees selected or deselected");
-
+		if (select == 0)
+			logln("" + count + " gene trees deselected");
+		else if (select == 1)
+			logln("" + count + " gene trees selected");
+		else 
+			logln("" + count + " gene trees' selection toggled");
 }
 /*.................................................................................................................*/
 	//must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).

@@ -641,6 +641,9 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return true;
 	}
+	
+	
+	
 	/*-----------------------------------------*/
 	public void turnOff() {
 		//if (parallelizer != null)

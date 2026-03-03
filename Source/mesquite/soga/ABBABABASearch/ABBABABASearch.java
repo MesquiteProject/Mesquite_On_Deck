@@ -151,8 +151,9 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 		mmis = addMenuItem("Show All Signals", new MesquiteCommand("showAll", this));
 		addMenuItem( "-", null);
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Select/Deselect Loci, Sites, or Gene Trees");
-		mmSelectSignal = addItemToSubmenu(null, mss, "Select/Deselect Discordant Signal", makeCommand("selectDiscordant", this));
-		mmSelectConcordant = addItemToSubmenu(null, mss, "Select/Deselect Concordant", makeCommand("selectConcordant", this));
+		mmSelectSignal = addItemToSubmenu(null, mss, "Select/Deselect Discordant Signal...", makeCommand("selectDiscordant", this));
+		mmSelectConcordant = addItemToSubmenu(null, mss, "Select/Deselect Concordant...", makeCommand("selectConcordant", this));
+		addItemToSubmenu(null, mss, "Why do the menu items above become disabled?", makeCommand("whenDimmed", this));
 		mmSelectSignal.setEnabled(false);
 		mmSelectConcordant.setEnabled(false);
 		mmis.setShortcut(KeyEvent.VK_A); // all
@@ -309,10 +310,14 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 			operator.showAll();
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects discordant loci/sites/gene trees.", "[]", commandName, "selectDiscordant")) {
+			
 			operator.togglePattern(true);
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects concordant loci/sites/gene trees.", "[]", commandName, "selectConcordant")) {
 			operator.togglePattern(false);
+		}
+		else if (checker.compare(this.getClass(), "Explains why the menu items are dimmed.", "[]", commandName, "whenDimmed")) {
+			alert("The above menu items are available only if a single quartet is shown, for instance if you have used Show Quartet of Highest Signal. Otherwise, the menu item will be dimmed.");
 		}
 		else if (checker.compare(this.getClass(), "Sets which alarm to calculate.", "[integer]", commandName, "alarmToCalculate")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
@@ -448,37 +453,60 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 	protected void resetSelectSubmenu(){
 		ABBABABAQuartetRecord shownQuartet = (ABBABABAQuartetRecord)ordinalQuartetShown();
-		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null || shownQuartet == null){
+		if (selectMenuItemsActive && (ordinalShown<0 || myTree == null || shownQuartet == null)){
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
-			//	abbababaModule.mmSelectSignal.setName("Select/Deselect Discordant Signal");
-			//	abbababaModule.mmSelectConcordant.setName( "Select/Deselect Concordant");
 			module.mmSelectSignal.setEnabled(false);
 			module.mmSelectConcordant.setEnabled(false);
 			selectMenuItemsActive = false;
 			module.resetContainingMenuBar();
 			MesquiteTrunk.resetMenuItemEnabling();
 		}
-		else {  //ordinal being shown
-			//	abbababaModule.mmSelectSignal.setName("Select/Deselect Discordant Signal");
-			//	abbababaModule.mmSelectConcordant.setName( "Select/Deselect Concordant");
+		else if (!selectMenuItemsActive) {  //ordinal being shown
+			selectMenuItemsActive = true;
 			module.nextLowerMmis.setName("Next Lower Signal");
 			module.mmSelectSignal.setEnabled(true);
 			module.mmSelectConcordant.setEnabled(true);
-			selectMenuItemsActive = true;
 			module.resetContainingMenuBar();
 			MesquiteTrunk.resetMenuItemEnabling();
 
 		}
 	}
 
+	int queryCalculations(boolean discordant){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		String name = "discordant with tree";
+		if (!discordant)
+			name = "concordant with tree";
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Select or deselect signals " + name,buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+
+		dialog.addLabel("Select or deselect genes, sites, or gene trees that are " + name);
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"Select", "Deselect", "Toggle"},0);
+		dialog.addHorizontalLine(1);
+		int choice = -1;
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			choice = rb.getValue();
+		}
+		dialog.dispose();
+		return choice;
+	}
 	void togglePattern(boolean discordant){
-		ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)ordinalQuartetShown();
-		if (qR == null)
+		int choice = queryCalculations(discordant);
+		if (choice<0)
 			return;
+		if (choice == 0)
+			choice = 1;
+		else if (choice == 1)
+			choice = 0;
+		ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)ordinalQuartetShown();
+		if (qR == null){
+			return;
+		}
 		if (discordant)
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, 0);
+			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, choice);
 		else
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, 0);
+			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, choice);
 
 
 	}
