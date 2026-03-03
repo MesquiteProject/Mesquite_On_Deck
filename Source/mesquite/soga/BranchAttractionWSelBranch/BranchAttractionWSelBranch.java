@@ -60,7 +60,7 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	BranchAttractionExtra qSExtra;
 	boolean ready = true;
 	int numThreads = 1;
-	boolean attractedTo = true;
+	boolean chosenDonates = true;
 	MesquiteCommand ctC = null;
 	MesquiteString scoreTaskName = new MesquiteString();
 	/*.................................................................................................................*/
@@ -133,18 +133,18 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for Branch Attraction",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 		
-		dialog.addLabel("Highlight branches with signs of having");
+		dialog.addLabel("Highlight other branches with signs of having");
 		int rdChoice = 1;
-		if (!attractedTo)
+		if (chosenDonates)
 			rdChoice = 0;
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes from chosen branch"},rdChoice);
-		dialog.addLabel("(Designate chosen branch using the Attraction (Sun) tool)");
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes to chosen branch"},rdChoice);
+		dialog.addLabel("(Designate chosen branch using the Branch Attraction (Sun) tool)");
 		dialog.addHorizontalLine(1);
 		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
 		int choice = -1;
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-				attractedTo =  rb.getValue() == 1;
+				chosenDonates =  rb.getValue() == 0;
 				numThreads = threadsField.getValue();
 				storePreferences();
 		}
@@ -156,15 +156,15 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
-		StringUtil.appendXMLTag(buffer, 2, "attractedTo", attractedTo);  
+		StringUtil.appendXMLTag(buffer, 2, "chosenDonates", chosenDonates);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("numThreads".equalsIgnoreCase(tag))
 			numThreads = MesquiteInteger.fromString(content);
-		if ("attractedTo".equalsIgnoreCase(tag))
-			attractedTo = MesquiteBoolean.fromTrueFalseString(content);
+		if ("chosenDonates".equalsIgnoreCase(tag))
+			chosenDonates = MesquiteBoolean.fromTrueFalseString(content);
 	}
 	/* ................................................................................................................. */
 	public void endJob(){
@@ -183,7 +183,7 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		Snapshot temp = new Snapshot();
 		temp.addLine("setGeneTreeSource ", geneTreeSource); 
 		temp.addLine("setDistance ", (MesquiteModule)scoreTask); 
-		temp.addLine("attractedTo " + attractedTo); 
+		temp.addLine("chosenDonates " + chosenDonates); 
 		temp.addLine("ready"); 
 		return temp;
 	}
@@ -213,8 +213,8 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 			logln("Current happiness:");
 			logln(qSExtra.geneHappinessWithCurrent.toString("\t", false));
 		}
-		else if (checker.compare(this.getClass(), "Show attracted to versus attracting to", "[true or false]", commandName, "attractTo")) {
-			attractedTo = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+		else if (checker.compare(this.getClass(), "Show attracted to versus attracting to", "[true or false]", commandName, "chosenDonates")) {
+			chosenDonates = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			qSExtra.resetForTree();
 			parametersChanged();
 		}
@@ -389,12 +389,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			drawUnderTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (node == selectedBranch) {
-			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 1.0, 0.8);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.8, 0.6);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 0.6, 0.3);
 		
-		}
 	}
 	/*.................................................................................................................*/
 	public void drawOnTree(Tree tree, int node, Graphics g) {
@@ -404,6 +399,17 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			return;
 		if (node == selectedBranch) {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);			
+			if (module.chosenDonates){
+			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 1.0, 0.8);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.6, 0);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.35, 0);
+			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.1, 0);
+			}
+			else {
+				ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 1.0, 0.8);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.8, 0.6);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 0.6, 0.3);
+			}
 		}
 		else if (parallelizer.itemBeingCalculated(node))
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorChecking, g);			
@@ -605,7 +611,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	}
 	
 	boolean legalBranchMove(int N, int selectedBranch){
-		if (module.attractedTo)
+		if (module.chosenDonates)
 		return myTree.legalBranchMove(N, selectedBranch);
 		else 
 			return myTree.legalBranchMove(selectedBranch, N);
@@ -768,7 +774,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		GeneScoreOfTree scoreTask = (GeneScoreOfTree)params.employees[0];
 		alternativeTree.setToClone(myTree);
 		boolean moveSuccessful = false;
-		if (module.attractedTo)
+		if (module.chosenDonates)
 			moveSuccessful = alternativeTree.moveBranch(item, selectedBranch, false);
 		else 
 			moveSuccessful = alternativeTree.moveBranch(selectedBranch, item, false);
@@ -817,15 +823,17 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	public void cursorExitBranch(Tree tree, int N, Graphics g){
 		if (branchPreferenceForMoved == null)
 			return;
-		resetLegend("Among all branches, maximum value of number of gene trees preferring a move to selected: " + branchPreferenceForMoved.maximum());
+		resetLegend("Among all branches, maximum value of number of gene trees preferring a move: " + branchPreferenceForMoved.maximum());
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/**to inform TreeDisplayExtra that cursor has just entered branch N*/
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.getSize())
 			return;
-		
-		resetLegend("Number of genes/genetrees preferring this branch be moved to selected: " + branchPreferenceForMoved.getValue(N) + "; against move selected: " + branchPreferenceAgainstMoved.getValue(N));
+			String which = "donated genes to";
+		if (module.chosenDonates)
+			which = "received genes from";
+		resetLegend("Number of genes/genetrees suggesting this branch " + which + " selected branch: " + branchPreferenceForMoved.getValue(N) + "; opposed: " + branchPreferenceAgainstMoved.getValue(N));
 	}
 
 	/**Add any desired menu items to the right click popup*/
@@ -835,8 +843,8 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			name = "gene trees";		
 		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT)
 			name = "gene matrices";		
-		popup.addItem("List " + name + " preferring this branch moved to selected", ownerModule, new MesquiteCommand("showGenesAttracted", this), Integer.toString(branch));
-		popup.addItem("Select " + name + " preferring this branch moved to selected", ownerModule, new MesquiteCommand("selectGenesAttracted", this), Integer.toString(branch));
+		popup.addItem("List " + name + " suggesting introgression", ownerModule, new MesquiteCommand("showGenesAttracted", this), Integer.toString(branch));
+		popup.addItem("Select " + name + " suggesting introgression", ownerModule, new MesquiteCommand("selectGenesAttracted", this), Integer.toString(branch));
 	}
 	protected boolean isDesignatedNode(int node, NameReference nr){
 		if (node<=0)
@@ -876,7 +884,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	/*.................................................................................................................*/
 	Parser parser = new Parser();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Shows which genes want the node to move to the selected branch", "[node]", commandName, "showGenesAttracted")) {
+		if (checker.compare(this.getClass(), "Shows which genes want the node to move to or from the selected branch", "[node]", commandName, "showGenesAttracted")) {
 			parser.setString(arguments);
 			int node = MesquiteInteger.fromString(parser);
 			if (node >= 0 && genesPreferringBranchMoved != null && node< genesPreferringBranchMoved.length){
@@ -889,7 +897,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 				if (StringUtil.notEmpty(s)) ownerModule.logln("Genes preferring branch to move:\n" + s);
 			}
 		}
-		else if (checker.compare(this.getClass(), "Selects genes want the node to move to the selected branch", "[node]", commandName, "selectGenesAttracted")) {
+		else if (checker.compare(this.getClass(), "Selects genes want the node to move to or from the selected branch", "[node]", commandName, "selectGenesAttracted")) {
 			parser.setString(arguments);
 			int node = MesquiteInteger.fromString(parser);
 			if (node >= 0 && genesPreferringBranchMoved != null && node< genesPreferringBranchMoved.length){
