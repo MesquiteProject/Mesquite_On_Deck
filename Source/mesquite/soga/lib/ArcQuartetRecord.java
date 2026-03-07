@@ -28,6 +28,7 @@ public class ArcQuartetRecord {
 	public 	int outgroupNode = -1;  
 	public 	int forkNode = -1;
 	public 	int storedAtNode = -1;
+	public int[] factors = new int[3];
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 	public int conclusion = -1;
 	public static int noEvidenceConclusion = 0;
@@ -51,6 +52,14 @@ public class ArcQuartetRecord {
 		lastID++;
 		ID = lastID;
 	}
+	public ArcQuartetRecord getClone(){
+		ArcQuartetRecord clone = new ArcQuartetRecord(forkNode, tipRecord, storedAtNode);
+		clone.ID = ID; clone.receivingNode = receivingNode; clone.donatingNode = donatingNode; clone.outgroupNode = outgroupNode;
+		clone.pValueNegLog10 = pValueNegLog10; clone.asymmetryScore = asymmetryScore; clone.discordanceDominance = discordanceDominance; clone.conclusion = conclusion; 
+		for (int i = 0; i<3; i++)
+			clone.factors[i] = factors[i];
+		return clone;
+		}
 
 	public void setPValueNegLog10(double pValueNL){
 		this.pValueNegLog10 = pValueNL;
@@ -82,6 +91,11 @@ public class ArcQuartetRecord {
 			alarm = 0;
 		return alarm;
 	}
+	public String toString(){
+		return "Quartet Record donating " + donatingNode + " receiving " + receivingNode +" storedAt " + storedAtNode + 	" -log " + MesquiteDouble.toStringDigitsSpecified(pValueNegLog10, 4) + " asym " + MesquiteDouble.toStringDigitsSpecified(asymmetryScore, 4) ;
+
+	}
+	
 	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
 		String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 		//	ordinalMessage += "Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".";

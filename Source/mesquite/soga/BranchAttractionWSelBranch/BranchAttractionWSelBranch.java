@@ -88,13 +88,13 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Scoring Alternative trees", ctC, GeneScoreOfTree.class);
 			mss.setSelected(scoreTaskName);
 		}
-				
+
 		addMenuItem("Options...", new MesquiteCommand("queryCalculations", this));
 		if (MesquiteTrunk.developmentMode){
 			addMenuSeparator();
-			//addMenuItem("Dump current happiness", new MesquiteCommand("dumpCurrent", this));  //Debugg.println
-			//addMenuItem("Dump attractions", new MesquiteCommand("dumpAttractions", this));  //Debugg.println
-			addMenuItem("Recalculate", new MesquiteCommand("ready", this));  //Debugg.println
+			addMenuItem("Dump current happiness", new MesquiteCommand("dumpCurrent", this));  //Debugg.println
+			addMenuItem("Dump attractions", new MesquiteCommand("dumpAttractions", this));  //Debugg.println
+			addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
 			addMenuSeparator();
 		}
 		return true;
@@ -132,7 +132,7 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for Branch Attraction",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		
+
 		dialog.addLabel("Highlight other branches with signs of having");
 		int rdChoice = 1;
 		if (chosenDonates)
@@ -144,9 +144,9 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		int choice = -1;
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-				chosenDonates =  rb.getValue() == 0;
-				numThreads = threadsField.getValue();
-				storePreferences();
+			chosenDonates =  rb.getValue() == 0;
+			numThreads = threadsField.getValue();
+			storePreferences();
 		}
 		dialog.dispose();
 		return buttonPressed.getValue()==0;
@@ -193,11 +193,11 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 		if (checker.compare(this.getClass(), "Closes display of branch attraction with selected branch", "[on or off]", commandName, "closeAttracted")) {
 			iQuit();
 		}
-		
+
 		else if (checker.compare(this.getClass(), "Ready", "[]", commandName, "queryCalculations")) {
 			if (queryCalculations()){
-			qSExtra.resetForTree();
-			parametersChanged();
+				qSExtra.resetForTree();
+				parametersChanged();
 			}
 		}
 		else if (checker.compare(this.getClass(), "Ready", "[]", commandName, "ready")) {
@@ -205,12 +205,17 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 			qSExtra.resetForTree();
 			parametersChanged();
 		}
+		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
+			qSExtra.doCalcs();
+			qSExtra.refresh();
+		}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpAttractions")) {
 			logln("Attractions of branches:");
 			logln(qSExtra.branchPreferenceForMoved.toString("\t", false));
+			qSExtra.dumpAttractions();
 		}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpCurrent")) {
-			logln("Current happiness:");
+			logln("Happiness of current tree with gene trees:");
 			logln(qSExtra.geneHappinessWithCurrent.toString("\t", false));
 		}
 		else if (checker.compare(this.getClass(), "Show attracted to versus attracting to", "[true or false]", commandName, "chosenDonates")) {
@@ -230,7 +235,7 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 
 		else if (checker.compare(this.getClass(), "Sets tree distance calculator", "[module]", commandName, "setDistance")) {
 			GeneScoreOfTree temp = (GeneScoreOfTree)replaceEmployee(GeneScoreOfTree.class, arguments, "Gene score of tree", (MesquiteModule)scoreTask);
-			
+
 			if (temp !=null){
 				scoreTask = temp;
 				((MesquiteModule)scoreTask).setHiringCommand(ctC);
@@ -240,9 +245,10 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 				scoreTaskName.setValue(scoreTask.getName());
 				if (!MesquiteThread.isScripting()){
 					qSExtra.parallelizer.reset();
+					qSExtra.calculationsStale = true;
 					qSExtra.resetForTree();
 					parametersChanged();
-			}
+				}
 				return scoreTask;
 			}
 		}
@@ -252,13 +258,13 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Show Branch Attraction";
+		return "Map Preferences by Genes to Move Branches";
 	}
 
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Shows other branches attracted to selected branch or vice versa, i.e. if the other branch were moved to the selected, or vice versa, then some of the gene trees would fit better." ;
+		return "Shows how many genes would prefer a branch to be moved onto chosen branch, or chosen branch to be moved onto the branch. This suggests that the gene might have followed a different history, i.e. introgressed." ;
 	}
 	public boolean isSubstantive(){
 		return true;
@@ -299,7 +305,8 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	String legendMessage = "";
 	int numThreads = 8;
 	public TreeTool focusBranchTool;
-		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+	boolean calculationsStale = true;
+	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	Parallelizer parallelizer;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	int selectedBranch = -1;
@@ -314,7 +321,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	MesquiteTree myTree;
 	public BranchAttractionExtra (BranchAttractionWSelBranch ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
-		focusBranchTool = new TreeTool(this, "Focus branch selected for Branch Attraction", ownerModule.getPath(), "attraction.gif", 6,6,"Branch Attraction", "This tool sets the focal branch of the branch attraction survey.");
+		focusBranchTool = new TreeTool(this, "Focus branch selected for Branch Attraction", ownerModule.getPath(), "attraction.gif", 6,6,"Sun (Branch Attraction)", "This tool sets the focal branch of the branch attraction survey.");
 		focusBranchTool.setTouchedCommand(new MesquiteCommand("toggleFocusBranch",  this));
 		focusBranchTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffBranch",  this));
 		((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusBranchTool);
@@ -335,17 +342,29 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			parallelizer.setNumThreads(numThreads);
 		}
 	}
-	
+
 	public boolean requestTraceMode(){
 		return true;
 	}
 
-	/* ................................................................................................................. */
-	void resetLegend(){
+	String getHeader(){
 		String s = null;
-		s = "Attracted branches";
+		s = "Mapping how many genes prefer branch moves";
 		if (module.scoreTask != null)
 			s += " (" + module.scoreTask.getName() + ")";
+		s += "\nCounts how many genes fit the tree better if a branch were moved.\nIntrogression";
+		if (module.chosenDonates)
+			s += " from";
+		else
+			s += " to";
+		s += " the chosen branch may be suggested if many genes prefer a branch move. See Options in menu.";
+		if (selectedBranch<=0)
+			s += "\nNOTE: a chosen branch must be designated using the Sun (Attraction) tool.";
+		return s;
+	}
+	/* ................................................................................................................. */
+	void resetLegend(){
+		String s = getHeader();
 
 		if (!StringUtil.blank(legendMessage))
 			s += "\n" + legendMessage;
@@ -356,17 +375,29 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	/* ................................................................................................................. */
 	void resetLegend(String sm){
 		legendMessage = sm;
-		String s = null;
-		s = "Attracted branches";
-		if (module.scoreTask != null)
-			s += " (" + module.scoreTask.getName() + ")";
+		String s = getHeader();
+
 		if (!StringUtil.blank(legendMessage))
-			s += "\n" + legendMessage;
+			s += "\n---\n" + legendMessage;
 		legend.setText(s);
 		legend.checkSize();
 		legend.repaint();
 	}
 
+	void dumpAttractions(){
+		for (int node = 2; node<myTree.getNumNodeSpaces(); node++){
+		if (node >= 0 && genesPreferringBranchMoved != null && node< genesPreferringBranchMoved.length){
+			String s = "";
+			for (int i = 0; i<genesPreferringBranchMoved[node].length; i++){
+
+				if (genesPreferringBranchMoved[node][i])
+					s += " " + i;
+			}
+			if (StringUtil.notEmpty(s)) ownerModule.logln("Node " + node + " donating/receiving:\n" + s);
+		}
+		}
+
+	}
 	void repaintTree(){
 		treeDisplay.repaint();
 		/*
@@ -389,21 +420,22 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			drawUnderTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		
+
 	}
 	/*.................................................................................................................*/
-	public void drawOnTree(Tree tree, int node, Graphics g) {
+	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			drawOnTree(tree, d, g);
+			drawOnTreeRec(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
+
 		if (node == selectedBranch) {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);			
 			if (module.chosenDonates){
-			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 1.0, 0.8);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.6, 0);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.35, 0);
-			ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.1, 0);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 1.0, 0.8);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.orange, g, 0.6, 0);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.35, 0);
+				ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 0.1, 0);
 			}
 			else {
 				ArcUtils.spotAtNode(treeDisplay, node, Color.red, g, 1.0, 0.8);
@@ -414,14 +446,18 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		else if (parallelizer.itemBeingCalculated(node))
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorChecking, g);			
 		else {
-			if (!calculationsPending  && branchPreferenceForMoved != null) {
+			if (calculationsStale){
+				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
+			}
+			else if (!calculationsPending && branchPreferenceForMoved != null) {
 				int numGenesPreferring = branchPreferenceForMoved.getValue(node);
-				
+
 				int maxValue = IntegerArray.maximum(branchPreferenceForMoved.getMatrix());
 				double strength =  1.0 - numGenesPreferring/(maxValue*1.0);
 				//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
 				if (strength<0)
 					strength = 0;
+				strength = 1- Math.pow(1-strength, 2);
 				ColorDistribution c = new ColorDistribution(new Color((float)strength, (float)strength, 1.0F));
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
 			}
@@ -430,6 +466,11 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			else 
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 		}
+	}
+
+	/*.................................................................................................................*/
+	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
+		drawOnTreeRec(tree, drawnRoot, g);
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
@@ -448,7 +489,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	public void turnOff() {
 		parallelizer.shutDown();
 		try {
-		((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusBranchTool);
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusBranchTool);
 		}
 		catch (Exception e){
 		}
@@ -469,13 +510,14 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		if (myTree == tree && lastTopologyVersion == ((MesquiteTree)tree).getTopologyVersion() && lastBranchLengthsVersion == ((MesquiteTree)tree).getBranchLengthsVersion() &&  selectedBranch == findDesignatedNode(focalBranchNR))
 			return;
 		myTree = (MesquiteTree)tree;
+		selectedBranch = findDesignatedNode(focalBranchNR);
 		lastVersion = myTree.getVersionNumber();
 		lastTopologyVersion = myTree.getTopologyVersion();
 		lastBranchLengthsVersion = myTree.getBranchLengthsVersion();
-		doCalcs();
+		calculationsStale = true;
+		refresh();
 	}
 	public void resetForTree() {
-		//System.err.println("@ resetForTree " + module.ready + " " + myTree);
 		if (!module.ready)
 			return;
 		if (rememberedTree != null){
@@ -488,11 +530,18 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		lastVersion = myTree.getVersionNumber();
 		lastTopologyVersion = myTree.getTopologyVersion();
 		lastBranchLengthsVersion = myTree.getBranchLengthsVersion();
-		doCalcs();
+		refresh();
 	}
 	/* ................................................................................................................. */
 
 
+	/* ................................................................................................................. */
+	public void refresh() {
+		if (calculationsStale)
+			resetLegend("The calculations need to be done. After choosing a branch, select \"Calculate\" from the menu.");
+		treeDisplay.redoCalculations(88129);
+		treeDisplay.repaint();
+	}
 
 	boolean ready(){
 		if (myTree == null){
@@ -503,7 +552,6 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			resetLegend("Not ready -- no score task");
 			return false;
 		}
-		//System.err.println("@ score " + module.scoreTask.getName());
 		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.TREE && module.geneTreeSource == null){
 			resetLegend("Not ready --  no gene tree source");
 			return false;
@@ -533,7 +581,6 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	void doCalcs(){
 		if (!ready())
 			return;
-		//Debugg.printStackTrace("@calculating################ " + Thread.currentThread() + "\n");
 		if (myRecordOfCalculations == null)
 			myRecordOfCalculations = new Bits(myTree.getNumNodeSpaces());
 		else {
@@ -550,9 +597,9 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
+		calculationsStale = false;
 		areAllAttractableDone(myTree, myTree.getRoot());
 		resetLegend("Done " + parallelizer.getTotalCalculated() + " (my counts " + myCountOfCalculated + " " + myRecordOfCalculations.numBitsOn() + ") of " + totalAlternatives);
-		//x System.err.println("@DONE calculating################ " + Thread.currentThread() + "\n");
 		treeDisplay.repaint();
 
 	}
@@ -587,7 +634,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 				result.changeSign();
 			if (verbose)
 				System.err.println(" result2 " + result);
-				
+
 			geneHappiness.setValue(iG, result);
 		}
 	}
@@ -609,8 +656,10 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			areAllAttractableDone(tree, d);
 	}
-	
+
 	boolean legalBranchMove(int N, int selectedBranch){
+		if (justRootReroot(N, selectedBranch))
+			return false;
 		if (module.chosenDonates){
 			if (myTree.isAncestor(selectedBranch, N))
 				return false;
@@ -658,26 +707,26 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 
 		int iN = 0;
 		while (iN< myTree.getNumNodeSpaces()){
-			if (!myTree.nodeInTree(iN) || !legalBranchMove(iN, selectedBranch) || justRootReroot(iN, selectedBranch))
+			if (!myTree.nodeInTree(iN) || !legalBranchMove(iN, selectedBranch))
 				parallelizer.setItemStatus(iN, Parallelizer.INAPPLICABLE);
-			
-			
+
+
 			iN++;
 		}
 	}
 	boolean justRootReroot(int node1, int node2){
 		int root = myTree.getRoot();
 		if (myTree.numberOfDaughtersOfNode(root) != 2)
-		return false;
+			return false;
 		int mother1 = myTree.motherOfNode(node1);
 		int mother2 = myTree.motherOfNode(node2);
 		if (mother1 == root){
 			if (myTree.motherOfNode(mother2) == root && myTree.numberOfDaughtersOfNode(mother2) == 2)
-			return true;
+				return true;
 		}
 		else if (mother2== root){
 			if (myTree.motherOfNode(mother1) == root && myTree.numberOfDaughtersOfNode(mother1) == 2)
-			return true;
+				return true;
 		}
 		return false;
 	}
@@ -731,7 +780,7 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			geneHappinessWithCurrent.zeroArray();
 		else
 			calculateHappinessWithTreeP(myTree, module.scoreTask, 0, geneHappinessWithCurrent, false);
-		
+
 		repaintTree();
 		ParallelParams pp = new ParallelParams();
 		pp.responsibleEmployer = module;
@@ -742,7 +791,8 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		//now calculating happiness with first alternative tree
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
 		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
-		//x System.err.println("@ doFirstParallelCalculation " + firstItem);
+		resultCode.setValue(result);
+		System.err.println("@ doFirstParallelCalculation " + result);
 		repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 4");
 
@@ -787,13 +837,18 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 
 		if (verbose) System.err.println("Calculating matches of gene trees to alternative tree (branch " + item + " moved)");
 		repaintTree();
-		
-		
+
+		int focalBranchOfMove;
+		if (module.chosenDonates)
+			focalBranchOfMove = item;
+		else 
+			focalBranchOfMove = selectedBranch;
+
 		if (module.scoreTask.usesFocalNode())
-			calculateHappinessWithTreeP(myTree, module.scoreTask, selectedBranch, geneHappinessWithCurrent, false);
-		
-		calculateHappinessWithTreeP(alternativeTree, scoreTask, selectedBranch, geneHappinessWithMoved, false);
-		CommandRecord.tick("Recording matches of genes to alternative tree (branch " + item + " moved)"); 
+			calculateHappinessWithTreeP(myTree, module.scoreTask, focalBranchOfMove, geneHappinessWithCurrent, false);
+
+		calculateHappinessWithTreeP(alternativeTree, scoreTask, focalBranchOfMove, geneHappinessWithMoved, false);
+		CommandRecord.tick("Recording matches of genes to alternative tree (for branch " + item + ")"); 
 		myCountOfCalculated++;
 		myRecordOfCalculations.setBit(item);
 
@@ -832,9 +887,13 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/**to inform TreeDisplayExtra that cursor has just entered branch N*/
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
+		if (calculationsStale){
+			resetLegend("Details cannot be given, because calculations need to be done. After choosing a branch, select Calculate from menu.");
+			return;
+		}
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.getSize())
 			return;
-			String which = "donated genes to";
+		String which = "donated genes to";
 		if (module.chosenDonates)
 			which = "received genes from";
 		resetLegend("Number of genes/genetrees suggesting this branch " + which + " selected branch: " + branchPreferenceForMoved.getValue(N) + "; opposed: " + branchPreferenceAgainstMoved.getValue(N));
@@ -919,32 +978,39 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 				selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 			}
 		}
-		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusBranch")) {
+		else if (checker.compare(this.getClass(), "Focus for survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusBranch")) {
 			int cladeFocusNode =getFocalClade();
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-				if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
-					deDesignateAll(focalBranchNR);
-				else {
-					deDesignateAll(focalBranchNR);
-					designateNode(nodeFound, true, focalBranchNR);
-				}
-				doCalcs();
-		
+			if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
+				deDesignateAll(focalBranchNR);
+			else {
+				deDesignateAll(focalBranchNR);
+				designateNode(nodeFound, true, focalBranchNR);
+			}
+			notifyDesignationChange();
+
 			return null;
 
 		}
-		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffBranch")) {
+		else if (checker.compare(this.getClass(), "Focus for survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffBranch")) {
 			deDesignateAll(focalBranchNR);
-			doCalcs();
+			notifyDesignationChange();
 		}
 		return null;
 	}
 
+	public void notifyDesignationChange(){
+		selectedBranch = findDesignatedNode(focalBranchNR);
+		calculationsStale = true;
+		refresh();
+	}
+
+
 	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		drawUnderTree(tree, drawnRoot, g);
-		
+
 	}
 
 

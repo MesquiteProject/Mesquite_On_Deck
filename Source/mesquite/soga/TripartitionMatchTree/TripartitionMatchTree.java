@@ -14,9 +14,13 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.TripartitionMatchTree;
 /*~~  */
 
+import java.awt.Point;
+
+import mesquite.categ.lib.CategoricalState;
 import mesquite.lib.Bits;
 import mesquite.lib.Debugg;
 import mesquite.lib.IntegerArray;
+import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteNumber;
@@ -60,34 +64,106 @@ public class TripartitionMatchTree extends MesquiteModule implements GeneScoreOf
 		return true;
 	}
 
+
+	int stateInClade = 1<<0;
+	int stateInSister = 1<<1;
+	int stateInBelow = 1<<2;
 	/*.................................................................................................................*/
-	public void findTripartition(Tree tree, int node, int focalNode, Bits inClade, Bits inSister, Bits inBelow, boolean inFocalClade, boolean inSisterClade, boolean report) {
+
+	public void getTripartitionStatesFromTarget(Tree tree, int node, int focalNode, IntegerArray states, boolean inFocalClade, boolean inSisterClade, boolean report) {
 		if (node == focalNode)
 			inFocalClade = true;
 		if (tree.nodeIsTerminal(node)){
 			int taxon = tree.taxonNumberOfNode(node);
 			if (inFocalClade)
-				inClade.setBit(taxon, true);
+				states.setValue(taxon, stateInClade);
 			else if (inSisterClade)
-				inSister.setBit(taxon, true);
+				states.setValue(taxon, stateInSister);
 			else
-				inBelow.setBit(taxon, true);
+				states.setValue(taxon, stateInBelow);
 
 		}
-		boolean isAttachmentOfFocal = false;
-		if (!inSisterClade  && !inFocalClade)
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-				if (d == focalNode)
-					isAttachmentOfFocal = true;
-		if (report)
-		Debugg.errln("  node " + node + " inFocal " + inFocalClade + " inSister " + inSisterClade + " isAttachmentOfFocal " + isAttachmentOfFocal);
+		boolean isAttachmentOfFocal = tree.motherOfNode(focalNode) == node;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			findTripartition(tree, d, focalNode, inClade,  inSister,  inBelow, inFocalClade, isAttachmentOfFocal && d != focalNode, report);
+			getTripartitionStatesFromTarget(tree, d, focalNode, states, inFocalClade, inSisterClade || ( isAttachmentOfFocal && d != focalNode), report);
+
+	}
+	int cardinality(int s){
+		return CategoricalState.cardinality(s);
+	}
+	class StatesAbove {
+		public int unionAbove = 0;
+		public int collisionStates = 0;
+		public int sideState = 0;
+		public boolean problem = false;
+		public StatesAbove(int a,int c,  int s, boolean p){
+			unionAbove = a;
+			collisionStates = c;
+			sideState = s;
+			problem = p;
+		}
+	}
+	/*Union all the way down. 
+	 * After going through daughters, if no collisions above, and multiple states among daughters, then lock that set as a collision
+	 * If any collisions above, and there are two collisions or . 
+	 * */
+	public StatesAbove assessTriPartition(Tree tree, int node, IntegerArray states) {
+		if (tree.nodeIsTerminal(node)){
+			int stateInTaxon = states.getValue(tree.taxonNumberOfNode(node));
+			return new StatesAbove(stateInTaxon, 0, 0, false);
+		}
+		int unionOfCollisions = 0;
+		int unionOfSingletons = 0;
+		boolean problem = false;
+		int unionOfSideStates = 0;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			StatesAbove statesD = assessTriPartition(tree, d, states);
+			problem = problem | statesD.problem;
+			unionOfSideStates = unionOfSideStates | statesD.sideState;
+			if (cardinality(statesD.unionAbove)>1){
+				if (cardinality(unionOfCollisions) != 0) //two collisions! bad!
+					problem = true;
+				unionOfCollisions = unionOfCollisions | statesD.unionAbove;
+			}
+			else {
+				unionOfSingletons = unionOfSingletons | statesD.unionAbove;
+				unionOfCollisions = unionOfCollisions | statesD.collisionStates;
+			}
+		}
+		if (!problem){  //following is to assess for problem
+			if (unionOfCollisions != 0){ //at least one collision found but seems OK
+				//if singletons have more than one state, bad (effectively, two collisions total)
+				if (cardinality(unionOfSingletons)>1)
+					problem = true;
+				//if there are no singletons, OK
+				else if (unionOfSingletons != 0){
+					//Singletons have one state, side states are so far empty, so use singletons as side states
+					if (unionOfSideStates == 0){
+						unionOfSideStates = unionOfSingletons;
+					}
+					//Singletons have one state, and it's not the same as the side state from above, bad
+					else if (unionOfSingletons != unionOfSideStates)
+						problem = true;
+					//singletons must have one state, and it's the same as side states, so continue!
+					else {
+					}
+				}
+			}
+			else if (cardinality(unionOfSingletons)>1){ //collision here!
+				unionOfCollisions = unionOfSingletons;
+			}
+		}
+		return new StatesAbove((unionOfSingletons | unionOfCollisions), unionOfCollisions, unionOfSideStates, problem);
 
 	}
 
-	Bits[] chunkInTargetTree;
-	Bits[] chunkInGeneTree;
+	/*.................................................................................................................*/
+	/*.................................................................................................................*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*.................................................................................................................*/
+	/*.................................................................................................................*/
 	/*.................................................................................................................*/
 	public void calculateNumber(Tree targetTree, Tree geneTree, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString) {
 		if (result==null)
@@ -99,107 +175,62 @@ public class TripartitionMatchTree extends MesquiteModule implements GeneScoreOf
 		if (geneTree == null)
 			return;
 		int numTaxa = targetTree.getTaxa().getNumTaxa();
-		if (chunkInTargetTree ==  null){
-			chunkInTargetTree = new Bits[3];
-			chunkInGeneTree = new Bits[3];
-			for (int i= 0; i<3; i++){
-				chunkInTargetTree[i] = new Bits(numTaxa);
-				chunkInGeneTree[i] = new Bits(numTaxa);
-			}
-		}
-		else if (chunkInTargetTree[0].getSize() != numTaxa){
-			for (int i= 0; i<3; i++){
-				chunkInTargetTree[i].resetSize(numTaxa);
-				chunkInGeneTree[i].resetSize(numTaxa);
-			}
-		}
-		for (int i= 0; i<3; i++){
-			chunkInTargetTree[i].clearAllBits();
-			chunkInGeneTree[i].clearAllBits();
-		}
 
+		IntegerArray states = new IntegerArray(numTaxa);
+		states.resetSize(numTaxa);
+		states.zeroArray();
+		verbose = false;
 		// The tripartition consistes of the three parts of the tree of the clade of hte focal node, and the upper and lower nodes of the branch to which it attaches.
-		findTripartition(targetTree, targetTree.getRoot(), focalNodeInTargetTree, chunkInTargetTree[0], chunkInTargetTree[1], chunkInTargetTree[2], focalNodeInTargetTree == targetTree.getRoot(), false, false);
-
-		boolean atLeastOneMismatchFound = false;
-		boolean matchFound = false;
+		getTripartitionStatesFromTarget(targetTree, targetTree.getRoot(), focalNodeInTargetTree, states, focalNodeInTargetTree == targetTree.getRoot(), false, false);
 		String matchString = "";
 		String mismatchString = "";
 		//Now, can we find this tripartition in the gene tree? If so, then the result is 1. If not, the result is -1;
-		for (int gNode = 0; gNode < geneTree.getNumNodeSpaces(); gNode++){
-			if (geneTree.nodeExists(gNode)){
-
-				findTripartition(geneTree, geneTree.getRoot(), gNode, chunkInGeneTree[0], chunkInGeneTree[1], chunkInGeneTree[2], gNode == geneTree.getRoot(), false, false);
-				//Find out if the partitions can be matched up.. They can be, if each overlaps with one and only one
-				int match = matchFound();
-				if (match == 1){
-					matchFound = true;
-					matchString = "  chunks in gene tree " + gNode + " inClade " +chunkInGeneTree[0] + " inSister " + chunkInGeneTree[1] + " inBelow " +chunkInGeneTree[2];
-					break;
-				}
-				else if (match == -1){
-					atLeastOneMismatchFound = true;
-					mismatchString = "  chunks in gene tree " + gNode + " inClade " +chunkInGeneTree[0] + " inSister " + chunkInGeneTree[1] + " inBelow " +chunkInGeneTree[2];
-				}
-
-			}
-			for (int i= 0; i<3; i++)
-				chunkInGeneTree[i].clearAllBits();
-		}
-
-		if (matchFound){
-			result.setValue(1);
-			if (verbose){
-			Debugg.printStackTrace("################ MATCH ======== ");
-			Debugg.errln("  TARGET: focal " + focalNodeInTargetTree + " targetTree " + targetTree.writeTreeSimpleByNames());
-			Debugg.errln("  GENE TREE " + geneTree.writeTreeSimpleByNames());
-			Debugg.errln("  chunks in target inClade " +chunkInTargetTree[0] + " inSister " + chunkInTargetTree[1] + " inBelow " +chunkInTargetTree[2]);
-			Debugg.errln(matchString);
-			}
-		}
-		else if (atLeastOneMismatchFound){
+		StatesAbove assessment = assessTriPartition(geneTree, geneTree.getRoot(), states);
+		verbose = false;
+		
+		//outcomes are: no conflict, conflict. If statesSeen is all 3 and no conflict, then MATCH.
+		int numStates = cardinality(assessment.unionAbove);
+		if (assessment.problem){
 			result.setValue(-1);
 			if (verbose){
-			Debugg.errln("vvvvvvvvvvvvvv MISMATCH ======== ");
-			Debugg.errln("  TARGET: focal " + focalNodeInTargetTree + " targetTree " + targetTree.writeTreeSimpleByNames());
-			Debugg.errln("  GENE TREE " + geneTree.writeTreeSimpleByNames());
-			Debugg.errln("  chunks in target inClade " +chunkInTargetTree[0] + " inSister " + chunkInTargetTree[1] + " inBelow " +chunkInTargetTree[2]);
-			Debugg.errln(mismatchString);
+				Debugg.errln("vvvvvvvvvvvvvv MISMATCH ======== ");
+				Debugg.errln("  TARGET: focal " + focalNodeInTargetTree + " targetTree " + targetTree.writeTreeSimpleByNames());
+				Debugg.errln("  STATES " + states);
+				Debugg.errln("  GENE TREE " + geneTree.writeTreeSimpleByNames());
+				Debugg.errln(mismatchString);
 			}
 		}
-		else
-		result.setValue(0);
+		else if (numStates < 3){  // not enough taxa in gene tree to make tripartition
+			if (verbose){Debugg.errln(".................. NOT ENOUGH ======== ");
+			Debugg.errln("  TARGET: focal " + focalNodeInTargetTree + " targetTree " + targetTree.writeTreeSimpleByNames());
+			Debugg.errln("  STATES " + states);
+			Debugg.errln("  GENE TREE " + geneTree.writeTreeSimpleByNames());
+			}
+			//	Debugg.errln(" numStates " + numStates + " count " + count.getValue());
+			result.setValue(0);
+		}
+		else  {
+			result.setValue(1);
+			if (verbose){
+				Debugg.errln("!!!!!!!!!!!!!!!!!!!!!!!!! MATCH ======== ");
+				Debugg.errln("  TARGET: focal " + focalNodeInTargetTree + " targetTree " + targetTree.writeTreeSimpleByNames());
+				Debugg.errln("  STATES " + states);
+				Debugg.errln("  GENE TREE " + geneTree.writeTreeSimpleByNames());
+				//		Debugg.errln(" numStates " + numStates + " count " + count.getValue());
+				//	Debugg.errln("  chunks in target inClade " +chunkInTargetTree[0] + " inSister " + chunkInTargetTree[1] + " inBelow " +chunkInTargetTree[2]);
+				Debugg.errln(matchString);
+			}
+		}
+
 		if (resultString!=null) {
 			resultString.setValue("match: "+ result.toString());
 		}
 		saveLastResult(result);
 		saveLastResultString(resultString);
 	}
+
 	boolean verbose = false;
-	int matchFound(){
-		int numT0 = numOverlaps(chunkInTargetTree[0], chunkInGeneTree);
-		int numT1 = numOverlaps(chunkInTargetTree[1], chunkInGeneTree);
-		int numT2 = numOverlaps(chunkInTargetTree[2], chunkInGeneTree);
-		if (numT0 > 1 || numT1 > 1 || numT2 > 1)
-			return -1;
-		if (numT0 == 0 || numT1 == 0 || numT2 == 0)
-			return 0;
-		numT0 = numOverlaps(chunkInGeneTree[0], chunkInTargetTree);
-		numT1 = numOverlaps(chunkInGeneTree[1], chunkInTargetTree);
-		numT2 = numOverlaps(chunkInGeneTree[2], chunkInTargetTree);
-		if (numT0 > 1 || numT1 > 1 || numT2 > 1)
-			return -1;
-		if (numT0 == 0 || numT1 == 0 || numT2 == 0)
-			return 0;
-		return 1;
-	}
-	int numOverlaps(Bits b, Bits[] arr){
-		int num = 0;
-		for (int i=0; i<3; i++)
-			if (b.anyCommonBits(arr[i]))
-				num++;
-		return num;
-	}
+
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
 		return true;

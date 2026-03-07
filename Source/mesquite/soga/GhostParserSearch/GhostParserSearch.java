@@ -466,6 +466,12 @@ class GhostParserOperator extends ArcOperator   {
 			outgroupNode = nodeOfTaxon(result.Taxon_out);
 			donatingNode = nodeOfTaxon(result.Taxon_C);
 		}
+		public double getAlarmLevel(int alarmToShow){
+			double alarm = pValueNegLog10;
+			if (!MesquiteDouble.isCombinable(alarm))
+				alarm = 0;
+			return alarm;
+		}
 		public String summary(){
 			String s = "";
 			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));

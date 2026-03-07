@@ -419,6 +419,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		this.numThreads = numThreads;
 		if (numThreads < 0)
 			this.numThreads = 1;
+		okToCollapse = true;
 		parallelizer = new Parallelizer(this, numThreads);
 		resetLegend(null, true, false);
 	}
@@ -597,13 +598,13 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 	/* ................................................................................................................. */
 	class ABBABABAQuartetRecord extends ArcQuartetRecord {
-		MesquiteInteger[] factors = new MesquiteInteger[3];
 		boolean passesGlobalBonferroni = false;
 
 		public ABBABABAQuartetRecord(double pvalueNL, double asymScore, double discDom, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
-			for (int i = 0; i<3; i++)
-				factors[i] = new MesquiteInteger();
+			if (fs != null)
+				for (int i = 0; i<3; i++)
+				factors[i] = fs[i].getValue();
 			setPValueNegLog10(pvalueNL);
 			setAsymmetryScore(asymScore);
 			setDiscordanceDominance(discDom);
@@ -624,7 +625,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		void setFactors(MesquiteInteger[] fs){
 			if (fs == null)
 				return;
-			factors[0].setValue(fs[0]); factors[1].setValue(fs[1]); factors[2].setValue(fs[2]);
+			factors[0] = fs[0].getValue(); factors[1] = fs[1].getValue(); factors[2] = fs[2].getValue();
 		}
 		public String summary(){
 			String s = "";
