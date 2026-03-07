@@ -230,7 +230,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Compare Other Tree In Tree Window";
+		return "Tanglegram: Compare Other Tree";
 	}
 
 	/*.................................................................................................................*/
