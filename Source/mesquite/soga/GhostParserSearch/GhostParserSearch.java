@@ -397,10 +397,10 @@ class GhostParserOperator extends ArcOperator   {
 							if (assessAndPrepareCandidateSubtree(ptt)){ //assessSubtree not only checks whether acceptable triplet, but also assigns focalA, B, C, D
 								pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2;
 								if (countTriplets){
-									numQuartetsAsA_or_B[nodeOfTaxon(ptt.focalATaxon)]++;
-									numQuartetsAsA_or_B[nodeOfTaxon(ptt.focalBTaxon)]++;
-									numQuartetsAsC_inOut[nodeOfTaxon(ptt.c_insideOutgroupTaxon)]++;
-									numQuartetsAsFork[ptt.pairNode]++;
+									numQuartetsAsExchangeable[nodeOfTaxon(ptt.focalATaxon)]++;
+									numQuartetsAsExchangeable[nodeOfTaxon(ptt.focalBTaxon)]++;
+								//	numQuartetsAsPlayer[nodeOfTaxon(ptt.c_insideOutgroupTaxon)]++;
+								//	numQuartetsAsFork[ptt.pairNode]++;
 								}
 								return pFocals;
 							}
@@ -439,10 +439,10 @@ class GhostParserOperator extends ArcOperator   {
 				if (assessAndPrepareCandidateSubtree(ptt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 					pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2;
 					if (countTriplets){
-						numQuartetsAsA_or_B[nodeOfTaxon(ptt.focalATaxon)]++;
-						numQuartetsAsA_or_B[nodeOfTaxon(ptt.focalBTaxon)]++;
-						numQuartetsAsC_inOut[nodeOfTaxon(ptt.c_insideOutgroupTaxon)]++;
-						numQuartetsAsFork[ptt.pairNode]++;
+						numQuartetsAsExchangeable[nodeOfTaxon(ptt.focalATaxon)]++;
+						numQuartetsAsExchangeable[nodeOfTaxon(ptt.focalBTaxon)]++;
+					//	numQuartetsAsPlayer[nodeOfTaxon(ptt.c_insideOutgroupTaxon)]++;
+					//	numQuartetsAsFork[ptt.pairNode]++;
 					}
 					return pFocals;
 				}
@@ -628,9 +628,9 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord  tipRecordRecip = new GPQuartetRecord(result, mrcaCD, true, focalBNode);
 			tipRecordRecip.ID = forkRecord.ID;
 
-			insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord);
-			insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalCNodeInsideOutgroup), tipRecordDonor);
-			insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalBNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)alarmQtets.getValue(mrcaCD), forkRecord);
+			insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalCNodeInsideOutgroup), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalBNode), tipRecordRecip);  //recipient
 
 		}	}
 
@@ -667,32 +667,32 @@ class GhostParserOperator extends ArcOperator   {
 		outgroupTaxonTip = IntegerArray.indexOf(terminalNodes, outgroupNode);
 		outgroupTaxon = taxonOfNode(outgroupNode);
 
-		alarmQuartets.resetSize(myTree.getNumNodeSpaces());
+		alarmQtets.resetSize(myTree.getNumNodeSpaces());
 
-		for (int i= 0; i<alarmQuartets.getSize();i++){
-			Object v = alarmQuartets.getValue(i);
+		for (int i= 0; i<alarmQtets.getSize();i++){
+			Object v = alarmQtets.getValue(i);
 			if (v == null)
-				alarmQuartets.setValue(i, new Vector());
+				alarmQtets.setValue(i, new Vector());
 			else
 				((Vector)v).removeAllElements();
 		}
 		designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 
-		if (numQuartetsAsA_or_B == null || numQuartetsAsA_or_B.length != myTree.getNumNodeSpaces()){
-			numQuartetsAsA_or_B =new int[myTree.getNumNodeSpaces()];
-			numQuartetsAsC_inOut =new int[myTree.getNumNodeSpaces()];
-			numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
+		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()){
+			numQuartetsAsExchangeable =new int[myTree.getNumNodeSpaces()];
+			//numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
+		//	numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
 		}
 		else for (int i = 0; i< myTree.getNumNodeSpaces(); i++){
-			numQuartetsAsA_or_B[i] = 0;
-			numQuartetsAsC_inOut[i] = 0;
-			numQuartetsAsFork[i] = 0;
+			numQuartetsAsExchangeable[i] = 0;
+		//	numQuartetsAsPlayer[i] = 0;
+		//	numQuartetsAsFork[i] = 0;
 		}
 		PTT pqt = new PTT();  //to receive details of triplet
 
 
-		totalValidQuartets = 0;
+		totalValidQtets = 0;
 		allTripletsOfIncluded = 0;
 
 		int[] focals = null;
@@ -703,10 +703,10 @@ class GhostParserOperator extends ArcOperator   {
 			triplet[1] = pqt.focalATaxon;
 			triplet[2] = pqt.focalBTaxon;
 			tripletsV.addElement(triplet);
-			totalValidQuartets++;
+			totalValidQtets++;
 		}
 
-		ownerModule.logln("Total number of valid triplets: " + totalValidQuartets + "; total number of triplets among included taxa: " + allTripletsOfIncluded);
+		ownerModule.logln("Total number of valid triplets: " + totalValidQtets + "; total number of triplets among included taxa: " + allTripletsOfIncluded);
 		calculationPending = true;
 
 		calculationsUnderwayLegendMessage = "Calculations underway. Results will be displayed when GhostParser is finished. Please keep this file open to be able to see the results.";
@@ -714,7 +714,7 @@ class GhostParserOperator extends ArcOperator   {
 		 startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		MesquiteTree speciesTree = myTree;
-		int[][] triplets = new int[totalValidQuartets][];
+		int[][] triplets = new int[totalValidQtets][];
 		for (int i = 0; i<tripletsV.size(); i++)
 			triplets[i] = (int[])tripletsV.elementAt(i);
 
@@ -745,7 +745,7 @@ class GhostParserOperator extends ArcOperator   {
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); 
+			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 					GPQuartetRecord qRecord = (GPQuartetRecord)alarms.elementAt(k);
@@ -779,7 +779,7 @@ class GhostParserOperator extends ArcOperator   {
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidQuartets + " total triplets.";
+			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total triplets.";
 		if (arcsHighestToLowest.size()>0){
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();

@@ -37,10 +37,10 @@ public class ArcQuartetRecord {
 	public static int unsampledIntrConclusion = 3;
 	public static int ABBABABASignal = 4;
 
+	//MOVE TO ABBABABAQuartetRecord
 	public static int SHOW_PVALUE = 0;
 	public static int SHOW_ASYMMSCORE = 1;
 	public static int SHOW_DISCORDDOM = 2;
-
 	protected double pValueNegLog10  = MesquiteDouble.unassigned;
 	private double asymmetryScore = MesquiteDouble.unassigned;  //not sure about calculations, but crude approx % intorgressed assuming all asymmetry is due to it. If ABBA is greater than BABA, then (ABBA-BABA)/(concordantBBAA-BABA + (ABBA-BABA))
 	private double discordanceDominance = MesquiteDouble.unassigned;  //If ABBA is greater than BABA, then ABBA/concordantBBAA
@@ -61,6 +61,8 @@ public class ArcQuartetRecord {
 		return clone;
 		}
 
+	//vvvvv  MOVE TO ABBABABAQuartetRecord
+
 	public void setPValueNegLog10(double pValueNL){
 		this.pValueNegLog10 = pValueNL;
 	}
@@ -79,6 +81,9 @@ public class ArcQuartetRecord {
 	public double getDiscordanceDominance(){
 		return discordanceDominance;
 	}
+	//vvvvv  MOVE TO ABBABABAQuartetRecord
+	
+	//Make abstract
 	public double getAlarmLevel(int alarmToShow){
 		double alarm = 0;
 		if (alarmToShow == SHOW_PVALUE)

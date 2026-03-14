@@ -193,7 +193,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 				BBAA++;
 			}
 		}
-		resultMessage.setValue("Number of gene trees with matching pattern (" + treeSourceTask.getNameAndParameters() + ")");
+		if (resultMessage != null) 	resultMessage.setValue("Number of gene trees with matching pattern (" + treeSourceTask.getNameAndParameters() + ")");
 		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
 

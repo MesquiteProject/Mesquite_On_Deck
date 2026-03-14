@@ -68,6 +68,8 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
 		makeMenu("Branch_Attraction");
+		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
+		addMenuSeparator();
 		addMenuItem( "Close Branch Attraction", makeCommand("closeAttracted",  this));
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
@@ -97,8 +99,6 @@ public class BranchAttractionWSelBranch extends TreeWindowAssistantSGA {  //SHOU
 			addMenuItem("Dump attractions", new MesquiteCommand("dumpAttractions", this));  //Debugg.println
 			addMenuSeparator();
 		}
-		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
-		addMenuSeparator();
 		return true;
 	} 
 
@@ -439,9 +439,9 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
 
+		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 		if (node == selectedBranch) {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);
-			double edgeWidth = treeDisplay.getEdgeWidth();
 			double spotSize = treeDisplay.getTaxonSpacing()*0.8; 
 			if (spotSize>64)
 			spotSize = 64;
@@ -475,15 +475,19 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 			}
 			else if (!calculationsPending && branchPreferenceForMoved != null) {
 				int numGenesPreferring = branchPreferenceForMoved.getValue(node);
-
+				if (numGenesPreferring > 0){
 				int maxValue = IntegerArray.maximum(branchPreferenceForMoved.getMatrix());
-				double strength =  1.0 - numGenesPreferring/(maxValue*1.0);
+				double paleness =  1.0 - numGenesPreferring/(maxValue*1.0);
 				//	double strength = 1.0 - numGenesPreferring/(numGeneTrees*0.5);
-				if (strength<0)
-					strength = 0;
-				strength = 1- Math.pow(1-strength, 3);
-				ColorDistribution c = new ColorDistribution(new Color((float)strength, (float)strength, 1.0F));
+				if (paleness<0)
+					paleness = 0;
+				paleness = 1- Math.pow(1-paleness, 3);
+				ColorDistribution c = new ColorDistribution(new Color(1.0F, (float)paleness, (float)paleness));
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
+				g.setColor(Color.red);
+				ArcUtils.drawArcNodeToNode( g, treeDisplay,selectedBranch, node, (edgeWidth*2*(1.0-paleness)), 0.3F);
+					ArcUtils.triangleAtNode(treeDisplay, node, Color.red, 2*(1.0-paleness), g, module.chosenDonates);
+				}
 			}
 			else if (!parallelizer.itemUncalculated(node)){
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorDone, g);

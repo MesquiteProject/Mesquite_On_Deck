@@ -114,7 +114,7 @@ public class ABBABABAByNumGenesSNPs extends ABBABABACalculator {
 					BBAAGenes++;
 			}
 		}
-		resultMessage.setValue("Number of genes favouring SNP pattern");
+		if (resultMessage != null) 		resultMessage.setValue("Number of genes favouring SNP pattern");
 		return new MesquiteInteger[]{new MesquiteInteger(ABBAGenes), new MesquiteInteger(BABAGenes), new MesquiteInteger(BBAAGenes)};
 	}
 	//instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA). //0 deselect, 1 select,2 toggle

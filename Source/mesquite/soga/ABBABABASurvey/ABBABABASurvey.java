@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.ABBABABASearch;
+package mesquite.soga.ABBABABASurvey;
 /*~~  */
 
 import java.applet.*;
@@ -97,10 +97,10 @@ import mesquite.soga.lib.ArcUtils;
 	Thus, B is the donor node, and the introgressed node is either C or D.
 
  * */
-public class ABBABABASearch extends TreeWindowAssistantSGA {
+public class ABBABABASurvey extends TreeWindowAssistantSGA {
 
 	ABBABABACalculator calculatorTask;
-	ABBABABASearchOperator operator = null;
+	ABBABABASurveyOperator operator = null;
 	boolean suppressed = true;  //until script is done, or options answered
 	MesquiteCommand ctC;
 	MesquiteString calcTaskName;
@@ -110,7 +110,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	//OPTIONS
 	int numThreads = 1;
 	double binomialThreshold = 0.0001;
-	int alarmToShow = ArcQuartetRecord.SHOW_ASYMMSCORE;
+	int alarmToShow = ArcQuartetRecord.SHOW_PVALUE;
 
 	boolean showOnlyBonferroni = true;
 	MesquiteMenuItemSpec mmSelectSignal, mmSelectConcordant, nextLowerMmis;
@@ -180,14 +180,14 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
 		if (numThreads <0)
 			queryCalculations();
-		operator = new ABBABABASearchOperator(this, treeDisplay, numThreads);
+		operator = new ABBABABASurveyOperator(this, treeDisplay, numThreads);
 		return operator;
 	}
 	/*.................................................................................................................*/
 
 	boolean queryCalculations(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Search for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Survey for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		dialog.addLabel("Highlight discordance signalled by:");
@@ -350,7 +350,7 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 				}
 			}
 		}
-		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA search", null, commandName, "close")) {
+		else if (checker.compare(this.getClass(), "Turns off the ABBA-BABA survey", null, commandName, "close")) {
 			operator.turnOff();
 			iQuit();
 			resetContainingMenuBar();
@@ -405,15 +405,15 @@ public class ABBABABASearch extends TreeWindowAssistantSGA {
 }
 
 /* ======================================================================== */
-class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
+class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
-	ABBABABASearch module;
+	ABBABABASurvey module;
 	int numThreads = 4;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	Parallelizer parallelizer;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
-	public ABBABABASearchOperator(ABBABABASearch ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public ABBABABASurveyOperator(ABBABABASurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 		this.numThreads = numThreads;
@@ -536,10 +536,10 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 								if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 									pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
 									if (countQuartets){
-										numQuartetsAsA_or_B[nodeOfTaxon(pqt.focalATaxon)]++;
-										numQuartetsAsA_or_B[nodeOfTaxon(pqt.focalBTaxon)]++;
-										numQuartetsAsC_inOut[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
-										numQuartetsAsFork[pqt.pairNode]++;
+										numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalATaxon)]++;
+										numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalBTaxon)]++;
+									//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
+									//	numQuartetsAsFork[pqt.pairNode]++;
 									}
 									return pFocals;
 								}
@@ -584,10 +584,10 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 				if (assessAndPrepareCandidateSubtree(pqt)){ //assessSubtree not only checks whether acceptable quartet, but also assigns focalA, B, C, D
 					pFocals[0] = focal0; pFocals[1] = focal1; pFocals[2] = focal2; pFocals[3] = focal3;
 					if (countQuartets){
-						numQuartetsAsA_or_B[nodeOfTaxon(pqt.focalATaxon)]++;
-						numQuartetsAsA_or_B[nodeOfTaxon(pqt.focalBTaxon)]++;
-						numQuartetsAsC_inOut[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
-						numQuartetsAsFork[pqt.pairNode]++;
+						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalATaxon)]++;
+						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalBTaxon)]++;
+					//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
+					//	numQuartetsAsFork[pqt.pairNode]++;
 					}
 					return pFocals;
 				}
@@ -885,7 +885,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 				int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalBTaxon));
 				MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0);
 				tempMBD.setValueLog10(-pValueNL);
-				tempMBD.multiply(totalValidQuartets);
+				tempMBD.multiply(totalValidQtets);
 				boolean passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
 
 				if (passesGlobalBonferroni)
@@ -904,8 +904,8 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 				tipRecordRecip.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni);
 				tipRecordRecip.ID = forkRecord.ID;
 
-				insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord);
-				insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalBNode), tipRecordDonor);
+				insertElementInDescendingOrder((Vector)alarmQtets.getValue(mrcaCD), forkRecord);
+				insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalBNode), tipRecordDonor);
 
 				if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba
 					forkRecord.receivingNode = focalCNode;  
@@ -915,7 +915,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 					tipRecordDonor.sittingNode = focalDNode;
 					tipRecordRecip.sittingNode = focalDNode;
 					tipRecordRecip.storedAtNode = focalCNode;
-					insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalCNode), tipRecordRecip);  //recipient
+					insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalCNode), tipRecordRecip);  //recipient
 				}
 				else if (pqt.factors[1].greaterThan(pqt.factors[0])){ //baba
 					forkRecord.receivingNode = focalDNode;
@@ -925,7 +925,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 					tipRecordDonor.sittingNode = focalCNode;
 					tipRecordRecip.sittingNode = focalCNode;
 					tipRecordRecip.storedAtNode = focalDNode;
-					insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalDNode), tipRecordRecip);  //recipient
+					insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalDNode), tipRecordRecip);  //recipient
 				}
 				else {
 					//((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD});
@@ -955,12 +955,12 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		if (numTerminals()<4)
 			return;
 		int num = numTerminals();
-		alarmQuartets.resetSize(myTree.getNumNodeSpaces());
+		alarmQtets.resetSize(myTree.getNumNodeSpaces());
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i= 0; i<alarmQuartets.getSize();i++){
-			Object v = alarmQuartets.getValue(i);
+		for (int i= 0; i<alarmQtets.getSize();i++){
+			Object v = alarmQtets.getValue(i);
 			if (v == null)
-				alarmQuartets.setValue(i, new Vector());
+				alarmQtets.setValue(i, new Vector());
 			else
 				((Vector)v).removeAllElements();
 		}
@@ -976,30 +976,30 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		pqt.quartetTips = null;
 
 
-		if (numQuartetsAsA_or_B == null || numQuartetsAsA_or_B.length != myTree.getNumNodeSpaces()){
-			numQuartetsAsA_or_B =new int[myTree.getNumNodeSpaces()];
-			numQuartetsAsC_inOut =new int[myTree.getNumNodeSpaces()];
-			numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
+		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()){
+			numQuartetsAsExchangeable =new int[myTree.getNumNodeSpaces()];
+		//	numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
+		//	numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
 		}
 		else for (int i = 0; i< myTree.getNumNodeSpaces(); i++){
-			numQuartetsAsA_or_B[i] = 0;
-			numQuartetsAsC_inOut[i] = 0;
-			numQuartetsAsFork[i] = 0;
+			numQuartetsAsExchangeable[i] = 0;
+		//	numQuartetsAsPlayer[i] = 0;
+		//	numQuartetsAsFork[i] = 0;
 		}
 		pqt.quartetTips = new boolean[num];
 
 		int[] focals = null;
 
-		totalValidQuartets = 0;
+		totalValidQtets = 0;
 		allQuartetsOfIncluded = 0;
 
 		while ((focals = getNextFocalTipNodes(focals, pqt, true)) != null) {
-			totalValidQuartets++;
-			if (totalValidQuartets % 1000 == 0)
-				progIndicator.setText("Calculating total number of appropriate quartets: " + totalValidQuartets);
+			totalValidQtets++;
+			if (totalValidQtets % 1000 == 0)
+				progIndicator.setText("Calculating total number of appropriate quartets: " + totalValidQtets);
 		}
 
-		ownerModule.logln("Total number of valid quartets: " + totalValidQuartets + "; total number of quartets among included taxa: " + allQuartetsOfIncluded);
+		ownerModule.logln("Total number of valid quartets: " + totalValidQtets + "; total number of quartets among included taxa: " + allQuartetsOfIncluded);
 
 
 		currentFocals = null;
@@ -1007,23 +1007,23 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		first_pqt.ID = 3;
 
 		first_pqt.calculatorTask =module.calculatorTask; 
-		progIndicator.setTotalValue(totalValidQuartets);
-		progIndicator.setText("Examining " + totalValidQuartets + " quartets", true, true);
+		progIndicator.setTotalValue(totalValidQtets);
+		progIndicator.setText("Examining " + totalValidQtets + " quartets", true, true);
 		parallelizer.setProgressIndicator(progIndicator);
 		stopped = false;
 		long startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-		module.logln("Time used for ABBA-BABA search " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		module.logln("Time used for ABBA-BABA survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.okToReuse = true;
-		numCompleted = totalValidQuartets;
+		numCompleted = totalValidQtets;
 
 		progIndicator.setText("Sorting quartets with signal", true, true);
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)alarmQuartets.getValue(terminalNodes[i]); 
+			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 					ABBABABAQuartetRecord qRecord = (ABBABABAQuartetRecord)alarms.elementAt(k);
@@ -1056,10 +1056,10 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
-		if (numCompleted < totalValidQuartets)
-			cSLM = "\n---\nINCOMPLETE SEARCH. " + numCompleted + " of " +  totalValidQuartets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
+		if (numCompleted < totalValidQtets)
+			cSLM = "\n---\nINCOMPLETE SURVEY. " + numCompleted + " of " +  totalValidQtets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
 		else
-			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show signal of introgression, out of " + totalValidQuartets + " total quartets.";
+			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show signal of introgression, out of " + totalValidQtets + " total quartets.";
 		if (highestOrdinal <1) {
 			double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
 			double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
@@ -1116,7 +1116,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 	//Following to satisfy Parallelizable interface
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	public int getTotalPossibleParallelItemCount() {
-		return totalValidQuartets;
+		return totalValidQtets;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
@@ -1133,7 +1133,7 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		pqt.quartetTips = new boolean[numTerminals()];
 
 
-		if (whichFocals>=totalValidQuartets){
+		if (whichFocals>=totalValidQtets){
 			return -1;
 		}
 		else {
@@ -1205,8 +1205,8 @@ class ABBABABASearchOperator extends ArcOperator implements Parallelizable   {
 		//	ownerModule.logln("Completed " + numCompleted);
 		if (progIndicator != null){
 			progIndicator.setCurrentValue(numCompleted);
-			if (numCompleted != totalValidQuartets)
-				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(100.0*numCompleted/totalValidQuartets, 1) + "% of " + totalValidQuartets + " quartets examined");
+			if (numCompleted != totalValidQtets)
+				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(100.0*numCompleted/totalValidQtets, 1) + "% of " + totalValidQtets + " quartets examined");
 			else
 				progIndicator.setText("All quartets examined; making sure nothing is missing");
 

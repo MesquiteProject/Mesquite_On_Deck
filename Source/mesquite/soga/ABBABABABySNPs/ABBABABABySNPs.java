@@ -103,7 +103,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		String matrixName = "";
 		if (matrix.getParentData()!=null)
 			matrixName = " " + matrix.getParentData().getName();
-		resultMessage.setValue("Number of SNPs in matrix: " + matrixName + " with pattern");
+		if (resultMessage != null) 		resultMessage.setValue("Number of SNPs in matrix: " + matrixName + " with pattern");
 		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
 	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA). //0 deselect, 1 select,2 toggle
@@ -143,7 +143,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "SNPs in a matrix";
+		return "SNP Quartet Patterns in a matrix";
 	}
   	
 	/*.................................................................................................................*/
