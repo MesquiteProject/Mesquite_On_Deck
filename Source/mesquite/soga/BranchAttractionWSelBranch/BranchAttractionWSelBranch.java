@@ -442,11 +442,14 @@ class BranchAttractionExtra extends TreeDisplayExtra implements TreeDisplayBkgdE
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 		if (node == selectedBranch) {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);
-			double spotSize = treeDisplay.getTaxonSpacing()*0.8; 
+			double spotSize = treeDisplay.getTaxonSpacing()*1.5; 
 			if (spotSize>64)
 			spotSize = 64;
+			else if (spotSize<24 && spotSize<edgeWidth*3)
+			spotSize = edgeWidth*3;
 			if (!module.chosenDonates)
 			spotSize *= 0.9;
+			
 			int xN = (int) (treeDisplay.getTreeDrawing().x[node]  + edgeWidth/2.0 - spotSize/2.0);			
 			int yN = (int)(treeDisplay.getTreeDrawing().y[node]  + edgeWidth/2.0 - spotSize/2.0);			
 			if (module.chosenDonates){
