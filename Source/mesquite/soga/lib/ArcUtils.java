@@ -24,8 +24,11 @@ import java.awt.Stroke;
 import java.awt.geom.Path2D;
 
 import mesquite.lib.Binomial;
+import mesquite.lib.Bits;
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.NameReference;
+import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
@@ -33,6 +36,98 @@ import mesquite.lib.ui.GraphicsUtil;
 /*====================================*/
 public class ArcUtils {
 
+	public static void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
+		tree.setAssociatedBit(nr, node, designate);
+	}
+	public static boolean designateInternals(MesquiteTree tree, int node, NameReference nr){
+			if (tree.nodeIsTerminal(node))
+				return (ArcUtils.isDesignatedNode(tree, node, nr));
+			boolean allDaughterDesignated = true;
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+				boolean dd = designateInternals(tree, d, nr);
+				allDaughterDesignated = dd && allDaughterDesignated;
+				
+			}
+			
+			ArcUtils.designateNode(tree, node, allDaughterDesignated, nr);
+			return allDaughterDesignated;
+		}
+		
+
+	public static boolean isDesignatedNode(MesquiteTree tree, int node, NameReference nr){
+		if (node<=0)
+			return false;
+		if (tree.getAssociatedBits(nr) == null)
+			return false;
+		return tree.getAssociatedBit(nr, node);
+	}
+
+	/*-----------------------------------------*/
+
+	public static boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
+		if (isDesignatedNode(tree, node, nr))
+			return true;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			if (anyDesignatedRec(tree, d, nr))
+				return true;
+		}
+		return false;
+	}
+	public static boolean anyDesignatedNodes(MesquiteTree tree, NameReference nr){
+		if (tree == null)
+			return false;
+		if (tree.getAssociatedBits(nr) == null)
+			return false;
+		return anyDesignatedRec(tree, tree.getRoot(), nr);
+	}
+
+	/*-----------------------------------------*/
+
+	public static int findDesignatedRec(MesquiteTree tree, int node, NameReference nr){
+		if (isDesignatedNode(tree,node, nr))
+			return node;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			int des = findDesignatedRec(tree, d, nr);
+			if (des>=0)
+				return des;
+		}
+		return -1;
+	}
+	public static int findDesignatedNode(MesquiteTree tree, NameReference nr){
+		if (tree == null)
+			return -1;
+		if (tree.getAssociatedBits(nr) == null)
+			return -1;
+		return findDesignatedRec(tree, tree.getRoot(), nr);
+	}
+	/*-----------------------------------------*/
+
+	public static int numDesignatedNodeRec(MesquiteTree tree, int node, NameReference nr){
+		if (isDesignatedNode(tree, node, nr))
+			return 1;
+		int des = 0;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			des += numDesignatedNodeRec(tree, d, nr);
+		}
+		return des;
+	}
+	public static int numDesignatedNode(MesquiteTree tree, NameReference nr){
+		if (tree == null)
+			return 0;
+		if (tree.getAssociatedBits(nr) == null)
+			return 0;
+		return numDesignatedNodeRec(tree, tree.getRoot(), nr);
+		
+	}	
+	public static void deDesignateAll(MesquiteTree tree, NameReference nr){
+		Bits b = tree.getAssociatedBits(nr);
+		if (b != null)
+			b.clearAllBits();
+	}
+
+	
+	/*-----------------------------------------*/
+	/*-----------------------------------------*/
 	public static MesquiteBigDecimal pValueCoinFlip(int heads, int tails){
 		int	 iOne = heads;
 		int	 iTwo = tails;

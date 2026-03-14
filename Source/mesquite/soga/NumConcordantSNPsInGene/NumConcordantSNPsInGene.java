@@ -60,7 +60,7 @@ return true;
 }
 	/*.................................................................................................................*/
 	 public String getName() {
-	return "Number of Concordant SNPs in Gene";
+	return "Number of Concordant SNPs in Locus";
 	 }
 
 

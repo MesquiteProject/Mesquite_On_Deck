@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.AB5Survey;
+package mesquite.soga.DFOILSurvey;
 /*~~  */
 
 import java.applet.*;
@@ -68,7 +68,7 @@ import mesquite.soga.lib.GhostParserResult;
 
 /*======================================================================== */
 
-public class AB5Survey extends TreeWindowAssistantSGA {
+public class DFOILSurvey extends TreeWindowAssistantSGA {
 
 	AB5Calculator calculatorTask;
 	DFOILSearchOperator operator = null;
@@ -104,6 +104,8 @@ public class AB5Survey extends TreeWindowAssistantSGA {
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", makeCommand("recalculate", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
+		addMenuItem("-", null);
+		addMenuItem("Close D-FOIL Survey", makeCommand("close", this));
 
 		addMenuItem("-", null);
 		ctC = makeCommand("setCalculator", this);
@@ -135,7 +137,6 @@ public class AB5Survey extends TreeWindowAssistantSGA {
 
 		addMenuItem("-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
-		addMenuItem("Close D-FOIL Survey", makeCommand("close", this));
 		addMenuItem("-", null);
 		supportDirectory = createSupportDirectory() + MesquiteFile.fileSeparator;  
 
@@ -383,10 +384,10 @@ public class AB5Survey extends TreeWindowAssistantSGA {
 /* ======================================================================== */
 class DFOILSearchOperator extends ArcOperator {
 
-	AB5Survey module;
+	DFOILSurvey module;
 
 
-	public DFOILSearchOperator(AB5Survey ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public DFOILSearchOperator(DFOILSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 		okToCollapse = true;
@@ -973,7 +974,7 @@ class DFOILSearchOperator extends ArcOperator {
 			else
 				((Vector) v).removeAllElements();
 		}
-		designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
+		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
 		Debugg.errln("any outgroups " + anyDesignatedNodes(outgroupNR));
 	//	progIndicator = new ProgressIndicator(ownerModule.getProject(), "Searching for D-FOIL signals", "", 0, true);
 		//progIndicator.toFront();

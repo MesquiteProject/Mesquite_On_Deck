@@ -100,6 +100,8 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 		mmis.setShortcutNeedsShift(true);
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem( "-", null);
+		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
+		addMenuItem( "-", null);
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		nextLowerMmis = addMenuItem("Show Quartet of Highest Signal", new MesquiteCommand("nextLower", this));
 		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
@@ -111,7 +113,6 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
-		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
 
 		return true;
@@ -676,7 +677,7 @@ class GhostParserOperator extends ArcOperator   {
 			else
 				((Vector)v).removeAllElements();
 		}
-		designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
+		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 
 		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()){

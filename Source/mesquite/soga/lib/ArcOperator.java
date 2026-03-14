@@ -1630,18 +1630,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
 		tree.setAssociatedBit(nr, node, designate);
 	}
-	protected boolean designateInternals(MesquiteTree tree, int node, NameReference nr){
-		if (tree.nodeIsTerminal(node))
-			return (isDesignatedNode(node, nr));
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			if (!designateInternals(tree, d, nr)) {
-				designateNode(tree, node, false, nr);
-				return false;
-			}
-		}
-		designateNode(tree, node, true, nr);
-		return true;
-	}
 
 	protected boolean isDesignatedNode(int node, NameReference nr){
 		if (node<=0)

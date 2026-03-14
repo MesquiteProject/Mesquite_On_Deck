@@ -131,6 +131,8 @@ public class ABBABABASurvey extends TreeWindowAssistantSGA {
 		mmis.setShortcutNeedsShift(true);
 
 		addMenuItem( "-", null);
+		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
+		addMenuItem( "-", null);
 		ctC = makeCommand("setCalculator",  this);
 		calculatorTask.setHiringCommand(ctC);
 		calcTaskName = new MesquiteString(calculatorTask.getName());
@@ -161,7 +163,6 @@ public class ABBABABASurvey extends TreeWindowAssistantSGA {
 
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
-		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
 
 		return true;
@@ -964,7 +965,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			else
 				((Vector)v).removeAllElements();
 		}
-		designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
+		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Searching for ABBA-BABA signals", "", 0, true);
 		progIndicator.toFront();
