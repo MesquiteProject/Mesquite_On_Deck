@@ -155,7 +155,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantSGA {  //SHOULD BE
 		if (chosenDonates)
 			rdChoice = 0;
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes to chosen branch"},rdChoice);
-		dialog.addLabel("(Designate chosen branch using the GenePrevBM (Sun) tool)");
+		dialog.addLabel("(Designate chosen branch using the GenePrefBM (Sun) tool)");
 		dialog.addHorizontalLine(1);
 		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
 		int choice = -1;
@@ -659,7 +659,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
-		module.logln("GenePrevBM Map completed in " + ((System.currentTimeMillis()- startTime)/100) + " seconds.");
+		module.logln("Survey of GenePrefBM completed in " + ((System.currentTimeMillis()- startTime)/100) + " seconds.");
 		areAllAttractableDone(myTree, myTree.getRoot());
 		resetLegend("Done " + parallelizer.getTotalCalculated() + " (my counts " + myCountOfCalculated + " " + myRecordOfCalculations.numBitsOn() + ") of " + totalAlternatives);
 		treeDisplay.repaint();

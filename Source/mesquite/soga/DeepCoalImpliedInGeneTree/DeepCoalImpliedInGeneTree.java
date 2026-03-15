@@ -37,7 +37,8 @@ import mesquite.soga.lib.GeneScoreOfTree;
 public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements GeneScoreOfTree {
 	ReconstructAssociation reconstructTask;
 	TaxaAssociation association = null;
-	MesquiteTree tempTree = null;
+	MesquiteTree tempGeneTree = null;
+	MesquiteTree tempSpeciesTree = null;
 	Taxon[] tempTaxonArray;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -83,26 +84,34 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
 		MesquiteTree geneTree = (MesquiteTree)gene;
+		MesquiteTree speciesTree = (MesquiteTree)t1;
 		clearResultAndLastResult(result);
-		if (t1.getTaxa() != geneTree.getTaxa())
+		if (speciesTree.getTaxa() != geneTree.getTaxa())
 			return;
-		updateTaxaAssociation(t1.getTaxa());
-	//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
-		if (tempTree == null || tempTree.getTaxa()!= geneTree.getTaxa())
-		tempTree = new MesquiteTree(geneTree.getTaxa());
-		tempTree.setToClone(geneTree);
-	//	Debugg.errln("\n##DCI##" + geneTree.getName() + " " + geneTree.writeTreeSimpleByNames(geneTree.getRoot(), false) ); 
-	//	Debugg.errln("         temp = " +  tempTree.writeTreeSimpleByNames(tempTree.getRoot(), false));
-	//	Debugg.errln("         species = " +  ((MesquiteTree)t1).writeTreeSimpleByNames(t1.getRoot(), false));
-		int[] termInSpeciesTree = t1.getTerminalTaxa(t1.getRoot());
-		int[] termInGeneTree = tempTree.getTerminalTaxa(tempTree.getRoot());
+		updateTaxaAssociation(speciesTree.getTaxa());
+		//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
+		if (tempGeneTree == null || tempGeneTree.getTaxa()!= geneTree.getTaxa())
+			tempGeneTree = new MesquiteTree(geneTree.getTaxa());
+		tempGeneTree.setToClone(geneTree);
+		if (tempSpeciesTree == null || tempSpeciesTree.getTaxa()!= tempSpeciesTree.getTaxa())
+			tempSpeciesTree = new MesquiteTree(speciesTree.getTaxa());
+		tempSpeciesTree.setToClone(speciesTree);
+		//	Debugg.errln("\n##DCI##" + geneTree.getName() + " " + geneTree.writeTreeSimpleByNames(geneTree.getRoot(), false) ); 
+		//	Debugg.errln("         temp = " +  tempTree.writeTreeSimpleByNames(tempTree.getRoot(), false));
+		//	Debugg.errln("         species = " +  ((MesquiteTree)t1).writeTreeSimpleByNames(t1.getRoot(), false));
+		int[] termInSpeciesTree = tempSpeciesTree.getTerminalTaxa(tempSpeciesTree.getRoot());
+		int[] termInGeneTree = tempGeneTree.getTerminalTaxa(tempGeneTree.getRoot());
 		for (int itg = 0; itg<termInGeneTree.length; itg++){ //prune so gene tree doesn't include extraneous, to speed process
 			if (IntegerArray.indexOf(termInSpeciesTree, termInGeneTree[itg])<0)
-				tempTree.deleteClade(tempTree.nodeOfTaxonNumber(termInGeneTree[itg]), false);
+				tempGeneTree.deleteClade(tempGeneTree.nodeOfTaxonNumber(termInGeneTree[itg]), false);
 		}
-		
-		reconstructTask.calculateHistoryCost(t1, tempTree, association, result, resultString);
-	//	Debugg.errln("result ##DCI##"  +  result + " " + ((MesquiteTree)tempTree).writeTreeSimpleByNames(tempTree.getRoot(), false));
+		for (int its = 0; its<termInSpeciesTree.length; its++){ //prune so species tree doesn't include extraneous, to speed process and avoid counting unnec branches deep coalescing
+			if (IntegerArray.indexOf(termInGeneTree, termInSpeciesTree[its])<0)
+				tempSpeciesTree.deleteClade(tempSpeciesTree.nodeOfTaxonNumber(termInSpeciesTree[its]), false);
+		}
+
+		reconstructTask.calculateHistoryCost(tempSpeciesTree, tempGeneTree, association, result, resultString);
+		//	Debugg.errln("result ##DCI##"  +  result + " " + ((MesquiteTree)tempTree).writeTreeSimpleByNames(tempTree.getRoot(), false));
 	}
 
 	public void calculateNumber(Tree t1, Tree t2, MesquiteNumber result, MesquiteString resultString){
@@ -111,15 +120,15 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		if (t1.getTaxa() != geneTree.getTaxa())
 			return;
 		updateTaxaAssociation(t1.getTaxa());
-	//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
-		if (tempTree == null || tempTree.getTaxa()!= geneTree.getTaxa())
-			tempTree = new MesquiteTree(geneTree.getTaxa());
-		tempTree.setToClone(geneTree);
+		//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
+		if (tempGeneTree == null || tempGeneTree.getTaxa()!= geneTree.getTaxa())
+			tempGeneTree = new MesquiteTree(geneTree.getTaxa());
+		tempGeneTree.setToClone(geneTree);
 		//Debugg.errln("\n##DCI##" + geneTree.getName() + " " + geneTree.writeTreeSimpleByNames(geneTree.getRoot(), false) ); 
-	//	Debugg.errln("         temp = " +  tempTree.writeTreeSimpleByNames(tempTree.getRoot(), false));
-	//	Debugg.errln("         species = " +  ((MesquiteTree)t1).writeTreeSimpleByNames(t1.getRoot(), false));
-		
-		reconstructTask.calculateHistoryCost(t1, tempTree, association, result, resultString);
+		//	Debugg.errln("         temp = " +  tempTree.writeTreeSimpleByNames(tempTree.getRoot(), false));
+		//	Debugg.errln("         species = " +  ((MesquiteTree)t1).writeTreeSimpleByNames(t1.getRoot(), false));
+
+		reconstructTask.calculateHistoryCost(t1, tempGeneTree, association, result, resultString);
 		//Debugg.errln("result ##DCI##"  +  result + " " + ((MesquiteTree)tempTree).writeTreeSimpleByNames(tempTree.getRoot(), false));
 	}
 	public boolean largerIsBetter(){

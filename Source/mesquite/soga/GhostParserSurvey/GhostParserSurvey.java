@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.GhostParserSearch;
+package mesquite.soga.GhostParserSurvey;
 /*~~  */
 
 import java.applet.*;
@@ -70,7 +70,7 @@ import mesquite.soga.lib.GhostParserResult;
 /* TODO:
 
  * */
-public class GhostParserSearch extends TreeWindowAssistantSGA {
+public class GhostParserSurvey extends TreeWindowAssistantSGA {
 
 	GhostParserOperator operator = null;
 	GhostParserRunner ghostRunner;
@@ -301,9 +301,9 @@ public class GhostParserSearch extends TreeWindowAssistantSGA {
 /* ======================================================================== */
 class GhostParserOperator extends ArcOperator   {
 
-	GhostParserSearch module;
+	GhostParserSurvey module;
 
-	public GhostParserOperator(GhostParserSearch ownerModule, TreeDisplay treeDisplay) {
+	public GhostParserOperator(GhostParserSurvey ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 		resetLegend(null, true, false);

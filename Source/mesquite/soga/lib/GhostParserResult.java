@@ -13,10 +13,12 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.StringArray;
+import mesquite.lib.StringUtil;
 
 /*====================================*/
 public class GhostParserResult {
@@ -49,29 +51,36 @@ public class GhostParserResult {
 	"Evidence of unsampled introgression."};
 
 	public GhostParserResult(String[] row){
-		Taxon_C = getTaxonNumber(row[0]);
-		Taxon_B = getTaxonNumber(row[1]);
-		Taxon_A = getTaxonNumber(row[2]);
+	if (row[0].contains("triplet"))
+	System.err.println("oops in GhostParserResult");
+		String[] tripletString = StringUtil.delimitedTokensToStrings(row[0], ',');
+		Taxon_A = getTaxonNumber(tripletString[0]);
+		Taxon_B = getTaxonNumber(tripletString[1]);
+		Taxon_C = getTaxonNumber(tripletString[2]);
+	//	Debugg.errln("triplet " + row[0] + " " taxon
 		Taxon_out = getTaxonNumber(row[3]);
-		DCT_statistic = MesquiteDouble.fromString(row[4]);
-		DCT_p_value = new MesquiteBigDecimal(row[5]);
-		AB_Count = MesquiteInteger.fromString(row[6]);
-		BC_Count= MesquiteInteger.fromString(row[7]);
-		AC_Count= MesquiteInteger.fromString(row[8]);
-		THT_statistic = MesquiteDouble.fromString(row[9]);
-		THT_p_value = new MesquiteBigDecimal(row[10]);
-		AB_median = MesquiteDouble.fromString(row[11]);
-		BC_median = MesquiteDouble.fromString(row[12]);
-		Test_conclusion = row[13];
-		if (Test_conclusion.indexOf("No evidence")>=0)
+		DCT_statistic = MesquiteDouble.fromString(row[9]);
+		DCT_p_value = new MesquiteBigDecimal(row[10]);
+		//AB_Count = MesquiteInteger.fromString(row[6]);
+		//BC_Count= MesquiteInteger.fromString(row[7]);
+		//AC_Count= MesquiteInteger.fromString(row[8]);
+		//THT_statistic = MesquiteDouble.fromString(row[9]);
+		//THT_p_value = new MesquiteBigDecimal(row[10]);
+		//AB_median = MesquiteDouble.fromString(row[11]);
+		//BC_median = MesquiteDouble.fromString(row[12]);
+		Test_conclusion = row[18];
+		Debugg.errln(Test_conclusion);
+		if (Test_conclusion.indexOf("no_introgression")>=0)
 			conclusion = ArcQuartetRecord.noEvidenceConclusion;
-		else if (Test_conclusion.indexOf("possibly involving inflow")>=0)
+		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
+			conclusion =ArcQuartetRecord.inflowConclusion;
+		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
 			conclusion =ArcQuartetRecord.inflowConclusion;
 		else if (Test_conclusion.indexOf("likely not involving inflow")>=0)
 			conclusion = ArcQuartetRecord.noInflowConclusion;
 		else if (Test_conclusion.indexOf("unsampled")>=0)
 			conclusion = ArcQuartetRecord.unsampledIntrConclusion;
-		else if (Test_conclusion.indexOf("Test_conclusion")>=0)
+		else if (Test_conclusion.indexOf("classification")>=0)
 			conclusion = headerRow;
 		if (conclusion == -1)
 			System.err.println("GhostParser result conclusion not parsed properly: " + Test_conclusion);
