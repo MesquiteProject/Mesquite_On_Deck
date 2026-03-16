@@ -1216,6 +1216,9 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+	public void threadCompletedAssignedTasks(ParallelParams params, Parallelizer parallelizer){}
+	public void ping(Parallelizer parallelizer){}
+/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public boolean pleaseReuseParallelThreads() {
 		return module.okToReuse;
 	}
