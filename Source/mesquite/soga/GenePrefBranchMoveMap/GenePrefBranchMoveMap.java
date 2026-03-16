@@ -756,6 +756,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	}
 	/*-------------------------------------------------------------------------*/
 	int totalAttractableBranches(Tree tree, int node, int targetBranch){
+	if (!availableBranch(tree, targetBranch))
+	return 0;
 		int totalInClade = 0;
 		if (availableBranch(tree, node) && legalBranchMove(node, targetBranch))
 			totalInClade = 1;
@@ -777,6 +779,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (justRootReroot(N, selectedBranch))
 			return false;
 		if (ArcUtils.isDesignatedNode(myTree, N, excludeNR))
+			return false;
+		if (ArcUtils.isDesignatedNode(myTree, selectedBranch, excludeNR))
 			return false;
 		if (module.chosenDonates){
 			if (myTree.isAncestor(selectedBranch, N))
@@ -803,6 +807,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public synchronized int getNextParallelItemAndReserve(ParallelParams pp, Parallelizer parallelizer){ //return -1 if none more
+		Debugg.errln(" request  " + pp);
 		if (chosenBranch>=0){
 			int iN = 0;
 			while (iN< myTree.getNumNodeSpaces()){
@@ -814,17 +819,19 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 						MesquiteInteger itemBranchPP = (MesquiteInteger)pp.threadObjects[3];
 						itemBranchPP.setValue(iN);
 					}
+					
+					Debugg.errln(" reserved  i " + iN);
 					return iN;
 				}
 				iN++;
 			}
 		}
-		else {
+		else { /**/
 			int targetBranch = 0;
 			int item = 0;
 			while (targetBranch< myTree.getNumNodeSpaces()){
 				//FULLSEARCH: if chosenBranch <0,  here have two loops, each over numNodeSpaces, an outer one for target branches, and inner one for nodes for moving. 
-				if (availableBranch(myTree, targetBranch)) {
+				if ((chosenBranch<0 || chosenBranch == targetBranch) && availableBranch(myTree, targetBranch)) {
 					int iN = 0;
 					while (iN< myTree.getNumNodeSpaces()){
 						if (availableBranch(myTree, iN) && legalBranchMove(iN, targetBranch) && parallelizer.itemUncalculated(item)) {
@@ -834,9 +841,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 								targetBranchPP.setValue(targetBranch);
 								MesquiteInteger itemBranchPP = (MesquiteInteger)pp.threadObjects[3];
 								itemBranchPP.setValue(iN);
-								Debugg.errln("t " + targetBranch + " i " + iN);
+								Debugg.errln("reserved t " + targetBranch + " i " + iN);
 							}
-							return iN;
+							return item;
 						}
 						iN++;
 						item++;
@@ -904,7 +911,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
 		resetLegend("Calculations underway.");
 
-		calculationsPending = true;
+		Debugg.errln("@ doFirstParallelCalculation ");
+	calculationsPending = true;
 		//FULLSEARCH
 		chosenBranch = ArcUtils.findDesignatedNode(myTree, focalBranchNR);
 		if (!ready()){
@@ -968,6 +976,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	public synchronized ParallelParams cloneForParallel(ParallelParams params, Parallelizer parallelizer){
 		if (params == null)
 			return null;
+		Debugg.errln("@ cloneForParallel ");
 		ParallelParams pp = new ParallelParams();
 		pp.responsibleEmployer = module;
 		MesquiteModule mb = parallelizer.cloneEmployee(module, (MesquiteModule)module.scoreTask, GeneScoreOfTree.class);
@@ -978,7 +987,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	}
 
 	public boolean pleaseReuseParallelThreads(){
-		return true;
+		return false;
 	}
 
 	boolean verbose = false;
@@ -988,6 +997,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (verbose) System.err.println("doParallelCalculation 1 ITEM " + item);
 		repaintTree();
 		MesquiteTree alternativeTree = (MesquiteTree)params.threadObjects[0];
+		Debugg.errln("@ doItemCalculation_Parallel  " + item);
 		NumberArray geneHappinessWithMoved = (NumberArray)params.threadObjects[1];
 		MesquiteInteger targetBranch = (MesquiteInteger)params.threadObjects[2];
 		MesquiteInteger itemBranch = (MesquiteInteger)params.threadObjects[3];
