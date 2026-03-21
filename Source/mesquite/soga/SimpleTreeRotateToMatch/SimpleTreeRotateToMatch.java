@@ -39,8 +39,8 @@ public class SimpleTreeRotateToMatch extends RotateTreeToMatchTree {
 		return "Rotates tree to match taxon sequence of other tree as well as it can, using a basic criterion of difference of ordering sequence";
 	}
 
-	public boolean rotate(MesquiteTree toBeRotated, MesquiteTree baseTree, MesquiteString resultMessage) {
-		return TreeUtil.rotateToMatch(toBeRotated, baseTree, false);
+	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
+		return TreeUtil.rotateToMatch(toBeAdjusted, baseTree, false);
 	}
 	
 	

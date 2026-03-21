@@ -151,6 +151,8 @@ public class ABBABABASurvey extends TreeWindowAssistantSGA {
 		MesquiteMenuItemSpec nextHigherMmis = addMenuItem("Next Higher Signal", new MesquiteCommand("nextHigher", this));
 		nextHigherMmis.setShortcut(KeyEvent.VK_OPEN_BRACKET); // left
 		mmis = addMenuItem("Show All Signals", new MesquiteCommand("showAll", this));
+		mmis.setShortcut(KeyEvent.VK_A); // all
+		mmis.setShortcutNeedsShift(true);
 		addMenuItem( "-", null);
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Select/Deselect Loci, Sites, or Gene Trees");
 		mmSelectSignal = addItemToSubmenu(null, mss, "Select/Deselect Discordant Signal...", makeCommand("selectDiscordant", this));
@@ -158,8 +160,6 @@ public class ABBABABASurvey extends TreeWindowAssistantSGA {
 		addItemToSubmenu(null, mss, "Why do the menu items above become disabled?", makeCommand("whenDimmed", this));
 		mmSelectSignal.setEnabled(false);
 		mmSelectConcordant.setEnabled(false);
-		mmis.setShortcut(KeyEvent.VK_A); // all
-		mmis.setShortcutNeedsShift(true);
 
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));

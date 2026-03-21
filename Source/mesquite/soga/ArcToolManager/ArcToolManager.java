@@ -20,6 +20,7 @@ import java.util.Vector;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
+import mesquite.lib.Debugg;
 import mesquite.lib.EmployeeNeed;
 import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteCommand;
@@ -692,7 +693,6 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	}
 
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
-	
 	}
 
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {

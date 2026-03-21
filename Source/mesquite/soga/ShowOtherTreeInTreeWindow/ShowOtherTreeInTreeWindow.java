@@ -41,6 +41,7 @@ import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MiniScroll;
 import mesquite.lib.ui.MousePanel;
+import mesquite.soga.lib.RotateTreeToMatchTree;
 import mesquite.soga.lib.GeneScoreOfTree;
 import mesquite.soga.lib.RotateTreeToMatchTree;
 import mesquite.trees.ShadeNumbersOnTree.ShadeNumbersOnTree;
@@ -435,13 +436,13 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 			int tries = 0;
 			boolean rotated = true;
 			while (tries++<20 && rotated){
-				extraRotated = ownerModule.rotatorTask.rotate(extraTree, mainTree, null);
+				extraRotated = ownerModule.rotatorTask.adjustTreeToMatch(extraTree, mainTree, null, null, null);
 				if (ownerModule.rotateMainTree.getValue()) {
-					ownerModule.rotatorTask.rotate(mainTree, extraTree, null);
+					ownerModule.rotatorTask.adjustTreeToMatch(mainTree, extraTree, null, null, null);
 				}
 				rotated = extraRotated || mainRotated;
 			}
-			extraRotated = ownerModule.rotatorTask.rotate(extraTree, mainTree, null);
+			extraRotated = ownerModule.rotatorTask.adjustTreeToMatch(extraTree, mainTree, null, null, null);
 		}
 		if (ownerModule.showColors.getValue()){
 			double[][] colorStatesM = new double[1][taxa.getNumTaxa()];
