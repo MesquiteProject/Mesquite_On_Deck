@@ -47,98 +47,26 @@ public class SimpleTreeStretchToMatch extends StretchTreeToMatchTree {
 	void recordNodeLocsBase(MesquiteTree tree, int node, NodePoints np, double distanceFromRoot){
 		np.nodePoints[node] = distanceFromRoot;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			recordNodeLocsBase(tree, d, np, distanceFromRoot+tree.getBranchLength(d, 1));
+			recordNodeLocsBase(tree, d, np, distanceFromRoot+tree.getBranchLength(d, 0));
 		}
 	}
 	void recordNodeLocsAdjust(MesquiteTree tree, int node, NodePoints np, double distanceFromRoot, int[] nodeCorrespondences){
-		np.nodePoints[nodeCorrespondences[node]] = distanceFromRoot;
+		if (nodeCorrespondences[node]>=0)
+			np.nodePoints[nodeCorrespondences[node]] = distanceFromRoot;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			recordNodeLocsAdjust(tree, d, np, distanceFromRoot+tree.getBranchLength(d, 1), nodeCorrespondences);
+			recordNodeLocsAdjust(tree, d, np, distanceFromRoot+tree.getBranchLength(d, 0), nodeCorrespondences);
 		}
 	}
-	class NodePoints {
-		double translate = 0;  //where zero should be offset from
-		double stretch = 1;
-		double center = 0; //distance from 0
-		double[] nodePoints;
-		int numSpaces;
-		public NodePoints(int numNodeSpaces){
-			nodePoints = new double[numNodeSpaces];
-			numSpaces = numNodeSpaces;
-			for (int i= 0; i<numSpaces; i++)
-				nodePoints[i] = -1;
+	void setNewBranchLengths(MesquiteTree tree, int node, NodePoints np, double distanceFromRootToMother, int[] nodeCorrespondences){
+		double stretchedDistFromRoot = distanceFromRootToMother;
+		if (nodeCorrespondences[node]>=0){
+			 stretchedDistFromRoot = np.stretchedValue(nodeCorrespondences[node]);
+		tree.setBranchLength(node, stretchedDistFromRoot-distanceFromRootToMother, false);
 		}
-
-		double stretchTranslate(double w){
-			//w is the raw value. To convert to new stretched value, multiply by stretch and then translate
-			return w*stretch + translate;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			setNewBranchLengths(tree, d, np, stretchedDistFromRoot, nodeCorrespondences);
 		}
-		void setTranslate(NodePoints base){
-			double avgPolarized = 0;
-			int count = 0;
-			for (int i= 0; i<numSpaces; i++){
-				double whAdj = nodePoints[i];
-				double whBase = base.nodePoints[i];
-				if (whAdj>=0 &&whBase>=0){  //this is a node in the adjust tree and base tree
-					avgPolarized += whAdj-whBase;
-					count++;
-				}
-			}
-			if (count == 0)
-				return;
-			avgPolarized = avgPolarized/count;
-			translate = -avgPolarized;
-		}
-		Point2D.Double distanceToOther(NodePoints base, Point2D.Double point){
-			if (point == null) point = new Point2D.Double(0.0, 0.0);
-			point.x = 0; point.y = 0;
-			double totalAbsDist = 0;
-			double avgPolarized = 0;
-			int count = 0;
-			for (int i= 0; i<numSpaces; i++){
-				double whAdj = nodePoints[i];
-				double whBase = base.nodePoints[i];
-				if (whAdj>=0 &&whBase>=0){  //this is a node in the adjust tree and base tree
-					double whAdjusted = stretchTranslate(whAdj);
-					totalAbsDist += Math.abs(whBase-whAdjusted);
-					avgPolarized += whAdjusted-whBase;
-					count++;
-				}
-			}
-			if (count == 0)
-				return point;
-			avgPolarized = avgPolarized/count;
-			point.x = totalAbsDist;
-			point.y = avgPolarized;
-			return point;
-		}
-		void minimizeDistanceToOther(NodePoints base){
-			setTranslate(base);
-			Debugg.errln("this AFTER " + this);
-			Point2D.Double dist = distanceToOther(base, null);
-			Debugg.errln("DISTANCE " + ts(dist.x) + " " +  ts(dist.y));
-
-
-		}
-		String ts(double d){
-			return MesquiteDouble.toStringDigitsSpecified(d, 4);
-		}
-		public String toString(){
-			String s = "NP translate " + ts(translate) + " stretch " + ts(stretch) + "\n  raw:"; 
-			String s2 = "";
-			for (int i= 0; i<numSpaces; i++){
-				double whAdj = nodePoints[i];
-				if (whAdj>=0){  //this is a node in the adjust tree and base tree
-					s += " [" + i+ "] " + ts(whAdj);
-					s2 += " [" + i+ "] " + ts(stretchTranslate(whAdj));
-				}
-			}
-			s +="\n  stretched: " + s2;
-			return s;
-		}
-
 	}
-
 
 	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
 		nodeMatcher.setTargetTree(baseTree, baseTree.getRoot());
@@ -146,14 +74,17 @@ public class SimpleTreeStretchToMatch extends StretchTreeToMatchTree {
 		int numNodeSpacesBase = baseTree.getNumNodeSpaces();
 		NodePoints baseNP = new NodePoints(numNodeSpacesBase);
 		recordNodeLocsBase(baseTree, baseTree.getRoot(), baseNP, 0);
-		Debugg.errln("############ BASE " + baseNP);
+		baseNP.process();
 
 		NodePoints adjustNP = new NodePoints(numNodeSpacesBase);
 		recordNodeLocsAdjust(toBeAdjusted, toBeAdjusted.getRoot(), adjustNP, 0, nodeCorrespondences);
-		Debugg.errln(">>>>>>>> ADJUST BEFORE " + adjustNP);
+		adjustNP.process();
 		adjustNP.minimizeDistanceToOther(baseNP);
-
-		//if total mismatch, then 
+		setNewBranchLengths(toBeAdjusted, toBeAdjusted.getRoot(), adjustNP, 0, nodeCorrespondences);
+		if (strain != null)
+			strain.setValue(adjustNP.distanceToOther(baseNP));
+		if (offset != null)
+			offset.setValue(adjustNP.center-baseNP.center);
 		return true;
 	}
 
@@ -161,4 +92,122 @@ public class SimpleTreeStretchToMatch extends StretchTreeToMatchTree {
 
 }
 
+/*===================================================*/
+class NodePoints {
+	//double translate = 0;  //where zero should be offset from
+	double stretch = 1;
+	double center = 0; //distance from 0
+	double[] nodePoints; //index is base tree nodes regardless of tree examined!
+	int numSpaces;
+	public NodePoints(int numNodeSpaces){
+		nodePoints = new double[numNodeSpaces];
+		numSpaces = numNodeSpaces;
+		for (int i= 0; i<numSpaces; i++)
+			nodePoints[i] = -1;
+	}
+
+	double stretchedValue(int baseNode){
+		//w is the raw value. To convert to new stretched value, multiply by stretch and then translate
+		return nodePoints[baseNode]*stretch;
+	}
+	void process(){
+		center = avg();
+	}
+	double avg(){
+		double sum = 0;
+		int count = 0;
+		for (int i= 0; i<numSpaces; i++){
+			double p = nodePoints[i];
+			if (p>=0){  //this is a node in the adjust tree and base tree
+				sum += p*stretch;
+				count++;
+			}
+		}
+		if (count == 0)
+			return 0;
+		return sum/count;
+	}
+	double distanceToOther(NodePoints target){
+		double totalAbsDist = 0;
+		int count = 0;
+		for (int i= 0; i<numSpaces; i++){
+			double pThis = nodePoints[i];
+			double pTarget = target.nodePoints[i];
+			if (pThis>=0 &&pTarget>=0){  //this is a node in the adjust tree and base tree
+				double pThisTranslateStretched = stretch*(pThis-center);
+				double pTargetTranslateStretched = target.stretch*(pTarget-target.center);
+				totalAbsDist += Math.abs(pTargetTranslateStretched-pThisTranslateStretched);
+				count++;
+			}
+		}
+		if (count == 0)
+			return 0;
+		return totalAbsDist;
+	}
+	double[] tenPoints = new double[10];
+	void minimizeDistanceToOther(NodePoints base){
+		center = avg();
+		if (center == 0)
+			return;
+		base.center = base.avg();
+		double prevDist = distanceToOther(base);
+		double initStretch = base.center/center;
+		stretch = initStretch;
+		double dist = distanceToOther(base);
+
+		while (prevDist>dist){
+			stretch *= 1.1;
+			prevDist = dist;
+			dist = distanceToOther(base); 
+		}
+		double maxStretch = stretch; //now stretch is a bit too big
+		double distAtMax = dist;
+
+		stretch = initStretch;
+		while (prevDist>dist){
+			stretch *= 0.9;
+			prevDist = dist;
+			dist = distanceToOther(base); 
+		}
+		double minStretch = stretch; //now stretch is a bit too small
+		double distAtMin = dist;
+
+		while (Math.abs(maxStretch-minStretch)>0.0001){
+			int lowestOf10 = -1;
+			double minOf10 = distAtMin;
+			for (int i= 0; i<10; i++){
+				stretch = minStretch + i*(maxStretch-minStretch)/10.0;
+				double tempDist = distanceToOther(base); 
+				if (tempDist<minOf10) {
+					minOf10 = tempDist;
+					lowestOf10 = i;
+				}
+			}
+			dist = minOf10;
+			stretch = minStretch +lowestOf10*(maxStretch-minStretch)/10.0;
+			double newMin = minStretch + (lowestOf10-2)*(maxStretch-minStretch)/10.0;
+			double newMax = minStretch + (lowestOf10+2)*(maxStretch-minStretch)/10.0;
+			if (newMin>minStretch) minStretch = newMin;
+			if (newMax<maxStretch) maxStretch = newMax;
+		}
+		center = avg();
+	}
+	String ts(double d){
+		return MesquiteDouble.toStringDigitsSpecified(d, 4);
+	}
+	public String toString(){
+		String s = "NP center " + ts(center) + " stretch " + ts(stretch) + "\nstretched:"; 
+		String s2 = "";
+		for (int i= 0; i<numSpaces; i++){
+			double whAdj = nodePoints[i];
+			if (whAdj>=0){  //this is a node in the adjust tree and base tree
+			//	s += " [" + i+ "] " + ts(whAdj);
+				s += " [" + i+ "] " + ts(stretchedValue(i));
+			}
+		}
+	//	s +="\n  stretched: " + s2;
+		return s;
+	}
+
+}
 

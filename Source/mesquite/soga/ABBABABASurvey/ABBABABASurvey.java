@@ -97,7 +97,7 @@ import mesquite.soga.lib.ArcUtils;
 	Thus, B is the donor node, and the introgressed node is either C or D.
 
  * */
-public class ABBABABASurvey extends TreeWindowAssistantSGA {
+public class ABBABABASurvey extends TreeWindowAssistantISGA {
 
 	ABBABABACalculator calculatorTask;
 	ABBABABASurveyOperator operator = null;

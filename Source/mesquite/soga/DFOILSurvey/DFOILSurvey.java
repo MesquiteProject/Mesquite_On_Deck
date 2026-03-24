@@ -68,7 +68,7 @@ import mesquite.soga.lib.GhostParserResult;
 
 /*======================================================================== */
 
-public class DFOILSurvey extends TreeWindowAssistantSGA {
+public class DFOILSurvey extends TreeWindowAssistantISGA {
 
 	AB5Calculator calculatorTask;
 	DFOILSearchOperator operator = null;

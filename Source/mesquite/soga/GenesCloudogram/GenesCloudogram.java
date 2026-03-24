@@ -26,6 +26,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayLegendSimpleText;
 import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.ui.ColorDistribution;
@@ -39,16 +40,17 @@ import mesquite.soga.lib.StretchTreeToMatchTree;
 import mesquite.soga.lib.TreeNodeMatcher;
 
 /* ======================================================================== */
-public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
+public class GenesCloudogram extends TreeWindowAssistantISGA { //SHOULD BE ONE TREE ONLY
 	CloudogramExtra cloudExtra;
 	AdjustTreeToMatchTree rerootTask, rotateTask, stretchTask;
 	TreeSourceDefinite extraTreeSource;
 	MesquiteMenuItemSpec nextGeneTreeMMS;
 
 	/* TO DO:
-	 * snapshot of rerooter
+	 * snapshot of rerooter, etc.
+	 * Fix rerooter near root by adding implicit outgroup for each of basal split
 	 * toggle for live updating
-	 * toggle for tree muting
+	 * options for tree muting
 	 * */
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
@@ -56,11 +58,11 @@ public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 		rerootTask = (AdjustTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Rerooting method to match species tree");
 		rotateTask = (AdjustTreeToMatchTree)hireNamedEmployee(AdjustTreeToMatchTree.class, "#SimpleTreeRotateToMatch");
 		stretchTask = (AdjustTreeToMatchTree)hireNamedEmployee(StretchTreeToMatchTree.class, "#SimpleTreeStretchToMatch");
-		
+
 		makeMenu("Cloudogram");
 		addMenuItem( "Close Cloudogram", makeCommand("closeCloudogram",  this));
 		addMenuSeparator( );
-		addMenuItem( "Draw", makeCommand("repaint",  this));
+		addMenuItem( "Draw Clouds", makeCommand("repaint",  this));
 		addMenuSeparator( );
 		nextGeneTreeMMS = addMenuItem("Show Individual Gene Trees", new MesquiteCommand("nextGeneTree", this));
 		nextGeneTreeMMS.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
@@ -146,8 +148,13 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 	ArcToolManager atManager;
 	protected NameReference excludeNR, focalCladeNR;
 	boolean redrawNeeded = false;
+	boolean pleaseRedraw = false;
+	boolean drawnOnce = false;
 	int geneTreeShown = -1;
 	MesquiteTree myTree;
+	TreeDisplayLegendSimpleText legend;
+	String legendMessage = "";
+
 	public CloudogramExtra (GenesCloudogram ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
@@ -156,46 +163,43 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
 		if (atManager != null)
 			atManager.registerToListen(this);
+		legend = new TreeDisplayLegendSimpleText(treeDisplay);
+		legend.setSize(600, 400);
+		resetLegend();
+		addPanelPlease(legend);
+		legend.setVisible(true);
 
 	}
 	public void changed(Object caller, Object obj, Notification notification) {
 		if (caller == atManager && obj instanceof NameReference){
 			NameReference whatChangedNR = (NameReference)obj;
 			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(focalCladeNR))
+				redrawNeeded = true;
+				resetLegend();
 				treeDisplay.repaint();
 		}
 	}
-	/*.................................................................................................................*/
-	double[] gx, gy, bestCorrespondence;
-	int[] nodeCorrespondences;
-	boolean[][] geneCladeMembership;
-	boolean[][] speciesCladeMembership;
-	int[][] nodeCorrespondenceCandidates;
-
-	void mergeGeneMembers(int collecting, int donating){
-		for (int k = 0; k<geneCladeMembership[donating].length; k++)
-			geneCladeMembership[collecting][k] = geneCladeMembership[collecting][k] || geneCladeMembership[donating][k];
-	}
-	void mergeSpeciesMembers(int collecting, int donating){
-		for (int k = 0; k<speciesCladeMembership[donating].length; k++)
-			speciesCladeMembership[collecting][k] = speciesCladeMembership[collecting][k] || speciesCladeMembership[donating][k];
-	}
-	double overlapOfTaxaMembership(boolean[] speciesTaxa, boolean[] geneTaxa){
-		//Jaccard coefficient
-		int countUnion =0;
-		int countIntersection = 0;
-		for (int i=0; i<speciesTaxa.length && i<geneTaxa.length; i++){
-			if (speciesTaxa[i] || geneTaxa[i]){
-				countUnion++;
-				if (speciesTaxa[i] && geneTaxa[i])
-					countIntersection++;
-			}
+	/* ................................................................................................................. */
+	void resetLegend(){
+		String s ="Cloudogram\n";
+		boolean w = false;
+		if ((!drawnOnce || pleaseRedraw || redrawNeeded) && geneTreeShown <0){
+			w = true;
+			s += "To show clouds of gene trees, select Draw Clouds from Cloudogram menu\n---\n";
 		}
-		if (countUnion == 0)
-			return 0;
-		else 
-			return 1.0*countIntersection/countUnion;
+
+		if (!StringUtil.blank(legendMessage))
+			s += "\n" + legendMessage;
+		s += "\n\n";
+		if (!w)
+			s += "\n---\nIf no gene tree clouds are showing, select Draw Clouds from Cloudogram menu\n";
+		legend.setText(s);
+		legend.checkSize();
 	}
+	/*.................................................................................................................*/
+	double[] gx, gy;
+	int[] nodeCorrespondences;
+
 
 	void resetNodeLocStorage(int numNodeSpacesG){
 		if (gx == null || gx.length<numNodeSpacesG){
@@ -203,162 +207,19 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 			gy = new double[numNodeSpacesG];
 		}
 		for (int i = 0; i<gx.length; i++){
-			gx[i] = -1;
-			gy[i] = -1;
-		}	
-	}
-	/*void resetGeneTreeStorage(int numNodeSpacesG, int numTaxa){
-		if (gx == null || gx.length<numNodeSpacesG){
-			gx = new double[numNodeSpacesG];
-			gy = new double[numNodeSpacesG];
-			bestCorrespondence = new double[numNodeSpacesG];
-			nodeCorrespondences = new int[numNodeSpacesG];
-			geneCladeMembership = new boolean[numNodeSpacesG][numTaxa];
-			nodeCorrespondenceCandidates = new int[numNodeSpacesG][numTaxa]; //actually second is all the nodes of the species tree, but they are lined up in order, and can't be more than numTaxa
-		}
-		else if (geneCladeMembership[0].length<numTaxa){ //the two should be at same time
-			geneCladeMembership = new boolean[numNodeSpacesG][numTaxa];
-			nodeCorrespondenceCandidates = new int[numNodeSpacesG][numTaxa]; //actually second is all the nodes of the species tree, but they are lined up in order, and can't be more than numTaxa
-		}
-		for (int i = 0; i<gx.length; i++){
-			gx[i] = -1;
-			gy[i] = -1;
-			bestCorrespondence[i] = -1;
-			nodeCorrespondences[i] = -1;
-			for (int k = 0; k<geneCladeMembership[i].length; k++){
-				geneCladeMembership[i][k] = false;
-				nodeCorrespondenceCandidates[i][k]=-1;
-			}
-		}	
-	}
-	void resetSpeciesTreeStorage(int numNodeSpacesS, int numTaxa){
-		if (speciesCladeMembership== null || speciesCladeMembership.length < numNodeSpacesS){
-			speciesCladeMembership = new boolean[numNodeSpacesS][numTaxa];
-		}
-		else if (speciesCladeMembership[0].length<numTaxa){ //the two should be at same time
-			speciesCladeMembership = new boolean[numNodeSpacesS][numTaxa];
-		}
-		for (int i = 0; i<speciesCladeMembership.length; i++){
-			for (int k = 0; k<speciesCladeMembership[i].length; k++)
-				speciesCladeMembership[i][k] = false;
+			gx[i] = MesquiteDouble.unassigned;
+			gy[i] = MesquiteDouble.unassigned;
 		}	
 	}
 
-	/*.................................................................................................................*
-	void addCandidate(int[] ncc, int candidate){
-		for (int i = 0; i<ncc.length; i++){
-			if (ncc[i]<=0) {
-				ncc[i] = candidate;
-				return;
-			}
+	void pixelsToBranchLengths(MesquiteTree tree, int node, double[] pixels){
+		if (node != tree.getRoot())
+			tree.setBranchLength(node, Math.abs(pixels[node]-pixels[tree.motherOfNode(node)]), false);
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			pixelsToBranchLengths(tree, d, pixels);
 		}
 	}
-	void deleteCandidates(int[] ncc){
-		for (int i = 0; i<ncc.length; i++)
-			ncc[i] = -1;
-	}
-	boolean anyCandidates(int[] ncc){
-		return ncc[0]>0;
-	}
-	void countSpeciesCladeMembership(MesquiteTree speciesTree, int node) {
-		if (speciesTree.nodeIsTerminal(node)){
-			int taxon = speciesTree.taxonNumberOfNode(node);
-			speciesCladeMembership[node][taxon] = true;
-		}
-		else {
-			for (int d = speciesTree.firstDaughterOfNode(node); speciesTree.nodeExists(d); d = speciesTree.nextSisterOfNode(d)){
-				countSpeciesCladeMembership(speciesTree, d);
-				mergeSpeciesMembers(node, d);
-			}
-		}
-	}	
-	/*.................................................................................................................*
-	public double findBestMatchesCladeSpeciesTree(MesquiteTree speciesTree, int node, boolean[] taxaToMatch, int geneNode) {
-		if (speciesTree.nodeIsInternal(node)){
-			double bestMatchDaughterClade = 0;
-			for (int d = speciesTree.firstDaughterOfNode(node); speciesTree.nodeExists(d); d = speciesTree.nextSisterOfNode(d)){
-				double dM = findBestMatchesCladeSpeciesTree(speciesTree, d, taxaToMatch, geneNode);
-				if (dM > bestMatchDaughterClade)
-					bestMatchDaughterClade = dM;
-			}
-			//need to pass down # gene clade tips in species clade and # tips in species clade
-			double cladeOverlap = overlapOfTaxaMembership(taxaToMatch, speciesCladeMembership[node]);
-			if (cladeOverlap> 0){
-				//if greater than previous best, then choose it. If equal, then choose among equals based on which has better overlap from 
-				if (cladeOverlap > bestCorrespondence[geneNode]) { 
-					deleteCandidates(nodeCorrespondenceCandidates[geneNode]);
-					addCandidate(nodeCorrespondenceCandidates[geneNode], node);
-					bestCorrespondence[geneNode] = cladeOverlap;
-					return cladeOverlap;
-				}
-				else if (cladeOverlap == bestCorrespondence[geneNode]){
-					//if equal to previous best, then choose among equals based on which has better overlap between mother clade in gene tree, and this node in species tree 
-					addCandidate(nodeCorrespondenceCandidates[geneNode], node);
-				}
 
-			}
-			else
-				return bestMatchDaughterClade;
-		}
-		return 0;
-	}	
-	/*.................................................................................................................*
-	public void findCandidateCorrespondingNodes(MesquiteTree geneTree, int geneNode, MesquiteTree speciesTree, int drawnRoot) {
-		if (geneTree.nodeIsTerminal(geneNode)){
-			int taxon = geneTree.taxonNumberOfNode(geneNode);
-			int nodeInSpeciesTree = speciesTree.nodeOfTaxonNumber(taxon);
-			if (nodeInSpeciesTree > 0 && speciesTree.isAncestor(drawnRoot, nodeInSpeciesTree))
-				nodeCorrespondences[geneNode] = nodeInSpeciesTree;
-			else
-				nodeCorrespondences[geneNode] = -1;
-			geneCladeMembership[geneNode][taxon] = true;
-		}
-		else {
-			for (int d = geneTree.firstDaughterOfNode(geneNode); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
-				findCandidateCorrespondingNodes(geneTree, d, speciesTree, drawnRoot);
-				mergeGeneMembers(geneNode, d);
-			}
-			//At this point we have the terminal taxa membership at node. Ask which species node correspondes most closely, and then get it x, y
-			deleteCandidates(nodeCorrespondenceCandidates[geneNode]);
-			findBestMatchesCladeSpeciesTree(speciesTree, speciesTree.getRoot(), geneCladeMembership[geneNode], geneNode);
-		}
-	}	
-	/*.................................................................................................................*
-	public void findCorrespondingNodes(MesquiteTree geneTree, int geneNode, MesquiteTree speciesTree, int drawnRoot) {
-		if (geneTree.nodeIsInternal(geneNode)){
-			for (int d = geneTree.firstDaughterOfNode(geneNode); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
-				findCorrespondingNodes(geneTree, d, speciesTree, drawnRoot);
-			}
-			if (anyCandidates(nodeCorrespondenceCandidates[geneNode])){
-				//now, in nodeCorrespondenceCandidates[node], should be the best species node matches
-				double bestMotherMatch = 0;
-				int bestCandidate = -1;
-				int gMother = geneTree.motherOfNode(geneNode);
-				for (int i = 0; i<nodeCorrespondenceCandidates[geneNode].length && nodeCorrespondenceCandidates[geneNode][i]>=0; i++){
-					int candidate = nodeCorrespondenceCandidates[geneNode][i];
-					if (candidate == speciesTree.getRoot()){
-						bestCandidate = candidate;
-						break;
-					}
-					double cladeOverlap = overlapOfTaxaMembership(geneCladeMembership[gMother], speciesCladeMembership[candidate]);
-
-					if (cladeOverlap > 0 && cladeOverlap >= bestMotherMatch){
-						bestCandidate = candidate;
-						bestMotherMatch = cladeOverlap;
-					}
-				}
-
-				if (drawnRoot == bestCandidate || speciesTree.isAncestor(drawnRoot, bestCandidate))
-					nodeCorrespondences[geneNode] = bestCandidate;
-				else
-					nodeCorrespondences[geneNode] = -1;
-			}
-			else
-				nodeCorrespondences[geneNode] = -1;
-			//	Debugg.errln(" found at species  node" + nodeCorrespondences[geneNode]);
-
-		}
-	}	
 	/*.................................................................................................................*/
 	String taxaList(boolean[] taxa){
 		String s = "";
@@ -370,11 +231,11 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 	Random rng = new Random();
 	double choose(double current, double option, boolean LT){
 		if (LT){
-			if (current == -1 || current<option)
+			if (current == MesquiteDouble.unassigned || current<option)
 				return option;
 		}
 		else {
-			if (current == -1 || current>option)
+			if (current == MesquiteDouble.unassigned || current>option)
 				return option;
 		}
 		return current;
@@ -391,10 +252,10 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 		return (rng.nextDouble()-0.5)*randomBlock;
 	}
 
-	public void nodeLocsGeneTree(MesquiteTree geneTree, int geneNode, int drawnSpeciesRoot) {
-		double rootmostDaughter = -1;
+	public void nodeLocsGeneTreeWithoutLengths(MesquiteTree geneTree, int geneNode, int drawnSpeciesRoot) {
+		double rootmostDaughter = MesquiteDouble.unassigned;
 		for (int d = geneTree.firstDaughterOfNode(geneNode); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
-			nodeLocsGeneTree(geneTree, d, drawnSpeciesRoot);
+			nodeLocsGeneTreeWithoutLengths(geneTree, d, drawnSpeciesRoot);
 			if (treeDisplay.isUp() || treeDisplay.isDown())
 				rootmostDaughter= choose(rootmostDaughter, gy[d], treeDisplay.isUp());
 			else if (treeDisplay.isRight() || treeDisplay.isLeft())
@@ -422,12 +283,38 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 			gy[geneNode] = treeDisplay.getTreeDrawing().y[nodeCorrespondences[geneNode]] + randomY + daughterBoostY;
 		}
 		else {
-			gx[geneNode] = -1;
-			gy[geneNode] = -1;
+			gx[geneNode] = MesquiteDouble.unassigned;
+			gy[geneNode] = MesquiteDouble.unassigned;
 		}
 
 	}
 
+	public void nodeLocsGeneTreeWithLengths(MesquiteTree geneTree, int geneNode, double mothersPixel) {
+		double thisPixel = mothersPixel;
+		if (nodeCorrespondences[geneNode] >0){
+			if (treeDisplay.isUp() || treeDisplay.isDown())
+				gx[geneNode] = treeDisplay.getTreeDrawing().x[nodeCorrespondences[geneNode]];
+			else if (treeDisplay.isRight() || treeDisplay.isLeft())
+				gy[geneNode] = treeDisplay.getTreeDrawing().y[nodeCorrespondences[geneNode]];
+			double thisLength = geneTree.getBranchLength(geneNode, 0);
+			if (treeDisplay.isUp())
+				gy[geneNode] = thisPixel = mothersPixel - thisLength;
+			else if (treeDisplay.isDown())
+				gy[geneNode] = thisPixel = mothersPixel + thisLength;
+			else if (treeDisplay.isRight())
+				gx[geneNode] = thisPixel = mothersPixel + thisLength;
+			else if ( treeDisplay.isLeft())
+				gx[geneNode] = thisPixel = mothersPixel - thisLength;
+		}
+		else {
+			gx[geneNode] = MesquiteDouble.unassigned;
+			gy[geneNode] = MesquiteDouble.unassigned;
+		}
+		for (int d = geneTree.firstDaughterOfNode(geneNode); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
+			nodeLocsGeneTreeWithLengths(geneTree, d, thisPixel);
+		}
+
+	}
 
 	/*.................................................................................................................*/
 	void drawGeneTree(MesquiteTree geneTree,int node, Graphics g, MesquiteTree speciesTree,  int drawnRoot) {
@@ -436,17 +323,17 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 				drawGeneTree(geneTree,d, g, speciesTree, drawnRoot);
 				if (anyExcluded && (ArcUtils.isDesignatedNode(speciesTree, d, excludeNR) || ArcUtils.isDesignatedNode(speciesTree, node, excludeNR))){
 				}
-				else if (gx[node]> 0 && gy[node]>0 && gx[d]>0 && gy[d]>0) {
-					Graphics2D g2 = (Graphics2D)g.create();
+				else if (MesquiteDouble.isCombinable(gx[node]) && MesquiteDouble.isCombinable(gy[node]) && MesquiteDouble.isCombinable(gx[d]) && MesquiteDouble.isCombinable(gy[d])) {
+					//Graphics2D g2 = (Graphics2D)g.create();
 					if (focalCladeInSpeciesTree<0 || (speciesTree.isAncestor(focalCladeInSpeciesTree, nodeCorrespondences[node]) || speciesTree.isAncestor(focalCladeInSpeciesTree, nodeCorrespondences[d]))){
 						if (nodeCorrespondences[node] == drawnRoot)
-							GraphicsUtil.drawLine(g2, gx[node], gy[node], gx[d], gy[d], rootDaughterThickness);
+							GraphicsUtil.drawLine(g, gx[node], gy[node], gx[d], gy[d], rootDaughterThickness);
 						else 
-							GraphicsUtil.drawLine(g2, gx[node], gy[node], gx[d], gy[d], focalThickness);
+							GraphicsUtil.drawLine(g, gx[node], gy[node], gx[d], gy[d], focalThickness);
 					}
 					else 
-						GraphicsUtil.drawLine(g2, gx[node], gy[node], gx[d], gy[d], outerThickness);
-					g2.dispose();
+						GraphicsUtil.drawLine(g, gx[node], gy[node], gx[d], gy[d], outerThickness);
+					//g2.dispose();
 				}
 			}
 		}
@@ -455,37 +342,77 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 
 	int focalCladeInSpeciesTree =-1;
 	boolean anyExcluded = false;
+	boolean useBranchLengths = true;
+	boolean branchLengthFit = false;
+	int numGeneTreesDrawn = 0;
 	//MesquiteTimer[] timers = MesquiteTimer.makeTimers(6);
-	AlphaComposite alphaCompositeP1 =  AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.1f);
-	AlphaComposite alphaCompositeP01 =  AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.01f);
-	AlphaComposite alphaCompositeP005 =  AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.005f);
-	AlphaComposite alphaCompositeP001 =  AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.001f);
+	MesquiteDouble lengthsCenterOffset = new MesquiteDouble();
 	double rootDaughterThickness, focalThickness, outerThickness;
 	TreeNodeMatcher nodeMatcher = new TreeNodeMatcher();
-	
+
+	/*....##############################################################################....*/
+	/*....##############################################################################....*/
+	/*....##############################################################################....*/
 	void prepareAndDrawGeneTree(Taxa taxa, MesquiteTree speciesTree, int drawnRoot, MesquiteTree geneTree, int treeToShow, Graphics g){
 		MesquiteTree gT = (MesquiteTree)module.extraTreeSource.getTree(taxa, treeToShow);
 		if (geneTreeShown>=0) Debugg.errln("gene tree " + gT.writeTree());
 		//clone gene tree because we don't want to change it
 		geneTree.setToClone(gT);
 		//for each gene tree, reroot it for deep coalescence, and rotate is simply
-		
+
 		//MUST TURN REROOT BACK ON ONCE STRETCH IS BUILT
-	//	module.rerootTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
+		//Reroot tree to approximate species tree
+		module.rerootTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
+
+		//Rotate nodes to appoximate sequence in species tree
 		module.rotateTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
-		module.stretchTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
+
+		lengthsCenterOffset.setToUnassigned();
+		//Stretch gene tree to best fit into species tree
+		if (useBranchLengths && treeDisplay.showBranchLengths() && geneTree.hasBranchLengths()){
+			module.stretchTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, lengthsCenterOffset, null);
+		}
 		//then using current tip places, do simply draw down diagonal tree
 		nodeCorrespondences = nodeMatcher.getNodesCorrespondingToTargetTree(geneTree, drawnRoot);
 		resetNodeLocStorage(geneTree.getNumNodeSpaces());
-		nodeLocsGeneTree(geneTree, geneTree.getRoot(), drawnRoot);
+		if (useBranchLengths && treeDisplay.showBranchLengths() && geneTree.hasBranchLengths()){
+			branchLengthFit = true;
+			double rootPixel = 0;
+			if (treeDisplay.isUp())
+				rootPixel = treeDisplay.getTreeDrawing().y[speciesTree.getRoot()]+lengthsCenterOffset.getValue();
+			else if (treeDisplay.isDown())
+				rootPixel = treeDisplay.getTreeDrawing().y[speciesTree.getRoot()]-lengthsCenterOffset.getValue();
+			else if (treeDisplay.isRight())
+				rootPixel = treeDisplay.getTreeDrawing().x[speciesTree.getRoot()]-lengthsCenterOffset.getValue();
+			else if ( treeDisplay.isLeft())
+				rootPixel = treeDisplay.getTreeDrawing().x[speciesTree.getRoot()]+lengthsCenterOffset.getValue();
+			nodeLocsGeneTreeWithLengths(geneTree, geneTree.getRoot(), rootPixel);
+			if (geneTreeShown>=0 && speciesTree.isAncestor(drawnRoot, nodeCorrespondences[geneTree.getRoot()]))
+				GraphicsUtil.fillOval(g, gx[geneTree.getRoot()], gy[geneTree.getRoot()], 16, 16);
+		}
+		else
+			nodeLocsGeneTreeWithoutLengths(geneTree, geneTree.getRoot(), drawnRoot);
 		drawGeneTree(geneTree, geneTree.getRoot(), g, speciesTree, drawnRoot);
 	}
 	/*....##############################################################################....*/
+	/*....##############################################################################....*/
+	/*....##############################################################################....*/
 	void drawOnTreeInner(Tree tree, int drawnRoot, Graphics g, boolean printing) {
-		if (geneTreeShown<0 && !printing && !redrawNeeded)
+		numGeneTreesDrawn = 0;
+		if (geneTreeShown<0 && !printing && !pleaseRedraw) {
 			return;
+		}
 		Taxa taxa = tree.getTaxa();
-		MesquiteTree speciesTree = (MesquiteTree)tree;
+		MesquiteTree speciesTree = new MesquiteTree(taxa);
+		speciesTree.setToClone((MesquiteTree)tree);//make clone and reset branch lengths to be pixel based 
+		if (useBranchLengths && treeDisplay.showBranchLengths()){
+			double[] pixels = null;
+			if (treeDisplay.isUp() || treeDisplay.isDown())
+				pixelsToBranchLengths(speciesTree, speciesTree.getRoot(), treeDisplay.getTreeDrawing().y);
+			else
+				pixelsToBranchLengths(speciesTree, speciesTree.getRoot(), treeDisplay.getTreeDrawing().x);
+		}
+		branchLengthFit = false;
 		nodeMatcher.setTargetTree(speciesTree, drawnRoot);
 		int numTrees = module.extraTreeSource.getNumberOfTrees(taxa);
 		focalCladeInSpeciesTree = 	ArcUtils.findDesignatedNode((MesquiteTree)speciesTree, focalCladeNR);
@@ -494,16 +421,16 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 			ArcUtils.designateInternals(speciesTree, speciesTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 		Composite composite = ColorDistribution.getComposite(g);
 		if (geneTreeShown>=0){
-			ColorDistribution.setComposite(g, alphaCompositeP1);
-			focalThickness = 8;
-			rootDaughterThickness = 8;
+			ColorDistribution.setComposite(g, ColorDistribution.alphaComposite2);
+			focalThickness = 6;
+			rootDaughterThickness = 4;
 			outerThickness = 2;
 		}
 		else {
 			if (numTrees >50)
-				ColorDistribution.setComposite(g, alphaCompositeP01);
+				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite03);
 			else
-				ColorDistribution.setComposite(g, alphaCompositeP1);
+				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite1);
 			focalThickness = 1000.0/numTrees;
 			rootDaughterThickness = 250.0/numTrees;
 			outerThickness = 100.0/numTrees;
@@ -513,6 +440,8 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 				rootDaughterThickness = 2.0;
 			if (outerThickness>1.0)
 				outerThickness = 1.0;
+			if (printing)
+				focalThickness = 1;
 		}
 		Color c = g.getColor();
 		g.setColor(ColorDistribution.strongGreen);
@@ -521,20 +450,37 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 			prepareAndDrawGeneTree(taxa, speciesTree, drawnRoot, geneTree, geneTreeShown, g);
 		}
 		else
-			for (int ig = 0; ig< numTrees; ig++)
+			for (int ig = 0; ig< numTrees; ig++){
 				prepareAndDrawGeneTree(taxa, speciesTree, drawnRoot, geneTree, ig, g);
+				numGeneTreesDrawn ++;
+			}
 
 		ColorDistribution.setComposite(g, composite);
 		g.setColor(c);
+		if (useBranchLengths && treeDisplay.showBranchLengths() && branchLengthFit)
+			legendMessage = "Branch-length fitting: Gene trees placed on species tree using rescaled branch lengths based on a criterion that is heuristic, NOT based on population genetics theory.";
+		else 
+			legendMessage = "Topology-only fitting: Gene trees placed on species tree by approximate matches of clade composition, NOT based on population genetics theory.";
+		if (numGeneTreesDrawn>0)
+			legendMessage += "\n" + numGeneTreesDrawn + " gene trees drawn";
+		pleaseRedraw = false;
 		redrawNeeded = false;
+		drawnOnce = true;
+		resetLegend();
 	}
 
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
 		drawOnTreeInner(tree, drawnRoot, g, false);
+		Debugg.errln("Gene trees drawn in painting: " + numGeneTreesDrawn + " g " + (g instanceof Graphics2D) + " " + g);
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
+		
+		boolean wasPR = pleaseRedraw;
+		pleaseRedraw = true;
 		drawOnTreeInner(tree, node, g, true);
+		Debugg.errln("Gene trees drawn in printing: " + numGeneTreesDrawn + " g " + (g instanceof Graphics2D) + " " + g);
+		pleaseRedraw = wasPR;
 	}
 
 	/**return a text version of information at node*/
@@ -592,15 +538,16 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 	}
 
 	void refresh(){
-		redrawNeeded = true;
+		pleaseRedraw = true;
+		resetLegend();
 		treeDisplay.repaint();
 	}
-	public boolean requestMuteTree(){
-		return true;
+	public int requestMuteTree(){
+		return 1;
 	}
 	public void setTree(Tree tree) {
 		myTree = (MesquiteTree)tree;
-		//doCalcs(myTree);
+		redrawNeeded = true;
 	}
 
 	public void disposing(Object obj) {

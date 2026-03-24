@@ -34,11 +34,10 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.soga.lib.AdjustTreeToMatchTree;
+import mesquite.soga.lib.RerootTreeToMatchTree;
 
 /* ======================================================================== */
 public class CoalescenceRerootAlter extends TreeAltererMult {
-	int treeNumber = 0;
-	String notRooted = "";
 	OneTreeSource oneTreeSourceTask;
 	AdjustTreeToMatchTree adjustorTask;
 	/*.................................................................................................................*/
@@ -46,7 +45,7 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 		oneTreeSourceTask = (OneTreeSource)hireEmployee(OneTreeSource.class, "Source of containing tree");
 		if (oneTreeSourceTask == null)
 			return sorry(getName() + " couldn't start because a current tree was not found.");
-		adjustorTask = (AdjustTreeToMatchTree)hireNamedEmployee(AdjustTreeToMatchTree.class, "#CoalescenceReroot");
+		adjustorTask = (AdjustTreeToMatchTree)hireNamedEmployee(RerootTreeToMatchTree.class, "#CoalescenceReroot");
 		return true;
   	 }
 	/*.................................................................................................................*/
