@@ -70,7 +70,7 @@ import mesquite.soga.lib.GhostParserResult;
 /* TODO:
 
  * */
-public class GhostParserSurvey extends TreeWindowAssistantSGA {
+public class GhostParserSurvey extends TreeWindowAssistantISGA {
 
 	GhostParserOperator operator = null;
 	GhostParserRunner ghostRunner;

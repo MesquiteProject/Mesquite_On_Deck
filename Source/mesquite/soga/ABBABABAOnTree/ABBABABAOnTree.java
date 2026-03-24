@@ -52,7 +52,7 @@ import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ArcUtils;
 
 /*======================================================================== */
-public class ABBABABAOnTree extends TreeWindowAssistantSGA {
+public class ABBABABAOnTree extends TreeWindowAssistantISGA {
 
 	ABBABABACalculator calculatorTask;
 	Vector traces;

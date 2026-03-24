@@ -59,7 +59,7 @@ import mesquite.soga.lib.GeneScoreOfTree;
 			BUT that may because the move allows townsendii & longimanus to form a clade!!!
  */
 /* ======================================================================== */
-public class GenePrefBranchMoveMap extends TreeWindowAssistantSGA {  //SHOULD BE ONE TREE ONLY
+public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD BE ONE TREE ONLY
 	TreeSource geneTreeSource;
 	GeneScoreOfTree scoreTask;
 	GenePrefBranchMoveMapExtra qSExtra;

@@ -60,7 +60,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 	}
 	public void initialize(Tree t1, Tree t2) {
 	}
-	void updateTaxaAssociation(Taxa taxa){
+/*	void updateTaxaAssociation(Taxa taxa){
 		if (association != null && association.getContainingTaxa() == taxa && association.getContainedTaxa() == taxa){
 			boolean matching = true;
 			for (int it = 0; it<taxa.getNumTaxa() && matching; it++){
@@ -77,7 +77,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 			association.setAssociated(it, it, true);
 
 
-	}
+	}*/
 
 	/*NOTE: This requires the tree t1 to be of the same taxa block as the gene tree or matrix, i.e. be a concat tree, NOT a containing species tree
 	 */
@@ -88,7 +88,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		clearResultAndLastResult(result);
 		if (speciesTree.getTaxa() != geneTree.getTaxa())
 			return;
-		updateTaxaAssociation(speciesTree.getTaxa());
+		association = TaxaAssociation.getAutoAssociation(speciesTree.getTaxa(), association);
 		//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
 		if (tempGeneTree == null || tempGeneTree.getTaxa()!= geneTree.getTaxa())
 			tempGeneTree = new MesquiteTree(geneTree.getTaxa());
@@ -119,7 +119,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		clearResultAndLastResult(result);
 		if (t1.getTaxa() != geneTree.getTaxa())
 			return;
-		updateTaxaAssociation(t1.getTaxa());
+		association = TaxaAssociation.getAutoAssociation(t1.getTaxa(), association);
 		//	Debugg.errln("BEFORE @@@@ " + t1.writeTreeSimpleByNames() + "   " + geneTree.writeTreeSimpleByNames());
 		if (tempGeneTree == null || tempGeneTree.getTaxa()!= geneTree.getTaxa())
 			tempGeneTree = new MesquiteTree(geneTree.getTaxa());

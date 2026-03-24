@@ -20,7 +20,7 @@ import mesquite.lib.tree.Tree;
 
 /* ======================================================================== */
 /** This abstract class is for modules to rotate one tree to best match another, e.g. for TangleGrams */
-public abstract class RotateTreeToMatchTree extends MesquiteModule  {
+public abstract class RotateTreeToMatchTree extends AdjustTreeToMatchTree  {
 	
    	 public Class getDutyClass() {
    	 	return RotateTreeToMatchTree.class;
@@ -32,9 +32,6 @@ public abstract class RotateTreeToMatchTree extends MesquiteModule  {
    	 	return new String[] {"#SimpleTreeRotateToMatch", "#JLODATanglegramRotator"};
    	 }
 
-   	 //returns true if rotated; caller must handle notifications
-   	 public abstract boolean rotate( MesquiteTree toBeRotated, MesquiteTree baseTree,MesquiteString resultMessage);
-  	
 }
 
 

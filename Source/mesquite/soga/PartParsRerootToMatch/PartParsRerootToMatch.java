@@ -1,0 +1,52 @@
+/* Mesquite source code.  Copyright 1997 and onward, W. Maddison and D. Maddison. 
+
+
+Disclaimer:  The Mesquite source code is lengthy and we are few.  There are no doubt inefficiencies and goofs in this code. 
+The commenting leaves much to be desired. Please approach this source code with the spirit of helping out.
+Perhaps with your help we can be more than a few, and make Mesquite better.
+
+Mesquite is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
+Mesquite's web site is http://mesquiteproject.org
+
+This source code and its compiled class files are free and modifiable under the terms of 
+GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
+*/
+
+/* December 2003  D.R. Maddison */
+
+package mesquite.soga.PartParsRerootToMatch;
+
+import mesquite.lib.MesquiteDouble;
+import mesquite.lib.MesquiteNumber;
+import mesquite.lib.MesquiteString;
+import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.TreeUtil;
+import mesquite.soga.lib.RerootTreeToMatchTree;
+
+/* ======================================================================== */
+public class PartParsRerootToMatch extends RerootTreeToMatchTree {  
+	/*.................................................................................................................*/
+	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		return true;
+	}
+
+	
+	/*.................................................................................................................*/
+	public String getName() {
+		return "Fast (Partition parsimony) Reroot to Match";
+	}
+
+	/*.................................................................................................................*/
+	public String getExplanation() {
+ 		return "Roots tree to match another tree by an ad-hoc method that involves partitions and parsimony. It is likely to make a slight error near the root." ;
+	}
+
+	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
+		String name = toBeAdjusted.getName();
+		TreeUtil.rerootToMatch(toBeAdjusted, baseTree, false, false);
+		toBeAdjusted.setName(name + " [rerooted to match " + baseTree.getName() + "]");
+		return true;
+	}
+
+}
+

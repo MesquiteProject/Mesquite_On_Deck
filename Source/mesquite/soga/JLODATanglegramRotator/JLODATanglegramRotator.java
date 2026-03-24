@@ -42,9 +42,9 @@ public class JLODATanglegramRotator extends RotateTreeToMatchTree {
 		return "Rotates tree to match taxon sequence of other tree using the JLODA library of SplitsTree";
 	}
 
-	public boolean rotate(MesquiteTree toBeRotated, MesquiteTree baseTree, MesquiteString resultMessage) {
+	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
 		String newickBase = baseTree.writeTreeByT0Names(false);
-		String newickTBR = toBeRotated.writeTreeByT0Names(false);
+		String newickTBR = toBeAdjusted.writeTreeByT0Names(false);
 		PhyloTree ptBase = new PhyloTree();
 		PhyloTree ptTBR = new PhyloTree();
 		try {
@@ -56,7 +56,7 @@ public class JLODATanglegramRotator extends RotateTreeToMatchTree {
 		}
 		System.err.println("@ ptBase " + ptBase.toBracketString());
 		System.err.println("@ ptTBR " + ptTBR.toBracketString());
-		return TreeUtil.rotateToMatch(toBeRotated, baseTree, false);
+		return TreeUtil.rotateToMatch(toBeAdjusted, baseTree, false);
 	}
 
 
