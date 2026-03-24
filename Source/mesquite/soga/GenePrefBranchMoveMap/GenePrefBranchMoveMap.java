@@ -356,7 +356,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			atManager.registerToListen(this);
 		this.numThreads = numThreads;
 		parallelizer = new Parallelizer(this, numThreads);
-		parallelizer.setPingbackInterval(400);
+		parallelizer.setPingbackInterval(500);
 		module = ownerModule;
 		legend = new TreeDisplayLegendSimpleText(treeDisplay);
 		legend.setSize(600, 400);
@@ -710,11 +710,21 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			myRecordOfCalculations.clearAllBits();
 		}
 		treeDisplay.repaint();
+
 		parallelizer.setPingbackInterval(400);
 
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
-		totalAlternatives = totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch);
+		totalAlternatives = 0;
+		totalAlternatives += totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch); //WAYNE this hasn't been adapted for new system.
+		long pInt = totalAlternatives*2;
+		if (pInt < 500)
+			pInt = 500;
+		if (pInt>5000)
+			pInt = 5000;
+
+		parallelizer.setPingbackInterval(pInt);
 		resetLegend("Calculations underway to assess " + totalAlternatives + " branch moves");
+		module.logln("Calculations underway to assess " + totalAlternatives + " branch moves");
 		calculationsPending = true;
 		calculationsStale = false;
 		myCountOfCalculated = 0;
@@ -1055,6 +1065,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		GeneScoreOfTree scoreTask = (GeneScoreOfTree)params.employees[0];
 		alternativeTree.setToClone(myTree);
 		boolean moveSuccessful = false;
+		parallelizer.setPingbackInterval(5000);
+
 		//FULLSEARCH get targetBranch from params
 		if (module.chosenDonates)
 			moveSuccessful = alternativeTree.moveBranch(itemNode, targetBranch.getValue(), false);
