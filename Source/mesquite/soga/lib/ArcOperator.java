@@ -342,7 +342,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
 	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
-		borders.minimalHeightFromTips = (int)(longestArc/2);
+		borders.minimalHeightFromTips = (int)(longestArc/1.5);
 		return borders;
 	}
 
@@ -398,11 +398,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (pureDisplayContext){
 			if (isDesignatedNode(qRecord.receivingNode, hiddenNR) || isDesignatedNode(qRecord.donatingNode, hiddenNR))
 				return false;
-			if ((canDistinguishPolarized() || canDistinguishGhost()) && !showUnpolarized && qRecord.conclusion == ArcQuartetRecord.noInflowConclusion)
+			if ((canDistinguishPolarized() || canDistinguishGhost()) && !showUnpolarized && qRecord.conclusion == ArcQuartetRecord.introgressionUnpolarized)
 				return false;
-			if (canDistinguishPolarized() && !showPolarized && qRecord.conclusion == ArcQuartetRecord.inflowConclusion)
+			if (canDistinguishPolarized() && !showPolarized && qRecord.conclusion == ArcQuartetRecord.introgressionPolarizedIn)
 				return false;
-			if (canDistinguishGhost() && !showGhost && qRecord.conclusion == ArcQuartetRecord.unsampledIntrConclusion)
+			if (canDistinguishGhost() && !showGhost && qRecord.conclusion == ArcQuartetRecord.ghostIntrConclusion)
 				return false;
 			global= false;
 			countCladeContext = false;
@@ -620,12 +620,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.7);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.5);
-					if (qR.conclusion == ArcQuartetRecord.unsampledIntrConclusion) {
+					if (qR.conclusion == ArcQuartetRecord.ghostIntrConclusion) {
 						ArcUtils.spotAtNode(treeDisplay, qR.receivingNode, Color.red, g, aD);
 						ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, Color.red, 1.4*aD, g, true);
 					}
 					else {
-						if (qR.conclusion == ArcQuartetRecord.inflowConclusion) {
+						if (qR.conclusion == ArcQuartetRecord.introgressionPolarizedIn) {
 							ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, ColorDistribution.aquamarine, 1.8*aD, g, true);
 							ArcUtils.triangleAtNode(treeDisplay, qR.donatingNode, ColorDistribution.aquamarine, 1.8*aD, g, false);
 						}
@@ -670,8 +670,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 										Therefore here we simply keep vector of all passing quartets, and later filter, and then count.
 									 */
 									passingQuartets.addElement(qRecord);
-									boolean inflow = (qRecord.conclusion == ArcQuartetRecord.inflowConclusion);
-									if (qRecord.conclusion == ArcQuartetRecord.unsampledIntrConclusion) {
+									boolean inflow = (qRecord.conclusion == ArcQuartetRecord.introgressionPolarizedIn);
+									if (qRecord.conclusion == ArcQuartetRecord.ghostIntrConclusion) {
 										double aDWidth;
 										if (rescaleWidthsWithinClade)
 											aDWidth = qRecord.getAlarmLevel(alarmToShow)/maxAlarmContextClade.getDoubleValue();

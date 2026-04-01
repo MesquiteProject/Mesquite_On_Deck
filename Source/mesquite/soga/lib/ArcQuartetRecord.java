@@ -32,9 +32,9 @@ public class ArcQuartetRecord {
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 	public int conclusion = -1;
 	public static int noEvidenceConclusion = 0;
-	public static int inflowConclusion = 1;
-	public static int noInflowConclusion = 2;
-	public static int unsampledIntrConclusion = 3;
+	public static int introgressionPolarizedIn = 1;
+	public static int introgressionUnpolarized = 2;
+	public static int ghostIntrConclusion = 3;
 	public static int ABBABABASignal = 4;
 
 	//MOVE TO ABBABABAQuartetRecord

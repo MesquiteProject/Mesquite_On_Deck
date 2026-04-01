@@ -73,13 +73,13 @@ public class GhostParserResult {
 		if (Test_conclusion.indexOf("no_introgression")>=0)
 			conclusion = ArcQuartetRecord.noEvidenceConclusion;
 		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
-			conclusion =ArcQuartetRecord.inflowConclusion;
+			conclusion =ArcQuartetRecord.introgressionPolarizedIn;
 		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
-			conclusion =ArcQuartetRecord.inflowConclusion;
+			conclusion =ArcQuartetRecord.introgressionPolarizedIn;
 		else if (Test_conclusion.indexOf("likely not involving inflow")>=0)
-			conclusion = ArcQuartetRecord.noInflowConclusion;
+			conclusion = ArcQuartetRecord.introgressionUnpolarized;
 		else if (Test_conclusion.indexOf("unsampled")>=0)
-			conclusion = ArcQuartetRecord.unsampledIntrConclusion;
+			conclusion = ArcQuartetRecord.ghostIntrConclusion;
 		else if (Test_conclusion.indexOf("classification")>=0)
 			conclusion = headerRow;
 		if (conclusion == -1)
@@ -96,11 +96,11 @@ public class GhostParserResult {
 		if (conclusion == -1)
 			return "Problem parsing conclusion: [" + Test_conclusion + "]";
 		String s = conclusionStrings[conclusion];
-		if (conclusion == ArcQuartetRecord.inflowConclusion)
+		if (conclusion == ArcQuartetRecord.introgressionPolarizedIn)
 			s += " (From " + Taxon_C + " into " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == ArcQuartetRecord.noInflowConclusion)
+		else if (conclusion == ArcQuartetRecord.introgressionUnpolarized)
 			s += " (Between " + Taxon_C + " and " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == ArcQuartetRecord.unsampledIntrConclusion)
+		else if (conclusion == ArcQuartetRecord.ghostIntrConclusion)
 			s += " (Between an unsampled taxon and " + Taxon_B + " [versus " + Taxon_A + "])";
 		else if (conclusion == ArcQuartetRecord.noEvidenceConclusion)
 			s += " (Between " + Taxon_C + " and either " + Taxon_B + " or " + Taxon_A + ")";

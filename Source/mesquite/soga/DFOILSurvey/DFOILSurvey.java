@@ -624,9 +624,9 @@ class DFOILSearchOperator extends ArcOperator {
 			this.tipRecord = tipRecord;
 			this.storedAtNode = storedAtNode;
 			if (result.bothWays)
-				conclusion = ArcQuartetRecord.noInflowConclusion;
+				conclusion = ArcQuartetRecord.introgressionUnpolarized;
 			else
-				conclusion = ArcQuartetRecord.inflowConclusion;
+				conclusion = ArcQuartetRecord.introgressionPolarizedIn;
 			}
 
 		void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni) {

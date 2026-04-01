@@ -49,16 +49,20 @@ public class GenesCloudogram extends TreeWindowAssistantISGA { //SHOULD BE ONE T
 	MesquiteMenuItemSpec nextGeneTreeMMS;
 	boolean useCurvedLines = true;
 	/* TO DO:
+	* CALCULATIONS
 	* calculations option dialog
 			* live updating
 			* parallelization (# threads)
 	 * hiring menu for rerooter, etc
 	 * allow menu items for employees
 	 * snapshot of rerooter, etc.
+	 * parallelization
+	 * DISPLAY
 	 * display options:
 	 		* use gene tree branch lengths
 	 		* darkness, width, etc.
-	 * options for tree muting
+	 		* options for tree muting
+	 * adjust floating above branch so as not to leave artifact spur?
 	 * */
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){

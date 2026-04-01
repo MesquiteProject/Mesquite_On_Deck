@@ -766,7 +766,7 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(i);
 			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
 				highestOrdinal++;
-				if (qR.result.conclusion != ArcQuartetRecord.unsampledIntrConclusion){
+				if (qR.result.conclusion != ArcQuartetRecord.ghostIntrConclusion){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
 					else
