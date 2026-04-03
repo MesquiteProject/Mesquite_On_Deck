@@ -32,9 +32,9 @@ public class ArcQuartetRecord {
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 	public int conclusion = -1;
 	public static int noEvidenceConclusion = 0;
-	public static int introgressionPolarizedIn = 1;
-	public static int introgressionUnpolarized = 2;
-	public static int ghostIntrConclusion = 3;
+	public static int introgressionUnpolarized = 1;
+	public static int introgressionPolarized = 2;
+	public static int ghostIntrogression = 3;
 	public static int ABBABABASignal = 4;
 
 	//MOVE TO ABBABABAQuartetRecord
@@ -61,28 +61,7 @@ public class ArcQuartetRecord {
 		return clone;
 		}
 
-	//vvvvv  MOVE TO ABBABABAQuartetRecord
 
-	public void setPValueNegLog10(double pValueNL){
-		this.pValueNegLog10 = pValueNL;
-	}
-	public double getPValueNegLog10(){
-		return pValueNegLog10;
-	}
-	public void setAsymmetryScore(double asymmetryScore){
-		this.asymmetryScore = asymmetryScore;
-	}
-	public double getAsymmetryScore(){
-		return pValueNegLog10;
-	}
-	public void setDiscordanceDominance(double discordanceDominance){
-		this.discordanceDominance = discordanceDominance;
-	}
-	public double getDiscordanceDominance(){
-		return discordanceDominance;
-	}
-	//vvvvv  MOVE TO ABBABABAQuartetRecord
-	
 	//Make abstract
 	public double getAlarmLevel(int alarmToShow){
 		double alarm = 0;

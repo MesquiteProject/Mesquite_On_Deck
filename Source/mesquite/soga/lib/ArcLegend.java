@@ -30,7 +30,7 @@ public class ArcLegend extends TreeDisplayLegend {
 	StringInABox text;
 	StringInABox printText;
 	MQTextArea scrollText;
-	int scrollHeight = 200; //make it enlargeable!
+	protected int scrollHeight = 200; //make it enlargeable!
 	public ArcLegend(TreeDisplay treeDisplay) {
 		super(treeDisplay,200, 64);
 		setVisible(false);
@@ -48,7 +48,9 @@ public class ArcLegend extends TreeDisplayLegend {
 		scrollText.setSize(legendWidth-8, scrollHeight);
 		add(scrollText);
 	}
-
+	public void setScrollHeight(int scrollHeight){
+		this.scrollHeight = scrollHeight;
+	}
 	public void checkSize(){
 		int boxRequest = text.getHeight();
 		if (boxRequest<16)

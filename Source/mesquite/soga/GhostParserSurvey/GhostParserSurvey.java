@@ -27,39 +27,12 @@ import java.awt.geom.Path2D;
 
 import mesquite.categ.lib.CategoricalState;
 import mesquite.lib.*;
-import mesquite.lib.characters.*;
-import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
-import mesquite.lib.parallel.ParallelParams;
-import mesquite.lib.parallel.Parallelizable;
-import mesquite.lib.parallel.Parallelizer;
-import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayBkgdExtra;
-import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.tree.TreeDisplayLegend;
-import mesquite.lib.tree.TreeDisplayLegendSimpleText;
-import mesquite.lib.tree.TreeDisplayRequests;
-import mesquite.lib.tree.TreeDrawing;
-import mesquite.lib.tree.TreeTool;
-import mesquite.lib.ui.ColorDistribution;
-import mesquite.lib.ui.DoubleField;
-import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.lib.ui.GraphicsUtil;
-import mesquite.lib.ui.MQTextArea;
-import mesquite.lib.ui.MesquiteFrame;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
-import mesquite.lib.ui.MesquitePopup;
-import mesquite.lib.ui.MesquiteSubmenuSpec;
-import mesquite.lib.ui.MesquiteTool;
-import mesquite.lib.ui.MesquiteWindow;
-import mesquite.lib.ui.ProgressIndicator;
-import mesquite.lib.ui.QueryDialogs;
-import mesquite.lib.ui.RadioButtons;
-import mesquite.lib.ui.StringInABox;
 import mesquite.soga.GhostParserRunner.GhostParserRunner;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
@@ -279,6 +252,9 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 	public String getName() {
 		return "GhostParser Survey";
 	}
+	public boolean requestPrimaryChoice () {
+		return true;
+	}
 
 	/* ................................................................................................................. */
 	public boolean isPrerelease() {
@@ -309,6 +285,12 @@ class GhostParserOperator extends ArcOperator   {
 		resetLegend(null, true, false);
 
 	}
+	public boolean usesOutgroups(){ return true; }
+	public boolean usesExcluded(){ return false; }
+	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalClade(){ return false; }
+	public boolean usesHidden(){ return false; }
+
 	public  String getNameForCommands() {
 		return "GhostParser";
 	}
@@ -330,7 +312,7 @@ class GhostParserOperator extends ArcOperator   {
 	}
 
 	public void resetSelectSubmenu(){
-		GPQuartetRecord shownQuartet = (GPQuartetRecord)ordinalQuartetShown();
+		GPQuartetRecord shownQuartet = (GPQuartetRecord)ordinalQtetShown();
 		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null || shownQuartet == null){
 			module.nextLowerMmis.setName("Show Triplet of Highest Signal");
 			selectMenuItemsActive = false;
@@ -457,7 +439,7 @@ class GhostParserOperator extends ArcOperator   {
 		GhostParserResult result;
 		public GPQuartetRecord(GhostParserResult result, int mrcaCD, boolean tipRecord, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
-			this.setPValueNegLog10(-result.DCT_p_value.getLog10());
+			pValueNegLog10 = -result.DCT_p_value.getLog10();
 			this.result = result;
 			this.conclusion = result.conclusion;
 			focalTaxa[0] = result.Taxon_out; focalTaxa[1] = result.Taxon_C; focalTaxa[2]=result.Taxon_B; focalTaxa[3]=result.Taxon_A;
@@ -498,9 +480,14 @@ class GhostParserOperator extends ArcOperator   {
 			//s += " [from node " + donatingNode + " to " +introgressedNode + ", sitting " + sittingNode + " outgroup " + outgroupNode + "] [tip record: " + tipRecord + "] [stored at node: " + storedAtNode + "]";
 			return s;
 		}
-		public String getOrdinalMessage(int ordinalShown ){
+	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
 			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
-			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
+			if (conclusion == introgressionPolarized)
+				ordinalMessage += "\nSignal of introgression is\nfrom " + donatingName() + "\ninto " + introgressedName() + "\n";
+			else if (conclusion == ghostIntrogression)
+				ordinalMessage += "\nSignal of introgression is from an unsampled (ghost) lineage into\n" + introgressedName() + "\n";
+			else 
+				ordinalMessage += "\nSignal of introgression is between\n" + donatingName() + "\ninto " + introgressedName() + "\n";
 			ordinalMessage += "\nGhostParser conclusion and details:\n" + toString() + "\n";
 			return ordinalMessage;
 		}
@@ -621,17 +608,23 @@ class GhostParserOperator extends ArcOperator   {
 			int focalANode = nodeOfTaxon(focalATaxon);
 			int focalBNode = nodeOfTaxon(focalBTaxon);
 			int mrcaCD = myTree.mrca(focalANode, focalBNode);
+			int donorNode = focalBNode;
+			int receiverNode = focalCNodeInsideOutgroup;
+			if (result.outflow){
+				donorNode = focalCNodeInsideOutgroup;
+				receiverNode = focalBNode;
+			}
 			GPQuartetRecord forkRecord = new GPQuartetRecord(result, mrcaCD, false, mrcaCD);
 
-			GPQuartetRecord  tipRecordDonor = new GPQuartetRecord(result, mrcaCD, true, focalCNodeInsideOutgroup);
+			GPQuartetRecord  tipRecordDonor = new GPQuartetRecord(result, mrcaCD, true, donorNode);
 			tipRecordDonor.ID = forkRecord.ID;
 
-			GPQuartetRecord  tipRecordRecip = new GPQuartetRecord(result, mrcaCD, true, focalBNode);
+			GPQuartetRecord  tipRecordRecip = new GPQuartetRecord(result, mrcaCD, true, receiverNode);
 			tipRecordRecip.ID = forkRecord.ID;
 
 			insertElementInDescendingOrder((Vector)alarmQtets.getValue(mrcaCD), forkRecord);
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalCNodeInsideOutgroup), tipRecordDonor);
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(focalBNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)alarmQtets.getValue(donorNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)alarmQtets.getValue(receiverNode), tipRecordRecip);  //recipient
 
 		}	}
 
@@ -766,7 +759,7 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(i);
 			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
 				highestOrdinal++;
-				if (qR.result.conclusion != ArcQuartetRecord.ghostIntrConclusion){
+				if (qR.result.conclusion != ArcQuartetRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
 					else

@@ -277,10 +277,19 @@ class DAFTOperator extends ArcOperator   {
 
 	public DAFTOperator(DAFTSurvey ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
+		legend.setSize(350, 250);
+		legend.setScrollHeight(100);
 		module = ownerModule;
 		resetLegend(null, true, false);
 
 	}
+	
+	public boolean usesOutgroups(){ return false; }
+	public boolean usesExcluded(){ return false; }
+	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalClade(){ return false; }
+	public boolean usesHidden(){ return false; }
+
 	public  String getNameForCommands() {
 		return "DAFT";
 	}
@@ -302,7 +311,7 @@ class DAFTOperator extends ArcOperator   {
 	}
 
 	public void resetSelectSubmenu(){
-		DAFTFocusRecord shownQuartet = (DAFTFocusRecord)ordinalQuartetShown();
+		DAFTFocusRecord shownQuartet = (DAFTFocusRecord)ordinalQtetShown();
 		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null || shownQuartet == null){
 			module.nextLowerMmis.setName("Show Highest Signal");
 			selectMenuItemsActive = false;
@@ -344,7 +353,7 @@ class DAFTOperator extends ArcOperator   {
 			if(result.bidirectional)
 				conclusion = introgressionUnpolarized;
 			else 
-				conclusion = introgressionPolarizedIn;
+				conclusion = introgressionPolarized;
 			zScore = -MesquiteDouble.minimum(result.zUncle, result.zSibling);
 			focalTaxa[0] = taxonOfNode(result.uncle); focalTaxa[1] =  taxonOfNode(result.focal); focalTaxa[2]= taxonOfNode(result.test); focalTaxa[3]= taxonOfNode(result.sibling);
 			receivingNode = result.receiverNode;
@@ -383,7 +392,7 @@ class DAFTOperator extends ArcOperator   {
 			return s;
 		}
 		public String getOrdinalMessage(int ordinalShown ){
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+			String ordinalMessage = "Event shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
 			ordinalMessage += "\nDAFT conclusion and details:\n" + toString() + "\n";
 			return ordinalMessage;
@@ -410,9 +419,6 @@ class DAFTOperator extends ArcOperator   {
 	/* ................................................................................................................. */
 	int[] currentFocals = null;
 
-	int outgroupTaxon = -1;
-	int outgroupTaxonTip = -1;
-	int quartetIndex = 0;
 	static int IDs =0;
 	/* ................................................................................................................. */
 	public void registerAlarm(DAFTResult result){  
@@ -461,18 +467,6 @@ class DAFTOperator extends ArcOperator   {
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 
-		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()){
-			numQuartetsAsExchangeable =new int[myTree.getNumNodeSpaces()];
-			//numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
-		//	numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
-		}
-		else for (int i = 0; i< myTree.getNumNodeSpaces(); i++){
-			numQuartetsAsExchangeable[i] = 0;
-		//	numQuartetsAsPlayer[i] = 0;
-		//	numQuartetsAsFork[i] = 0;
-		}
-	//	PTT pqt = new PTT();  //to receive details of triplet
-
 
 			calculationPending = true;
 
@@ -491,9 +485,9 @@ class DAFTOperator extends ArcOperator   {
 
 		module.logln("Time used for DAFT survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.logln("Processing results");
-		quartetIndex = 0;
 		int numSignals = 0;
 		if (grr == null || grr.length<2){
+			module.logln("No signals found.");
 		}
 		else {
 			for (int i = 0; i< grr.length; i++){
@@ -504,6 +498,7 @@ class DAFTOperator extends ArcOperator   {
 					numSignals++;
 				}
 			}
+			module.logln("" +grr.length + "results returned, " + numSignals + " with signal");
 		}
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
@@ -530,7 +525,7 @@ class DAFTOperator extends ArcOperator   {
 			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(i);
 			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
 				highestOrdinal++;
-				if (qR.conclusion != ArcQuartetRecord.ghostIntrConclusion){
+				if (qR.conclusion != ArcQuartetRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
 					else
@@ -550,21 +545,9 @@ class DAFTOperator extends ArcOperator   {
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
-		/*if (!anyDesignatedNodes(outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
-		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
-				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
-				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
-		calculationsSummaryLegendMessage = cSLM;*/
+				calculationsSummaryLegendMessage = cSLM;
 		
 		refresh();
-		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
 		//============================================================
 
 		if (System.currentTimeMillis() - startTime > 60000)

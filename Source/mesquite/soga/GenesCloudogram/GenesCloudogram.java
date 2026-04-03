@@ -36,6 +36,7 @@ import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 import mesquite.soga.lib.AdjustTreeToMatchTree;
+import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.RerootTreeToMatchTree;
 import mesquite.soga.lib.StretchTreeToMatchTree;
@@ -72,10 +73,10 @@ public class GenesCloudogram extends TreeWindowAssistantISGA { //SHOULD BE ONE T
 		stretchTask = (AdjustTreeToMatchTree)hireNamedEmployee(StretchTreeToMatchTree.class, "#SimpleTreeStretchToMatch");
 
 		makeMenu("Cloudogram");
-		addMenuItem( "Close Cloudogram", makeCommand("closeCloudogram",  this));
-		addMenuSeparator( );
 		addMenuItem( "Calculate", makeCommand("calculate",  this));
 		addMenuItem( "Draw Clouds", makeCommand("repaint",  this));
+		addMenuSeparator( );
+		addMenuItem( "Close Cloudogram", makeCommand("closeCloudogram",  this));
 		addMenuSeparator( );
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		nextGeneTreeMMS = addMenuItem("Show Individual Gene Trees", new MesquiteCommand("nextGeneTree", this));
@@ -190,7 +191,7 @@ public class GenesCloudogram extends TreeWindowAssistantISGA { //SHOULD BE ONE T
 
 }
 /* ======================================================================== */
-class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteListener   {
+class CloudogramExtra extends TreeDisplayExtra implements Commandable, ArcToolsClient   {
 	GenesCloudogram module;
 	ArcToolManager atManager;
 	protected NameReference excludeNR, focalCladeNR;
@@ -221,14 +222,16 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 		addPanelPlease(legend);
 		legend.setVisible(true);
 	}
-	public void changed(Object caller, Object obj, Notification notification) {
-		if (caller == atManager && obj instanceof NameReference){
-			NameReference whatChangedNR = (NameReference)obj;
+	public void changed(NameReference whatChangedNR) {
 			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(focalCladeNR))
 				calculationsStale = true;
 			refresh();
-		}
 	}
+	public boolean usesOutgroups(){ return false; }
+	public boolean usesExcluded(){ return true; }
+	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalClade(){ return true; }
+	public boolean usesHidden(){ return false; }
 
 	/* ................................................................................................................. */
 	void resetLegend(){
@@ -727,11 +730,6 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, MesquiteL
 		Debugg.errln("setTree");
 	}
 
-	public void disposing(Object obj) {
-	}
-	public boolean okToDispose(Object obj, int queryUser) {
-		return false;
-	}
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		return null;
 	}

@@ -122,6 +122,7 @@ public class DFOILRunner extends MesquiteModule {
 		Debugg.errln("@@@@ Starting DFOIL");
 		this.returnedCommand = returnedCommand;
 		rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
+
 	//	String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 	//	uniquePath = rootDir + unique;
 		
@@ -151,11 +152,6 @@ public class DFOILRunner extends MesquiteModule {
 
 		logln("Sending gene trees and species tree to DFOIL for analysis.");
 		thread = new DFOILThread(this, scriptBashPath);
-		//ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"GhostParser calculating", "", 0, true);
-	//	progIndicator.toFront();
-
-		//progIndicator.start();
-		//progIndicator.setText("GhostParser examining " + tripletStringPI);
 		thread.start(); 
 		return true;
 	}
@@ -188,7 +184,6 @@ public class DFOILRunner extends MesquiteModule {
 					results[i] = new DFOILResult(gpResults[i]);
 				}
 			}
-			showSupportDirectory();
 			returnedCommand.doItMainThread("success", null, this);
 		}
 		else {
@@ -209,7 +204,7 @@ class DFOILThread extends Thread {
 	
 	public void run(){
 		int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
-		Debugg.errln("@@@@ RAN " + result);
+		//Debugg.errln("@@@@ RAN " + result);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

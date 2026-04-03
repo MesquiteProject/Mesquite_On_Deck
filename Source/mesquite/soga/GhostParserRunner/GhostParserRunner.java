@@ -222,7 +222,6 @@ public class GhostParserRunner extends MesquiteModule {
 		thread = new GhostThread(this, scriptBashPath);
 		//ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"GhostParser calculating", "", 0, true);
 	//	progIndicator.toFront();
-
 		//progIndicator.start();
 		//progIndicator.setText("GhostParser examining " + tripletStringPI);
 		thread.start();
@@ -263,7 +262,6 @@ public class GhostParserRunner extends MesquiteModule {
 					Debugg.errln("result  " + results[i-1]);
 				}
 			}
-			showSupportDirectory();
 			returnedCommand.doItMainThread("success", null, this);
 		}
 		else {

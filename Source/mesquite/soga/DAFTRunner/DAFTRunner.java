@@ -314,7 +314,8 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 							//Debugg.errln(">>>>>>SIG " + dR.toString());
 							resultsVector.addElement(dR);
 						}
-					}
+						//else Debugg.errln(">>>>>INSIG " + dR.toString());
+				}
 					else if (result >=0){// a focal lineage line!
 						currentFocal = result;
 					}
@@ -356,6 +357,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 							int donor = MesquiteInteger.fromString(parser);
 							String token = parser.getNextToken();//:
 							boolean bidirectional = !StringUtil.blank(token) && token.startsWith("(");
+							
 							//Debugg.errln("###reading Direction testLineage " + testLineage + " focalLineage " + focalLineage + " receiver " + receiver + " donor " + donor + " bidirectional " + bidirectional);
 							if (recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, receiver, donor, bidirectional, tempResults)){
 							numConfirmed++;

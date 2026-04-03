@@ -77,7 +77,7 @@ import mesquite.soga.lib.*;
 
 /*====================================*/
 
-public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Commandable, MesquiteListener   {
+public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Commandable, ArcToolsClient   {
 	protected MesquiteTree myTree;
 	//TreeTool focusTool;
 
@@ -130,8 +130,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		addPanelPlease(legend);
 		legend.setVisible(true);	
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
-		if (atManager != null)
+		if (atManager != null) {
 			atManager.registerToListen(this);
+			atManager.loadPreferences();
+			widthContrast = atManager.getDefaultWidthContrast();
+			colorContrast = atManager.getDefaultColorContrast();
+		}
 		outgroupNR = NameReference.getNameReference("IntrTestOutgr");
 		excludeNR = NameReference.getNameReference("IntrTestExcl");
 		hiddenNR = NameReference.getNameReference("IntrTestHid");
@@ -146,21 +150,27 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public abstract boolean canDistinguishPolarized();
 	public abstract boolean canDistinguishGhost();
 
-	public void changed(Object caller, Object obj, Notification notification) {
-		if (caller == atManager && obj instanceof NameReference){
-			NameReference whatChangedNR = (NameReference)obj;
-			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
-				calculationsStale = true;
-			cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
-			tipFocussedDisplay = anyDesignatedNodes(focalTipNR);
-			resetSelectSubmenu();
-			resetLegend(null, false, false);
-			treeDisplay.repaint();
-		}
-	}
-	public void disposing(Object obj) {}
-	public boolean okToDispose(Object obj, int queryUser) {return true;}
+	public void changed(NameReference whatChangedNR) {
+		if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
+			calculationsStale = true;
+		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		tipFocussedDisplay = usesFocalTip() && ArcUtils.anyDesignatedNodes(myTree, focalTipNR);
+		resetSelectSubmenu();
+		resetLegend(null, false, false);
+		treeDisplay.repaint();
 
+	}
+	public boolean usesOutgroups(){ return true; }
+	public boolean usesExcluded(){ return true; }
+	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalClade(){ return true; }
+	public boolean usesHidden(){ return true; }
+	protected boolean anyDesignatedNodes(NameReference nr){
+		return ArcUtils.anyDesignatedNodes(myTree, nr);
+	}
+	protected boolean isDesignatedNode(int node, NameReference nr){
+		return ArcUtils.isDesignatedNode(myTree, node, nr);
+	}
 	/*_________________________________________________*/
 	protected boolean selectMenuItemsActive = false;
 	protected void resetSelectSubmenu(){
@@ -189,7 +199,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	/*_________________________________________________*/
-	protected ArcQuartetRecord ordinalQuartetShown(){
+	protected ArcQuartetRecord ordinalQtetShown(){
 		if (ordinalShown<0  || myTree == null){
 			return null;
 		}
@@ -330,8 +340,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (turnedOff)
 			return;
 		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
-		cladeFocussedDisplay = anyDesignatedNodes(focalCladeNR);
-		tipFocussedDisplay = anyDesignatedNodes(focalTipNR);
+		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		tipFocussedDisplay = usesFocalTip() &&  ArcUtils.anyDesignatedNodes(myTree, focalTipNR);
 		calculationsStale = true;
 		refresh();
 	}
@@ -342,7 +352,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
 	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
-		borders.minimalHeightFromTips = (int)(longestArc/1.5);
+		int fullW = treeDrawing.getTreeDisplay().getField().width;
+		int fullH = treeDrawing.getTreeDisplay().getField().height;
+		borders.minimalHeightFromTips = (int)(longestArc/1.3);
+		if (longestArc>fullW/6 || longestArc>fullH/6)
+			borders.minimalHeightFromTips = (int)(longestArc/1.5);
+		else if (longestArc>fullW/3 || longestArc>fullH/3)
+			borders.minimalHeightFromTips = (int)(longestArc/2);
 		return borders;
 	}
 
@@ -396,13 +412,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){
 		//pureDisplayContext disables global and countClade context
 		if (pureDisplayContext){
-			if (isDesignatedNode(qRecord.receivingNode, hiddenNR) || isDesignatedNode(qRecord.donatingNode, hiddenNR))
+			if (usesHidden() && (ArcUtils.isDesignatedNode(myTree, qRecord.receivingNode, hiddenNR) || ArcUtils.isDesignatedNode(myTree,qRecord.donatingNode, hiddenNR)))
 				return false;
 			if ((canDistinguishPolarized() || canDistinguishGhost()) && !showUnpolarized && qRecord.conclusion == ArcQuartetRecord.introgressionUnpolarized)
 				return false;
-			if (canDistinguishPolarized() && !showPolarized && qRecord.conclusion == ArcQuartetRecord.introgressionPolarizedIn)
+			if (canDistinguishPolarized() && !showPolarized && qRecord.conclusion == ArcQuartetRecord.introgressionPolarized)
 				return false;
-			if (canDistinguishGhost() && !showGhost && qRecord.conclusion == ArcQuartetRecord.ghostIntrConclusion)
+			if (canDistinguishGhost() && !showGhost && qRecord.conclusion == ArcQuartetRecord.ghostIntrogression)
 				return false;
 			global= false;
 			countCladeContext = false;
@@ -576,11 +592,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		boolean drawSomething = !calculationPending && !calculationsStale && alarmQtets != null;
-		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!isDesignatedNode(cladeFocusNode, outgroupNR) && !allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR)));
-		drawSomething  = drawSomething && (!tipFocussedDisplay || (!isDesignatedNode(tipFocusNode, outgroupNR)));
-		
+		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!usesOutgroups() || (!ArcUtils.isDesignatedNode(myTree, cladeFocusNode, outgroupNR) && !ArcUtils.allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR))));
+		drawSomething  = drawSomething && (!tipFocussedDisplay || (!usesOutgroups() ||  (!ArcUtils.isDesignatedNode(myTree, tipFocusNode, outgroupNR))));
+
 		if (drawSomething){
-			
+
 			//################################################  ASSESSING MIN MAX  ################################################
 			// Find the minimum and maximum alarm levels
 			MesquiteNumber minAlarmGlobal = new MesquiteNumber();  //Over the whole 
@@ -620,12 +636,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.7);
 					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.5);
-					if (qR.conclusion == ArcQuartetRecord.ghostIntrConclusion) {
+					if (qR.conclusion == ArcQuartetRecord.ghostIntrogression) {
 						ArcUtils.spotAtNode(treeDisplay, qR.receivingNode, Color.red, g, aD);
 						ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, Color.red, 1.4*aD, g, true);
 					}
 					else {
-						if (qR.conclusion == ArcQuartetRecord.introgressionPolarizedIn) {
+						if (qR.conclusion == ArcQuartetRecord.introgressionPolarized) {
 							ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, ColorDistribution.aquamarine, 1.8*aD, g, true);
 							ArcUtils.triangleAtNode(treeDisplay, qR.donatingNode, ColorDistribution.aquamarine, 1.8*aD, g, false);
 						}
@@ -670,8 +686,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 										Therefore here we simply keep vector of all passing quartets, and later filter, and then count.
 									 */
 									passingQuartets.addElement(qRecord);
-									boolean inflow = (qRecord.conclusion == ArcQuartetRecord.introgressionPolarizedIn);
-									if (qRecord.conclusion == ArcQuartetRecord.ghostIntrConclusion) {
+									boolean inflow = (qRecord.conclusion == ArcQuartetRecord.introgressionPolarized);
+									if (qRecord.conclusion == ArcQuartetRecord.ghostIntrogression) {
 										double aDWidth;
 										if (rescaleWidthsWithinClade)
 											aDWidth = qRecord.getAlarmLevel(alarmToShow)/maxAlarmContextClade.getDoubleValue();
@@ -1089,9 +1105,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		//On way up, see if can collapse clade here.
 		ArcQuartetRecord maxAboveNode = getHighestQuartet(highestQuartetToOtherNode, node, viewedNode);
 		if (maxAboveNode != null){
-			if (verbose && node == 4 && viewedNode == 12) {
-				Debugg.errln(">>>> 4, 12  maxAbove " + maxAboveNode);
-			}
 			if (collapsible(tree, node, viewedNode, false, maxAboveNode)){
 				maxAboveNode = maxAboveNode.getClone();
 				//Debugg.errln("    ===>>collapsible " +node + " " + viewedNode);
@@ -1100,18 +1113,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 				//	Debugg.errln("    >collapsed " +node + " " + maxAboveNode);
 				cleanRecords(tree, node, node, viewedNode, false);
-				if (verbose && node == 4 && viewedNode == 12) {
-					Debugg.errln(" collapsed 4, 12  hqTON " + highestQuartetToOtherNode.getValue(node, viewedNode));
-				}
 				return;
 			}
 			else {  //not collapsible, so this should be null if there's nothing going back the other way
 				ArcQuartetRecord reverse = getHighestQuartet(highestQuartetToOtherNode, viewedNode, node);
 				if (reverse == null)
 					highestQuartetToOtherNode.setValue(node, viewedNode, null);
-				if (verbose && node == 4 && viewedNode == 12) {
-					Debugg.errln(" zeroing 4, 12  hqTON " + highestQuartetToOtherNode.getValue(node, viewedNode));
-				}
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -1171,8 +1178,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				qHere = getHighestQuartet(highestQtetToOtherNode, node, vNode);
 
 			boolean closeEnough = closeEnoughToMax(cladeMax, qHere);
-			if (false && vNode == 12)
-				Debugg.errln(" t " + node + " " + closeEnough + " ");
 			return closeEnough;
 		}
 		boolean cladeCollapsible = true;
@@ -1180,8 +1185,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			boolean dcladeCollapsible = collapsible(tree, d, vNode, viewing, cladeMax);
 			cladeCollapsible = cladeCollapsible && dcladeCollapsible;
 		}
-		if (false && vNode == 12)
-			Debugg.errln(" i " + node + " " + cladeCollapsible + " ");
 		return cladeCollapsible;
 	}
 	void cleanRecords(MesquiteTree tree, int node, int startNode, int vNode, boolean viewing){
@@ -1321,15 +1324,19 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			}		}
 		else if (calculationsStale){
 			introString += "\n---\nCalculations need to be done. ";
-			boolean outgroupsDesig = anyDesignatedNodes(outgroupNR);
-			boolean exDesig = anyDesignatedNodes(excludeNR);
+			boolean exDesig = usesExcluded() &&ArcUtils.anyDesignatedNodes(myTree, excludeNR);
+			boolean outgroupsDesig = usesOutgroups() && ArcUtils.anyDesignatedNodes(myTree, outgroupNR);
 			if (outgroupsDesig)
 				scrollString += "The violet spots indicate taxa designated as outgroups. If desired, change this using the Outgroup tool.\n";
+			else if (usesOutgroups())
+				scrollString += "Designate taxa as outgroups if desired using the Outgroup tool.\n";
+
 			if (exDesig)
 				scrollString += "The X's indicate taxa excluded from the calculations. If desired, change this using the Exclude tool.\n";
-			if (!outgroupsDesig && !exDesig)
-				scrollString += "Designate taxa as outgroups if desired using the Outgroup tool or exclude taxa using the Exclude tool.\n";
-			scrollString += " Then, choose Calculate from the menu.\n";
+			else if (usesExcluded())
+				scrollString += "Designate excluded taxa using the Exclude tool if desired.\n";
+			if (!outgroupsDesig && !exDesig && ( usesExcluded() ||  usesOutgroups()))
+				scrollString += " Then, choose Calculate from the menu.\n";
 		}
 		else {
 			introString += getSignalExplanation(); 
@@ -1358,20 +1365,20 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	protected boolean okToShowFocus(Tree tree, int node){
-		if (isDesignatedNode(node, outgroupNR)){
+		if (!usesOutgroups() && ArcUtils.isDesignatedNode(myTree, node, outgroupNR)){
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false, true);
 			return false;
 		}
-		else if (allDesignated((MesquiteTree)tree, node, outgroupNR)){
-			resetLegend("\n- - -\nThere are no quartets in this region because all are designated as outgroups.", false, true);
+		else if (!usesOutgroups() && ArcUtils.allDesignated((MesquiteTree)tree, node, outgroupNR)){
+			resetLegend("\n- - -\nThere are no calculated signals in this region because all are designated as outgroups.", false, true);
 			return false;
 		}
-		else if (isDesignatedNode(node, excludeNR)){
+		else if (!usesExcluded() && ArcUtils.isDesignatedNode(myTree, node, excludeNR)){
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.", false, true);
 			return false;
 		}
-		else if (allDesignated((MesquiteTree)tree, node, excludeNR)){
-			resetLegend("\n- - -\nThere are no quartets in this region because all are excluded from the calculations.", false, true);
+		else if (!usesExcluded() && ArcUtils.allDesignated((MesquiteTree)tree, node, excludeNR)){
+			resetLegend("\n- - -\nThere are no calculated signals in this region because all are excluded from the calculations.", false, true);
 			return false;
 		}
 		return true;
@@ -1553,11 +1560,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Display of discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		dialog.addLabel("When a clade is in focus:");
-		Checkbox restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
-		Checkbox rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
-		dialog.addHorizontalLine(1);
-
+		Checkbox restrictArcsCB=null;
+		Checkbox rescaleWidthsCB=null;
+		if (usesFocalClade()){
+			dialog.addLabel("When a clade is in focus:");
+			restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
+			rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
+			dialog.addHorizontalLine(1);
+		}
 		Checkbox fallToAncestorCB = null;
 		DoubleField ancestorCollapseThresholdF = null;
 		if (okToCollapse){
@@ -1591,8 +1601,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (buttonPressed.getValue()==0)  {
 			widthContrast = widthChoice.getSelectedIndex();
 			colorContrast = colorChoice.getSelectedIndex();
-			restrictArcsWithinFocalClade = restrictArcsCB.getState();
-			rescaleWidthsWithinClade = rescaleWidthsCB.getState();
+			if (restrictArcsCB!= null){
+				restrictArcsWithinFocalClade = restrictArcsCB.getState();
+				rescaleWidthsWithinClade = rescaleWidthsCB.getState();
+			}
 			scaleToSpecified = scaleToSpecifiedCB.getState();
 			specifiedScale = scaleF.getValue();
 			if (okToCollapse){
@@ -1611,6 +1623,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					showGhost = row[2].getState();
 			}
 			ownerModule.storePreferences();
+			if (atManager != null)
+				atManager.storeContrastPreferences(widthContrast, colorContrast);
+
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
@@ -1618,97 +1633,21 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/* ................................................................................................................. */
 	protected int getOutgroupNode(){
-		return findDesignatedNode(outgroupNR);
+		return ArcUtils.findDesignatedNode(myTree, outgroupNR);
 	}
 	protected int getFocalClade(){
-		return findDesignatedNode(focalCladeNR);
+		return ArcUtils.findDesignatedNode(myTree, focalCladeNR);
 	}
 	protected int getFocalTip(){
-		return findDesignatedNode(focalTipNR);
+		return ArcUtils.findDesignatedNode(myTree, focalTipNR);
 	}
 
 	protected void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
 		tree.setAssociatedBit(nr, node, designate);
 	}
 
-	protected boolean isDesignatedNode(int node, NameReference nr){
-		if (node<=0)
-			return false;
-		if (myTree.getAssociatedBits(nr) == null)
-			return false;
-		return myTree.getAssociatedBit(nr, node);
-	}
 
 	/*-----------------------------------------*/
-
-	protected boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(node, nr))
-			return true;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			if (anyDesignatedRec(tree, d, nr))
-				return true;
-		}
-		return false;
-	}
-	protected boolean anyDesignatedNodes(NameReference nr){
-		if (myTree == null)
-			return false;
-		if (myTree.getAssociatedBits(nr) == null)
-			return false;
-		return anyDesignatedRec(myTree, myTree.getRoot(), nr);
-	}
-
-	/*-----------------------------------------*/
-
-	protected int findDesignatedRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(node, nr))
-			return node;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			int des = findDesignatedRec(tree, d, nr);
-			if (des>=0)
-				return des;
-		}
-		return -1;
-	}
-	protected int findDesignatedNode(NameReference nr){
-		if (myTree == null)
-			return -1;
-		if (myTree.getAssociatedBits(nr) == null)
-			return -1;
-		return findDesignatedRec(myTree, myTree.getRoot(), nr);
-	}
-	/*-----------------------------------------*/
-
-	protected int numDesignatedNodeRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(node, nr))
-			return 1;
-		int des = 0;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			des += numDesignatedNodeRec(tree, d, nr);
-		}
-		return des;
-	}
-	protected int numDesignatedNode(NameReference nr){
-		if (myTree == null)
-			return 0;
-		if (myTree.getAssociatedBits(nr) == null)
-			return 0;
-		return numDesignatedNodeRec(myTree, myTree.getRoot(), nr);
-	}
-
-	/*-----------------------------------------*/
-	/** Returns whether all nodes in clade selected */
-	protected  boolean allDesignated(MesquiteTree tree, int node, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
-			return (isDesignatedNode(node, nr));
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (!allDesignated(tree, d, nr))
-				return false;
-		}
-		return true;
-	}
-
 	/*-----------------------------------------*/
 	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
 	public boolean pleaseDontNullClip(){

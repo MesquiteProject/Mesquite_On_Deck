@@ -454,7 +454,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 
 	protected void resetSelectSubmenu(){
-		ABBABABAQuartetRecord shownQuartet = (ABBABABAQuartetRecord)ordinalQuartetShown();
+		ABBABABAQuartetRecord shownQuartet = (ABBABABAQuartetRecord)ordinalQtetShown();
 		if (selectMenuItemsActive && (ordinalShown<0 || myTree == null || shownQuartet == null)){
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.mmSelectSignal.setEnabled(false);
@@ -501,7 +501,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			choice = 1;
 		else if (choice == 1)
 			choice = 0;
-		ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)ordinalQuartetShown();
+		ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)ordinalQtetShown();
 		if (qR == null){
 			return;
 		}
@@ -528,7 +528,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 					for (int focal2 = focal1+1; focal2< num; focal2++){
 						for (int focal3 = focal2+1; focal3< num; focal3++){
 							//make sure they are not excluded
-							if (!isDesignatedNode(terminalNodes[focal1], excludeNR) && !isDesignatedNode(terminalNodes[focal2], excludeNR) &&!isDesignatedNode(terminalNodes[focal3], excludeNR) &&!isDesignatedNode(terminalNodes[focal0], excludeNR)){
+							if (!ArcUtils.isDesignatedNode(myTree, terminalNodes[focal1], excludeNR) && !ArcUtils.isDesignatedNode(myTree, terminalNodes[focal2], excludeNR) 
+									&& !ArcUtils.isDesignatedNode(myTree, terminalNodes[focal3], excludeNR) &&!ArcUtils.isDesignatedNode(myTree, terminalNodes[focal0], excludeNR)){
 								if (countQuartets)
 									allQuartetsOfIncluded++;
 								for (int i = 0; i<num; i++)  //initialize to first 4
@@ -575,7 +576,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			}
 			else
 				return null;
-			if (!isDesignatedNode(terminalNodes[focal1], excludeNR) && !isDesignatedNode(terminalNodes[focal2], excludeNR) &&!isDesignatedNode(terminalNodes[focal3], excludeNR) &&!isDesignatedNode(terminalNodes[focal0], excludeNR)){
+			if (!ArcUtils.isDesignatedNode(myTree, terminalNodes[focal1], excludeNR) && !ArcUtils.isDesignatedNode(myTree, terminalNodes[focal2], excludeNR) 
+					&& !ArcUtils.isDesignatedNode(myTree, terminalNodes[focal3], excludeNR) &&!ArcUtils.isDesignatedNode(myTree, terminalNodes[focal0], excludeNR)){
 				if (countQuartets)
 					allQuartetsOfIncluded++;
 				for (int i = 0; i<num; i++)  //initialize to first 4
@@ -606,9 +608,9 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			if (fs != null)
 				for (int i = 0; i<3; i++)
 				factors[i] = fs[i].getValue();
-			setPValueNegLog10(pvalueNL);
-			setAsymmetryScore(asymScore);
-			setDiscordanceDominance(discDom);
+		//	setPValueNegLog10(pvalueNL);
+		//	setAsymmetryScore(asymScore);
+		//	setDiscordanceDominance(discDom);
 			this.forkNode = mrcaCD;
 			this.tipRecord = true;
 			this.storedAtNode = storedAtNode;
@@ -710,7 +712,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	private long findFocalTips(MesquiteTree tree, int node, PQT pqt) {  //returns bits of focal taxa in clade
 		if (tree.withinCollapsedClade(node))
 			return 0;
-		if (isDesignatedNode(node, excludeNR))
+		if (ArcUtils.isDesignatedNode(myTree, node, excludeNR))
 			return 0;
 		if (tree.nodeIsTerminal(node)) {
 			int tipInSequence = IntegerArray.indexOf(terminalNodes, node);
@@ -775,9 +777,10 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			int focalC_inOut = pqt.focalTaxa[CategoricalState.maximum(pqt.tripleFound-pqt.pairFound)];
 			int focalOutgroup = pqt.focalTaxa[CategoricalState.maximum(setSpacesOccupied-pqt.tripleFound)];
 			Taxa taxa = myTree.getTaxa();
-			if (isDesignatedNode(nodeOfTaxon(focalOutgroup), excludeNR) || isDesignatedNode(nodeOfTaxon(focalC_inOut), excludeNR) || isDesignatedNode(nodeOfTaxon(focalA), excludeNR) || isDesignatedNode(nodeOfTaxon(focalB), excludeNR))
+			if (isDesignatedNode(nodeOfTaxon(focalOutgroup), excludeNR) || isDesignatedNode(nodeOfTaxon(focalC_inOut), excludeNR)
+					|| isDesignatedNode(nodeOfTaxon(focalA), excludeNR) || isDesignatedNode(nodeOfTaxon(focalB), excludeNR))
 				return false;
-			if (anyDesignatedNodes(outgroupNR)){
+			if (ArcUtils.anyDesignatedNodes(myTree, outgroupNR)){
 				if (!isDesignatedNode(nodeOfTaxon(focalOutgroup), outgroupNR))
 					return false;
 				if (isDesignatedNode(nodeOfTaxon(focalC_inOut), outgroupNR) || isDesignatedNode(nodeOfTaxon(focalA), outgroupNR) || isDesignatedNode(nodeOfTaxon(focalB), outgroupNR))
@@ -1086,16 +1089,16 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 				cSLM += "ON (only signals passing corrected alpha shown)";
 		}
 		cSLM += "\n---\n";
-		if (!anyDesignatedNodes(outgroupNR))
+		if (!ArcUtils.anyDesignatedNodes(myTree, outgroupNR))
 			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
 				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
+		if (ArcUtils.anyDesignatedNodes(myTree, outgroupNR))
 			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
+		if (ArcUtils.anyDesignatedNodes(myTree, excludeNR))
 			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (anyDesignatedNodes(excludeNR))
+		if (ArcUtils.anyDesignatedNodes(myTree, excludeNR))
 			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
 		calculationsSummaryLegendMessage = cSLM;
 
