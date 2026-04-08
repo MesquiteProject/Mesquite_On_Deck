@@ -92,14 +92,14 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
 		makeMenu("D-FOIL_Survey");
-		calculatorTask = (AB5Calculator) hireEmployee(AB5Calculator.class, "Calculator for alternative support for D-FOIL and other possible quintet analysis");
-		if (calculatorTask == null) {
-			return sorry(getName() + " couldn't start because no calculator was obtained.");
-		}
 		if (dfoilRunner == null)
 			dfoilRunner = (DFOILRunner)hireNamedEmployee(DFOILRunner.class, "#DFOILRunner");
 		if (dfoilRunner == null) {
 			return sorry(getName() + " couldn't start because DFOILRunner not successfully started.");
+		}
+		calculatorTask = (AB5Calculator) hireEmployee(AB5Calculator.class, "Calculator for alternative support for D-FOIL and other possible quintet analysis");
+		if (calculatorTask == null) {
+			return sorry(getName() + " couldn't start because no calculator was obtained.");
 		}
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", makeCommand("recalculate", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
@@ -117,7 +117,7 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 			mss.setSelected(calcTaskName);
 		}
 
-		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+	//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem("-", null);
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		nextLowerMmis = addMenuItem("Show Quintet of Highest Signal", new MesquiteCommand("nextLower", this));
@@ -334,6 +334,10 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 			return super.doCommand(commandName, arguments, checker);
 		return null;
 	}
+	/* ................................................................................................................. */
+	public boolean requestPrimaryChoice () {
+		return true;
+	}
 
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
@@ -390,13 +394,18 @@ class DFOILSearchOperator extends ArcOperator {
 	public DFOILSearchOperator(DFOILSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		okToCollapse = true;
+		okToCollapse = false;
 		resetLegend(null, true, false);
 	}
 
 	public String getNameForCommands() {
 		return "D-FOIL";
 	}
+	public boolean usesOutgroups(){ return true; }
+	public boolean usesExcluded(){ return true; }
+	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalClade(){ return false; }
+	public boolean usesHidden(){ return false; }
 
 	public String getLegendHeading() {
 		if (module == null)
@@ -420,8 +429,8 @@ class DFOILSearchOperator extends ArcOperator {
 
 
 	protected void resetSelectSubmenu() {
-		AB5QtetRecord shownQuartet = (AB5QtetRecord) ordinalQuartetShown();
-		if (selectMenuItemsActive && (ordinalShown < 0 || myTree == null || shownQuartet == null)) {
+		AB5QtetRecord shownQuintet = (AB5QtetRecord) ordinalQtetShown();
+		if (selectMenuItemsActive && (ordinalShown < 0 || myTree == null || shownQuintet == null)) {
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.mmSelectSignal.setEnabled(false);
 			module.mmSelectConcordant.setEnabled(false);
@@ -440,7 +449,7 @@ class DFOILSearchOperator extends ArcOperator {
 		}
 	}
 
-	int queryCalculations(boolean discordant) {
+	int querySelect(boolean discordant) {
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		String name = "discordant with tree";
 		if (!discordant)
@@ -461,14 +470,14 @@ class DFOILSearchOperator extends ArcOperator {
 	}
 
 	void togglePattern(boolean discordant) {
-		int choice = queryCalculations(discordant);
+		int choice = querySelect(discordant);
 		if (choice < 0)
 			return;
 		if (choice == 0)
 			choice = 1;
 		else if (choice == 1)
 			choice = 0;
-		AB5QtetRecord qR = (AB5QtetRecord) ordinalQuartetShown();
+		AB5QtetRecord qR = (AB5QtetRecord) ordinalQtetShown();
 		if (qR == null) {
 			return;
 		}
@@ -602,12 +611,14 @@ class DFOILSearchOperator extends ArcOperator {
 	/* ................................................................................................................. */
 	class AB5QtetRecord extends ArcQuartetRecord {
 		boolean passesGlobalBonferroni = false;
-
+		double highestChiSq = 0;
 		public double DFO_Pvalue, DIL_Pvalue, DFI_Pvalue, DOL_Pvalue;
 
 		public AB5QtetRecord(DFOILResult result, boolean tipRecord, int storedAtNode) {
 			super(0, tipRecord, storedAtNode);
-			double pValueStrongest = result.lowestP();
+			highestChiSq = result.highestChiSq();
+			/*
+			 * double pValueStrongest = result.lowestP();
 			double alarm = 0;
 			if (pValueStrongest ==0)
 				alarm = 10;
@@ -616,23 +627,27 @@ class DFOILSearchOperator extends ArcOperator {
 			if (alarm>10)
 			alarm = 10;
 			}
+			*/
 			focalTaxa = new int[5];  //taxa
 				for (int i = 0; i < 5; i++)
 					focalTaxa[i] = result.focalTaxa[i];
-			setPValueNegLog10(alarm);
+
 			this.forkNode = 0;
 			this.tipRecord = tipRecord;
 			this.storedAtNode = storedAtNode;
 			if (result.bothWays)
-				conclusion = ArcQuartetRecord.noInflowConclusion;
+				conclusion = ArcQuartetRecord.introgressionUnpolarized;
 			else
-				conclusion = ArcQuartetRecord.inflowConclusion;
+				conclusion = ArcQuartetRecord.introgressionPolarized;
 			}
 
 		void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni) {
 			this.outgroupNode = outgroupNode;
 			this.donatingNode = donatingNode;
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
+		}
+		public double getAlarmLevel(int alarmToShow){
+			return highestChiSq;
 		}
 
 		void setFocalTaxa(int[] ft) {
@@ -651,8 +666,8 @@ class DFOILSearchOperator extends ArcOperator {
 		public String summary() {
 			String s = "";
 			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
-			if (factors != null)
-				s += " Discordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ")";
+		//	if (factors != null)
+		//		s += " Discordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
 		}
 
@@ -837,44 +852,21 @@ class DFOILSearchOperator extends ArcOperator {
 
 	/* ................................................................................................................. */
 	String metricExplanation() {
-		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
-			return "-log10 of approx. P-value of discordance asymmetry";
-		else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)
-			return "Ratio of discordant to concordant";
-		else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)
-			return "Discordance asymmetry score";
-		return "?????";
+		return "Highest chi-square";
 	}
 
 	/* ................................................................................................................. */
 	String metricExplanationVeryShort() {
-		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
-			return "-log10 P";
-		else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)
-			return "disc./conc.";
-		else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)
-			return "asymm. score";
-		return "?????";
+			return "Highest chi-square";
 	}
 
 	String metricValueToString(double value) {
-		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE) {
-			String s = MesquiteDouble.toStringDigitsSpecified(value, 4);
-			s += " (p = " + MesquiteBigDecimal.toStringFromLog10(-value) + ")";
-			return s;
-		}
-		else
 			return MesquiteDouble.toStringDigitsSpecified(value, 4);
 	}
 
 	/* ##################################################################################################################. */
-	PQ5T first_pqt = new PQ5T();
 	/* ................................................................................................................. */
-	int totalQuartetsPassingGlobalBonferroni = 0;
 	int allQtetsOfIncluded = 0;
-	double highestPValueAlarmRegardlessWhetherPasses = 0;
-	double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
-	double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
 
 	/* ................................................................................................................. *
 	public void calculateAlarm(PQ5T pqt, boolean record) { // struggling with the first quartet being done twice, so in first of parallel calculation is only a dummy! Not recorded
@@ -955,9 +947,6 @@ class DFOILSearchOperator extends ArcOperator {
 		}
 		alarmToShow = module.alarmToShow;
 		calculationPending = true;
-		highestPValueAlarmRegardlessWhetherPasses = 0;
-		highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
-		highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
 		ordinalShown = -1;
 
 		// First, get terminal nodes in sequence, and initialize first set of 4
@@ -975,40 +964,69 @@ class DFOILSearchOperator extends ArcOperator {
 				((Vector) v).removeAllElements();
 		}
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
-		Debugg.errln("any outgroups " + anyDesignatedNodes(outgroupNR));
-	//	progIndicator = new ProgressIndicator(ownerModule.getProject(), "Searching for D-FOIL signals", "", 0, true);
-		//progIndicator.toFront();
+		PQ5T pqtCount = new PQ5T(); // Object to store details of quartet
+		pqtCount.ID = 1;
+		pqtCount.quintetTips = new boolean[num];
 
-		//progIndicator.start();
-		//progIndicator.setText("Calculating total number of appropriate quartets");
-		PQ5T pqt = new PQ5T(); // Object to store details of quartet
-		pqt.ID = 1;
-		pqt.quintetTips = null;
-
-		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()) {
+		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()) 
 			numQuartetsAsExchangeable = new int[myTree.getNumNodeSpaces()];
-			// numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
-			// numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
-		}
 		else
-			for (int i = 0; i < myTree.getNumNodeSpaces(); i++) {
+			for (int i = 0; i < myTree.getNumNodeSpaces(); i++) 
 				numQuartetsAsExchangeable[i] = 0;
-				// numQuartetsAsPlayer[i] = 0;
-				// numQuartetsAsFork[i] = 0;
-			}
-		pqt.quintetTips = new boolean[num];
-
-		int[] focals = null;
-
+			
+		startTime = System.currentTimeMillis();
+		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", 0, true);
+		progIndicator.setTotalValue(1);
+		progIndicator.toFront();
+		progIndicator.start();
+		progIndicator.setText("1 — Calculating total number of appropriate quintets");
+		boolean stopped = progIndicator.isAborted();
+		module.logln("First phase: calculating total number of appropriate quintets. There may be a delay toward the end as the last few quintets are sought.");
+	
+		//=========== COUNTING QUINTETS ===========
 		totalValidQtets = 0;
 		allQtetsOfIncluded = 0;
-
-		Debugg.errln("COUNTING ########## " + totalValidQtets);
-		
-		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer();
-		outputBuffer.append("#chrom	position	AAAAA	AAABA	AABAA	AABBA	ABAAA	ABABA	ABBAA	ABBBA	BAAAA	BAABA	BABAA	BABBA	BBAAA	BBABA	BBBAA	BBBBA");
-		while ((focals = getNextFocalTipNodes(focals, pqt, true)) != null) {
+		int[] focals = null;
+		while ((focals = getNextFocalTipNodes(focals, pqtCount, true)) != null && !progIndicator.isAborted()) {
 			totalValidQtets++;
+			if (totalValidQtets %100 == 0)
+				progIndicator.setText("Calculating total number of appropriate quintets: " + totalValidQtets);
+		}
+		stopped = progIndicator.isAborted();
+		if (stopped){
+			calculationPending = false;
+			calculationsUnderwayLegendMessage = "";
+			progIndicator.goAway();
+			resetLegend("Calculations stopped", true, true);
+			return;
+		}
+		
+
+		progIndicator.setTotalValue(totalValidQtets);
+		progIndicator.setText("2 — Assessing patterns for the " + totalValidQtets + " quintets.");
+		module.logln("Second phase: assessing patterns for the " + totalValidQtets + " quintets.");
+		calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidQtets + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
+		resetLegend(null, true, true);
+
+
+		//=========== ASSESSING ===========
+		startTime = System.currentTimeMillis();
+		PQ5T pqt = new PQ5T(); //Just in case, new PQ5T for use to finding quintets 
+		pqt.ID = 1;
+		pqt.quintetTips = new boolean[num];
+		focals = null;
+		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer();  //To write patternCounts.txt file
+		outputBuffer.append("#chrom	position	AAAAA	AAABA	AABAA	AABBA	ABAAA	ABABA	ABBAA	ABBBA	BAAAA	BAABA	BABAA	BABBA	BBAAA	BBABA	BBBAA	BBBBA");
+		int quintetsDone = 0;
+		
+		while ((focals = getNextFocalTipNodes(focals, pqt, false)) != null && !progIndicator.isAborted()) {
+			quintetsDone++;
+			if (quintetsDone % 100 == 0) {
+				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(quintetsDone*100.0/totalValidQtets, 1) + "% assessed of " + totalValidQtets + " quintets");
+				progIndicator.setCurrentValue(quintetsDone);
+				calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidQtets + " quintets. Patterns assessed for " + quintetsDone + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
+				resetLegend(null, true, true);
+			}
 			pqt.factors = module.calculatorTask.getAB5Counts(myTree.getTaxa(),  pqt.focalTaxa,  null);
 			String quintetName = "\nq";
 			for (int i = 0; i<5; i++)
@@ -1017,119 +1035,31 @@ class DFOILSearchOperator extends ArcOperator {
 			outputBuffer.append("\t0");
 			for (int i = 0; i<16; i++)
 				outputBuffer.append("\t" + pqt.factors[i]);
-		//	if (totalValidQtets % 1000 == 0)
-		//		progIndicator.setText("Calculating total number of appropriate quartets: " + totalValidQtets);
 		}
-		Debugg.errln("[" + outputBuffer + "]");
 		MesquiteFile.putFileContents(module.supportDirectory+"patternCounts.txt", outputBuffer,false, false);
-		Debugg.errln("COUNTED ########## " + totalValidQtets);
-
-		ownerModule.logln("Total number of valid quartets: " + totalValidQtets + "; total number of quartets among included taxa: " + allQtetsOfIncluded);
+		module.logln("Time used by Mesquite to assess patterns " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		stopped = progIndicator.isAborted();
+		progIndicator.goAway();
+		if (stopped){
+			calculationPending = false;
+			calculationsUnderwayLegendMessage = "";
+			resetLegend("Calculations stopped", true, true);
+			return;
+		}
+		//=========== SENDING to DFOIL ===========
+		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", totalValidQtets, false);
+		progIndicator.setText("3 — Sending patterns to D-FOIL for calculations");
+		module.logln("Third phase: sending patterns to D-FOIL for calculations");
+		progIndicator.toFront();
+		progIndicator.start();
+		calculationsUnderwayLegendMessage = "Quintet patterns assessed. Now sending to D-FOIL for calculations. Results will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
+		resetLegend(null, true, true);
+		ownerModule.logln("Total number of quintets that are valid for D-FOIL calculations: " + totalValidQtets + ".");
 
 		currentFocals = null;
-		first_pqt.quintetTips = new boolean[numTerminals()];
-		first_pqt.ID = 3;
-
-	//	progIndicator.setTotalValue(totalValidQtets);
-	//	progIndicator.setText("Examining " + totalValidQtets + " quartets", true, true);
 		stopped = false;
 		startTime = System.currentTimeMillis();
-		module.showSupportDirectory();
-		
-		
-		
 		module.dfoilRunner.runDFOIL(module.supportDirectory+"patternCounts.txt", new MesquiteCommand("resultsReturned", this));
-/*
-		RUN
-		
-		module.logln("Time used for ABBA-BABA search " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
-		module.okToReuse = true;
-		numCompleted = totalValidQtets;
-
-		progIndicator.setText("Sorting quartets with signal", true, true);
-
-		arcsHighestToLowest.removeAllElements();
-		for (int i = 0; i < numTerminals(); i++) { // find all highest arcs between terminal nodes
-			Vector alarms = (Vector) alarmQtets.getValue(terminalNodes[i]);
-			if (alarms != null) {
-				for (int k = 0; k < alarms.size(); k++) { // Finding the biggest too or from each to each other
-					AB5QtetRecord qRecord = (AB5QtetRecord) alarms.elementAt(k);
-					if (qRecord.receivingNode == terminalNodes[i]) {
-						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
-					}
-				}
-			}
-		}
-
-		double[] xPos = treeDisplay.getTreeDrawing().x;
-		double[] yPos = treeDisplay.getTreeDrawing().y;
-
-		longestArc = 0;
-		highestOrdinal = 0;
-		for (int i = 0; i < arcsHighestToLowest.size(); i++) {
-			AB5QtetRecord qR = (AB5QtetRecord) arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getAlarmLevel(alarmToShow) > 0) {
-				highestOrdinal++;
-				if (treeDisplay.isUp() || treeDisplay.isDown())
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode] - xPos[qR.donatingNode]));
-				else
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode] - yPos[qR.donatingNode]));
-
-			}
-		}
-		progIndicator.goAway();
-		calculationPending = false;
-		calculationsStale = false;
-
-		// ========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
-		String cSLM = "";
-		if (numCompleted < totalValidQtets)
-			cSLM = "\n---\nINCOMPLETE SEARCH. " + numCompleted + " of " + totalValidQtets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
-		else
-			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show signal of introgression, out of " + totalValidQtets + " total quartets.";
-		if (highestOrdinal < 1) {
-			double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
-			double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
-			if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
-				cSLM += "\nHighest signal found: " + MesquiteBigDecimal.toStringFromLog10(-highestPValueAlarmRegardlessWhetherPasses);
-			else if (module.alarmToShow == ArcQuartetRecord.SHOW_ASYMMSCORE)
-				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified(highestAsymmScoreAlarmRegardlessWhetherPasses, 5);
-			else if (module.alarmToShow == ArcQuartetRecord.SHOW_DISCORDDOM)
-				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified(highestDiscordDominanceAlarmRegardlessWhetherPasses, 5);
-
-		}
-		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE)
-			cSLM += " (The signal in " + totalQuartetsPassingGlobalBonferroni + " of these quartets is strong enough to be still significant under a Bonferroni correction for the total number of quartet comparisons, given the alpha chosen in Calculations Options.)";
-		if (arcsHighestToLowest.size() > 0) {
-			AB5QtetRecord qR = (AB5QtetRecord) arcsHighestToLowest.elementAt(0);
-			cSLM += "\nHighest signal overall: " + qR.summary();
-		}
-		if (module.alarmToShow == ArcQuartetRecord.SHOW_PVALUE) {
-			cSLM += "\nBonferroni correction: ";
-			if (!module.showOnlyBonferroni)
-				cSLM += "OFF (all individually significant signals shown)";
-			else
-				cSLM += "ON (only signals passing corrected alpha shown)";
-		}
-		cSLM += "\n---\n";
-		if (!anyDesignatedNodes(outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon";
-		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon." + "\nOrange internal branches show relative strength of signal for introgression in a quartet" + " involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
-		calculationsSummaryLegendMessage = cSLM;
-
-		refresh();
-		// summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM");
-		// ============================================================
-
-		if (System.currentTimeMillis() - startTime > 60000)
-			MesquiteMessage.beep();
-			*/
 	}
 	long startTime = 0;
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -1145,8 +1075,7 @@ class DFOILSearchOperator extends ArcOperator {
 	}
 	void harvestDFOILResults(){
 		DFOILResult[] grr = module.dfoilRunner.getDFOILResults();
-
-		module.logln("Time used for D-FOIL survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		module.logln("Time used by D-FOIL " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.logln("Processing results");
 		int numSignals = 0;
 		if (grr == null || grr.length<2){
@@ -1154,7 +1083,7 @@ class DFOILSearchOperator extends ArcOperator {
 		else {
 			for (int i = 1; i< grr.length; i++){
 				DFOILResult result = grr[i];
-				if (result.hasSignalBasicAlpha()) {
+			if (result.hasSignalBasicAlpha()) {
 					registerAlarm(result);
 					numSignals++;
 				}
@@ -1199,28 +1128,28 @@ class DFOILSearchOperator extends ArcOperator {
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total triplets.";
+			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total quintets.";
+		else
+			cSLM += "No signals found in the " + totalValidQtets + " total quintets.";
 		if (arcsHighestToLowest.size()>0){
 			AB5QtetRecord qR = (AB5QtetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
 		if (!anyDesignatedNodes(outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
+			cSLM += "\nSelect taxa in order to indicate the quintets' potential outgroup taxon"; 
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
-				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
+				+ "\nOrange internal branches show relative strength of signal for introgression in a quintet"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
 		if (anyDesignatedNodes(outgroupNR))
 			cSLM += "\nViolet spots show taxa designated as outgroups.";
 		if (anyDesignatedNodes(excludeNR))
 			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
 		calculationsSummaryLegendMessage = cSLM;
 		
 		refresh();
-		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
-		//============================================================
+		if (progIndicator!= null)
+			progIndicator.goAway();
 
 		if (System.currentTimeMillis() - startTime > 60000)
 			MesquiteMessage.beep();
@@ -1234,7 +1163,7 @@ class DFOILSearchOperator extends ArcOperator {
 			int[] nodes = new int[5];
 			for (int i = 0; i<5; i++)
 				nodes[i] = myTree.nodeOfTaxonNumber(result.focalTaxa[i]);
-			Debugg.errln("" + result);
+		//	Debugg.errln("" + result);
 			int fromNode = nodes[result.fromP-1];
 			AB5QtetRecord  tipRecordDonor = new AB5QtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;

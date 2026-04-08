@@ -50,6 +50,7 @@ public class CoalescenceReroot extends RerootTreeToMatchTree {
 		if (reconstructTask == null)
 			return sorry(getName() + " couldn't start because module to reconstruct association histories obtained.");
 		reconstructTask.doCommandAsScripting("toggleUnrooted", "on");
+		reconstructTask.doCommandAsScripting("keepBrLengthsRerooting", "on");
 		reconstructTask.doCommandAsScripting("toggleResolve", "on");
 		reconstructTask.doCommandAsScripting("toggleUseLengths", "off");
 		reconstructTask.setUseMenubar(false);		

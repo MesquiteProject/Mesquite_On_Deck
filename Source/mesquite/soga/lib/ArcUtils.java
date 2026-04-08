@@ -80,6 +80,17 @@ public class ArcUtils {
 			return false;
 		return anyDesignatedRec(tree, tree.getRoot(), nr);
 	}
+	/** Returns whether all nodes in clade are designated */
+	public static boolean allDesignated(MesquiteTree tree, int node, NameReference nr) {
+		if (tree.nodeIsTerminal(node)){
+			return (isDesignatedNode(tree, node, nr));
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			if (!allDesignated(tree, d, nr))
+				return false;
+		}
+		return true;
+	}
 
 	/*-----------------------------------------*/
 

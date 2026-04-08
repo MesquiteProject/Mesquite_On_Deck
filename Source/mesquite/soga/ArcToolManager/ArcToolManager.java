@@ -27,12 +27,11 @@ import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
-import mesquite.lib.MesquiteModule;
-import mesquite.lib.MesquiteThread;
 import mesquite.lib.NameReference;
 import mesquite.lib.Notification;
 import mesquite.lib.Parser;
 import mesquite.lib.Snapshot;
+import mesquite.lib.StringUtil;
 import mesquite.lib.duties.TreeDisplayAssistantI;
 import mesquite.lib.duties.TreeUtility;
 import mesquite.lib.duties.TreeWindowAssistantI;
@@ -45,9 +44,11 @@ import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquitePopup;
+import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 
 //new 1.04
@@ -55,7 +56,7 @@ import mesquite.soga.lib.ArcUtils;
 public class ArcToolManager extends TreeDisplayAssistantI {
 	ArcToolOperator operator;
 	Vector clients = new Vector();
-	
+
 	public String getName() {
 		return "Arc Tool Manager";
 	}
@@ -65,6 +66,7 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 	}
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		loadPreferences();
 		return true;
 	}
 	/* ................................................................................................................. */
@@ -77,24 +79,49 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 		return false;
 	}
 	
-	public void registerToListen(MesquiteListener listener){
+	/*.................................................................................................................*/
+	public String preparePreferencesForXML () {
+		StringBuffer buffer = new StringBuffer(200);
+		StringUtil.appendXMLTag(buffer, 2, "widthContrast", widthContrast);  
+		StringUtil.appendXMLTag(buffer, 2, "colorContrast", colorContrast);  
+		return buffer.toString();
+	}
+	/*.................................................................................................................*/
+	public void processSingleXMLPreference (String tag, String content) {
+		if ("widthContrast".equalsIgnoreCase(tag))
+			widthContrast = MesquiteInteger.fromString(content);
+		if ("colorContrast".equalsIgnoreCase(tag))
+			colorContrast = MesquiteInteger.fromString(content);
+	}
+
+	public int widthContrast = 2;
+	public int colorContrast = 1;
+	public int getDefaultWidthContrast(){
+		return widthContrast;
+	}
+	public int getDefaultColorContrast(){
+		return colorContrast;
+	}
+	public void storeContrastPreferences(int widthContrast, int colorContrast){
+		this.widthContrast = widthContrast;
+		this.colorContrast = colorContrast;
+		storePreferences();
+	}
+
+	public void registerToListen(ArcToolsClient listener){
 		int numBefore = clients.size();
 		clients.addElement(listener);
-		if (numBefore == 0){
-			operator.showTools(true);
+		operator.resetTools();
 		}
-	}
-	public void deregisterToListen(MesquiteListener listener){
+	public void deregisterToListen(ArcToolsClient listener){
 		clients.removeElement(listener);
-		if (clients.size()==0){
-			operator.showTools(false);
-		}
+		operator.resetTools();
 	}
 
 	/*.................................................................................................................*/
 	public   void setTree(Tree tree) {
 	}
-	
+
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -120,9 +147,8 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 
 }
 class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable   {
-	boolean toolsShown = false;
 	ArcToolManager module;
-	
+
 	public TreeTool focusCladeTool, focusTipTool, outgroupTool, excludeTool, hideTool;
 	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalTipNR;
 
@@ -150,38 +176,78 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		hideTool = new TreeTool(this, "Introgression Survey: Designate hidden", ownerModule.getPath(), "hide.gif", 1,1,"Hide taxon's signals for introgression signal survey", "This tool hides the display of introgression signals. ");
 		hideTool.setTouchedTaxonCommand(new MesquiteCommand("touchHideTaxon",  this));
 		hideTool.setTouchedCommand(new MesquiteCommand("touchHideNode",  this));
-		toolsShown = false;
-
 	}
 	/*-----------------------------------------*/
+	boolean anyUseExclude(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesExcluded())
+				return true;
+		}
+		return false;
+	}
+	boolean anyUseFocalClade(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesFocalClade())
+				return true;
+		}
+		return false;
+	}
+	boolean anyUseFocalTip(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesFocalTip())
+				return true;
+		}
+		return false;
+	}
+	boolean anyUseOutgroups(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesOutgroups())
+				return true;
+		}
+		return false;
+	}
+	boolean anyUseHidden(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesHidden())
+				return true;
+		}
+		return false;
+	}
 
-	public void showTools(boolean show){
-		if (show == toolsShown || ownerModule == null){
+	public void resetTools(){
+		if (ownerModule == null){
 			return;
 		}
-		toolsShown = show;
-		if (toolsShown){
-			if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusCladeTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTipTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(excludeTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(hideTool);
+		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			if (anyUseFocalClade()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusCladeTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusCladeTool);
+			if (anyUseFocalTip()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTipTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusTipTool);
+			if (anyUseOutgroups()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(outgroupTool);
+			if (anyUseExclude()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(excludeTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(excludeTool);
+			if (anyUseHidden()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(hideTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(hideTool);
 		}
-		}
-		else {
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusCladeTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusTipTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(excludeTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(hideTool);
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(outgroupTool);
+
+		if (module.clients.size() == 0) {
+			MesquiteTool tool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+			if (tool == focusCladeTool || tool ==  focusTipTool || tool ==  hideTool || tool ==   outgroupTool || tool ==   excludeTool)
+				((MesquiteWindow)ownerModule.containerOfModule()).setGraphicsDefaultCursor();
 		}
 
 	}
 	public void notifyDesignationChange(NameReference nr){
+		displayTree().notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		for (int i= 0; i< module.clients.size(); i++){
-			MesquiteListener client = (MesquiteListener)module.clients.elementAt(i);
-			client.changed(module, nr, new Notification()); 
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			client.changed(nr); 
 		}
 		treeDisplay.repaint();
 	}
@@ -189,7 +255,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	MesquiteTree displayTree(){
 		return (MesquiteTree)treeDisplay.getTree();
 	}
-	
+
 	protected boolean okToShowFocus(Tree tree, int node){
 		if (isDesignatedNode(node, outgroupNR) || isDesignatedNode(node, excludeNR))
 			return false;
@@ -222,16 +288,16 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-				if (okToShowFocus(displayTree(), nodeFound) || displayTree().nodeIsTerminal(nodeFound))
-					return null;
-				if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
-					deDesignateAll(focalCladeNR);
-				else {
-					deDesignateAll(focalCladeNR);
-					designateNode(nodeFound, true, focalCladeNR);
-				}
-				notifyDesignationChange(focalCladeNR);
-		
+			if (okToShowFocus(displayTree(), nodeFound) || displayTree().nodeIsTerminal(nodeFound))
+				return null;
+			if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
+				deDesignateAll(focalCladeNR);
+			else {
+				deDesignateAll(focalCladeNR);
+				designateNode(nodeFound, true, focalCladeNR);
+			}
+			notifyDesignationChange(focalCladeNR);
+
 			return null;
 
 		}
@@ -252,7 +318,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 				designateNode(nodeFound, true, focalTipNR);
 			}
 			notifyDesignationChange(focalTipNR);
-		return null;
+			return null;
 
 		}
 		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusTaxonTip")) {
@@ -270,7 +336,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			}
 			notifyDesignationChange(focalTipNR);
 			return null;		
-			}
+		}
 		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffTip")) {
 			deDesignateAll(focalTipNR);
 			notifyDesignationChange(focalTipNR);
@@ -519,7 +585,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 		return null;
 	}
-	
+
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -531,14 +597,12 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			temp.addLine("setHideToolAsCurrent");
 		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == outgroupTool)
 			temp.addLine("setOutgroupToolAsCurrent");
-		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == outgroupTool)
-			temp.addLine("setOutgroupToolAsCurrent");
 		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == excludeTool)
 			temp.addLine("setExcludeToolAsCurrent");
 
 		return temp;
 	}
-	
+
 	protected boolean isDesignatedNode(int node, NameReference nr){
 		if (node<=0)
 			return false;
@@ -642,14 +706,15 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return true;
 	}
-	
-	
-	
+
+
+
 	/*-----------------------------------------*/
 	public void turnOff() {
 		//if (parallelizer != null)
 		//	parallelizer.shutDown();
-		showTools(false);
+		module.clients.removeAllElements();
+		resetTools();
 		super.turnOff();
 	}
 
@@ -658,18 +723,18 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	public   void drawUnderTreeRec(Tree tree, int node, Graphics g, int cladeFocusNode, int tipFocusNode) {
 		if (tree.withinCollapsedClade(node))
 			return;
-		if (node == cladeFocusNode)
+		if (showCladeFocus && node == cladeFocusNode)
 			ArcUtils.spotAtNode(treeDisplay, cladeFocusNode, Color.orange, g, 0.7);
 
-		if (node == tipFocusNode)
+		if (showTipFocus && node == tipFocusNode)
 			ArcUtils.spotAtNode(treeDisplay, tipFocusNode, Color.cyan, g, 0.7);
 
 		if (tree.nodeIsTerminal(node)){
-			if (isDesignatedNode(node, outgroupNR)) 
+			if (showOutgroups && isDesignatedNode(node, outgroupNR)) 
 				ArcUtils.spotAtNode(treeDisplay, node, colorViolet, g, 0.9, 0.677);
-			if (isDesignatedNode(node, excludeNR)) 
+			if (showExcluded && isDesignatedNode(node, excludeNR)) 
 				ArcUtils.XAtNode(treeDisplay, node, Color.black, g);
-			if (isDesignatedNode(node, hiddenNR)) 
+			if (showHidden && isDesignatedNode(node, hiddenNR)) 
 				ArcUtils.spotAtNode(treeDisplay, node, Color.black, g, 0.6, 0.5);
 
 		}
@@ -677,16 +742,26 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			drawUnderTreeRec(tree, d, g, cladeFocusNode, tipFocusNode);
 
 	}
+	boolean showOutgroups = false;
+	boolean showExcluded = false;
+	boolean showHidden = false;
+	boolean showCladeFocus = false;
+	boolean showTipFocus = false;
 	/*.................................................................................................................*/
 	public   void drawUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		if (module.clients.size()<=0)
 			return;
 		int focalClade = getFocalClade();
 		int focalTip = getFocalTip();
+		showOutgroups = anyUseOutgroups();
+		showExcluded = anyUseExclude();
+		showHidden = anyUseHidden();
+		showCladeFocus = anyUseFocalClade();
+		showTipFocus = anyUseFocalTip();
 		drawUnderTreeRec(tree, drawnRoot, g, focalClade, focalTip);
 	}
 	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
-			drawUnderTree(tree, drawnRoot, g);
+		drawUnderTree(tree, drawnRoot, g);
 	}
 
 	public void setTree(Tree tree) {
@@ -697,7 +772,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 	}
-	
+
 	/*-----------------------------------------*/
 	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
 	public boolean pleaseDontNullClip(){

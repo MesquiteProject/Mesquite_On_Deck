@@ -15,6 +15,7 @@ package mesquite.soga.lib;
 
 import java.util.StringTokenizer;
 
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
 
@@ -32,6 +33,7 @@ introg13	introg14	introg23	introg24	introg31	introg41	introg32	introg42	introg12
 	 */
 	public double DFO_Pvalue, DIL_Pvalue, DFI_Pvalue, DOL_Pvalue;
 	public double DFO_stat, DIL_stat, DFI_stat, DOL_stat;
+	public double DFO_chisq, DIL_chisq, DFI_chisq, DOL_chisq;
 	public int[] focalTaxa = new int[5];
 	public int fromP = -1;
 	public int toP = -1;
@@ -54,6 +56,10 @@ introg13	introg14	introg23	introg24	introg31	introg41	introg32	introg42	introg12
 			DIL_stat = MesquiteDouble.fromString(row[16]);
 			DFI_stat = MesquiteDouble.fromString(row[22]);
 			DOL_stat = MesquiteDouble.fromString(row[28]);
+			DFO_chisq = MesquiteDouble.fromString(row[11]);
+			DIL_chisq = MesquiteDouble.fromString(row[12]);
+			DFI_chisq = MesquiteDouble.fromString(row[23]);
+			DOL_chisq = MesquiteDouble.fromString(row[29]);
 			DFO_Pvalue = MesquiteDouble.fromString(row[12]);
 			DIL_Pvalue = MesquiteDouble.fromString(row[18]);
 			DFI_Pvalue = MesquiteDouble.fromString(row[24]);
@@ -146,10 +152,17 @@ extended for symmetry
 	public double lowestP(){
 		return MesquiteDouble.minimum(MesquiteDouble.minimum(DFO_Pvalue, DIL_Pvalue), MesquiteDouble.minimum(DFI_Pvalue,DOL_Pvalue)); 	
 		}
+	public double highestChiSq(){
+		return MesquiteDouble.maximum(MesquiteDouble.maximum(DFO_chisq, DIL_chisq), MesquiteDouble.maximum(DFI_chisq,DOL_chisq)); 	
+		}
 
 	public String toString(){
 		String s = "D-FOIL ";
-		String txStr = " (t " + focalTaxa[fromP] + ") to " + toP;
+		String txStr = "";
+		if (fromP<0)
+			txStr += " FROM TO NOT DEFINED " + fromP + " " + toP;
+		else {
+			txStr += " (t " + focalTaxa[fromP] + ") to " + toP;
 		if (toP>4){
 			if (toP == 12)
 				txStr += " (t " + focalTaxa[0] + " & "   + focalTaxa[1] + ")";
@@ -158,7 +171,7 @@ extended for symmetry
 		}
 		else
 			txStr += " (t " + focalTaxa[toP] + ")";
-			
+		}
 		s += "[" + components + "] from " + fromP + txStr;
 		s += " FO = " + MesquiteDouble.toString(DFO_Pvalue);
 		s += " IL = " + MesquiteDouble.toString(DIL_Pvalue);

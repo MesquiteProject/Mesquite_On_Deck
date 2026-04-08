@@ -38,48 +38,38 @@ public class GhostParserResult {
 
 	public String Test_conclusion;
 	public int conclusion;
+	public boolean outflow = false;
 	public static int headerRow = -2;
-/*	public static int noEvidenceConclusion = 0;  //moved to ArcQuartetRecord
-	public static int inflowConclusion = 1;
-	public static int noInflowConclusion = 2;
-	public static int unsampledIntrConclusion = 3;
-	*/
 
 	public static String[] conclusionStrings = new String[]{"No evidence of introgression",
-			"Evidence of sampled introgression, possibly involving inflow.",
-			"Evidence of sampled introgression, likely not involving inflow.",
-	"Evidence of unsampled introgression."};
+			"Evidence of introgression, without direction.",
+			"Evidence of introgression, with direction.",
+	"Evidence of ghost (unsampled) introgression."};
 
 	public GhostParserResult(String[] row){
-	if (row[0].contains("triplet"))
-	System.err.println("oops in GhostParserResult");
+		if (row[0].contains("triplet"))
+			System.err.println("oops in GhostParserResult");
 		String[] tripletString = StringUtil.delimitedTokensToStrings(row[0], ',');
 		Taxon_A = getTaxonNumber(tripletString[0]);
 		Taxon_B = getTaxonNumber(tripletString[1]);
 		Taxon_C = getTaxonNumber(tripletString[2]);
-	//	Debugg.errln("triplet " + row[0] + " " taxon
 		Taxon_out = getTaxonNumber(row[3]);
-		DCT_statistic = MesquiteDouble.fromString(row[9]);
-		DCT_p_value = new MesquiteBigDecimal(row[10]);
-		//AB_Count = MesquiteInteger.fromString(row[6]);
-		//BC_Count= MesquiteInteger.fromString(row[7]);
-		//AC_Count= MesquiteInteger.fromString(row[8]);
-		//THT_statistic = MesquiteDouble.fromString(row[9]);
-		//THT_p_value = new MesquiteBigDecimal(row[10]);
-		//AB_median = MesquiteDouble.fromString(row[11]);
-		//BC_median = MesquiteDouble.fromString(row[12]);
-		Test_conclusion = row[18];
+		DCT_statistic = MesquiteDouble.fromString(row[7]);
+		DCT_p_value = new MesquiteBigDecimal(row[8]);
+		Test_conclusion = row[17];
 		Debugg.errln(Test_conclusion);
 		if (Test_conclusion.indexOf("no_introgression")>=0)
 			conclusion = ArcQuartetRecord.noEvidenceConclusion;
-		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
-			conclusion =ArcQuartetRecord.inflowConclusion;
-		else if (Test_conclusion.indexOf("outflow_introgression")>=0)
-			conclusion =ArcQuartetRecord.inflowConclusion;
-		else if (Test_conclusion.indexOf("likely not involving inflow")>=0)
-			conclusion = ArcQuartetRecord.noInflowConclusion;
-		else if (Test_conclusion.indexOf("unsampled")>=0)
-			conclusion = ArcQuartetRecord.unsampledIntrConclusion;
+		else if (Test_conclusion.indexOf("outflow_introgression")>=0){
+			conclusion =ArcQuartetRecord.introgressionPolarized; //B to C
+			outflow = true;
+		}
+		else if (Test_conclusion.indexOf("inflow_introgression")>=0)
+			conclusion =ArcQuartetRecord.introgressionPolarized;  //C to B
+		else if (Test_conclusion.indexOf("unresolved")>=0)
+			conclusion = ArcQuartetRecord.introgressionUnpolarized;
+		else if (Test_conclusion.indexOf("ghost_introgression")>=0)
+			conclusion = ArcQuartetRecord.ghostIntrogression;
 		else if (Test_conclusion.indexOf("classification")>=0)
 			conclusion = headerRow;
 		if (conclusion == -1)
@@ -96,11 +86,11 @@ public class GhostParserResult {
 		if (conclusion == -1)
 			return "Problem parsing conclusion: [" + Test_conclusion + "]";
 		String s = conclusionStrings[conclusion];
-		if (conclusion == ArcQuartetRecord.inflowConclusion)
+		if (conclusion == ArcQuartetRecord.introgressionPolarized)
 			s += " (From " + Taxon_C + " into " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == ArcQuartetRecord.noInflowConclusion)
+		else if (conclusion == ArcQuartetRecord.introgressionUnpolarized)
 			s += " (Between " + Taxon_C + " and " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == ArcQuartetRecord.unsampledIntrConclusion)
+		else if (conclusion == ArcQuartetRecord.ghostIntrogression)
 			s += " (Between an unsampled taxon and " + Taxon_B + " [versus " + Taxon_A + "])";
 		else if (conclusion == ArcQuartetRecord.noEvidenceConclusion)
 			s += " (Between " + Taxon_C + " and either " + Taxon_B + " or " + Taxon_A + ")";

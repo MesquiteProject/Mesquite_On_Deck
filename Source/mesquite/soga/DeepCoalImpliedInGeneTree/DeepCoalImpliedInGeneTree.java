@@ -99,7 +99,8 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		//	Debugg.errln("\n##DCI##" + geneTree.getName() + " " + geneTree.writeTreeSimpleByNames(geneTree.getRoot(), false) ); 
 		//	Debugg.errln("         temp = " +  tempTree.writeTreeSimpleByNames(tempTree.getRoot(), false));
 		//	Debugg.errln("         species = " +  ((MesquiteTree)t1).writeTreeSimpleByNames(t1.getRoot(), false));
-		int[] termInSpeciesTree = tempSpeciesTree.getTerminalTaxa(tempSpeciesTree.getRoot());
+		MesquiteTree.pruneTaxaNotInCommon(tempSpeciesTree, tempGeneTree, false);
+		/*int[] termInSpeciesTree = tempSpeciesTree.getTerminalTaxa(tempSpeciesTree.getRoot());
 		int[] termInGeneTree = tempGeneTree.getTerminalTaxa(tempGeneTree.getRoot());
 		for (int itg = 0; itg<termInGeneTree.length; itg++){ //prune so gene tree doesn't include extraneous, to speed process
 			if (IntegerArray.indexOf(termInSpeciesTree, termInGeneTree[itg])<0)
@@ -108,7 +109,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		for (int its = 0; its<termInSpeciesTree.length; its++){ //prune so species tree doesn't include extraneous, to speed process and avoid counting unnec branches deep coalescing
 			if (IntegerArray.indexOf(termInGeneTree, termInSpeciesTree[its])<0)
 				tempSpeciesTree.deleteClade(tempSpeciesTree.nodeOfTaxonNumber(termInSpeciesTree[its]), false);
-		}
+		}*/
 
 		reconstructTask.calculateHistoryCost(tempSpeciesTree, tempGeneTree, association, result, resultString);
 		//	Debugg.errln("result ##DCI##"  +  result + " " + ((MesquiteTree)tempTree).writeTreeSimpleByNames(tempTree.getRoot(), false));

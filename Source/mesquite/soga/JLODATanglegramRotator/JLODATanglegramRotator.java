@@ -31,7 +31,7 @@ public class JLODATanglegramRotator extends RotateTreeToMatchTree {
 		return true;
 	}
 
-
+public boolean loadModule(){return false;}
 	/*.................................................................................................................*/
 	public String getName() {
 		return "SplitsTree (JLODA) Tanglegram Rotator";

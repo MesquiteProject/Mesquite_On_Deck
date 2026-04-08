@@ -45,7 +45,7 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 		oneTreeSourceTask = (OneTreeSource)hireEmployee(OneTreeSource.class, "Source of containing tree");
 		if (oneTreeSourceTask == null)
 			return sorry(getName() + " couldn't start because a current tree was not found.");
-		adjustorTask = (AdjustTreeToMatchTree)hireNamedEmployee(RerootTreeToMatchTree.class, "#CoalescenceReroot");
+		adjustorTask = (AdjustTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Criterion for rerooting to match other tree");
 		return true;
   	 }
 	/*.................................................................................................................*/
@@ -78,12 +78,12 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 	}
 	/*.................................................................................................................*/
     	 public String getName() {
-		return "Root to Minimize Deep Coalescences Implied";
+		return "Root to Match Other Tree";
    	 }
 	/*.................................................................................................................*/
  	/** returns an explanation of what the module does.*/
  	public String getExplanation() {
- 		return "Roots tree to minimize deep coalescences implied by containing tree of the same set of taxa (e.g., a concatenated matrix tree)." ;
+ 		return "Roots tree to match other tree as well as possible." ;
    	 }
  	public String getKeywords(){
  		return "reroots";
