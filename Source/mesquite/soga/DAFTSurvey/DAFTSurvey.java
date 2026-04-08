@@ -114,30 +114,7 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 
 	boolean queryCalculations(){
 		return true; 
-		/*MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Search for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
-
-		dialog.addLabel("Highlight discordance signalled by:");
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry","Discordant signal outweighs concordant"},alarmToCalculate);
-		dialog.addHorizontalLine(1);
-		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
-		Checkbox bonferroniCB = dialog.addCheckBox("If P-value, use Bonferroni correction", showOnlyBonferroni);
-		dialog.addHorizontalLine(1);
-
-		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
-
-		dialog.completeAndShowDialog(true);
-		if (buttonPressed.getValue()==0)  {
-			numThreads = threadsField.getValue();
-			binomialThreshold = thresholdField.getValue();
-			alarmToCalculate = rb.getValue();
-			showOnlyBonferroni = bonferroniCB.getState();
-			storePreferences();
-			suppressed = false;
-		}
-		dialog.dispose();
-		return (buttonPressed.getValue()==0);*/
+	
 	}
 	/*.................................................................................................................*/
 
@@ -207,7 +184,7 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 				}
 			}
 		}
-		else if (checker.compare(this.getClass(), "Shows next higher alarm", null, commandName, "nextHigher")) {
+		else if (checker.compare(this.getClass(), "Shows next higher signal", null, commandName, "nextHigher")) {
 			operator.nextHigher();
 		}
 		else if (checker.compare(this.getClass(), "Saves signals to file", null, commandName, "saveSignals")) {
@@ -216,10 +193,10 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 				alert("Sorry, there are no signals to save.");
 			else MesquiteFile.putFileContentsQuery("Save signals to file", signals, false);
 		}
-		else if (checker.compare(this.getClass(), "Shows next lower alarm", null, commandName, "nextLower")) {
+		else if (checker.compare(this.getClass(), "Shows next lower signal", null, commandName, "nextLower")) {
 			operator.nextLower();
 		}
-		else if (checker.compare(this.getClass(), "Show all alarms", null, commandName, "showAll")) {
+		else if (checker.compare(this.getClass(), "Show all signals", null, commandName, "showAll")) {
 			operator.showAll();
 		}
 
@@ -363,14 +340,16 @@ class DAFTOperator extends ArcOperator   {
 		//	donatingNode = nodeOfTaxon(result.Taxon_C);
 			
 		}
+		public ArcQuartetRecord getClone(){
+			DAFTFocusRecord clone = new DAFTFocusRecord(result, tipRecord, storedAtNode);
+			return clone;
+			}
 		public String summary(){
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
-			//	if (factors != null)
-			//		s += " Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ")";
+			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
 			return s;
 		}
-		public double getAlarmLevel(int alarmToShow){
+		public double getSignalLevel(){
 			return zScore;
 		}
 		public String introgressedName(){
@@ -392,7 +371,7 @@ class DAFTOperator extends ArcOperator   {
 			return s;
 		}
 		public String getOrdinalMessage(int ordinalShown ){
-			String ordinalMessage = "Event shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+			String ordinalMessage = "Event shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName()  + " and " + donatingName() + "\n";
 			ordinalMessage += "\nDAFT conclusion and details:\n" + toString() + "\n";
 			return ordinalMessage;
@@ -421,7 +400,7 @@ class DAFTOperator extends ArcOperator   {
 
 	static int IDs =0;
 	/* ................................................................................................................. */
-	public void registerAlarm(DAFTResult result){  
+	public void registerSignal(DAFTResult result){  
 		if (result.hasSignal()){
 
 			DAFTFocusRecord  tipRecordDonor = new DAFTFocusRecord(result, true, result.donorNode);
@@ -494,7 +473,7 @@ class DAFTOperator extends ArcOperator   {
 				DAFTResult result = grr[i];
 				if (result != null && result.hasSignal()) {
 				//	Debugg.errln("RECORDED " + result);
-					registerAlarm(result);
+					registerSignal(result);
 					numSignals++;
 				}
 			}
@@ -523,7 +502,7 @@ class DAFTOperator extends ArcOperator   {
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
+			if (qR != null && qR.getSignalLevel()>0){
 				highestOrdinal++;
 				if (qR.conclusion != ArcQuartetRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())

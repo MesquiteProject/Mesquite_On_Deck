@@ -40,9 +40,10 @@ introg13	introg14	introg23	introg24	introg31	introg41	introg32	introg42	introg12
 	public boolean bothWays = false;
 	public boolean isResult = false;
 	String components = "unprocessed";
+	String DFOILConclusion = "";
+	boolean significantByDFOIL = false;
 	public DFOILResult(String[] row){
-		if (row != null || row.length>30 && !row[0].startsWith("#")){
-			isResult = true;
+		if (row != null && row.length>30 && !row[0].startsWith("#")){
 			String name = row[0];
 			StringTokenizer t = new StringTokenizer(row[0], "_");
 			int whichT = 0;
@@ -64,8 +65,11 @@ introg13	introg14	introg23	introg24	introg31	introg41	introg32	introg42	introg12
 			DIL_Pvalue = MesquiteDouble.fromString(row[18]);
 			DFI_Pvalue = MesquiteDouble.fromString(row[24]);
 			DOL_Pvalue = MesquiteDouble.fromString(row[30]);
-			if (hasSignalBasicAlpha()){
-				components = "" + sig(DFO_stat, DFO_Pvalue) + sig(DIL_stat, DIL_Pvalue)+ sig(DFI_stat, DFI_Pvalue)+ sig(DOL_stat, DOL_Pvalue);
+			DFOILConclusion = row[31];
+			if (DFOILConclusion != null)
+				significantByDFOIL = !DFOILConclusion.equalsIgnoreCase("none") &&  !DFOILConclusion.equalsIgnoreCase("na");
+			components = "" + sig(DFO_stat, DFO_Pvalue) + sig(DIL_stat, DIL_Pvalue)+ sig(DFI_stat, DFI_Pvalue)+ sig(DOL_stat, DOL_Pvalue);
+			if (hasSignalByDFOIL()){
 				//silly way to do it, but makes it easy to compare to P&H chart
 				if (components.equals("0000"))
 						;
@@ -110,6 +114,10 @@ introg13	introg14	introg23	introg24	introg31	introg41	introg32	introg42	introg12
 					bothWays = true;
 				}
 			}
+		/*	if (hasSignalByDFOIL() != hasSignalBySetAlpha())
+				Debugg.errln("SIGNAL conflict DFOIL " + row[0] + " " + components + " DFOILConclusion " + DFOILConclusion);
+		*/
+			isResult = hasSignalByDFOIL();
 		}
 	}
 	char sig(double stat, double pValue){
@@ -146,7 +154,10 @@ extended for symmetry
 00--		2		34	 * */
 	
 	double basicThreshold = 0.01;
-	public boolean hasSignalBasicAlpha(){
+	public boolean hasSignalByDFOIL(){
+		return significantByDFOIL;
+	}
+	public boolean hasSignalBySetAlpha(){
 		return DFO_Pvalue < basicThreshold || DIL_Pvalue < basicThreshold || DFI_Pvalue < basicThreshold || DOL_Pvalue < basicThreshold; //correct for 4 comparisons?
 	}
 	public double lowestP(){
@@ -173,6 +184,9 @@ extended for symmetry
 			txStr += " (t " + focalTaxa[toP] + ")";
 		}
 		s += "[" + components + "] from " + fromP + txStr;
+		if (!bothWays)
+			s += " [polarized] ";
+		s += " hX " + MesquiteDouble.toString4(highestChiSq());
 		s += " FO = " + MesquiteDouble.toString(DFO_Pvalue);
 		s += " IL = " + MesquiteDouble.toString(DIL_Pvalue);
 		s += " FI = " + MesquiteDouble.toString(DFI_Pvalue);

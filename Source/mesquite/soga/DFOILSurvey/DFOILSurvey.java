@@ -82,7 +82,7 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 	// OPTIONS
 	int numThreads = 1;
 	double pThreshold = 0.0001;
-	int alarmToShow = ArcQuartetRecord.SHOW_PVALUE;
+	int alarmToShow; // = ArcQuartetRecord.SHOW_PVALUE;
 
 	boolean showOnlyBonferroni = false;
 
@@ -117,7 +117,7 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 			mss.setSelected(calcTaskName);
 		}
 
-	//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem("-", null);
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		nextLowerMmis = addMenuItem("Show Quintet of Highest Signal", new MesquiteCommand("nextLower", this));
@@ -429,7 +429,7 @@ class DFOILSearchOperator extends ArcOperator {
 
 
 	protected void resetSelectSubmenu() {
-		AB5QtetRecord shownQuintet = (AB5QtetRecord) ordinalQtetShown();
+		DFOILQtetRecord shownQuintet = (DFOILQtetRecord) ordinalQtetShown();
 		if (selectMenuItemsActive && (ordinalShown < 0 || myTree == null || shownQuintet == null)) {
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.mmSelectSignal.setEnabled(false);
@@ -477,7 +477,7 @@ class DFOILSearchOperator extends ArcOperator {
 			choice = 1;
 		else if (choice == 1)
 			choice = 0;
-		AB5QtetRecord qR = (AB5QtetRecord) ordinalQtetShown();
+		DFOILQtetRecord qR = (DFOILQtetRecord) ordinalQtetShown();
 		if (qR == null) {
 			return;
 		}
@@ -609,29 +609,20 @@ class DFOILSearchOperator extends ArcOperator {
 	/* ................................................................................................................. */
 
 	/* ................................................................................................................. */
-	class AB5QtetRecord extends ArcQuartetRecord {
-		boolean passesGlobalBonferroni = false;
+	class DFOILQtetRecord extends ArcQuartetRecord {
+		//boolean passesGlobalBonferroni = false;
 		double highestChiSq = 0;
 		public double DFO_Pvalue, DIL_Pvalue, DFI_Pvalue, DOL_Pvalue;
-
-		public AB5QtetRecord(DFOILResult result, boolean tipRecord, int storedAtNode) {
+		boolean significantByDFOIL = false;
+		DFOILResult result;
+		public DFOILQtetRecord(DFOILResult result, boolean tipRecord, int storedAtNode) {
 			super(0, tipRecord, storedAtNode);
+			this.result = result;
 			highestChiSq = result.highestChiSq();
-			/*
-			 * double pValueStrongest = result.lowestP();
-			double alarm = 0;
-			if (pValueStrongest ==0)
-				alarm = 10;
-			else {
-				alarm = -Math.log10(pValueStrongest);
-			if (alarm>10)
-			alarm = 10;
-			}
-			*/
 			focalTaxa = new int[5];  //taxa
-				for (int i = 0; i < 5; i++)
-					focalTaxa[i] = result.focalTaxa[i];
-
+			for (int i = 0; i < 5; i++)
+				focalTaxa[i] = result.focalTaxa[i];
+			
 			this.forkNode = 0;
 			this.tipRecord = tipRecord;
 			this.storedAtNode = storedAtNode;
@@ -639,14 +630,22 @@ class DFOILSearchOperator extends ArcOperator {
 				conclusion = ArcQuartetRecord.introgressionUnpolarized;
 			else
 				conclusion = ArcQuartetRecord.introgressionPolarized;
-			}
+			significantByDFOIL = result.hasSignalByDFOIL();
+		}
 
-		void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni) {
+		public ArcQuartetRecord getClone(){
+			DFOILQtetRecord clone = new DFOILQtetRecord(result, tipRecord, storedAtNode);
+			return clone;
+		}
+	/*	void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni) {
 			this.outgroupNode = outgroupNode;
 			this.donatingNode = donatingNode;
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
-		public double getAlarmLevel(int alarmToShow){
+		*/
+		public double getSignalLevel(){
+			if (!significantByDFOIL)
+				return 0;
 			return highestChiSq;
 		}
 
@@ -665,9 +664,14 @@ class DFOILSearchOperator extends ArcOperator {
 
 		public String summary() {
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
-		//	if (factors != null)
-		//		s += " Discordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ")";
+			if (conclusion == ArcQuartetRecord.introgressionPolarized)
+				s += "polarized";
+			else
+				s += " unpolarized";
+
+			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
+			//	if (factors != null)
+			//		s += " Discordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
 		}
 
@@ -694,10 +698,11 @@ class DFOILSearchOperator extends ArcOperator {
 			return s;
 		}
 
-		public String getOrdinalMessage(int ordinalShown, int alarmToShow) {
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) + ", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown + 1, true) + " highest. ";
-			ordinalMessage += "\nDiscordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ").";
+		public String getOrdinalMessage(int ordinalShown) {
+			String ordinalMessage = "Quintet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) + ", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown + 1, true) + " highest. ";
+		//	ordinalMessage += "\nDiscordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ").";
 			ordinalMessage += "\nSignal of introgression is between " + introgressedName() + " and " + donatingName() + "\n";
+			ordinalMessage += "SUMMARY: " + summary();
 			return ordinalMessage;
 		}
 	}
@@ -745,7 +750,7 @@ class DFOILSearchOperator extends ArcOperator {
 		}
 
 		public String toString() {
-			String s = "PQT " + ID + " P1 " + focalTaxa[0] + " P2 " + focalTaxa[1] + " P3 " + focalTaxa[2] + " P4 " + focalTaxa[3] + " outgroup " + focalTaxa[4];
+			String s = "PQT " + ID + " (" + focalTaxa[0] + " , " + focalTaxa[1] + ") (" + focalTaxa[2] + " ," + focalTaxa[3] + ") outgroup " + focalTaxa[4];
 			return s;
 		}
 	}
@@ -857,11 +862,11 @@ class DFOILSearchOperator extends ArcOperator {
 
 	/* ................................................................................................................. */
 	String metricExplanationVeryShort() {
-			return "Highest chi-square";
+		return "Highest chi-square";
 	}
 
 	String metricValueToString(double value) {
-			return MesquiteDouble.toStringDigitsSpecified(value, 4);
+		return MesquiteDouble.toStringDigitsSpecified(value, 4);
 	}
 
 	/* ##################################################################################################################. */
@@ -916,22 +921,22 @@ class DFOILSearchOperator extends ArcOperator {
 			if (asymmScore > highestAsymmScoreAlarmRegardlessWhetherPasses)
 				highestAsymmScoreAlarmRegardlessWhetherPasses = asymmScore;
 			/**
-			 * 
-			 * //System.err.println("@ pValueNL " + pValueNL + " discordDominance" + discordDominance + " asymmScore " + asymmScore); if (alarm){ int focalANode = myTree.nodeOfTaxonNumber(pqt.focalOutgroupTaxon); int focalBNode = myTree.nodeOfTaxonNumber(pqt.focalCTaxon_inOut); int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalATaxon); int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalBTaxon); int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalBTaxon)); MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0); tempMBD.setValueLog10(-pValueNL);
-			 * tempMBD.multiply(totalValidQuartets); boolean passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
-			 * 
-			 * if (passesGlobalBonferroni) totalQuartetsPassingGlobalBonferroni++; ABBABABAQuartetRecord forkRecord = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, false, pqt.factors, mrcaCD); forkRecord.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); forkRecord.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
-			 * 
-			 * ABBABABAQuartetRecord tipRecordDonor = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, focalBNode); tipRecordDonor.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon); tipRecordDonor.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); tipRecordDonor.ID = forkRecord.ID;
-			 * 
-			 * ABBABABAQuartetRecord tipRecordRecip = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, 0); tipRecordRecip.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon); tipRecordRecip.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); tipRecordRecip.ID = forkRecord.ID;
-			 * 
-			 * insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord); insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalBNode), tipRecordDonor);
-			 * 
-			 * if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba forkRecord.receivingNode = focalCNode; tipRecordDonor.receivingNode = focalCNode; tipRecordRecip.receivingNode = focalCNode; forkRecord.sittingNode = focalDNode; tipRecordDonor.sittingNode = focalDNode; tipRecordRecip.sittingNode = focalDNode; tipRecordRecip.storedAtNode = focalCNode; insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalCNode), tipRecordRecip); //recipient } else if (pqt.factors[1].greaterThan(pqt.factors[0])){ //baba forkRecord.receivingNode = focalDNode;
-			 * tipRecordDonor.receivingNode = focalDNode; tipRecordRecip.receivingNode = focalDNode; forkRecord.sittingNode = focalCNode; tipRecordDonor.sittingNode = focalCNode; tipRecordRecip.sittingNode = focalCNode; tipRecordRecip.storedAtNode = focalDNode; insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalDNode), tipRecordRecip); //recipient } else { //((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD}); //((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB,
-			 * pqt.focalD, pqt.focalC}); } }
-			 
+	 * 
+	 * //System.err.println("@ pValueNL " + pValueNL + " discordDominance" + discordDominance + " asymmScore " + asymmScore); if (alarm){ int focalANode = myTree.nodeOfTaxonNumber(pqt.focalOutgroupTaxon); int focalBNode = myTree.nodeOfTaxonNumber(pqt.focalCTaxon_inOut); int focalCNode = myTree.nodeOfTaxonNumber(pqt.focalATaxon); int focalDNode = myTree.nodeOfTaxonNumber(pqt.focalBTaxon); int mrcaCD = myTree.mrca(focalCNode, myTree.nodeOfTaxonNumber(pqt.focalBTaxon)); MesquiteBigDecimal tempMBD = new MesquiteBigDecimal(0,0); tempMBD.setValueLog10(-pValueNL);
+	 * tempMBD.multiply(totalValidQuartets); boolean passesGlobalBonferroni = !tempMBD.greaterThan(module.binomialThreshold, 0);
+	 * 
+	 * if (passesGlobalBonferroni) totalQuartetsPassingGlobalBonferroni++; ABBABABAQuartetRecord forkRecord = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, false, pqt.factors, mrcaCD); forkRecord.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); forkRecord.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon);
+	 * 
+	 * ABBABABAQuartetRecord tipRecordDonor = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, focalBNode); tipRecordDonor.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon); tipRecordDonor.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); tipRecordDonor.ID = forkRecord.ID;
+	 * 
+	 * ABBABABAQuartetRecord tipRecordRecip = new ABBABABAQuartetRecord(pValueNL, asymmScore, discordDominance, mrcaCD, true, pqt.factors, 0); tipRecordRecip.setFocalTaxa(pqt.focalOutgroupTaxon, pqt.focalCTaxon_inOut, pqt.focalATaxon, pqt.focalBTaxon); tipRecordRecip.setOtherStuff(focalANode, focalBNode, passesGlobalBonferroni); tipRecordRecip.ID = forkRecord.ID;
+	 * 
+	 * insertElementInDescendingOrder((Vector)alarmQuartets.getValue(mrcaCD), forkRecord); insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalBNode), tipRecordDonor);
+	 * 
+	 * if (pqt.factors[0].greaterThan(pqt.factors[1])){ //abba forkRecord.receivingNode = focalCNode; tipRecordDonor.receivingNode = focalCNode; tipRecordRecip.receivingNode = focalCNode; forkRecord.sittingNode = focalDNode; tipRecordDonor.sittingNode = focalDNode; tipRecordRecip.sittingNode = focalDNode; tipRecordRecip.storedAtNode = focalCNode; insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalCNode), tipRecordRecip); //recipient } else if (pqt.factors[1].greaterThan(pqt.factors[0])){ //baba forkRecord.receivingNode = focalDNode;
+	 * tipRecordDonor.receivingNode = focalDNode; tipRecordRecip.receivingNode = focalDNode; forkRecord.sittingNode = focalCNode; tipRecordDonor.sittingNode = focalCNode; tipRecordRecip.sittingNode = focalCNode; tipRecordRecip.storedAtNode = focalDNode; insertElementInDescendingOrder((Vector)alarmQuartets.getValue(focalDNode), tipRecordRecip); //recipient } else { //((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB, pqt.focalC, pqt.focalD}); //((Vector)alarmQuartets.getValue(mrcaCD)).addElement(new int[]{pqt.focalA, pqt.focalB,
+	 * pqt.focalD, pqt.focalC}); } }
+
 		}
 	}
 
@@ -945,7 +950,6 @@ class DFOILSearchOperator extends ArcOperator {
 			legend.setLocation(50, 20);
 			firstShow = false;
 		}
-		alarmToShow = module.alarmToShow;
 		calculationPending = true;
 		ordinalShown = -1;
 
@@ -973,7 +977,7 @@ class DFOILSearchOperator extends ArcOperator {
 		else
 			for (int i = 0; i < myTree.getNumNodeSpaces(); i++) 
 				numQuartetsAsExchangeable[i] = 0;
-			
+
 		startTime = System.currentTimeMillis();
 		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", 0, true);
 		progIndicator.setTotalValue(1);
@@ -982,7 +986,7 @@ class DFOILSearchOperator extends ArcOperator {
 		progIndicator.setText("1 — Calculating total number of appropriate quintets");
 		boolean stopped = progIndicator.isAborted();
 		module.logln("First phase: calculating total number of appropriate quintets. There may be a delay toward the end as the last few quintets are sought.");
-	
+
 		//=========== COUNTING QUINTETS ===========
 		totalValidQtets = 0;
 		allQtetsOfIncluded = 0;
@@ -1000,7 +1004,7 @@ class DFOILSearchOperator extends ArcOperator {
 			resetLegend("Calculations stopped", true, true);
 			return;
 		}
-		
+
 
 		progIndicator.setTotalValue(totalValidQtets);
 		progIndicator.setText("2 — Assessing patterns for the " + totalValidQtets + " quintets.");
@@ -1018,7 +1022,7 @@ class DFOILSearchOperator extends ArcOperator {
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer();  //To write patternCounts.txt file
 		outputBuffer.append("#chrom	position	AAAAA	AAABA	AABAA	AABBA	ABAAA	ABABA	ABBAA	ABBBA	BAAAA	BAABA	BABAA	BABBA	BBAAA	BBABA	BBBAA	BBBBA");
 		int quintetsDone = 0;
-		
+
 		while ((focals = getNextFocalTipNodes(focals, pqt, false)) != null && !progIndicator.isAborted()) {
 			quintetsDone++;
 			if (quintetsDone % 100 == 0) {
@@ -1067,12 +1071,34 @@ class DFOILSearchOperator extends ArcOperator {
 			String s= parser.getFirstToken(arguments);
 			if (s.equals("success"))
 				harvestDFOILResults();
+			else {
+				calculationsSummaryLegendMessage = "Calculations failed.";
+
+				refresh();
+				if (progIndicator!= null)
+					progIndicator.goAway();
+			}
 
 		}
 		else
 			return super.doCommand(commandName, arguments, checker);
 		return null;
 	}
+	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
+		Vector alarms = (Vector)alarmQtets.getValue(node); 
+		if (alarms != null) {
+			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
+				DFOILQtetRecord qRecord = (DFOILQtetRecord)alarms.elementAt(k);
+				if (qRecord.receivingNode == node){
+					insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
+				}
+			}
+		}
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+				harvestSignals(tree, d);
+			}
+	}
+	
 	void harvestDFOILResults(){
 		DFOILResult[] grr = module.dfoilRunner.getDFOILResults();
 		module.logln("Time used by D-FOIL " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
@@ -1083,8 +1109,8 @@ class DFOILSearchOperator extends ArcOperator {
 		else {
 			for (int i = 1; i< grr.length; i++){
 				DFOILResult result = grr[i];
-			if (result.hasSignalBasicAlpha()) {
-					registerAlarm(result);
+				if (result.hasSignalByDFOIL()) {
+					registerSignal(result);
 					numSignals++;
 				}
 			}
@@ -1093,26 +1119,28 @@ class DFOILSearchOperator extends ArcOperator {
 
 
 		arcsHighestToLowest.removeAllElements();
-		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
+		harvestSignals(myTree, myTree.getRoot());
+		
+		/*for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
 			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-					AB5QtetRecord qRecord = (AB5QtetRecord)alarms.elementAt(k);
+					DFOILQtetRecord qRecord = (DFOILQtetRecord)alarms.elementAt(k);
 					if (qRecord.receivingNode == terminalNodes[i]){
 						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
 					}
 				}
 			}
 		}
-
+*/
 		double[]xPos = treeDisplay.getTreeDrawing().x;
 		double[]yPos = treeDisplay.getTreeDrawing().y;
 
 		longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
-			AB5QtetRecord qR = (AB5QtetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
+			DFOILQtetRecord qR = (DFOILQtetRecord)arcsHighestToLowest.elementAt(i);
+			if (qR != null && qR.getSignalLevel()>0){
 				highestOrdinal++;
 				/*if (qR.result.conclusion != ArcQuartetRecord.unsampledIntrConclusion){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
@@ -1132,7 +1160,7 @@ class DFOILSearchOperator extends ArcOperator {
 		else
 			cSLM += "No signals found in the " + totalValidQtets + " total quintets.";
 		if (arcsHighestToLowest.size()>0){
-			AB5QtetRecord qR = (AB5QtetRecord)arcsHighestToLowest.elementAt(0);
+			DFOILQtetRecord qR = (DFOILQtetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
@@ -1146,7 +1174,7 @@ class DFOILSearchOperator extends ArcOperator {
 		if (anyDesignatedNodes(excludeNR))
 			cSLM += "\nX's show taxa excluded from the calculations.";
 		calculationsSummaryLegendMessage = cSLM;
-		
+
 		refresh();
 		if (progIndicator!= null)
 			progIndicator.goAway();
@@ -1155,19 +1183,18 @@ class DFOILSearchOperator extends ArcOperator {
 			MesquiteMessage.beep();
 
 	}
-	
+
 	/* ................................................................................................................. */
-	public void registerAlarm(DFOILResult result){  
-		if (result.hasSignalBasicAlpha() && result.fromP>0 && result.toP >0){
-			
+	public void registerSignal(DFOILResult result){  
+		if (result.hasSignalByDFOIL() && result.fromP>0 && result.toP >0){
+
 			int[] nodes = new int[5];
 			for (int i = 0; i<5; i++)
 				nodes[i] = myTree.nodeOfTaxonNumber(result.focalTaxa[i]);
-		//	Debugg.errln("" + result);
 			int fromNode = nodes[result.fromP-1];
-			AB5QtetRecord  tipRecordDonor = new AB5QtetRecord(result, true, fromNode);
+			DFOILQtetRecord  tipRecordDonor = new DFOILQtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;
-		//tipRecordDonor.ID = result.ID;
+			//tipRecordDonor.ID = result.ID;
 			//tipRecordRecip.ID = result.ID;
 			insertElementInDescendingOrder((Vector)alarmQtets.getValue(fromNode), tipRecordDonor);
 			if (result.bothWays){
@@ -1177,7 +1204,7 @@ class DFOILSearchOperator extends ArcOperator {
 				else if (result.toP == 34)
 					anc = myTree.mrca(nodes[2], nodes[3]);
 
-				AB5QtetRecord  tipRecordRecip = new AB5QtetRecord(result, false, anc);
+				DFOILQtetRecord  tipRecordRecip = new DFOILQtetRecord(result, false, anc);
 				tipRecordRecip.receivingNode = anc;
 				tipRecordDonor.receivingNode = anc;
 				tipRecordRecip.donatingNode = fromNode;
@@ -1185,8 +1212,8 @@ class DFOILSearchOperator extends ArcOperator {
 			}
 			else  {
 				int toNode = nodes[result.toP-1];
-				
-				AB5QtetRecord  tipRecordRecip = new AB5QtetRecord(result, true, toNode);
+
+				DFOILQtetRecord  tipRecordRecip = new DFOILQtetRecord(result, true, toNode);
 				tipRecordRecip.receivingNode = toNode;
 				tipRecordDonor.receivingNode = toNode;
 				tipRecordRecip.donatingNode = fromNode;
@@ -1196,8 +1223,8 @@ class DFOILSearchOperator extends ArcOperator {
 		}	}
 
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
-		if (module.showOnlyBonferroni && !((AB5QtetRecord) qRecord).passesGlobalBonferroni)
-			return false; // already figured out in calculations
+	//	if (module.showOnlyBonferroni && !((DFOILQtetRecord) qRecord).passesGlobalBonferroni)
+	//		return false; // already figured out in calculations
 		return super.showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
 	}
 

@@ -43,15 +43,15 @@ public class GhostParserRunner extends MesquiteModule {
 		if (treeSourceTask == null)
 			return false;
 		loadPreferences();
-		addMenuItem("GhostParser Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("GhostParser Settings...", new MesquiteCommand("querySettings", this));
 		if (StringUtil.blank(ghostCommand))
-			if (queryCalculations())
+			if (querySettings())
 				return false;
 		return true;
 	}
 	/*.................................................................................................................*/
 
-	boolean queryCalculations(){
+	boolean querySettings(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "GhostParser settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
@@ -97,8 +97,8 @@ public class GhostParserRunner extends MesquiteModule {
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		
-		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
-			if (queryCalculations()){
+		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "querySettings")) {
+			if (querySettings()){
 				parametersChanged();
 				}
 		}

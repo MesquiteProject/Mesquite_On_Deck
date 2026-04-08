@@ -437,6 +437,8 @@ class GhostParserOperator extends ArcOperator   {
 	/* ................................................................................................................. */
 	class GPQuartetRecord extends ArcQuartetRecord {
 		GhostParserResult result;
+		double pValueNegLog10  = MesquiteDouble.unassigned;
+
 		public GPQuartetRecord(GhostParserResult result, int mrcaCD, boolean tipRecord, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
 			pValueNegLog10 = -result.DCT_p_value.getLog10();
@@ -449,7 +451,20 @@ class GhostParserOperator extends ArcOperator   {
 			outgroupNode = nodeOfTaxon(result.Taxon_out);
 			donatingNode = nodeOfTaxon(result.Taxon_C);
 		}
-		public double getAlarmLevel(int alarmToShow){
+		public ArcQuartetRecord getClone(){
+			GPQuartetRecord clone = new GPQuartetRecord(result, forkNode, tipRecord, storedAtNode);
+			clone.conclusion = conclusion; 
+			for (int i = 0; i<3; i++)
+				clone.factors[i] = factors[i];
+			clone.focalTaxa[0] = result.Taxon_out; clone.focalTaxa[1] = result.Taxon_C; clone.focalTaxa[2]=result.Taxon_B; clone.focalTaxa[3]=result.Taxon_A;
+			clone.receivingNode = nodeOfTaxon(result.Taxon_B);
+			clone.donatingNode = nodeOfTaxon(result.Taxon_C);
+			clone.sittingNode = nodeOfTaxon(result.Taxon_A);
+			clone.outgroupNode = nodeOfTaxon(result.Taxon_out);
+			clone.donatingNode = nodeOfTaxon(result.Taxon_C);
+			return clone;
+			}
+		public double getSignalLevel(){
 			double alarm = pValueNegLog10;
 			if (!MesquiteDouble.isCombinable(alarm))
 				alarm = 0;
@@ -457,7 +472,7 @@ class GhostParserOperator extends ArcOperator   {
 		}
 		public String summary(){
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getAlarmLevel(alarmToShow));
+			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
 			//	if (factors != null)
 			//		s += " Discordance imbalance: " + factors[0] +" vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
@@ -480,8 +495,8 @@ class GhostParserOperator extends ArcOperator   {
 			//s += " [from node " + donatingNode + " to " +introgressedNode + ", sitting " + sittingNode + " outgroup " + outgroupNode + "] [tip record: " + tipRecord + "] [stored at node: " + storedAtNode + "]";
 			return s;
 		}
-	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
-			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+	public String getOrdinalMessage(int ordinalShown){
+			String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 			if (conclusion == introgressionPolarized)
 				ordinalMessage += "\nSignal of introgression is\nfrom " + donatingName() + "\ninto " + introgressedName() + "\n";
 			else if (conclusion == ghostIntrogression)
@@ -598,7 +613,7 @@ class GhostParserOperator extends ArcOperator   {
 	int outgroupTaxonTip = -1;
 	int quartetIndex = 0;
 	/* ................................................................................................................. */
-	public void registerAlarm(GhostParserResult result){  
+	public void registerSignal(GhostParserResult result){  
 		if (result.hasSignal()){
 			double alarm = -result.DCT_p_value.getLog10();
 			int focalCTaxonInsideOutgroup = result.Taxon_C;
@@ -729,7 +744,7 @@ class GhostParserOperator extends ArcOperator   {
 			for (int i = 1; i< grr.length; i++){
 				GhostParserResult result = grr[i];
 				if (result.hasSignal()) {
-					registerAlarm(result);
+					registerSignal(result);
 					numSignals++;
 				}
 			}
@@ -757,7 +772,7 @@ class GhostParserOperator extends ArcOperator   {
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getAlarmLevel(alarmToShow)>0){
+			if (qR != null && qR.getSignalLevel()>0){
 				highestOrdinal++;
 				if (qR.result.conclusion != ArcQuartetRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())

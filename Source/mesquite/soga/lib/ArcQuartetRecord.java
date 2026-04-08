@@ -18,7 +18,7 @@ import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
 
 /*====================================*/
-public class ArcQuartetRecord {
+public abstract class ArcQuartetRecord {
 	public long ID = 0;
 	public static long lastID = 0;
 	public 	int[] focalTaxa = new int[4];  //taxa
@@ -38,12 +38,6 @@ public class ArcQuartetRecord {
 	public static int ABBABABASignal = 4;
 
 	//MOVE TO ABBABABAQuartetRecord
-	public static int SHOW_PVALUE = 0;
-	public static int SHOW_ASYMMSCORE = 1;
-	public static int SHOW_DISCORDDOM = 2;
-	protected double pValueNegLog10  = MesquiteDouble.unassigned;
-	private double asymmetryScore = MesquiteDouble.unassigned;  //not sure about calculations, but crude approx % intorgressed assuming all asymmetry is due to it. If ABBA is greater than BABA, then (ABBA-BABA)/(concordantBBAA-BABA + (ABBA-BABA))
-	private double discordanceDominance = MesquiteDouble.unassigned;  //If ABBA is greater than BABA, then ABBA/concordantBBAA
 
 	public ArcQuartetRecord(int mrcaCD, boolean tipRecord, int storedAtNode){
 		this.forkNode = mrcaCD;
@@ -52,38 +46,28 @@ public class ArcQuartetRecord {
 		lastID++;
 		ID = lastID;
 	}
-	public ArcQuartetRecord getClone(){
+	public abstract ArcQuartetRecord getClone(); /*{
 		ArcQuartetRecord clone = new ArcQuartetRecord(forkNode, tipRecord, storedAtNode);
 		clone.ID = ID; clone.receivingNode = receivingNode; clone.donatingNode = donatingNode; clone.outgroupNode = outgroupNode;
-		clone.pValueNegLog10 = pValueNegLog10; clone.asymmetryScore = asymmetryScore; clone.discordanceDominance = discordanceDominance; clone.conclusion = conclusion; 
 		for (int i = 0; i<3; i++)
 			clone.factors[i] = factors[i];
 		return clone;
-		}
+		}*/
 
 
 	//Make abstract
-	public double getAlarmLevel(int alarmToShow){
-		double alarm = 0;
-		if (alarmToShow == SHOW_PVALUE)
-			alarm = pValueNegLog10;
-		else if (alarmToShow == SHOW_ASYMMSCORE)
-			alarm = asymmetryScore;
-		else
-			alarm =	discordanceDominance;
-		if (!MesquiteDouble.isCombinable(alarm))
-			alarm = 0;
-		return alarm;
-	}
-	public String toString(){
-		return "Quartet Record donating " + donatingNode + " receiving " + receivingNode +" storedAt " + storedAtNode + 	" -log " + MesquiteDouble.toStringDigitsSpecified(pValueNegLog10, 4) + " asym " + MesquiteDouble.toStringDigitsSpecified(asymmetryScore, 4) ;
-
-	}
+	public abstract double getSignalLevel();
 	
-	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
-		String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getAlarmLevel(alarmToShow), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
+	public abstract String toString(); /*{
+		return "Quartet Record donating " + donatingNode + " receiving " + receivingNode +" storedAt " + storedAtNode + 	" signal " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(0), 4) ;
+
+	}*/
+	public abstract String getOrdinalMessage(int ordinalShown);
+
+/*	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
+		String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 		//	ordinalMessage += "Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".";
 		//	ordinalMessage += "\nSignal of introgression is between " + qR.introgressedName()  + " and " + qR.donatingName() + "\n";
 		return ordinalMessage;
-	}
+	}*/
 }

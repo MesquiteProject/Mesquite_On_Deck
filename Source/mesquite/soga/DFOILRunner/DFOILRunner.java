@@ -15,6 +15,9 @@ package mesquite.soga.DFOILRunner;
 /*~~  */
 
 
+import java.awt.Button;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.Random;
 
 import mesquite.externalCommunication.lib.PythonUtil;
@@ -33,33 +36,49 @@ import mesquite.soga.lib.DFOILResult;
 import mesquite.soga.lib.GhostParserResult;
 
 /* ======================================================================== */
-public class DFOILRunner extends MesquiteModule {  
+public class DFOILRunner extends MesquiteModule implements ActionListener {  
 	String dfoilDirectory = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		addMenuItem("D-FOIL Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("D-FOIL Settings...", new MesquiteCommand("querySettings", this));
 	/*	if (StringUtil.blank(pathAdditions) || StringUtil.blank(dfoilDirectory))
-			if (queryCalculations())
+			if (querySettings())
 				return false;
 				*/
 		return true;
 	}
 	/*.................................................................................................................*/
-
-	boolean queryCalculations(){
+	SingleLineTextField dfoilDirF;
+	boolean querySettings(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "D-FOIL settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		 SingleLineTextField dfoilDirF = dialog.addTextField ("Directory of D-FOIL", dfoilDirectory, 60, true);
+		 dfoilDirF = dialog.addTextField ("Directory of D-FOIL", dfoilDirectory, 60, true);
+			Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+			programBrowseButton.setActionCommand("programBrowse");
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			dfoilDirectory = dfoilDirF.getText();
+			if (!dfoilDirectory.endsWith(MesquiteFile.fileSeparator))
+				dfoilDirectory += MesquiteFile.fileSeparator;
+			
 			storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
+	}
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
+			String dfoilDirectoryTemp = MesquiteFile.chooseDirectory("Choose folder with DFOIL (e.g., with dfoil.py):", dfoilDirectory);
+			if (!StringUtil.blank(dfoilDirectoryTemp)) {
+				dfoilDirectory = dfoilDirectoryTemp;
+				if (dfoilDirF != null)
+					dfoilDirF.setText(dfoilDirectory);
+			}
+		} 
 	}
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
@@ -74,14 +93,15 @@ public class DFOILRunner extends MesquiteModule {
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
-		if ("dfoilDirectory".equalsIgnoreCase(tag))
+		if ("dfoilDirectory".equalsIgnoreCase(tag)){
 			dfoilDirectory = parser.getFirstToken(content);
+		}
 }
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		
-		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
-			if (queryCalculations()){
+		if (checker.compare(this.getClass(), "Queries DFOIL settings", null, commandName, "querySettings")) {
+			if (querySettings()){
 				parametersChanged();
 				}
 		}
@@ -119,7 +139,7 @@ public class DFOILRunner extends MesquiteModule {
 			return null;
 		*/
 		
-		Debugg.errln("@@@@ Starting DFOIL");
+		//Debugg.errln("@@@@ Starting DFOIL");
 		this.returnedCommand = returnedCommand;
 		rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 
@@ -131,7 +151,9 @@ public class DFOILRunner extends MesquiteModule {
 		script += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		//script += "echo $PATH > path.log\n";
 		String pythonCommand = "python"; //PythonUtil.python3Path;
-		String arguments = StringUtil.protectFilePathForCommandLine(dfoilDirectory + "dfoil.py");
+		if (!dfoilDirectory.endsWith(MesquiteFile.fileSeparator))
+			dfoilDirectory += MesquiteFile.fileSeparator;
+	String arguments = StringUtil.protectFilePathForCommandLine(dfoilDirectory + "dfoil.py");
 		arguments += " --infile " + StringUtil.protectFilePathForCommandLine(pathToCountsFile);
 		arguments += " --out " + "dfoilOut.txt";
 		
