@@ -211,16 +211,16 @@ public class TreeShrinker {
 		//#### NOTE: arrays daughters, numTipsInEachDaughter, numRemovedFromEachDaughter are already set in the downpass or uppass that calls this. Not thread safe!
 
 		/*/==================*/
-		Debugg.errln(" NODE " + node + "  ~~~~~~~~~ ");
+		Debugg.errln(" NODE" + node + "================================================== ");
 		//==================*/
-
 		//####################################################################################################
 		//####################################################################################################
 		//############################################ i Removed ###############################################
 		//#### Now, for each number of removable tips (i) in this clade, see what is the min longest path and minDownDiameters
 		for (int iRemoved = 0; iRemoved< totalTipsAmongDaughters && iRemoved<=paramK ; iRemoved++){
+			boolean verb = iRemoved ==2;
 			/*/==================*/
-			Debugg.errln("  i= " + iRemoved + "  ------------ ");
+			Debugg.errln("  i= " + iRemoved + "  ------------ for node " + node);
 			//==================*/
 			boolean distributionFound  = firstDistribution(numTipsInEachDaughter, numRemovedFromEachDaughter, iRemoved, numDaughters);
 			double minimumLongestPathForI =MesquiteDouble.unassigned;
@@ -243,18 +243,20 @@ public class TreeShrinker {
 
 				//####################################################################################################
 				//####################################### Cycling through DAUGHTERS #######################################
-				double bestDiamWithinDaughterForDistribution =MesquiteDouble.unassigned;
+				double maxDiamWithinDaughterForDistribution =MesquiteDouble.unassigned;
 				//####  visit all the relatives, and add their contributions to minima and maxima for this distribution of removals
 				for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
 					int daughterNode = daughters[iDaughter];
-					boolean[] thisDaughterRemovalSet = longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]];
-
+					boolean[] thisDaughterLongestPathRemovalSet = longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]];
 					if (numRemovedFromEachDaughter[iDaughter]==numTipsInEachDaughter[iDaughter]){ //if removing all, doesn't contribute to tallest path
 						orBooleans(removableTipsSpanMax, downTips[daughterNode]);
 						orBooleans(removableTipsWithin, downTips[daughterNode]); 
-						replaceBooleans(longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]], downTips[daughterNode]);
-						replaceBooleans(diamRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]], downTips[daughterNode]);
-						/*/==================*/
+						replaceBooleans(longestPathRemovalSets[daughters[iDaughter]][downTipCount[daughterNode]], downTips[daughterNode]);
+						replaceBooleans(diamRemovalSets[daughters[iDaughter]][downTipCount[daughterNode]], downTips[daughterNode]);
+						
+						errln(verb, "       ** daughter " + daughterNode );
+						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
+						/*/==================*
 						Debugg.errln("      >>>>>d " + daughters[iDaughter] + " ALL REMOVED  lpath " + Bits.toString(longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]]) );
 						Debugg.errln("        > removal set " + Bits.toString(downTips[daughterNode]));
 						double daughterPathPlusStem = add(tree.getBranchLength(daughterNode, 0) , downMinLongestPathWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]]);
@@ -267,74 +269,78 @@ public class TreeShrinker {
 						//####=========LONGEST PATHS==========####
 						//#### minimum of longest path upward given this number of removals
 						double daughterPathPlusStem = add(tree.getBranchLength(daughterNode, 0) , downMinLongestPathWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]]);
-						/*/==================*/
+						/*/==================*
 						Debugg.errln("      >>>>>d " + daughters[iDaughter] + " nr " + numRemovedFromEachDaughter[iDaughter] + " " + Bits.toString(thisDaughterRemovalSet));
 						Debugg.errln("       >> removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
+						//==================*/
+						/*/==================*/
+						errln(verb, "       ** daughter " + daughterNode );
+						errln(verb, "       ** before: daughterPathPlusStem " + MesquiteDouble.toString4(daughterPathPlusStem) + " tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist)  + " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist) );
+						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
 						//==================*/
 						if (daughterPathPlusStem>tallestPathForDist){ //new max path!
 							if (tallestPathForDist == secondTallestPathForDist) //max and second max had been equal; move max into second
 								orBooleans(removableTipsSpanSecond, removableTipsSpanMax); //add
 							else 
 								replaceBooleans(removableTipsSpanSecond, removableTipsSpanMax); //transfer
-							replaceBooleans(removableTipsSpanMax, thisDaughterRemovalSet); //replace
+							replaceBooleans(removableTipsSpanMax, thisDaughterLongestPathRemovalSet); //replace
 							secondTallestPathForDist = tallestPathForDist; //second longest path used later for diameters
 							tallestPathForDist = daughterPathPlusStem;
 						}
 						else if (daughterPathPlusStem == tallestPathForDist) {  //same as longest!
-							orBooleans(removableTipsSpanMax, thisDaughterRemovalSet); //add
+							orBooleans(removableTipsSpanMax, thisDaughterLongestPathRemovalSet); //add
 							secondTallestPathForDist = tallestPathForDist;
 						}
 						else if (daughterPathPlusStem>=secondTallestPathForDist){
 							if (daughterPathPlusStem > secondTallestPathForDist){
 								secondTallestPathForDist = daughterPathPlusStem;
-								replaceBooleans(removableTipsSpanSecond, thisDaughterRemovalSet); //transfer
+								replaceBooleans(removableTipsSpanSecond, thisDaughterLongestPathRemovalSet); //transfer
 							}
 							else if (daughterPathPlusStem == secondTallestPathForDist){
-								orBooleans(removableTipsSpanSecond, thisDaughterRemovalSet); //transfer
+								orBooleans(removableTipsSpanSecond, thisDaughterLongestPathRemovalSet); //transfer
 							}
 						}
+						/*/==================*/
+						errln(verb, "       ** after: daughterPathPlusStem " + MesquiteDouble.toString4(daughterPathPlusStem) + " tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist)  + " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist) );
+						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
+						//==================*/
 
 						//####=========DIAMETERS==========####
-						//#### for minimum of diameters, can be counted either as spanning between relatives (which will use the longest and second longest paths) or as within one of the relatives (if all removal is there)
-						//Here we are updating diameter within a relative, assuming all of the removals are within it. 
-						double diamWithinDaughter =   downMinDiamWithRemovals[daughterNode][iRemoved];
+						//#### Diameter can be either spanning between daughters (which will use the longest and second longest paths) or within one of the daughters
+						//Here we are updating diameter within a daughter.
+						double diamWithinDaughter =   downMinDiamWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]];
 						/*/==================*/
-						Debugg.errln("       ** diamWithinDaughter " + MesquiteDouble.toString4(diamWithinDaughter) + " bestDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(bestDiamWithinDaughterForDistribution) );
-						Debugg.errln("       ** diamRemovalSets (before) " + Bits.toString(diamRemovalSets[daughterNode][iRemoved]) );
+						errln(verb, "       ** diamWithinDaughter " + MesquiteDouble.toString4(diamWithinDaughter) + " maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution) );
+						errln(verb, "       ** diamRemovalSets for daughter (before) " + Bits.toString(diamRemovalSets[daughterNode][numRemovedFromEachDaughter[iDaughter]]) );
+						errln(verb, "       ** thisDaughterLongestPathRemovalSet " + Bits.toString(thisDaughterLongestPathRemovalSet) );
 						//==================*/
 						/**/
-						if (!MesquiteDouble.isCombinable(bestDiamWithinDaughterForDistribution) || diamWithinDaughter <= bestDiamWithinDaughterForDistribution){
-							if (!MesquiteDouble.isCombinable(bestDiamWithinDaughterForDistribution) || diamWithinDaughter < bestDiamWithinDaughterForDistribution){
-								bestDiamWithinDaughterForDistribution = diamWithinDaughter;
+						if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) || diamWithinDaughter >= maxDiamWithinDaughterForDistribution){
+							if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) && diamWithinDaughter > maxDiamWithinDaughterForDistribution){
+								errln(verb, "       **>> maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution) + " removableTipsWithin " + Bits.toString(removableTipsWithin));
+								maxDiamWithinDaughterForDistribution = diamWithinDaughter;
 								Bits.allFalse(removableTipsWithin);
 							}
-							orBooleans(removableTipsWithin, diamRemovalSets[daughterNode][iRemoved ]);
+							orBooleans(removableTipsWithin, diamRemovalSets[daughterNode][numRemovedFromEachDaughter[iDaughter] ]);
 						}
 
-						/*
-						 * 						double daughterWithin =  downMinDiamWithRemovals[daughter][numRemovedFromEachDaughter[iDaughter]];
-						if (daughterWithin >= maximumDiamWithinDaughterForDistribution){
-							if (daughterWithin > maximumDiamWithinDaughterForDistribution){
-								maximumDiamWithinDaughterForDistribution = daughterWithin;
-								Bits.allFalse(removableTipsWithin);
-							}
-							orBooleans(removableTipsWithin, diamRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]]);
-						}
-						 */
 						/*/==================*/
-						Debugg.errln("       ** daughter " + daughterNode +  " daughterWithin "  + MesquiteDouble.toString4(diamWithinDaughter)+ " " 
+						errln(verb, "       ** daughterWithin "  + MesquiteDouble.toString4(diamWithinDaughter)+ " " 
 								+ MesquiteDouble.toString4(daughterPathPlusStem)+  " tallestPathForDist "  + MesquiteDouble.toString4(tallestPathForDist)+  " secondTallestPathForDist "  + MesquiteDouble.toString4(secondTallestPathForDist));
-						Debugg.errln("       ** num removed " + numRemovedFromEachDaughter[iDaughter]);
-						Debugg.errln("       ** removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
+						errln(verb, "       ** num removed " + numRemovedFromEachDaughter[iDaughter]);
+						errln(verb, "       ** removableTipsWithin " + Bits.toString(removableTipsWithin));
 						//==================*/
 					}
+					
+					
 				} 
 				//####################################### daughters #######################################
 
-				/*/==================*
-				Debugg.errln("      tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist) +  " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist));
-				Debugg.errln("      removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-				//Debugg.errln("      minSpaningDiam " + MesquiteDouble.toString4(secondMaxPath + maxPath) + " minDiam within " + MesquiteDouble.toString4(minimumDiamWithinRelativeForI));
+				/*/==================*/
+				errln(verb, "      % longestSpan " + MesquiteDouble.toString4(tallestPathForDist +secondTallestPathForDist));
+				errln(verb, "      % maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution));
+				errln(verb, "      % tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist) +  " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist));
+				errln(verb, "      % removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
 				//==================*/
 
 				//#### update minimum longest path if this distribution's is shorter
@@ -372,33 +378,37 @@ public class TreeShrinker {
 				Debugg.errln("      pathway " + pathway + " longestPathRemovalSets " + Bits.toString(longestPathRemovalSets[node][iRemoved]));
 				/*==================*/
 
+				
+				/* $$$$$$$$$$$$$$$
+				 * This is the problem. If the diameter arises from the span, then the removable tips span Max and Second are in play.
+				 * But, if it arises from within a daughter, then the removableTipsWithin need to be removed within. Outside, that's the puzzle. */
 				double maxSpanningDaughters = 0;
 				double distributionDiameter = 0;
 				int fromSpan = 0; //0 = from within; 1 from both; 2 = from span
-				if (secondTallestPathForDist > 0){//#### If there is a second longest max path, we can use it to find diameter spanning the relatives
+				if (tallestPathForDist>0 && secondTallestPathForDist > 0){//#### If there is a second longest max path, we can use it to find diameter spanning the relatives
 					maxSpanningDaughters = secondTallestPathForDist + tallestPathForDist;
-					if (!MesquiteDouble.isCombinable(bestDiamWithinDaughterForDistribution) || maxSpanningDaughters>bestDiamWithinDaughterForDistribution){
+					if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) || maxSpanningDaughters>maxDiamWithinDaughterForDistribution){
 						fromSpan = 2;
 						distributionDiameter = maxSpanningDaughters;
 					}
-					else if (maxSpanningDaughters==bestDiamWithinDaughterForDistribution){
+					else if (maxSpanningDaughters==maxDiamWithinDaughterForDistribution){
 						fromSpan = 1;
 						distributionDiameter = maxSpanningDaughters;
 					}
 					else {
 						fromSpan = 0;
-						distributionDiameter = bestDiamWithinDaughterForDistribution;
+						distributionDiameter = maxDiamWithinDaughterForDistribution;
 					}
 				}
 				else {
-					distributionDiameter = bestDiamWithinDaughterForDistribution;
+					distributionDiameter = maxDiamWithinDaughterForDistribution;
 					fromSpan = 0;
 				}
 				/*/==================*/
-				Debugg.errln("      tallestPathForDist " + tallestPathForDist + " secondTallestPathForDist " + secondTallestPathForDist);
-				Debugg.errln("      maxSpanningDaughters " + maxSpanningDaughters + " maximumDiamWithinDaughterForDistribution " + bestDiamWithinDaughterForDistribution);
-				Debugg.errln("      distributionDiameter " + distributionDiameter + " minimumDiamForI " + minimumDiamForI + "      fromSpan " + fromSpan);
-				Debugg.errln("      removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
+				errln(verb, "      ! tallestPathForDist " + tallestPathForDist + " secondTallestPathForDist " + secondTallestPathForDist);
+				errln(verb, "      ! maxSpanningDaughters " + maxSpanningDaughters + " maximumDiamWithinDaughterForDistribution " + maxDiamWithinDaughterForDistribution);
+				errln(verb, "      ! distributionDiameter " + distributionDiameter + " minimumDiamForI " + minimumDiamForI);
+				errln(verb, "      ! removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
 				/*==================*/
 
 				//#### What tips to record, if this is a smaller diameter from the iRemoved, depends on where the diameter came from
@@ -427,7 +437,7 @@ public class TreeShrinker {
 					}
 				}
 				/*/==================*/
-				Debugg.errln("      diamRemovalSets " + Bits.toString(diamRemovalSets[node][iRemoved]));
+				errln(verb, "      ! diamRemovalSets " + Bits.toString(diamRemovalSets[node][iRemoved]) + "      fromSpan " + fromSpan);
 				/*==================*/
 
 				//#### get next distribution to examine
@@ -443,11 +453,11 @@ public class TreeShrinker {
 			downMinDiamWithRemovals[node][iRemoved] = minimumDiamForI; // + branchLengthContribution;
 
 			/*/==================*/
-			Debugg.errln("    After all distributions:::");
+			errln(verb, "    After all distributions:::");
 			//	Debugg.errln("    removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-			Debugg.errln("    longestPathRemovalSets " + Bits.toString(longestPathRemovalSets[node][iRemoved]));
-			Debugg.errln("    downMinLongestPathWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinLongestPathWithRemovals[node][iRemoved]));
-			Debugg.errln("    downMinDiamWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinDiamWithRemovals[node][iRemoved]));
+			errln(verb, "    longestPathRemovalSets " + Bits.toString(longestPathRemovalSets[node][iRemoved]));
+			errln(verb, "    downMinLongestPathWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinLongestPathWithRemovals[node][iRemoved]));
+			errln(verb, "    downMinDiamWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinDiamWithRemovals[node][iRemoved]));
 			//==================*/
 		}
 		//############################################ i Removed ###############################################
@@ -456,6 +466,11 @@ public class TreeShrinker {
 		/*/==================*
 		Debugg.errln("  minDDC == " + DoubleArray.toString(downMinFurthestPathWithRemovals[node]));
 		//==================*/
+	}
+	
+	void errln(boolean write, String s){
+		if (write)
+			Debugg.errln(s);
 	}
 	/*.................................................................................................................*/
 	void downPassDiameters(Tree tree, int node){
