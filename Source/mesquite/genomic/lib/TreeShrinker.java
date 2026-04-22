@@ -596,14 +596,24 @@ public class TreeShrinker {
 		void calculateFinalStats(Tree tree, int node, String spacer){
 			if (tree.nodeIsTerminal(node))  //looking only at diameters passing through internals
 				return;
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				daughterStats.calculateFinalStats(tree, daughters[iDaughter], spacer + "    ");
+			}
 			Bits.allFalse(diameterTipsAtNode);
 			DoubleArray.zeroArray(diameterAtNode);
-			//	Debugg.errln("\n" + spacer + "======\n" + spacer + "node " + node);
+			boolean verbOut = true;
+			errln(verbOut, "\n" + spacer + "======\n" + spacer + "node " + node);
 
-
+//PROBABLY HAVE TO GET FULL RESOLUTION OF REMOVAL
+			//THESE ARE CONDITIONAL ON THE NODE EXSITING. 
+			//In those removals where the node exists, there may be other nodes have higher diamters pass through them. Thus, this node is not actually recording the diameter of the overall removal,
+			// but merely the diameter passign through the node.
+			//Those could  
 			//for all removals over the whole tree
-			for (int iRemovalsInTree= 0; iRemovalsInTree<= paramK &&  iRemovalsInTree< numTipsInTree-1; iRemovalsInTree++){
-				boolean verbose = false; //iRemovalsInTree == 3;
+			if (tree.getRoot() != node)
+				for (int iRemovalsInTree= 0; iRemovalsInTree<= paramK &&  iRemovalsInTree< numTipsInTree-1; iRemovalsInTree++){
+				boolean verbose = verbOut && iRemovalsInTree == 2;
 				errln(verbose, "\n" + spacer + " >i " + iRemovalsInTree);
 				IntegerArray.zeroArray(numRemovedInSistersAndMother);
 				double minDiamForI = MesquiteDouble.unassigned;
@@ -650,17 +660,20 @@ public class TreeShrinker {
 							errln(verbose, spacer + "  >*:* " + comment);
 					}
 					 */
+					
+					//MUST DO a full resolution of the distribution, and find the 
+					
 					//Diameters = [ 19.4 16.65 14.25 6.4 2.0 ? ]
 					// for two, should be 6.4, because t0 and t2 should be removed. 
 					// #### relatives #####
 					//if (pathRemainsThroughNode){
-					int relativesNotRemoved = 3; //numRemainingRelatives(numTipsInEachDaughterAndMe, numRemovedInDaughtersAndMe, numDaughters + numMes);
-					if (relativesNotRemoved>=3 || relativesNotRemoved==2 && tree.getRoot() == node){
+					int relativesNotRemoved = numRemainingRelatives(numTipsInEachDaughterAndMe, numRemovedInDaughtersAndMe, numDaughters + numMes);
+					if (relativesNotRemoved>=3){
 						for (int iRelative = 0; iRelative<numDaughters + numMes; iRelative++) { 
 							int relativeNode = daughtersAndMe[iRelative];
 							int numRemFromRelative = numRemovedInDaughtersAndMe[iRelative];
 							//if this relative is the only remaining, then dont' count its stem;
-							boolean relativeIsOnlyRemaining = (numTipsInTree-numTipsInEachDaughterAndMe[iRelative] == iRemovalsInTree-numRemFromRelative);
+						//	boolean relativeIsOnlyRemaining = (numTipsInTree-numTipsInEachDaughterAndMe[iRelative] == iRemovalsInTree-numRemFromRelative);
 
 							if (numRemFromRelative<numTipsInEachDaughterAndMe[iRelative]){ //if daughter entirely removed, doesn't count
 								NodeStats relativeStats = nodeStats[relativeNode];
@@ -671,14 +684,12 @@ public class TreeShrinker {
 								if (relativeNode == node){  //stem branch length included
 									furthestInRelative = relativeStats.furthestDistancesBelow[numRemFromRelative]; //includes stem!
 									tallestPathTips_relative = relativeStats.furthestTipsBelow[numRemFromRelative];
-									if (relativeIsOnlyRemaining)
-										furthestInRelative -= tree.getBranchLength(node, 0);
+								//	if (relativeIsOnlyRemaining)
+								//		furthestInRelative -= tree.getBranchLength(node, 0);
 									//Debugg.errln(spacer + " >>>***  below " + MesquiteDouble.toString4(relativeStats.furthestDistancesBelow[numRemFromRelative]));
 								}
 								else {  //stem branch length not included
-									furthestInRelative =  relativeStats.furthestDistancesAbove[numRemFromRelative];
-									if (!relativeIsOnlyRemaining)
-										furthestInRelative += tree.getBranchLength(relativeNode, 0);
+									furthestInRelative =  relativeStats.furthestDistancesAbove[numRemFromRelative] + tree.getBranchLength(relativeNode, 0);
 									tallestPathTips_relative = relativeStats.furthestTipsAbove[numRemFromRelative];
 									//Debugg.errln(spacer + " >>>***  above " + MesquiteDouble.toString4(relativeStats.furthestDistancesAbove[numRemFromRelative]));
 								}
@@ -771,10 +782,6 @@ public class TreeShrinker {
 			}  //##### iRemovalsInTree
 
 
-			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
-				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
-				daughterStats.calculateFinalStats(tree, daughters[iDaughter], spacer + "    ");
-			}
 		}	
 
 		void surveyFinalStats(Tree tree, int node, String spacer){
