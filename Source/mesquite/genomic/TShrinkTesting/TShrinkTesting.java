@@ -324,12 +324,12 @@ public class TShrinkTesting extends TreeListUtility {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Mark Tips by Approx. TreeShrink Test";
+		return "Approx. TreeShrink Test";
 	}
 
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Mark Tips by Approx. TreeShrink Test.";
+		return "Approx. TreeShrink Test.";
 	}
 }
 

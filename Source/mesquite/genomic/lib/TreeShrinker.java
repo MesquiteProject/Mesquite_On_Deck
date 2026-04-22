@@ -37,92 +37,84 @@ public class TreeShrinker {
 		this.trees = trees;
 	}
 	boolean verbose = false;
-	double[][] downMinLongestPathWithRemovals; //contribution of clade above node to diameter (called down because used in downPass)
-	double[][] downMinDiamWithRemovals; //diam of clade above node to diameter (called down because used in downPass)
-	int[] downTipCount; //count of total tips in each clade
-	boolean[][] downTips; //set of tips in each clade
-	int[] daughters; //sisters or daughter nodes, reusable to save memory
-	boolean[] removableTipsSpanMax; //tips that might be removable among distributions, reusable to save memory
-	boolean[] removableTipsSpanSecond; //tips that might be removable among distributions, reusable to save memory
-	boolean[] removableTipsWithin; //tips that might be removable among distributions, reusable to save memory
-	int[] numRemovedFromEachDaughter; //distribution among 
-	int[] numTipsInEachDaughter; //distribution among 
-	double[] di; //records min diam for each removal amount, from i = 1 to i = n-2
-	boolean[][][] diamRemovalSets; //records, for each node, for each removal amount, the taxa in the most shrinking set
-	boolean[][][] longestPathRemovalSets; //records, for each node, for each removal amount, the taxa in the most shrinking set
+
+	double[] diameters; //[iRemoved=numTaxa+1
+	boolean[][] diameterTips; //[iRemoved=numTaxa+1][numTaxa]
 	double[] vi; //records diam ratio for each removal amount, from i = 1 to i = n-2
 	double[] deltaVi; //records min diam for each removal amount, from i = 1 to i = n-2
 	double[][] maxDeltaVi; //for each of the taxa, their maximum deltaVi, for each of the trees
 	int[] iGuiltyEachTaxon; //for each of the taxa, the removal set size that accounts for their highest vi
 	boolean[][] outliers; //for each of the taxa, in each of the trees, whether they are outliers
 	int numTaxa = 0;
+	int previousNumTaxa = -1;
 	/*.................................................................................................................*/
 	void resetMemory(int numTaxa, int numNodeSpaces, int numTrees){
-		if (di == null || di.length != numTaxa+1 || outliers[0].length != numTrees ){
-			di = new double[numTaxa+1]; //records min diam for each removal amount, from i = 1 to i = n-2
+		if (previousNumTaxa < numTaxa){
+			diameters = new double[numTaxa+1]; //records diameter for each removal amount, from i = 1 to i = n-2
 			vi = new double[numTaxa+1]; //records diam ratio for each removal amount, from i = 1 to i = n-2
 			deltaVi = new double[numTaxa+1]; //records min diam for each removal amount, from i = 1 to i = n-2
-			maxDeltaVi = new double[numTaxa+1][numTrees];
-			DoubleArray.deassignArray(di);
-			outliers = new boolean[numTaxa][numTrees];
+			diameterTips = new boolean[numTaxa+1][numTaxa];
 			iGuiltyEachTaxon = new int[numTaxa+1];
-			daughters = new int[numTaxa];
-			removableTipsSpanMax = new boolean[numTaxa];
-			removableTipsSpanSecond = new boolean[numTaxa];
-			removableTipsWithin = new boolean[numTaxa];
-			numRemovedFromEachDaughter = new int[numTaxa];
-			numTipsInEachDaughter = new int[numTaxa];
-		}
-		else {
-			DoubleArray.deassignArray(di);
-			Bits.allFalse(outliers);
-			DoubleArray.zeroArray(vi);
-			DoubleArray.zeroArray(deltaVi);
-			IntegerArray.zeroArray(iGuiltyEachTaxon);
-			IntegerArray.zeroArray(daughters);
-			Bits.allFalse(removableTipsSpanMax);
-			Bits.allFalse(removableTipsSpanSecond);
-			Bits.allFalse(removableTipsWithin);
-			IntegerArray.zeroArray(numRemovedFromEachDaughter);
-			IntegerArray.zeroArray(numTipsInEachDaughter);
+			nodeStats = new NodeStats[numNodeSpaces];
+			for (int iNS =0; iNS<numNodeSpaces; iNS++)
+				nodeStats[iNS] = new NodeStats(numTaxa);
+			maxDeltaVi = new double[numTaxa+1][numTrees];
+			outliers = new boolean[numTaxa][numTrees];
 
 		}
-		if (di == null || di.length != numTaxa+1 || downMinLongestPathWithRemovals == null || numNodeSpaces> downMinLongestPathWithRemovals.length){  //just in case need to expand
-			downMinLongestPathWithRemovals = new double[numNodeSpaces][numTaxa]; //contribution of clade above node to diameter (called down because used in downPass)
-			downMinDiamWithRemovals = new double[numNodeSpaces][numTaxa]; //diam of clade above node to diameter (called down because used in downPass)
-			downTipCount = new int[numNodeSpaces]; //count of total tips in each clade
-			downTips = new boolean[numNodeSpaces][numTaxa]; //set of tips in each clade
-			diamRemovalSets = new boolean[numNodeSpaces][numTaxa+1][numTaxa]; //records, for each removal amount, the taxa in the most shrinking set
-			longestPathRemovalSets = new boolean[numNodeSpaces][numTaxa+1][numTaxa]; //records, for each removal amount, the taxa on the longest path
+		if (outliers[0].length < numTrees){
+			maxDeltaVi = new double[numTaxa+1][numTrees];
+			outliers = new boolean[numTaxa][numTrees];
 		}
-		else {
-			IntegerArray.zeroArray(downTipCount);
-			for (int jj = 0; jj<numNodeSpaces; jj++){
-				DoubleArray.deassignArray(downMinLongestPathWithRemovals[jj]);
-				DoubleArray.zeroArray(downMinDiamWithRemovals[jj]);
-			}
-			Bits.allFalse(diamRemovalSets);
-			Bits.allFalse(longestPathRemovalSets);
-			Bits.allFalse(downTips);
+		if (nodeStats.length< numNodeSpaces){
+			nodeStats = new NodeStats[numNodeSpaces];
+			for (int iNS =0; iNS<numNodeSpaces; iNS++)
+				nodeStats[iNS] = new NodeStats(numTaxa);
 		}
+		for (int iNS =0; iNS<numNodeSpaces; iNS++)
+			nodeStats[iNS].resetNSMemory(numTaxa);
 
+		Bits.allFalse(outliers);
+		DoubleArray.zeroArray(vi);
+		DoubleArray.deassignArray(diameters);
+		Bits.allFalse(diameterTips);
+		DoubleArray.zeroArray(deltaVi);
+		DoubleArray.zeroArray(maxDeltaVi);
+		IntegerArray.zeroArray(iGuiltyEachTaxon);
+		previousNumTaxa = numTaxa;
+		this.numTaxa = numTaxa;
 	}
 
-	void reportMemory(int jTree){
-		if (verbose){
-			Debugg.errln("tree " + jTree + " =============");
-			Debugg.errln("         downDiamContrib " + Double2DArray.toString(downMinLongestPathWithRemovals));
-			Debugg.errln("         downDiam " + Double2DArray.toString(downMinDiamWithRemovals));
-			Debugg.errln("         downTipCount " + IntegerArray.toString(downTipCount));
-			Debugg.errln("         minDiams (di) " + DoubleArray.toString(di));
-			Debugg.errln("         vi ratios " + DoubleArray.toString(vi));
-			Debugg.errln("         deltaVs " + DoubleArray.toString(deltaVi));
-		}
-	}
 	double add(double d1, double d2){
 		if (!MesquiteDouble.isCombinable(d1) || !MesquiteDouble.isCombinable(d2))
 			return MesquiteDouble.unassigned;
 		return d1+d2;
+	}
+
+	boolean isGreaterThanOrEqualTo(double d, double oldMin){
+		if (!MesquiteDouble.isCombinable(d))
+			return false;
+		return !MesquiteDouble.isCombinable(oldMin) || d>=oldMin;
+	}
+	boolean isGreaterThan(double d, double oldMin){
+		if (!MesquiteDouble.isCombinable(d))
+			return false;
+		return !MesquiteDouble.isCombinable(oldMin) || d>oldMin;
+	}
+	boolean isLessThanOrEqualTo(double d, double oldMin){
+		if (!MesquiteDouble.isCombinable(d))
+			return false;
+		return !MesquiteDouble.isCombinable(oldMin) || d<=oldMin;
+	}
+	boolean isLessThan(double d, double oldMin){
+		if (!MesquiteDouble.isCombinable(d))
+			return false;
+		return !MesquiteDouble.isCombinable(oldMin) || d<oldMin;
+	}
+	boolean isSameAs(double d, double oldMin){
+		if (!MesquiteDouble.isCombinable(d))
+			return false;
+		return !MesquiteDouble.isCombinable(oldMin) && d==oldMin;
 	}
 	/*.................................................................................................................*/
 
@@ -206,323 +198,808 @@ public class TreeShrinker {
 			receiver[jj] = receiver[jj] || source[jj];
 	}
 	/*.................................................................................................................*/
-
-	void assessRemovalsAmongDaughters(Tree tree, int node, int numDaughters, int totalTipsAmongDaughters){
-		//#### NOTE: arrays daughters, numTipsInEachDaughter, numRemovedFromEachDaughter are already set in the downpass or uppass that calls this. Not thread safe!
-
-		/*/==================*/
-		Debugg.errln(" NODE" + node + "================================================== ");
-		//==================*/
-		//####################################################################################################
-		//####################################################################################################
-		//############################################ i Removed ###############################################
-		//#### Now, for each number of removable tips (i) in this clade, see what is the min longest path and minDownDiameters
-		for (int iRemoved = 0; iRemoved< totalTipsAmongDaughters && iRemoved<=paramK ; iRemoved++){
-			boolean verb = iRemoved ==2;
-			/*/==================*/
-			Debugg.errln("  i= " + iRemoved + "  ------------ for node " + node);
-			//==================*/
-			boolean distributionFound  = firstDistribution(numTipsInEachDaughter, numRemovedFromEachDaughter, iRemoved, numDaughters);
-			double minimumLongestPathForI =MesquiteDouble.unassigned;
-			double minimumDiamForI =MesquiteDouble.unassigned;
-			Bits.allFalse(removableTipsWithin);
-			Bits.allFalse(removableTipsSpanMax);
-			Bits.allFalse(removableTipsSpanSecond);
-
-			//####################################################################################################
-			//####################################### Cycling through DISTRIBUTIONS #######################################
-			//#### For each distribution, find the minimum diameter and minimum longest path
-			while (distributionFound){ //>>>>>>>>>>> look at all viable distributions of the i across the daughters
-
-				double tallestPathForDist = 0;
-				double secondTallestPathForDist = 0;
-
-				/*/==================*/
-				Debugg.errln("    dist+ " + IntegerArray.toString(numRemovedFromEachDaughter, numDaughters));
-				//==================*/
-
-				//####################################################################################################
-				//####################################### Cycling through DAUGHTERS #######################################
-				double maxDiamWithinDaughterForDistribution =MesquiteDouble.unassigned;
-				//####  visit all the relatives, and add their contributions to minima and maxima for this distribution of removals
-				for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
-					int daughterNode = daughters[iDaughter];
-					boolean[] thisDaughterLongestPathRemovalSet = longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]];
-					if (numRemovedFromEachDaughter[iDaughter]==numTipsInEachDaughter[iDaughter]){ //if removing all, doesn't contribute to tallest path
-						orBooleans(removableTipsSpanMax, downTips[daughterNode]);
-						orBooleans(removableTipsWithin, downTips[daughterNode]); 
-						replaceBooleans(longestPathRemovalSets[daughters[iDaughter]][downTipCount[daughterNode]], downTips[daughterNode]);
-						replaceBooleans(diamRemovalSets[daughters[iDaughter]][downTipCount[daughterNode]], downTips[daughterNode]);
-						
-						errln(verb, "       ** daughter " + daughterNode );
-						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-						/*/==================*
-						Debugg.errln("      >>>>>d " + daughters[iDaughter] + " ALL REMOVED  lpath " + Bits.toString(longestPathRemovalSets[daughters[iDaughter]][numRemovedFromEachDaughter[iDaughter]]) );
-						Debugg.errln("        > removal set " + Bits.toString(downTips[daughterNode]));
-						double daughterPathPlusStem = add(tree.getBranchLength(daughterNode, 0) , downMinLongestPathWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]]);
-						Debugg.errln("        > daughterPlusStem " + daughterPathPlusStem);
-						Debugg.errln("        > removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-						//==================*/
-					}
-					else {
-
-						//####=========LONGEST PATHS==========####
-						//#### minimum of longest path upward given this number of removals
-						double daughterPathPlusStem = add(tree.getBranchLength(daughterNode, 0) , downMinLongestPathWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]]);
-						/*/==================*
-						Debugg.errln("      >>>>>d " + daughters[iDaughter] + " nr " + numRemovedFromEachDaughter[iDaughter] + " " + Bits.toString(thisDaughterRemovalSet));
-						Debugg.errln("       >> removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-						//==================*/
-						/*/==================*/
-						errln(verb, "       ** daughter " + daughterNode );
-						errln(verb, "       ** before: daughterPathPlusStem " + MesquiteDouble.toString4(daughterPathPlusStem) + " tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist)  + " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist) );
-						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-						//==================*/
-						if (daughterPathPlusStem>tallestPathForDist){ //new max path!
-							if (tallestPathForDist == secondTallestPathForDist) //max and second max had been equal; move max into second
-								orBooleans(removableTipsSpanSecond, removableTipsSpanMax); //add
-							else 
-								replaceBooleans(removableTipsSpanSecond, removableTipsSpanMax); //transfer
-							replaceBooleans(removableTipsSpanMax, thisDaughterLongestPathRemovalSet); //replace
-							secondTallestPathForDist = tallestPathForDist; //second longest path used later for diameters
-							tallestPathForDist = daughterPathPlusStem;
-						}
-						else if (daughterPathPlusStem == tallestPathForDist) {  //same as longest!
-							orBooleans(removableTipsSpanMax, thisDaughterLongestPathRemovalSet); //add
-							secondTallestPathForDist = tallestPathForDist;
-						}
-						else if (daughterPathPlusStem>=secondTallestPathForDist){
-							if (daughterPathPlusStem > secondTallestPathForDist){
-								secondTallestPathForDist = daughterPathPlusStem;
-								replaceBooleans(removableTipsSpanSecond, thisDaughterLongestPathRemovalSet); //transfer
-							}
-							else if (daughterPathPlusStem == secondTallestPathForDist){
-								orBooleans(removableTipsSpanSecond, thisDaughterLongestPathRemovalSet); //transfer
-							}
-						}
-						/*/==================*/
-						errln(verb, "       ** after: daughterPathPlusStem " + MesquiteDouble.toString4(daughterPathPlusStem) + " tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist)  + " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist) );
-						errln(verb, "       ** removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-						//==================*/
-
-						//####=========DIAMETERS==========####
-						//#### Diameter can be either spanning between daughters (which will use the longest and second longest paths) or within one of the daughters
-						//Here we are updating diameter within a daughter.
-						double diamWithinDaughter =   downMinDiamWithRemovals[daughterNode][numRemovedFromEachDaughter[iDaughter]];
-						/*/==================*/
-						errln(verb, "       ** diamWithinDaughter " + MesquiteDouble.toString4(diamWithinDaughter) + " maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution) );
-						errln(verb, "       ** diamRemovalSets for daughter (before) " + Bits.toString(diamRemovalSets[daughterNode][numRemovedFromEachDaughter[iDaughter]]) );
-						errln(verb, "       ** thisDaughterLongestPathRemovalSet " + Bits.toString(thisDaughterLongestPathRemovalSet) );
-						//==================*/
-						/**/
-						if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) || diamWithinDaughter >= maxDiamWithinDaughterForDistribution){
-							if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) && diamWithinDaughter > maxDiamWithinDaughterForDistribution){
-								errln(verb, "       **>> maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution) + " removableTipsWithin " + Bits.toString(removableTipsWithin));
-								maxDiamWithinDaughterForDistribution = diamWithinDaughter;
-								Bits.allFalse(removableTipsWithin);
-							}
-							orBooleans(removableTipsWithin, diamRemovalSets[daughterNode][numRemovedFromEachDaughter[iDaughter] ]);
-						}
-
-						/*/==================*/
-						errln(verb, "       ** daughterWithin "  + MesquiteDouble.toString4(diamWithinDaughter)+ " " 
-								+ MesquiteDouble.toString4(daughterPathPlusStem)+  " tallestPathForDist "  + MesquiteDouble.toString4(tallestPathForDist)+  " secondTallestPathForDist "  + MesquiteDouble.toString4(secondTallestPathForDist));
-						errln(verb, "       ** num removed " + numRemovedFromEachDaughter[iDaughter]);
-						errln(verb, "       ** removableTipsWithin " + Bits.toString(removableTipsWithin));
-						//==================*/
-					}
-					
-					
-				} 
-				//####################################### daughters #######################################
-
-				/*/==================*/
-				errln(verb, "      % longestSpan " + MesquiteDouble.toString4(tallestPathForDist +secondTallestPathForDist));
-				errln(verb, "      % maxDiamWithinDaughterForDistribution " + MesquiteDouble.toString4(maxDiamWithinDaughterForDistribution));
-				errln(verb, "      % tallestPathForDist " + MesquiteDouble.toString4(tallestPathForDist) +  " secondTallestPathForDist " + MesquiteDouble.toString4(secondTallestPathForDist));
-				errln(verb, "      % removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-				//==================*/
-
-				//#### update minimum longest path if this distribution's is shorter
-				//If this is a new minimum for this i, set longestPathRemovalSets[node][iRemoved][all tips] to true
-				//If this is equal to a minimum for this i, add all tips to   longestPathRemovalSets[node][iRemoved]
-				int pathway = 0;
-				if (MesquiteDouble.isCombinable(tallestPathForDist)){
-					if (!MesquiteDouble.isCombinable(minimumLongestPathForI) || tallestPathForDist <= minimumLongestPathForI){
-						pathway = 1;
-						if (!MesquiteDouble.isCombinable(minimumLongestPathForI) || tallestPathForDist < minimumLongestPathForI){
-							minimumLongestPathForI = tallestPathForDist;
-							//Bits.allFalse(longestPathRemovalSets[node][iRemoved]);
-							for (int iDaughter = 0; iDaughter<numTaxa; iDaughter++){
-								if (numRemovedFromEachDaughter[iDaughter]>0) {
-									if (Bits.anyBitsOn(removableTipsSpanMax))
-										replaceBooleans(longestPathRemovalSets[node][iRemoved], removableTipsSpanMax);
-									else
-										replaceBooleans(longestPathRemovalSets[node][iRemoved], removableTipsSpanSecond);
-									//orBooleans(longestPathRemovalSets[node][iRemoved], removableTipsSpanSecond);
-								}
-								//		longestPathRemovalSets[node][iRemoved][jj] |= longestPathRemovalSets[daughters[iDaughter]][iRemoved][jj];
-							}
-							pathway = 2;
-						}
-						else for (int iDaughter = 0; iDaughter<numTaxa; iDaughter++){
-							if (numRemovedFromEachDaughter[iDaughter]>0) {
-								orBooleans(longestPathRemovalSets[node][iRemoved], removableTipsSpanMax);
-								orBooleans(longestPathRemovalSets[node][iRemoved], removableTipsSpanSecond);
-							}
-							//		longestPathRemovalSets[node][iRemoved][jj] |= longestPathRemovalSets[daughters[iDaughter]][iRemoved][jj];
-						}
-					}
-				}
-				/*/==================*
-				Debugg.errln("      pathway " + pathway + " longestPathRemovalSets " + Bits.toString(longestPathRemovalSets[node][iRemoved]));
-				/*==================*/
-
-				
-				/* $$$$$$$$$$$$$$$
-				 * This is the problem. If the diameter arises from the span, then the removable tips span Max and Second are in play.
-				 * But, if it arises from within a daughter, then the removableTipsWithin need to be removed within. Outside, that's the puzzle. */
-				double maxSpanningDaughters = 0;
-				double distributionDiameter = 0;
-				int fromSpan = 0; //0 = from within; 1 from both; 2 = from span
-				if (tallestPathForDist>0 && secondTallestPathForDist > 0){//#### If there is a second longest max path, we can use it to find diameter spanning the relatives
-					maxSpanningDaughters = secondTallestPathForDist + tallestPathForDist;
-					if (!MesquiteDouble.isCombinable(maxDiamWithinDaughterForDistribution) || maxSpanningDaughters>maxDiamWithinDaughterForDistribution){
-						fromSpan = 2;
-						distributionDiameter = maxSpanningDaughters;
-					}
-					else if (maxSpanningDaughters==maxDiamWithinDaughterForDistribution){
-						fromSpan = 1;
-						distributionDiameter = maxSpanningDaughters;
-					}
-					else {
-						fromSpan = 0;
-						distributionDiameter = maxDiamWithinDaughterForDistribution;
-					}
-				}
-				else {
-					distributionDiameter = maxDiamWithinDaughterForDistribution;
-					fromSpan = 0;
-				}
-				/*/==================*/
-				errln(verb, "      ! tallestPathForDist " + tallestPathForDist + " secondTallestPathForDist " + secondTallestPathForDist);
-				errln(verb, "      ! maxSpanningDaughters " + maxSpanningDaughters + " maximumDiamWithinDaughterForDistribution " + maxDiamWithinDaughterForDistribution);
-				errln(verb, "      ! distributionDiameter " + distributionDiameter + " minimumDiamForI " + minimumDiamForI);
-				errln(verb, "      ! removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-				/*==================*/
-
-				//#### What tips to record, if this is a smaller diameter from the iRemoved, depends on where the diameter came from
-				//If the diameters is better because of second+max, remember two longest tips. removableTipsMax, removableTipsSecond
-				//If better because of diam within, remember diamRemovalSets within removableTipsWithin
-
-				//#### update minimum diameter if this distribution's is shorter
-				//If this is a new minimum for this i, set diamRemovalSets[node][iRemoved][all tips] to true
-				//If this is equal to a minimum for this i, add all tips to   diamRemovalSets[node][iRemoved]
-				if (MesquiteDouble.isCombinable(distributionDiameter)){
-					if (!MesquiteDouble.isCombinable(minimumDiamForI) || distributionDiameter <= minimumDiamForI){ //this is a worthy diameter
-						if (!MesquiteDouble.isCombinable(minimumDiamForI) || distributionDiameter < minimumDiamForI){ //this is a new minimum
-							minimumDiamForI = distributionDiameter;
-							Bits.allFalse(diamRemovalSets[node][iRemoved]);
-						}
-						for (int iDaughter = 0; iDaughter<numTaxa; iDaughter++){
-							//if (numRemovedFromEachDaughter[iDaughter]>0){
-							if (fromSpan<=1) //fromWithin included
-								orBooleans(diamRemovalSets[node][iRemoved], removableTipsWithin);
-							if (fromSpan>=1){ //fromSpan included
-								orBooleans(diamRemovalSets[node][iRemoved], removableTipsSpanMax);
-								orBooleans(diamRemovalSets[node][iRemoved], removableTipsSpanSecond);
-							}
-							//}
-						}
-					}
-				}
-				/*/==================*/
-				errln(verb, "      ! diamRemovalSets " + Bits.toString(diamRemovalSets[node][iRemoved]) + "      fromSpan " + fromSpan);
-				/*==================*/
-
-				//#### get next distribution to examine
-				distributionFound = nextDistribution(numTipsInEachDaughter, numRemovedFromEachDaughter, iRemoved, numDaughters);
-
-			} 
-			//###########################################Distributions#########################################################
-			//####################################################################################################
-			//Done all distributions for this number of removals
-
-			//#### Now find minimum diameter for iRemoved by the maximum of the two ways to do it, either within a relative or spanning multiple relatives
-			downMinLongestPathWithRemovals[node][iRemoved] = minimumLongestPathForI; // + branchLengthContribution;
-			downMinDiamWithRemovals[node][iRemoved] = minimumDiamForI; // + branchLengthContribution;
-
-			/*/==================*/
-			errln(verb, "    After all distributions:::");
-			//	Debugg.errln("    removableTipsWithin " + Bits.toString(removableTipsWithin) +  " removableTipsSpanMax " + Bits.toString(removableTipsSpanMax)  + " removableTipsSpanSecond " + Bits.toString(removableTipsSpanSecond) );
-			errln(verb, "    longestPathRemovalSets " + Bits.toString(longestPathRemovalSets[node][iRemoved]));
-			errln(verb, "    downMinLongestPathWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinLongestPathWithRemovals[node][iRemoved]));
-			errln(verb, "    downMinDiamWith " + iRemoved + " removals " +  MesquiteDouble.toString(downMinDiamWithRemovals[node][iRemoved]));
-			//==================*/
-		}
-		//############################################ i Removed ###############################################
-		//####################################################################################################
-		//####################################################################################################
-		/*/==================*
-		Debugg.errln("  minDDC == " + DoubleArray.toString(downMinFurthestPathWithRemovals[node]));
-		//==================*/
+	void subtractBooleans(boolean[] receiver, boolean[] source){
+		for (int jj = 0; jj<receiver.length && jj<source.length; jj++)
+			receiver[jj] = receiver[jj] && !source[jj];
 	}
-	
+	/*.................................................................................................................*/
+
+
+
 	void errln(boolean write, String s){
 		if (write)
 			Debugg.errln(s);
 	}
+
 	/*.................................................................................................................*/
-	void downPassDiameters(Tree tree, int node){
-		DoubleArray.zeroArray(downMinLongestPathWithRemovals[node]);
-		DoubleArray.zeroArray(downMinDiamWithRemovals[node]);
-		if (tree.nodeIsTerminal(node)){ //at terminal nodes, we just allow a single contributor
-			downTips[node][tree.taxonNumberOfNode(node)] = true;
-			downTipCount[node] = 1;
-			longestPathRemovalSets[node][1][tree.taxonNumberOfNode(node)] = true;
-			diamRemovalSets[node][1][tree.taxonNumberOfNode(node)] = true;
-			//minDownDiameterWithRemovals[node][1] = tree.getBranchLength(node, 0);
-			return;
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//Shared by all nodes in tree
+	int numTipsInTree;
+	boolean[] allTipsInTree; //[tips=numTaxa]
+
+	NodeStats[] nodeStats;
+
+	class NodeStats {
+		//This could be done more compactly, e.g. have an int[] relatives that is reused for different contexts, and also short circuiting calculations already done.
+		//But it's done labouriously, for cognitive simplicity
+
+		//Basic tree topology information
+		int node = -1;
+		boolean isTerminal = false;
+		int[] daughters; //[nodes=numTaxa]
+		int[] sisters; //[nodes=numTaxa]
+		int[] daughtersAndMe; //[nodes=numTaxa]
+		int mother = -1;
+		int numDaughters;
+		int numSisters;
+		int numMes;
+		int[] numTipsInEachDaughter ; //[nodes=numTaxa]
+		int[] numTipsInEachSisterAndMother ; //[nodes=numTaxa]
+		int[] numTipsInEachDaughterAndMe ; //[nodes=numTaxa]
+		int numTipsInClade;
+		int numTipsInUnclade;
+		boolean[] allTipsAbove; //[tips = numTaxa]
+		boolean[] allTipsBelow; //[tips = numTaxa]
+
+
+		//Results of longest path calculations
+		double[] furthestDistancesAbove; //[iRemoved=numTaxa+1]//max distance of path from node to tip above
+		double[] furthestDistancesBelow; //[iRemoved=numTaxa+1]//max distance of path from node to tip below
+		double[] diameterAtNode; //[iRemoved=numTaxa+1
+		boolean[][] furthestTipsAbove;//[iRemoved=numTaxa+1][taxon=numTaxa]
+		boolean[][] furthestTipsBelow;//[iRemoved=numTaxa+1][taxon=numTaxa]
+		boolean[][] furthestTipsAround;//[iRemoved=numTaxa+1][taxon=numTaxa]
+		boolean[][] diameterTipsAtNode;//[iRemoved=numTaxa+1][taxon=numTaxa]
+		boolean[] calculatedDown;//[iRemoved=numTaxa+1]
+		boolean[] calculatedUp;//[iRemoved=numTaxa+1]
+
+
+		//Temp for calculations
+		int[] numRemovedInDaughters;
+		int[] numRemovedInSistersAndMother;
+		int[] numRemovedInDaughtersAndMe;
+		boolean[] furthestTipsAboveInDistrn;//[tips = numTaxa]
+		boolean[] furthestTipsBelowInDistrn;//[tips = numTaxa]
+		boolean[] furthestTipsAroundInDistrn;//[tips = numTaxa]
+		boolean[] secondFurthestTipsAroundInDistrn;//[tips = numTaxa]
+
+		public NodeStats(int numTaxa){
+			resetNSMemory(numTaxa);
 		}
 
-		downTipCount[node] = 0;
-		Bits.allFalse(downTips[node]);
-
-		//First, go through all the daughters and do broader recursion, and count tips. Don't do the minDiam calculations because allocation of removables is easier by recursion, done later
-		for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
-			downPassDiameters(tree, daughter);
-			downTipCount[node] += downTipCount[daughter];
-			for (int i = 0; i< numTaxa; i++)
-				downTips[node][i] = downTips[node][i] || downTips[daughter][i];
+		public String toString(){
+			return toString("");
 		}
-		int totalTipsAmongRelatives = downTipCount[node];
-		int numRelatives = tree.numberOfDaughtersOfNode(node);
-		daughters = tree.daughtersOfNode(node, daughters);
-		IntegerArray.zeroArray(numTipsInEachDaughter); 
-		for (int id = 0; id<numRelatives; id++) 
-			numTipsInEachDaughter[id] = downTipCount[daughters[id]];
 
-		assessRemovalsAmongDaughters(tree, node, numRelatives, totalTipsAmongRelatives);
+		String toString(String spacer){
+			String s = spacer + "N=" + node;
+			s += " calc-v" + Bits.toString(calculatedDown);
+			s += " calc-^ " + Bits.toString(calculatedUp);
+			s += " daughers " + IntegerArray.toString(daughters, numDaughters);
+			s += "\n";
 
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.toString(spacer+ "   ");
+			}
+			return s;
+		}
+		String furthestTipsAbove(String spacer, int numRemoved){
+			String s = spacer + "N=" + node;
+			s += " furthestAbove " + Bits.toStringAsList(furthestTipsAbove[numRemoved]);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.furthestTipsAbove(spacer+ "   ", numRemoved);
+			}
+			return s;
+		}
+		String furthestTipsBelow(String spacer, int numRemoved){
+			String s = spacer + "N=" + node;
+			s += " furthestBelow " + Bits.toStringAsList(furthestTipsBelow[numRemoved]);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.furthestTipsBelow(spacer+ "   ", numRemoved);
+			}
+			return s;
+		}
+		String diameters(String spacer){
+			String s = spacer + "N=" + node;
+			s += " diam " + DoubleArray.toString(diameterAtNode);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				if (!daughterStats.isTerminal)
+					s += spacer + daughterStats.diameters(spacer+ "   ");
+			}
+			return s;
+		}
+		String diameterTips(String spacer, int numRemoved){
+			String s = spacer + "N=" + node;
+			s += " diam tips " + Bits.toStringAsList(diameterTipsAtNode[numRemoved]);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				if (!daughterStats.isTerminal)
+					s += spacer + daughterStats.diameterTips(spacer+ "   ", numRemoved);
+			}
+			return s;
+		}
+		String heights(String spacer){
+			String s = spacer + "N=" + node;
+			s += " heights " + DoubleArray.toString(furthestDistancesAbove);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.heights(spacer+ "   ");
+			}
+			return s;
+		}
+		String unheights(String spacer){
+			String s = spacer + "N=" + node;
+			s += " unheights " + DoubleArray.toString(furthestDistancesBelow);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.unheights(spacer+ "   ");
+			}
+			return s;
+		}
+		String availNumSistersAndMotherTips(String spacer){
+			String s = spacer + "N=" + node;
+			s += " availTipsSistersAndMother " + IntegerArray.toString(numTipsInEachSisterAndMother, numSisters+1);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.availNumSistersAndMotherTips(spacer+ "   ");
+			}
+			return s;
+		}
+		String availNumDaughterTips(String spacer){
+			String s = spacer + "N=" + node;
+			s += " availTipsDaughters " + IntegerArray.toString(numTipsInEachDaughter, numDaughters);
+			s += "\n";
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.availNumDaughterTips(spacer+ "   ");
+			}
+			return s;
+		}
+		String tips(String spacer){
+			String s = spacer + "N=" + node;
+			s += " tips " + Bits.toString(allTipsAbove);
+			s += "\n";
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which relative is being looked at
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				s += spacer + daughterStats.tips(spacer+ "   ");
+			}
+			return s;
+		}
+		boolean entireConcladeRemoved(int iRemoved){
+			return iRemoved == numTipsInClade;
+		}
+		/*.................................................................................................................*/
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		//#################################################################
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		void calculateDownStats(Tree tree, int node, int iRemovalsInClade, int totalTipsInTree, int totalRemovalsInTree, String spacer){
+
+			if (!calculatedDown[iRemovalsInClade]){
+				//calculate!
+				Bits.allFalse(furthestTipsAbove[iRemovalsInClade]);
+
+				if (tree.nodeIsTerminal(node)){ //at terminal nodes, we just allow a single contributor
+					furthestTipsAbove[0][tree.taxonNumberOfNode(node)] = true;
+					furthestDistancesAbove[iRemovalsInClade] = 0; 
+					calculatedDown[iRemovalsInClade] = true;
+					return;
+				}
+
+				if (entireConcladeRemoved(iRemovalsInClade)){
+					orBooleans(furthestTipsAbove[iRemovalsInClade], allTipsAbove);
+					calculatedDown[iRemovalsInClade] = true;
+					for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { // which daughter is being looked at
+						NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+						daughterStats.calculateDownStats(tree, daughters[iDaughter], daughterStats.numTipsInClade, totalTipsInTree, totalRemovalsInTree, spacer + "  ");
+					}
+					return;
+				}
+
+				double minimumDistanceForI =MesquiteDouble.unassigned;
+
+				IntegerArray.zeroArray(numRemovedInDaughters);
+
+				//###################### Cycling through DISTRIBUTIONS ###########################################
+				boolean distributionFound  = firstDistribution(numTipsInEachDaughter, numRemovedInDaughters, iRemovalsInClade, numDaughters);
+				while (distributionFound){ 	
+					Bits.allFalse(furthestTipsAboveInDistrn);
+					double furthestDistanceForDistrn = 0;
+
+					//#################### Cycling through DAUGHTERS ###########################
+
+					for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { //visit daughters, and add their contributions to longest paths for this distribution of removals
+
+						int daughterNode = daughters[iDaughter];
+						int numRemovedFromDaughter = numRemovedInDaughters[iDaughter];
+
+						NodeStats daughterStats = nodeStats[daughterNode];
+						daughterStats.calculateDownStats(tree, daughterNode, numRemovedFromDaughter, totalTipsInTree, totalRemovalsInTree, spacer + "  ");
+
+						if (numRemovedFromDaughter < numTipsInEachDaughter[iDaughter]) {  // not all removed
+							boolean[] heighestTips_daughter = daughterStats.furthestTipsAbove[numRemovedFromDaughter];
+							double daughterPathPlusStem = daughterStats.furthestDistancesAbove[numRemovedFromDaughter] + tree.getBranchLength(daughterNode, 0);
+
+							//#### updating furthest distances to tips. 
+							if (daughterPathPlusStem>furthestDistanceForDistrn){ //new max path!
+								replaceBooleans(furthestTipsAboveInDistrn, heighestTips_daughter); //replace
+								furthestDistanceForDistrn = daughterPathPlusStem;
+							}
+							else if (daughterPathPlusStem == furthestDistanceForDistrn)  //same as longest!
+								orBooleans(furthestTipsAboveInDistrn, heighestTips_daughter); //add to set of tips
+						}
+
+					}  //############### daughters ############################################
+
+					//Update minimum among distributions of LONGEST PATHS TO TIPS FOR iREMOVED
+					if (isLessThanOrEqualTo(furthestDistanceForDistrn, minimumDistanceForI)){ //at least as good as previous distributions
+						if (isLessThan(furthestDistanceForDistrn, minimumDistanceForI)){ // this distribution has a new shortest tall path
+							minimumDistanceForI = furthestDistanceForDistrn;
+							replaceBooleans(furthestTipsAbove[iRemovalsInClade], furthestTipsAboveInDistrn);
+						}
+						else { //this distribution has tallest path that is at least as good as previous.
+							orBooleans(furthestTipsAbove[iRemovalsInClade], furthestTipsAboveInDistrn);
+						}
+					}
+
+					//#### get next distribution to examine
+					distributionFound = nextDistribution(numTipsInEachDaughter, numRemovedInDaughters, iRemovalsInClade, numDaughters);
+
+				}  //############### distributions ##############################################################
+
+				furthestDistancesAbove[iRemovalsInClade] = minimumDistanceForI;  //This does not include stem of node itself! (up stats do!)
+				calculatedDown[iRemovalsInClade] = true;
+			}  //calculation had been needed
+		}	
+
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		//#################################################################
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+
+		void calculateUpStats(Tree tree, int node, int iRemovedFromClade, int totalTipsInTree, int totalRemovalsInTree, String spacer){
+			/* The is node is given iRemoved removals. This means that the sisters and mother have to be distributed totalRemovalsInTree-iRemoved
+			 * */
+			if (calculatedUp[iRemovedFromClade]){
+				//this is never reached because never set true, so calculations are always done <shrug>. Keeping track of what was done wasn't working
+			}
+			else {
+				//System.out.println(spacer + "CALCULATING");
+				//calculate!
+
+				int iRemovedBelow = totalRemovalsInTree - iRemovedFromClade;
+
+				Bits.allFalse(furthestTipsBelow[iRemovedBelow]);
+				double minimumDistanceForI =MesquiteDouble.unassigned;
+				IntegerArray.zeroArray(numRemovedInSistersAndMother);
+
+				//&&&&&&&&&&&&& AT ROOT. No calculations from below needed
+				if (node == tree.getRoot()){
+				}
+				//&&&&&&&&&&&&& JUST ABOVE ROOT, which is bifurcating. Just pull information from sister, then go into daughters
+				else if (tree.motherOfNode(node) == tree.getRoot() && !tree.nodeIsPolytomous(tree.getRoot())){
+					int sister = tree.singleSisterOfNode(node);
+					NodeStats sisterStats =nodeStats[sister]; //asking for down, which is default if null is passed
+					double sisterFurthest = sisterStats.furthestDistancesAbove[iRemovedBelow];
+					if (sisterFurthest >0 && MesquiteDouble.isCombinable(sisterFurthest)){
+						furthestDistancesBelow[iRemovedBelow] = sisterFurthest + tree.getBranchLength(sister, 0) + tree.getBranchLength(node, 0);
+						replaceBooleans(furthestTipsBelow[iRemovedBelow], sisterStats.furthestTipsAbove[iRemovedBelow]);//[iRemoved=numTaxa+1][taxon=numTaxa]
+					}
+				}
+				//&&&&&&&&&&&&& HIGHER ABOVE, or Just above polytomous root
+				else {
+					boolean distributionBelowFound  = firstDistribution(numTipsInEachSisterAndMother, numRemovedInSistersAndMother, iRemovedBelow, numSisters+1);
+					while (distributionBelowFound){ //################# Cycling through DISTRIBUTIONS #########################
+
+						Bits.allFalse(furthestTipsBelowInDistrn);
+						double furthestDistanceForDistrn = 0;
+
+						//##################### Information from mother #####################
+						if (tree.motherOfNode(node)!= tree.getRoot()){
+							NodeStats motherStats = nodeStats[mother];
+							int numRemovedMother =  numRemovedInSistersAndMother[numSisters];
+							furthestDistanceForDistrn  = motherStats.furthestDistancesBelow[numRemovedMother]; // + tree.getBranchLength(mother, 0);
+							boolean[] furthestTips_relative = motherStats.furthestTipsBelow[numRemovedMother];
+							replaceBooleans(furthestTipsBelowInDistrn, furthestTips_relative); //replace
+						}
+
+						//##################### Cycling through Sisters #####################
+						for (int iSister = 0; iSister<numSisters; iSister++) { //####  visit all the relatives, and add their contributions to longest paths
+							int sisterNode = sisters[iSister];
+							int numRemovedFromSister = numRemovedInSistersAndMother[iSister];
+							if (numRemovedFromSister < numTipsInEachSisterAndMother[iSister]){ //no contribution if removing all
+								NodeStats sisterStats = nodeStats[sisterNode]; 
+								boolean[] furthestTips_sister = sisterStats.furthestTipsAbove[numRemovedFromSister];
+								double sisterPathPlusStem  = sisterStats.furthestDistancesAbove[numRemovedFromSister] + tree.getBranchLength(sisterNode, 0);
+								//#### updating distances 
+								if (sisterPathPlusStem>furthestDistanceForDistrn){ //new max path!
+									replaceBooleans(furthestTipsBelowInDistrn, furthestTips_sister); //replace
+									furthestDistanceForDistrn = sisterPathPlusStem;
+								}
+								else if (sisterPathPlusStem == furthestDistanceForDistrn)  //same as longest!
+									orBooleans(furthestTipsBelowInDistrn, furthestTips_sister); //add to set of tips
+							}
+
+						} //############# sisters ############
+
+						//#### Update minimum of longest paths FOR iREMOVED ####
+						if (isLessThanOrEqualTo(furthestDistanceForDistrn, minimumDistanceForI)){ //at least as good as previous distributions
+							if (isLessThan(furthestDistanceForDistrn, minimumDistanceForI)){ // this distribution has a new shortest tall path
+								minimumDistanceForI = furthestDistanceForDistrn;
+								replaceBooleans(furthestTipsBelow[iRemovedBelow], furthestTipsBelowInDistrn);
+							}
+							else //this distribution has tallest path that is at least as good as previous.
+								orBooleans(furthestTipsBelow[iRemovedBelow], furthestTipsBelowInDistrn);
+						}
+
+
+
+						//#### get next distribution to examine
+						distributionBelowFound = nextDistribution(numTipsInEachSisterAndMother, numRemovedInSistersAndMother, iRemovedBelow, numSisters+1);
+					}  //############### Distributions #################
+					if (minimumDistanceForI>0 && MesquiteDouble.isCombinable(minimumDistanceForI)) {
+						furthestDistancesBelow[iRemovedBelow] = minimumDistanceForI + tree.getBranchLength(node, 0);  //This DOES include stem of node itself! (down stats don't!)
+					}
+
+				} //not root or just above bifurcating root
+
+			} //not calculated
+
+			//&&&&&&&&&&&&& Terminal. No calculations needed, as done in memory reset
+			if (tree.nodeIsInternal(node)){
+				//now have to go into daughters, making sure to pass unclade numbers etc.
+				boolean distributionFound  = firstDistribution(numTipsInEachDaughter, numRemovedInDaughters, iRemovedFromClade, numDaughters);
+				while (distributionFound){ 
+					for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
+						int daughterNode = daughters[iDaughter];
+						nodeStats[daughterNode].calculateUpStats(tree, daughterNode, numRemovedInDaughters[iDaughter], totalTipsInTree, totalRemovalsInTree, spacer + "  ");
+					}
+					distributionFound = nextDistribution(numTipsInEachDaughter, numRemovedInDaughters, iRemovedFromClade, numDaughters);
+				}
+			}
+
+		}
+
+
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		//#################################################################
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		int numRemainingRelatives(int[] numTipsAvailable, int[] numTipsRemoved, int numRelatives){
+			int count = 0;
+			for (int jj = 0; jj<numRelatives && jj<numTipsAvailable.length; jj++){
+				if (numTipsAvailable[jj]>numTipsRemoved[jj])
+					count++;
+			}
+			return count;
+		}
+		void calculateFinalStats(Tree tree, int node, String spacer){
+			if (tree.nodeIsTerminal(node))  //looking only at diameters passing through internals
+				return;
+			Bits.allFalse(diameterTipsAtNode);
+			DoubleArray.zeroArray(diameterAtNode);
+			//	Debugg.errln("\n" + spacer + "======\n" + spacer + "node " + node);
+
+
+			//for all removals over the whole tree
+			for (int iRemovalsInTree= 0; iRemovalsInTree<= paramK &&  iRemovalsInTree< numTipsInTree-1; iRemovalsInTree++){
+				boolean verbose = false; //iRemovalsInTree == 3;
+				errln(verbose, "\n" + spacer + " >i " + iRemovalsInTree);
+				IntegerArray.zeroArray(numRemovedInSistersAndMother);
+				double minDiamForI = MesquiteDouble.unassigned;
+				int iMe = numDaughters;
+
+				/*If there is a distribution lacking the clade, the longest path can't possibly pass through the node, because the path could have been shortened by removing the clade
+				//(WHAT ABOUT EQUAL PATHS?
+				boolean cladeExistsInAllDistributions = true; 
+				boolean uncladeExistsInAllDistributions = true; 
+				 */
+
+				//distribute them among the daughters (downstates) + self (upstats)
+				boolean distributionFound  = firstDistribution(numTipsInEachDaughterAndMe, numRemovedInDaughtersAndMe, iRemovalsInTree, numDaughters + numMes);
+				while (distributionFound){ 
+					double maxPathInDistrn = 0;
+					double secondMaxPathInDistrn = 0;
+					errln(verbose, spacer + "  >> rem " + IntegerArray.toString(numRemovedInDaughtersAndMe, numDaughters + numMes) + " avail "  + IntegerArray.toString(numTipsInEachDaughterAndMe, numDaughters + numMes));
+					Bits.allFalse(furthestTipsAroundInDistrn);
+					Bits.allFalse(secondFurthestTipsAroundInDistrn);
+					/**
+					boolean pathRemainsThroughNode = true;
+					if (node != tree.getRoot()){ //above the root
+						int removalsBelow = numRemovedInDaughtersAndMe[iMe]; 
+						int removalsAbove = iRemovalsInTree - removalsBelow; 
+						if (removalsAbove == numTipsInClade)
+							cladeExistsInAllDistributions = false;
+					//	if (removalsBelow == numTipsInEachDaughterAndMe[iMe])
+					//		uncladeExistsInAllDistributions = false;
+						String comment = "";
+						//There is no path through this node if removed all above or all below
+						pathRemainsThroughNode = !(removalsAbove == numTipsInClade || removalsBelow == numTipsInEachDaughterAndMe[iMe]);
+						pathRemainsThroughNode = !(removalsAbove == numTipsInClade);
+						comment = "nothng above $";
+						if (!pathRemainsThroughNode)
+							errln(verbose, spacer + "   >*** " + comment);
+					}
+					else { //ROOT
+						String comment = "";
+						pathRemainsThroughNode = !(iRemovalsInTree == numTipsInClade); //not entirely removed
+							comment = "nothign above";
+						if (!pathRemainsThroughNode)
+							cladeExistsInAllDistributions = false;
+						if (!pathRemainsThroughNode)
+							errln(verbose, spacer + "  >*:* " + comment);
+					}
+					 */
+					//Diameters = [ 19.4 16.65 14.25 6.4 2.0 ? ]
+					// for two, should be 6.4, because t0 and t2 should be removed. 
+					// #### relatives #####
+					//if (pathRemainsThroughNode){
+					int relativesNotRemoved = 3; //numRemainingRelatives(numTipsInEachDaughterAndMe, numRemovedInDaughtersAndMe, numDaughters + numMes);
+					if (relativesNotRemoved>=3 || relativesNotRemoved==2 && tree.getRoot() == node){
+						for (int iRelative = 0; iRelative<numDaughters + numMes; iRelative++) { 
+							int relativeNode = daughtersAndMe[iRelative];
+							int numRemFromRelative = numRemovedInDaughtersAndMe[iRelative];
+							//if this relative is the only remaining, then dont' count its stem;
+							boolean relativeIsOnlyRemaining = (numTipsInTree-numTipsInEachDaughterAndMe[iRelative] == iRemovalsInTree-numRemFromRelative);
+
+							if (numRemFromRelative<numTipsInEachDaughterAndMe[iRelative]){ //if daughter entirely removed, doesn't count
+								NodeStats relativeStats = nodeStats[relativeNode];
+
+								//get furthest path in this relative
+								double furthestInRelative = 0;
+								boolean[] tallestPathTips_relative;
+								if (relativeNode == node){  //stem branch length included
+									furthestInRelative = relativeStats.furthestDistancesBelow[numRemFromRelative]; //includes stem!
+									tallestPathTips_relative = relativeStats.furthestTipsBelow[numRemFromRelative];
+									if (relativeIsOnlyRemaining)
+										furthestInRelative -= tree.getBranchLength(node, 0);
+									//Debugg.errln(spacer + " >>>***  below " + MesquiteDouble.toString4(relativeStats.furthestDistancesBelow[numRemFromRelative]));
+								}
+								else {  //stem branch length not included
+									furthestInRelative =  relativeStats.furthestDistancesAbove[numRemFromRelative];
+									if (!relativeIsOnlyRemaining)
+										furthestInRelative += tree.getBranchLength(relativeNode, 0);
+									tallestPathTips_relative = relativeStats.furthestTipsAbove[numRemFromRelative];
+									//Debugg.errln(spacer + " >>>***  above " + MesquiteDouble.toString4(relativeStats.furthestDistancesAbove[numRemFromRelative]));
+								}
+								String comment = "";
+								//compare furthest path to those in previous distributions. Is this the longest or second longest?
+								if (furthestInRelative == 0){ //no height; don't do anything
+									comment = "";
+								}
+								else if (furthestInRelative>maxPathInDistrn){ //new max path!
+									comment = "new max";
+									if (maxPathInDistrn == 0) //first one; make sure second set of tips for this distribution are zeroed (prob not needed)
+										Bits.allFalse(secondFurthestTipsAroundInDistrn); //add
+									else if (maxPathInDistrn == secondMaxPathInDistrn) //max and second max had been equal; move max into second (prob not needed)
+										orBooleans(secondFurthestTipsAroundInDistrn, furthestTipsAroundInDistrn); //add
+									else 
+										replaceBooleans(secondFurthestTipsAroundInDistrn, furthestTipsAroundInDistrn); //transfer old tallest to second tallest
+									replaceBooleans(furthestTipsAroundInDistrn, tallestPathTips_relative); //replace
+									secondMaxPathInDistrn = maxPathInDistrn; //second longest path used later for diameters
+									maxPathInDistrn = furthestInRelative;
+								}
+								else if (furthestInRelative == maxPathInDistrn) {  //same as longest!
+									comment = "equal max";
+									orBooleans(furthestTipsAroundInDistrn, tallestPathTips_relative); //add to set of tips
+									secondMaxPathInDistrn = maxPathInDistrn;
+								}
+								else if (furthestInRelative>=secondMaxPathInDistrn){ //this isn't longest, but it's at least as good as second longest
+									if (furthestInRelative > secondMaxPathInDistrn){ // a new second longest!
+										comment = "new 2nd max";
+										secondMaxPathInDistrn = furthestInRelative;
+										replaceBooleans(furthestTipsAroundInDistrn, tallestPathTips_relative); //replace
+									}
+									else if (furthestInRelative == secondMaxPathInDistrn){ // another second longest path
+										comment = "equal 2nd max";
+										orBooleans(secondFurthestTipsAroundInDistrn, tallestPathTips_relative); //add
+									}
+								}
+								errln(verbose, spacer + "   >>> " + relativeNode + " " + MesquiteDouble.toString4(furthestInRelative) + " " + comment);
+							}
+						}// ###### Relatives ######
+
+						//now we have our longest and second longest paths for this distribution. Their sum will be the diameter for this distribution
+						double diameterForDistrn = maxPathInDistrn + secondMaxPathInDistrn;
+						String comment = "";
+						//is this smaller than for the previous distributions?
+						if (isLessThanOrEqualTo(diameterForDistrn,minDiamForI)){
+							if (isLessThan(diameterForDistrn,minDiamForI)){
+								minDiamForI= diameterForDistrn;
+								replaceBooleans(diameterTipsAtNode[iRemovalsInTree], furthestTipsAroundInDistrn);
+								comment = " new min ";
+							}
+							else {
+								orBooleans(diameterTipsAtNode[iRemovalsInTree], furthestTipsAroundInDistrn);
+								comment = " equal min ";
+							}
+							orBooleans(diameterTipsAtNode[iRemovalsInTree], secondFurthestTipsAroundInDistrn);
+						}
+						errln(verbose, spacer + "   >>> forDistn " + MesquiteDouble.toString4(diameterForDistrn) + " " + comment);
+
+						/*else {
+						minDiamForI= 0;
+						Bits.allFalse(diameterTipsAtNode[iRemovalsInTree]);
+					}*/
+					}
+
+					distributionFound = nextDistribution(numTipsInEachDaughterAndMe, numRemovedInDaughtersAndMe, iRemovalsInTree, numDaughters + numMes);
+				} // ###### Distributions ######
+				diameterAtNode[iRemovalsInTree] = minDiamForI;
+
+				/*
+				//is this smaller than the previous for this node and number of removals in teh tree?
+				diameterAtNode[iRemovalsInTree] = minDiamForI;
+				String comment = "";
+				//is this the largest diameter so  far among nodes?
+				if (isGreaterThanOrEqualTo(minDiamForI,diameters[iRemovalsInTree])){
+					if (isGreaterThan(minDiamForI,diameters[iRemovalsInTree])){
+						if (cladeExistsInAllDistributions || !uncladeExistsInAllDistributions){
+							diameters[iRemovalsInTree]= minDiamForI;
+						replaceBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+						comment = " new max ";
+						}
+					}
+					else {
+						orBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+						comment = " equal max ";
+					}
+				}
+				errln(verbose, spacer + " > for i : min diam this " + MesquiteDouble.toString4(minDiamForI) + " prior " + MesquiteDouble.toString4(diameters[iRemovalsInTree]) + " " + comment);
+				errln(verbose, spacer + "     cladeExistsInAllDistributions " + cladeExistsInAllDistributions + " uncladeExistsInAllDistributions " + uncladeExistsInAllDistributions);
+				 */
+			}  //##### iRemovalsInTree
+
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				daughterStats.calculateFinalStats(tree, daughters[iDaughter], spacer + "    ");
+			}
+		}	
+
+		void surveyFinalStats(Tree tree, int node, String spacer){
+			if (tree.nodeIsTerminal(node))  //looking only at diameters passing through internals
+				return;
+
+			//for all removals over the whole tree
+			for (int iRemovalsInTree= 0; iRemovalsInTree<= paramK; iRemovalsInTree++){
+
+				//is this smaller than the previous for this node and number of removals in teh tree?
+				String comment = "";
+				//is this the largest diameter so  far among nodes?
+				if (isGreaterThanOrEqualTo(diameterAtNode[iRemovalsInTree],diameters[iRemovalsInTree])){
+					if (isGreaterThan(diameterAtNode[iRemovalsInTree],diameters[iRemovalsInTree])){
+						diameters[iRemovalsInTree]= diameterAtNode[iRemovalsInTree];
+						replaceBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+						comment = " new max ";
+					}
+				}
+				else {
+					orBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+					comment = " equal max ";
+				}
+
+				//	errln(verbose, spacer + " > for i : min diam this " + MesquiteDouble.toString4(minDiamForI) + " prior " + MesquiteDouble.toString4(diameters[iRemovalsInTree]) + " " + comment);
+				//	errln(verbose, spacer + "     cladeExistsInAllDistributions " + cladeExistsInAllDistributions + " uncladeExistsInAllDistributions " + uncladeExistsInAllDistributions);
+
+			}  //##### iRemovalsInTree
+
+
+			for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
+				NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				daughterStats.surveyFinalStats(tree, daughters[iDaughter], spacer + "    ");
+			}
+		}	
+		/*
+		 *
+		void calculateFinalStats(Tree tree, int node, String spacer){
+			 if (tree.nodeIsTerminal(node))  //looking only at diameters passing through internals
+				 return;
+			 Bits.allFalse(diameterTipsAtNode);
+			 DoubleArray.zeroArray(diameterAtNode);
+			 Debugg.errln(spacer + "node " + node);
+
+			 if (node != tree.getRoot()){
+				 for (int iRemovalsInTree= 0; iRemovalsInTree<= paramK; iRemovalsInTree++){
+					 Debugg.errln(spacer + " >i " + iRemovalsInTree);
+					 double minDiamSoFar = MesquiteDouble.unassigned;
+
+					 for (int iRemovalsAbove= 0; iRemovalsAbove<= iRemovalsInTree; iRemovalsAbove++){ 
+						 int iRemovalsBelow = iRemovalsInTree-iRemovalsAbove;
+						 double diamDistributionPassingBelow = 0;
+						 if (iRemovalsAbove<numTipsInClade && iRemovalsBelow < numTipsInUnclade){ //if all removed above or below, no paths through this node
+							 diamDistributionPassingBelow = furthestDistancesBelow[iRemovalsBelow] + furthestDistancesAbove[iRemovalsAbove];
+							 String t = "";
+							 if (isLessThanOrEqualTo(diamDistributionPassingBelow, minDiamSoFar)){
+								 if (isLessThan(diamDistributionPassingBelow, minDiamSoFar)){
+									 minDiamSoFar= diamDistributionPassingBelow;
+									 t = "^";
+									 replaceBooleans(diameterTipsAtNode[iRemovalsInTree], furthestTipsBelow[iRemovalsBelow]);
+								 }
+								 else {
+									 orBooleans(diameterTipsAtNode[iRemovalsInTree], furthestTipsBelow[iRemovalsBelow]);
+									 t = "=";
+								 }
+								 orBooleans(diameterTipsAtNode[iRemovalsInTree], furthestTipsAbove[iRemovalsAbove]);
+							 }
+							 Debugg.errln(spacer + "  *" + iRemovalsAbove + "-" + iRemovalsBelow + " L "  + furthestDistancesAbove[iRemovalsAbove] + "-" + furthestDistancesBelow[iRemovalsBelow]);
+						 }
+					 }
+					 Debugg.errln(spacer + "  *===" + MesquiteDouble.toString(minDiamSoFar));
+
+
+					 if (MesquiteDouble.isCombinable(minDiamSoFar)){
+						 diameterAtNode[iRemovalsInTree] = minDiamSoFar;
+						 //is this the greatest diameter so  far among nodes?
+						 if (isGreaterThanOrEqualTo(diameterAtNode[iRemovalsInTree],diameters[iRemovalsInTree])){
+							 if (isGreaterThan(diameterAtNode[iRemovalsInTree],diameters[iRemovalsInTree])){
+								 diameters[iRemovalsInTree]= diameterAtNode[iRemovalsInTree];
+								 replaceBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+							 }
+							 else 
+								 orBooleans(diameterTips[iRemovalsInTree], diameterTipsAtNode[iRemovalsInTree]);
+						 }
+					 }
+
+				 }
+			 }
+			 for (int iDaughter = 0; iDaughter<numDaughters; iDaughter++) { 
+				 NodeStats daughterStats = nodeStats[daughters[iDaughter]];
+				 daughterStats.calculateFinalStats(tree, daughters[iDaughter], spacer + "    ");
+			 }
+		 }	
+		 /*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+		/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+
+		/* ---------------------------------------------------------------------------------------------------------------------------------------------*/
+		/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+		/* ---------------------------------------------------------------------------------------------------------------------------------------------*/
+
+
+		void resetNSMemory(int numTaxa){
+			if (furthestDistancesAbove == null || furthestDistancesAbove.length<numTaxa){
+				sisters = new int[numTaxa];
+				daughters = new int[numTaxa];
+				daughtersAndMe = new int[numTaxa];
+				numTipsInEachSisterAndMother = new int[numTaxa];
+				numTipsInEachDaughter = new int[numTaxa];
+				numTipsInEachDaughterAndMe = new int[numTaxa];
+				numRemovedInDaughters = new int[numTaxa];
+				numRemovedInSistersAndMother = new int[numTaxa];
+				numRemovedInDaughtersAndMe = new int[numTaxa];
+
+				furthestDistancesAbove = new double[numTaxa+1];//[iRemoved=numTaxa+1]
+				furthestDistancesBelow = new double[numTaxa+1];//[iRemoved=numTaxa+1]
+				diameterAtNode = new double[numTaxa+1];//[iRemoved=numTaxa+1]
+
+				furthestTipsAbove = new boolean[numTaxa+1][numTaxa];//[iRemoved=numTaxa+1][taxon=numTaxa]
+				furthestTipsBelow = new boolean[numTaxa+1][numTaxa];//[iRemoved=numTaxa+1][taxon=numTaxa]
+				furthestTipsAround = new boolean[numTaxa+1][numTaxa];//[iRemoved=numTaxa+1][taxon=numTaxa]
+				diameterTipsAtNode = new boolean[numTaxa+1][numTaxa];//[iRemoved=numTaxa+1][taxon=numTaxa]
+				calculatedDown = new boolean[numTaxa+1];//[iRemoved=numTaxa+1]
+				calculatedUp = new boolean[numTaxa+1];//[iRemoved=numTaxa+1]
+				furthestTipsAboveInDistrn = new boolean[numTaxa];//[tips = numTaxa]
+				furthestTipsBelowInDistrn = new boolean[numTaxa];//[tips = numTaxa]
+				furthestTipsAroundInDistrn = new boolean[numTaxa];//[tips = numTaxa]
+				secondFurthestTipsAroundInDistrn = new boolean[numTaxa];//[tips = numTaxa]
+				allTipsAbove = new boolean[numTaxa];
+				allTipsBelow = new boolean[numTaxa];
+				allTipsInTree = new boolean[numTaxa];
+			}
+			else {
+				IntegerArray.zeroArray(sisters);
+				IntegerArray.zeroArray(daughters);
+				IntegerArray.zeroArray(daughtersAndMe);
+				IntegerArray.zeroArray(numRemovedInDaughters);
+				IntegerArray.zeroArray(numRemovedInSistersAndMother);
+				IntegerArray.zeroArray(numRemovedInDaughtersAndMe);
+				IntegerArray.zeroArray(numTipsInEachSisterAndMother);
+				IntegerArray.zeroArray(numTipsInEachDaughterAndMe);
+				IntegerArray.zeroArray(numTipsInEachDaughter);
+				DoubleArray.zeroArray(furthestDistancesAbove);
+				DoubleArray.zeroArray(furthestDistancesBelow);
+				Bits.allFalse(calculatedDown);
+				Bits.allFalse(calculatedUp);
+				Bits.allFalse(furthestTipsAboveInDistrn);
+				Bits.allFalse(furthestTipsAroundInDistrn);
+				Bits.allFalse(secondFurthestTipsAroundInDistrn);
+				Bits.allFalse(furthestTipsAbove);
+				Bits.allFalse(furthestTipsBelow);
+				Bits.allFalse(furthestTipsAround);
+				Bits.allFalse(allTipsAbove);
+				Bits.allFalse(allTipsBelow);
+				Bits.allFalse(allTipsInTree);
+			}
+		}
+
+		private void resetForTreeAndNode(Tree tree, int node){
+			//reset memory and node connections
+			//reset node connections
+			this.node = node;
+			numTipsInTree = tree.numberOfTerminalsInClade(tree.getRoot());
+			allTipsInTree = tree.setBitsTerminalTaxa(tree.getRoot(), allTipsInTree);
+			numMes = 0;
+			numTipsInClade = tree.numberOfTerminalsInClade(node);
+			numTipsInUnclade = numTipsInTree - numTipsInClade;
+			numDaughters = tree.numberOfDaughtersOfNode(node);
+			numSisters = tree.numberOfSistersOfNode(node); //+1 for mother's upStats
+			daughters = tree.daughtersOfNode(node, daughters);
+			sisters = tree.sistersOfNode(node, sisters);
+			mother = tree.motherOfNode(node);
+			isTerminal = tree.nodeIsTerminal(node);
+			for (int id = 0; id<numDaughters; id++) {
+				int daughterNode = daughters[id];
+				numTipsInEachDaughter[id] = tree.numberOfTerminalsInClade(daughterNode);
+				nodeStats[daughterNode].resetForTreeAndNode(tree, daughterNode);
+				numTipsInEachDaughterAndMe[id] = numTipsInEachDaughter[id];
+				daughtersAndMe[id] = daughterNode;
+			}
+			for (int id = 0; id<numSisters; id++) {
+				numTipsInEachSisterAndMother[id] = tree.numberOfTerminalsInClade(sisters[id]);
+			}
+			//mother's number of tips will added as the last element if it's not the root
+			if (node != tree.getRoot()){ //not at root
+				numMes = 1;
+				numTipsInEachSisterAndMother[numSisters] = numTipsInTree-tree.numberOfTerminalsInClade(mother);
+				numTipsInEachDaughterAndMe[numDaughters] = numTipsInUnclade; //this will be for self's up stats
+				daughtersAndMe[numDaughters] = node;
+			}
+			//Debugg.errln("resetForTreeAndNode " + node + " numTipsInEachSisterAndMother " + IntegerArray.toString(numTipsInEachSisterAndMother));
+			//Debugg.errln("  numTipsInTree " + numTipsInTree + " tree.numberOfTerminalsInClade(mother) " + tree.numberOfTerminalsInClade(mother));
+			allTipsAbove = tree.setBitsTerminalTaxa(node, allTipsAbove);
+			replaceBooleans(allTipsBelow, allTipsInTree);
+			subtractBooleans(allTipsBelow, allTipsAbove);
+		}
+		void resetForTree(Tree tree){
+			//reset memory and node connections
+			//reset node connections
+			resetNSMemory(tree.getTaxa().getNumTaxa());
+			//numTipsInTree = tree.numberOfTerminalsInClade(tree.getRoot());
+			//Debugg.errln("%%%%%%%%%%%%% numTipsInTree " + numTipsInTree);
+			//allTipsInTree = tree.setBitsTerminalTaxa(tree.getRoot(), allTipsInTree);
+			resetForTreeAndNode(tree, tree.getRoot());
+		}
+		/*.................................................................................................................*/
 	}
-	/*.................................................................................................................*/
 
-	/*.................................................................................................................*/
-	void reportDown(Tree tree, int node){
-		if (tree.nodeIsTerminal(node)){ //at terminal nodes, we just allow a single contributor
-			Debugg.err("n.");
-		}
-		else
-			Debugg.err("n");
-		Debugg.errln(node + " " + Bits.toString(downTips[node]) + " #v " + downTipCount[node]);
-		Debugg.errln(" +v furthest " + DoubleArray.toString(downMinLongestPathWithRemovals[node]));
-		Debugg.errln(" +v diam " + DoubleArray.toString(downMinDiamWithRemovals[node]));
-
-		//First, go through all the daughters and do broader recursion, and count tips. Don't do the minDiam calculations because allocation of removables is easier by recursion, done later
-		for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
-			reportDown(tree, daughter);
-		}
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	/*void downPass(Tree tree, int node){
+	for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+		downPass(tree, d);
 	}
+	NodeStats downStatsNode = getNodeStats(node, true);
+	downStatsNode.calculateDownStatsIfNeeded(tree, node, iRemoved, totalTipsInTree, iRemoved
+	}
+//	void calculateDownStatsIfNeeded(Tree tree, int node, int iRemoved, int totalTipsInTree, int totalRemovalsInTree, String spacer){
+	 */
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+	//@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+
+
+
 
 	int examineTaxon = -1; //for debugging
 	int examineNode = -1; //for debugging
@@ -544,41 +1021,57 @@ public class TreeShrinker {
 		numTaxa = taxa.getNumTaxa();
 		int numNodeSpaces = MesquiteTree.standardNumNodeSpaces(taxa);
 		int numTrees = trees.size();
-
+		boolean verbose = false;
+		boolean treeDetails = false;
 		for (int jTree=0; jTree<trees.size(); jTree++){
 			Tree tree = trees.getTree(jTree);
 			int nTerminals = tree.numberOfTerminalsInClade(tree.getRoot());
 			paramK = getK(nTerminals);
 			resetMemory(numTaxa, numNodeSpaces, numTrees);
+			NodeStats rootStats = nodeStats[tree.getRoot()];
+			rootStats.resetForTree(tree);
+			errln(verbose, "NODESTATS STRUCTURE\n" + rootStats.toString());
+			//Debugg.errln("TIPS\n" + rootStats.tips(" "));
+			errln(verbose, "===TREE  " + jTree + " =============");
+
 			/*First, collect information for every branch: diameter contributed by parts above and below the branch.
 			 * downDiamContribution is the contribution that would be added were the clade above included with the remaining (lower) part of the tree. 
 			 * This is the longest path to a tip in the clade, including this branch. Similarly upDiamContribution is that for the unclade below.
 			 * */
-			//	Debugg.errln("=========DOWN TREE " + jTree + "========== " + tree.writeTree());
-			downPassDiameters(tree, tree.getRoot());
-			Debugg.errln(" +v diam " + DoubleArray.toString(downMinDiamWithRemovals[tree.getRoot()]));
+			errln(verbose, "=========DOWN TREE " + jTree + "========== " + tree.writeTree());
+			for (int iRemovedTree = 0; iRemovedTree<paramK; iRemovedTree++)
+				rootStats.calculateDownStats(tree, tree.getRoot(), iRemovedTree, nTerminals, iRemovedTree, ""); //iRemoved, int totalTipsInTree, int totalRemovalsInTree
 
-			Debugg.errln(" longest paths ");
-			for (int iRemoved = 0; iRemoved<paramK; iRemoved++)
-				Debugg.errln(" +i " + iRemoved + " " + Bits.toString(longestPathRemovalSets[tree.getRoot()][iRemoved]));
-			Debugg.errln(" diameters ");
-			for (int iRemoved = 0; iRemoved<paramK; iRemoved++)
-				Debugg.errln(" +i " + iRemoved + " " + Bits.toString(diamRemovalSets[tree.getRoot()][iRemoved]));
-			//	reportDown(tree, tree.getRoot());
-			//	Debugg.errln("=========UP==========");
-			//	upPassDiameters(tree, tree.getRoot());
-			//	reportUp(tree, tree.getRoot());
-			//	Debugg.errln("===================");
+			for (int iRemovedTree = paramK-1; iRemovedTree>=0; iRemovedTree--)
+				rootStats.calculateUpStats(tree, tree.getRoot(), iRemovedTree, nTerminals, iRemovedTree, ""); //iRemoved, int totalTipsInTree, int totalRemovalsInTree
+
+			rootStats.calculateFinalStats(tree, tree.getRoot(), ""); 
+			rootStats.surveyFinalStats(tree, tree.getRoot(), ""); 
+
+			errln(verbose, "HEIGHTS===========\n" + rootStats.heights(" "));
+			errln(verbose, "FURTHEST ABOVE 0 ===========\n" + rootStats.furthestTipsAbove(" ", 0));
+			errln(verbose, "FURTHEST ABOVE 1 ===========\n" + rootStats.furthestTipsAbove(" ", 1));
+			errln(verbose, "FURTHEST ABOVE 2 ===========\n" + rootStats.furthestTipsAbove(" ", 2));
+			errln(verbose, "UNHEIGHTS===========\n" + rootStats.unheights(" "));
+			errln(true, "Diameters at nodes ===========\n" + rootStats.diameters(" "));
+			errln(true, "Diameters = " + DoubleArray.toString(diameters));
+			errln(true, "Diameter tips 0 = " + Bits.toStringAsList(diameterTips[0]));
+			errln(true, "Diameter tips 1 = " + Bits.toStringAsList(diameterTips[1]));
+			errln(true, "Diameter tips 2 = " + Bits.toStringAsList(diameterTips[2]));
+			errln(verbose, "FURTHEST BELOW 0 ===========\n" + rootStats.furthestTipsBelow(" ", 0));
+			errln(verbose, "FURTHEST BELOW 1 ===========\n" + rootStats.furthestTipsBelow(" ", 1));
+			errln(verbose, "FURTHEST BELOW 2 ===========\n" + rootStats.furthestTipsBelow(" ", 2));
+			errln(verbose, "###############################");
 
 			if (false){
 
 				/*Now calculate min diameters at each number of tips removed. This goes through the tree, and sees each branch either as an 
 				 * opportunity to snip out the clade above (thus removing m tips, and getting recorded under that i=m) or to snip out the unclade
-				 * below (thus removing n-m tips, and getting recorded under i = n-m) */
+				 * below (thus removing n-m tips, and getting recorded under i = n-m) *
 				for (int jj = 0; jj<numTaxa; jj++){
 					di[jj] = MesquiteDouble.unassigned;
 					for (int jN = 0; jN<numNodeSpaces; jN++)
-						Bits.allFalse(diamRemovalSets[jN][jj]);
+						Bits.allFalse(longestDiametersTips[jN][jj]);
 				}
 				//	assessMinDiamsWithRemovals(tree, tree.getRoot());
 				//min diams for each i have been found. Now find ratios (vi's)
@@ -593,12 +1086,12 @@ public class TreeShrinker {
 					}
 				}
 
-				/* deltaVis have been found. Now calculate max deltaVi for each of the tips * */
+				/* deltaVis have been found. Now calculate max deltaVi for each of the tips * *
 				for (int iTip = 0; iTip<numTaxa; iTip++){
 					//look at all vis involving taxon iTip
 					double maxDelta = MesquiteDouble.unassigned;
 					for (int i = 1; i <= paramK; i++){ //different removal amounts
-						if (diamRemovalSets[0][i][iTip]){ // tip is in this removal set
+						if (longestDiametersTips[0][i][iTip]){ // tip is in this removal set
 							if (!MesquiteDouble.isCombinable(maxDelta) || deltaVi[i] > maxDelta) {
 								maxDelta = deltaVi[i] ;
 								iGuiltyEachTaxon[iTip] = i;
@@ -607,10 +1100,10 @@ public class TreeShrinker {
 					}
 					maxDeltaVi[iTip][jTree] = maxDelta;
 				}
-				//reportMemory
+				//reportMemory*/
 			}
 		}
-		if (true)
+		/*	if (true)
 			return null;
 		int outlierMarked = 0;
 		for (int iT = 0; iT<numTaxa; iT++){
@@ -656,7 +1149,7 @@ public class TreeShrinker {
 				if (true || outlierMarked>0)
 					Debugg.errln(taxonResultString);
 			}
-		}
+		} */
 		return outliers;
 	}
 }
