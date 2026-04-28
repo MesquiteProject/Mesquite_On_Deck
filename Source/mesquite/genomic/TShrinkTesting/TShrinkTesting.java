@@ -14,6 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.genomic.TShrinkTesting;
 /*~~  */
 
+import mesquite.genomic.lib.TreeShrinker;
 import mesquite.lib.Bits;
 import mesquite.lib.Debugg;
 import mesquite.lib.DoubleArray;
@@ -228,118 +229,35 @@ public class TShrinkTesting extends TreeListUtility {
 	NameReference spotTypeNR = NameReference.getNameReference("spotType");
 	NameReference spotSizeNR = NameReference.getNameReference("spotSize");
 	NameReference spotColorNR = NameReference.getNameReference("spotColor");
+	
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
 	public boolean operateOnTrees(TreeVector trees){
 		if (trees == null)
 			return false;
+		TreeShrinker shrinker = new TreeShrinker(trees);
+		boolean[][] outlierTaxaInTrees = shrinker.shrink(0.15);
+		
+		/*&&&&&&&&&&&&&&&&&&&&*/
+		
+		int outlierMarked = 0;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		int numNodeSpaces = MesquiteTree.standardNumNodeSpaces(taxa);
 		int numTrees = trees.size();
 
-		for (int jTree=0; jTree<trees.size(); jTree++){
-			Tree tree = trees.getTree(jTree);
-			kParam = tree.numberOfTerminalsInClade(tree.getRoot())/2;
-			resetMemory(numTaxa, numNodeSpaces, numTrees);
-			/*First, collect information for every branch: diameter contributed by parts above and below the branch.
-			 * downDiamContribution is the contribution that would be added were the clade above included with the remaining (lower) part of the tree. 
-			 * This is the longest path to a tip in the clade, including this branch. Similarly upDiamContribution is that for the unclade below.
-			 * */
-			downPassDiameters(tree, tree.getRoot());
-			upPassDiameters(tree, tree.getRoot());
-
-			/*Now calculate min diameters at each number of tips removed. This goes through the tree, and sees each branch either as an 
-			 * opportunity to snip out the clade above (thus removing m tips, and getting recorded under that i=m) or to snip out the unclade
-			 * below (thus removing n-m tips, and getting recorded under i = n-m) */
-			for (int jj = 0; jj<numTaxa; jj++){
-				di[jj] = MesquiteDouble.unassigned;
-				Bits.allFalse(diRemovalSets[jj]);
-			}
-			assessMinDiamsWithRemovals(tree, tree.getRoot());
-
-			//minDiams are not right. They are the longest as it relates to contributing, but not the diam internally. Need to have ANOTHER downDiam and upDiam s.That is what gets used for di
-
-			//min diams for each i have been found. Now find ratios (vi's)
-			for (int i = 1; i<numTaxa; i++){
-				if(!MesquiteDouble.isCombinable(di[i]) || !MesquiteDouble.isCombinable(di[i-1]) || di[i] == 0 || di[i-1] ==0){
-					vi[i] = 0;
-					deltaVi[i] = 0;
-				}
-				else {
-					vi[i] = di[i-1]/di[i];
-					deltaVi[i] = Math.log(vi[i]);
-				}
-			}
-
-			/* deltaVis have been found. Now calculate max deltaVi for each of the tips
-			 * */
-			for (int iTip = 0; iTip<numTaxa; iTip++){
-				//look at all vis involving taxon iTip
-				double maxDelta = MesquiteDouble.unassigned;
-				for (int i = 1; i <= kParam; i++){ //different removal amounts
-					if (diRemovalSets[i][iTip]){ // tip is in this removal set
-						if (!MesquiteDouble.isCombinable(maxDelta) || deltaVi[i] > maxDelta)
-							maxDelta = deltaVi[i] ;
-					}
-				}
-				maxDeltaVi[iTip][jTree] = maxDelta;
-			}
-			if (verbose){
-				Debugg.errln("tree " + jTree + " =============");
-				Debugg.errln("         downDiamContrib " + DoubleArray.toString(downDiamContrib));
-				Debugg.errln("         upDiamContrib " + DoubleArray.toString(upDiamContrib));
-				Debugg.errln("         downDiam " + DoubleArray.toString(downDiam));
-				Debugg.errln("         upDiam " + DoubleArray.toString(upDiam));
-				Debugg.errln("         downTipCount " + IntegerArray.toString(downTipCount));
-				Debugg.errln("         upTipCount " + IntegerArray.toString(upTipCount));
-				Debugg.errln("         minDiams (di) " + DoubleArray.toString(di));
-				Debugg.errln("         vi ratios " + DoubleArray.toString(vi));
-				Debugg.errln("         deltaVs " + DoubleArray.toString(deltaVi));
-				Debugg.errln("         removal set 0 " + Bits.toString(diRemovalSets[0]));
-				Debugg.errln("         removal set 1 " + Bits.toString(diRemovalSets[1]));
-				Debugg.errln("         removal set 2 " + Bits.toString(diRemovalSets[2]));
-				Debugg.errln("         removal set 3 " + Bits.toString(diRemovalSets[3]));
-				Debugg.errln("         removal set 4 " + Bits.toString(diRemovalSets[4]));
-				Debugg.errln("         removal set 5 " + Bits.toString(diRemovalSets[5]));
-
-				//Debugg.errln("         maxDeltas " + DoubleArray.toString(maxDeltaVi[jTree]));
-			}
-
-		}
-		/**
-		double[] data = {10, 12, 11, 13, 11, 10, 12, 11, 13, 100, 12, 11, 100}; // 100 is a clear outlier
-		boolean[] outliersTemp = StatsUtil.getOutliersUsingKDE(data, 0.1);
-		Debugg.errln("  out1 " + Bits.toString(outliersTemp));
-
-		data = new double[]{100, 10, 12, 11, 13, 12, 11}; // 100 is a clear outlier
-		outliersTemp = StatsUtil.getOutliersUsingKDE(data, 0.1);
-		Debugg.errln("  out2 " + Bits.toString(outliersTemp));
-
-		data = new double[]{10, 12, 100, 11, 13, 12, 11}; // 100 is a clear outlier
-		outliersTemp = StatsUtil.getOutliersUsingKDE(data, 0.1);
-		Debugg.errln("  out3 " + Bits.toString(outliersTemp));
-
-		data = new double[]{10, 12, 11, 13, 12, 11, 100}; // 100 is a clear outlier
-		outliersTemp = StatsUtil.getOutliersUsingKDE(data, 0.1);
-		Debugg.errln("  out4 " + Bits.toString(outliersTemp));
-		/**/
-
-		
-		int outlierMarked = 0;
-
 		for (int iT = 0; iT<numTaxa; iT++){
-	//		Debugg.errln(" array " + iT + "=== " + DoubleArray.toString(maxDeltaVi[iT]));
+	/*
 			for (int jTree = 0; jTree<numTrees; jTree++)
 				if (!MesquiteDouble.isCombinable(maxDeltaVi[iT][jTree]))
 					maxDeltaVi[iT][jTree]= 0;
 			boolean[] outliers = StatsUtil.getOutliersUsingKDE(maxDeltaVi[iT], 0.05);
 		//	Debugg.errln(" out " + iT + "=== " + Bits.toString(outliers));
- 
-			if (outliers != null){
+ */
+			if (outlierTaxaInTrees != null){
 				for (int cTree=0; cTree<numTrees; cTree++){
-					if (outliers[cTree]){
+					if (outlierTaxaInTrees[iT][cTree]){
 						MesquiteTree tree = (MesquiteTree)trees.getTree(cTree);
 						int branchFound = tree.nodeOfTaxonNumber(iT);
 						tree.setAssociatedLong(spotTypeNR, branchFound, 0);
@@ -406,12 +324,12 @@ public class TShrinkTesting extends TreeListUtility {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Mark Tips by Approx. TreeShrink Test";
+		return "Approx. TreeShrink Test";
 	}
 
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Mark Tips by Approx. TreeShrink Test.";
+		return "Approx. TreeShrink Test.";
 	}
 }
 

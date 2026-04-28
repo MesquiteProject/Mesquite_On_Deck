@@ -749,6 +749,7 @@ class GhostParserOperator extends ArcOperator   {
 				}
 			}
 		}
+		module.logln("" + numSignals + " signals registered");
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
 
@@ -768,6 +769,7 @@ class GhostParserOperator extends ArcOperator   {
 		double[]xPos = treeDisplay.getTreeDrawing().x;
 		double[]yPos = treeDisplay.getTreeDrawing().y;
 
+		module.logln("Signals sorted.");
 		longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
@@ -782,6 +784,7 @@ class GhostParserOperator extends ArcOperator   {
 				}
 			}
 		}
+		module.logln("Calculations done.");
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(null, true, true);

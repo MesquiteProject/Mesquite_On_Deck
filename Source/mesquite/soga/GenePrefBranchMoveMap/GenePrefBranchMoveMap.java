@@ -66,23 +66,23 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	GeneScoreOfTree scoreTask;
 	GenePrefBranchMoveMapExtra qSExtra;
 	boolean ready = true;
-	
+
 	//calculationsOptions
 	int numThreads = 1;
 	boolean chosenDonates = true;
 	boolean prohibitMoveToAncestor = true;
-	boolean prohibitMoveToAunt = true;
+	boolean prohibitMoveToFromAunt = true;
 	int mrcaProximityForbidden = 0;
-	
+
 	MesquiteCommand ctC = null;
 	MesquiteString scoreTaskName = new MesquiteString();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
-		makeMenu("GenePrefMoves");
+		makeMenu("#GenesPrefMove");
 		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
 		addMenuSeparator();
-		addMenuItem( "Close GenePrefMoves", makeCommand("closeAttracted",  this));
+		addMenuItem( "Close #GenesPrefMove", makeCommand("closeAttracted",  this));
 		addMenuSeparator();
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
@@ -162,7 +162,8 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		IntegerField prohibitDistanceF = dialog.addIntegerField("Prohibit moves this close (0 = no prohibition)", mrcaProximityForbidden, 4);
-		Checkbox prohibitAuntCB = dialog.addCheckBox("Prohibit moves to aunt node", prohibitMoveToAunt);
+		Checkbox prohibitAuntCB = dialog.addCheckBox("Prohibit moves to/from aunt node to avoid signal from ILS", prohibitMoveToFromAunt);
+		//	dialog.addLabel("(Such a move preference can come from ILS and not introgression)");
 		Checkbox prohibitAncCB = dialog.addCheckBox("Prohibit moves to ancestor", prohibitMoveToAncestor);
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("If a branch is chosen with the Sun (GenePrefMoves) tool, ", Label.LEFT);
@@ -173,18 +174,18 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 			rdChoice = 0;
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes to chosen branch"},rdChoice);
 		dialog.addHorizontalLine(1);
-		
-		
+
+
 		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
 		int choice = -1;
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			if (qSExtra != null && (chosenDonates != (rb.getValue()==0)|| mrcaProximityForbidden != prohibitDistanceF.getValue() || prohibitMoveToAunt != prohibitAuntCB.getState() || prohibitMoveToAncestor != prohibitAncCB.getState()))
+			if (qSExtra != null && (chosenDonates != (rb.getValue()==0)|| mrcaProximityForbidden != prohibitDistanceF.getValue() || prohibitMoveToFromAunt != prohibitAuntCB.getState() || prohibitMoveToAncestor != prohibitAncCB.getState()))
 				qSExtra.calculationsStale = true;
 			chosenDonates =  rb.getValue() == 0;
 			mrcaProximityForbidden = prohibitDistanceF.getValue();
-			prohibitMoveToAunt = prohibitAuntCB.getState();
+			prohibitMoveToFromAunt = prohibitAuntCB.getState();
 			prohibitMoveToAncestor = prohibitAncCB.getState();
 			numThreads = threadsField.getValue();
 			if (qSExtra != null)
@@ -228,7 +229,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 		temp.addLine("setGeneTreeSource ", geneTreeSource); 
 		temp.addLine("setDistance ", (MesquiteModule)scoreTask); 
 		temp.addLine("chosenDonates " + chosenDonates); 
-		temp.addLine("prohibitMoveToAunt " + prohibitMoveToAunt); 
+		temp.addLine("prohibitMoveToAunt " + prohibitMoveToFromAunt); 
 		temp.addLine("prohibitMoveToAncestor " + prohibitMoveToAncestor); 
 		temp.addLine("mrcaProximityForbidden " + mrcaProximityForbidden); 
 		if (qSExtra != null)
@@ -293,7 +294,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 				qSExtra.resetForTree();
 		}
 		else if (checker.compare(this.getClass(), "Prohibit moves to aunt node", "[true or false]", commandName, "prohibitMoveToAunt")) {
-			prohibitMoveToAunt = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			prohibitMoveToFromAunt = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			if (qSExtra != null)
 				qSExtra.resetForTree();
 		}
@@ -332,7 +333,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "GenePrefMoves: # Genes Preferring Branch Moves";
+		return "#GenesPrefMove: # Genes Preferring a Branch Move";
 	}
 
 	/*.................................................................................................................*/
@@ -386,7 +387,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	boolean allowMoveToAncestor = false;
 	boolean allowMoveToAunt = false;
 	int mrcaProximityForbidden = 0;
-	*/
+	 */
 	//===== OPTIONS -- display =====
 	double forAgainstThreshold = 0.2;
 	int widthContrast = 4;
@@ -677,8 +678,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 									g.setColor(Color.red);
 									ArcUtils.drawArcNodeToNode( g, treeDisplay,targetBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
 								}
-							//	else 
-							//		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);			
+								//	else 
+								//		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);			
 							}
 						}
 					}
@@ -920,7 +921,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 
 
 	boolean legalBranchMove(int N, int selectedBranch){
-		
+
 		if (justRootReroot(N, selectedBranch))
 			return false;
 		if (ArcUtils.isDesignatedNode(myTree, N, excludeNR))
@@ -932,7 +933,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 
 		if (module.prohibitMoveToAncestor && myTree.isAncestor(donor, receiver)) 
 			return false;
-		if (module.prohibitMoveToAunt){
+		if (module.prohibitMoveToFromAunt){
 			if (myTree.motherOfNode(donor) == myTree.motherOfNode(myTree.motherOfNode(receiver)))
 				return false;
 			if (myTree.motherOfNode(receiver) == myTree.motherOfNode(myTree.motherOfNode(donor)))
@@ -1256,6 +1257,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		resetLegend(s);
 		return ResultCodes.NO_ERROR;
 	}
+
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -1266,6 +1268,175 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		//	resetLegend("Among all branches, maximum value of number of gene trees preferring a move: " + branchPreferenceForMoved.maximum());
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	String getReportFT(String toFromString, int fromNode, int toNode, boolean receiving){
+		String detailsPref = "";
+		String detailsRatio = "";
+		int maxPrefFor = 0;
+		int minPrefAgainstAtMax = 0;
+		double maxPrefVsAgainst = 0;
+		int numHighest = 0;
+		String s = "\n";
+		//if (receiving)
+			toFromString = " donated genes to ";
+		//else
+		//	toFromString = " received genes from ";
+		
+		for (int i = 0; i< branchPreferenceForMoved.length; i++){
+			if (receiving)
+				toNode = i;
+			else
+				fromNode = i;
+			int bpfm = branchPreferenceForMoved[fromNode][toNode];
+			int bpam = branchPreferenceAgainstMoved[fromNode][toNode];
+			if (bpfm > maxPrefFor){
+				maxPrefFor = bpfm;
+				detailsPref = " node " + fromNode + toFromString + toNode + " [against: " + bpam + "]";
+				minPrefAgainstAtMax = bpam;
+				numHighest = 1;
+			}
+			else if (bpfm == maxPrefFor){
+				detailsPref += "; node " + fromNode + toFromString + toNode + " [against: " + bpam + "]";
+				if (bpam<minPrefAgainstAtMax)
+					minPrefAgainstAtMax = bpam;
+				numHighest++;
+			}
+			double far = 0;
+			if (bpfm+bpam > 0)
+				far = bpfm*1.0/(bpfm+bpam);
+			if (far>maxPrefVsAgainst){
+				maxPrefVsAgainst = far;
+				detailsRatio = " node " + fromNode + toFromString + toNode + " [preference: " + bpfm + "]";
+			}
+			else if (far == maxPrefVsAgainst){
+				detailsRatio += "; node " + fromNode + toFromString + toNode + " [preference: " + bpfm + "]";
+			}
+		}
+		s += maxPrefFor + " genes prefer move. Details: " + detailsPref + ".\n";
+		if (numHighest>1)
+			s += "   Among the highest preference moves, lowest number of genes against: " + minPrefAgainstAtMax + ".\n";
+		s += "   Highest preferred vs. against ratio: " + MesquiteDouble.toString4(maxPrefVsAgainst)  + ". Details: " + detailsRatio + ".";
+		return s;
+	}
+	
+	String getReportOnBranch(Tree tree, int targetNode, int node){
+	//if no chosenNode, then will give 
+		if (targetNode <=0){
+		//this node with respect to possible targets
+			String toFromString = " donated genes to ";
+
+			int nodeA = 0;
+			int nodeB = node;
+			if (module.chosenDonates){
+				nodeA = node;
+				nodeB = 0;
+			}
+			
+			String s = getReportFT(toFromString, nodeA, nodeB, true);
+			nodeA = node;
+			nodeB = 0;
+			if (module.chosenDonates){
+				nodeA = 0;
+				nodeB = node;
+			}
+			s += getReportFT(toFromString, nodeA, nodeB, false);
+			/*String detailsPref = "";
+			String detailsRatio = "";
+			int maxPrefFor = 0;
+			int minPrefAgainstAtMax = 0;
+			double maxPrefVsAgainst = 0;
+			int numHighest = 0;
+			String s = "";
+			
+			for (int i = 0; i< branchPreferenceForMoved.length; i++){
+				if (module.chosenDonates)
+					toNode = i;
+				else
+					fromNode = i;
+				int bpfm = branchPreferenceForMoved[fromNode][toNode];
+				int bpam = branchPreferenceAgainstMoved[fromNode][toNode];
+				if (bpfm > maxPrefFor){
+					maxPrefFor = bpfm;
+					detailsPref = " node " + fromNode + toFromString + toNode + " [against: " + bpam + "]";
+					minPrefAgainstAtMax = bpam;
+					numHighest = 1;
+				}
+				else if (bpfm == maxPrefFor){
+					detailsPref += "; node " + fromNode + toFromString + toNode + " [against: " + bpam + "]";
+					if (bpam<minPrefAgainstAtMax)
+						minPrefAgainstAtMax = bpam;
+					numHighest++;
+				}
+				double far = 0;
+				if (bpfm+bpam > 0)
+					far = bpfm*1.0/(bpfm+bpam);
+				if (far>maxPrefVsAgainst){
+					maxPrefVsAgainst = far;
+					detailsRatio = " node " + fromNode + toFromString + toNode + " [preference: " + bpfm + "]";
+				}
+				else if (far == maxPrefVsAgainst){
+					detailsRatio += "; node " + fromNode + toFromString + toNode + " [preference: " + bpfm + "]";
+				}
+			}
+
+			s += "\nHighest preference move (number of genes preferring): " + maxPrefFor + ". Details: " + detailsPref + ".\n";
+			if (numHighest>1)
+				s += "Among the highest preference moves, lowest number of genes against: " + minPrefAgainstAtMax + ".\n";
+			s += "Highest preferred vs. against ratio: " + MesquiteDouble.toString4(maxPrefVsAgainst)  + ". Details: " + detailsRatio + ".";
+			//s += "\nChosen branch: " + chosenBranch;
+			 * */
+
+/*
+			detailsPref = "";
+			detailsRatio = "";
+			maxPrefFor = 0;
+			minPrefAgainstAtMax = 0;
+			maxPrefVsAgainst = 0;
+			numHighest = 0;
+			toFromString = " donated genes to ";
+			if (!module.chosenDonates)
+				toFromString = " received genes from ";
+			for (int i = 0; i< branchPreferenceForMoved.length; i++){
+				int bpfm = branchPreferenceForMoved[node][i];
+				int bpam = branchPreferenceAgainstMoved[node][i];
+				if (bpfm > maxPrefFor){
+					maxPrefFor = bpfm;
+					detailsPref = " node " + i + toFromString + node + " [against: " + bpam + "]";
+					minPrefAgainstAtMax = bpam;
+					numHighest = 1;
+				}
+				else if (bpfm == maxPrefFor){
+					detailsPref += "; node " + i + toFromString + node + " [against: " + bpam + "]";
+					if (bpam<minPrefAgainstAtMax)
+						minPrefAgainstAtMax = bpam;
+					numHighest++;
+				}
+				double far = 0;
+				if (bpfm+bpam > 0)
+					far = bpfm*1.0/(bpfm+bpam);
+				if (far>maxPrefVsAgainst){
+					maxPrefVsAgainst = far;
+					detailsRatio = " node " + i + toFromString + node + " [preference: " + bpfm + "]";
+				}
+				else if (far == maxPrefVsAgainst){
+					detailsRatio += "; node " + i + toFromString + node + " [preference: " + bpfm + "]";
+				}
+			}
+			s += "\n\nHighest preference move (number of genes preferring): " + maxPrefFor + ". Details: " + detailsPref + ".\n";
+			if (numHighest>1)
+				s += "Among the highest preference moves, lowest number of genes against: " + minPrefAgainstAtMax + ".\n";
+			s += "Highest preferred vs. against ratio: " + MesquiteDouble.toString4(maxPrefVsAgainst)  + ". Details: " + detailsRatio + ".";
+*/
+			return s;
+		}
+		else {
+			String toFromString = " donated genes to ";
+			if (module.chosenDonates)
+				toFromString = " received genes from ";
+			String s = "\n" + branchPreferenceForMoved[targetNode][node] + " genes suggest branch " + node + toFromString + "chosen branch " + targetNode + "; against " + branchPreferenceAgainstMoved[targetNode][node] +".";
+			return s;
+		}
+	}
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/**to inform TreeDisplayExtra that cursor has just entered branch N*/
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
 		if (calculationsStale){
@@ -1274,12 +1445,13 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		}
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.length)
 			return;
-		String which = "donated genes to";
-		if (module.chosenDonates)
-			which = "received genes from";
-		//XXX resetLegend("Number of genes/genetrees suggesting this branch " + which + " chosen branch: " + branchPreferenceForMoved.getValue(N) + "; opposed: " + branchPreferenceAgainstMoved.getValue(N));
+		if (N == chosenBranch)
+			return;
+		module.logln(getReportOnBranch(tree, chosenBranch, N));
+
 	}
 
+	/*  ====================*/
 	/**Add any desired menu items to the right click popup*/
 	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
 		String name = "genes";
@@ -1291,6 +1463,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		popup.addItem("Select " + name + " suggesting introgression", ownerModule, new MesquiteCommand("selectGenesAttracted", this), Integer.toString(branch));
 	}
 
+	/*  ====================*/
 	protected int getFocalClade(){
 		return ArcUtils.findDesignatedNode(myTree, focalBranchNR);
 	}
