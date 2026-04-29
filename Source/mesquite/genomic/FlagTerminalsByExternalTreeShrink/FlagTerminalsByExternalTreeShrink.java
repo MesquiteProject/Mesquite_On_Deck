@@ -14,29 +14,48 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.genomic.FlagTerminalsByExternalTreeShrink;
 /*~~  */
 
+import java.awt.Button;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.Random;
+
+import mesquite.externalCommunication.lib.PythonUtil;
 import mesquite.lib.Bits;
 import mesquite.lib.Debugg;
 import mesquite.lib.DoubleArray;
+import mesquite.lib.ExternalProcessManager;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
+import mesquite.lib.MesquiteStringBuffer;
+import mesquite.lib.MesquiteTrunk;
 import mesquite.lib.NameReference;
 import mesquite.lib.Notification;
+import mesquite.lib.OutputFileProcessor;
 import mesquite.lib.Parser;
+import mesquite.lib.ProcessWatcher;
+import mesquite.lib.ShellScriptRunner;
+import mesquite.lib.ShellScriptUtil;
 import mesquite.lib.StatsUtil;
 import mesquite.lib.StringUtil;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.ProgressIndicator;
+import mesquite.lib.ui.SingleLineTextField;
 import mesquite.lists.lib.TreeListUtility;
 
 /* ======================================================================== */
-public class FlagTerminalsByExternalTreeShrink extends TreeListUtility { 
+public class FlagTerminalsByExternalTreeShrink extends TreeListUtility implements OutputFileProcessor,  ProcessWatcher, ActionListener{ 
 	Bits[] flaggedTerminals=null;
+	double alpha = 0.002;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
+		loadPreferences();
 		return true;
 	}
 	/** if returns true, then requests to remain on even after operateData is called.  Default is false*/
@@ -80,30 +99,166 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility {
 		return foundOne;
 	}
 	/*.................................................................................................................*/
+	public String preparePreferencesForXML () {
+		StringBuffer buffer = new StringBuffer(200);
+		StringUtil.appendXMLTag(buffer, 2, "treeShrinkPath", StringUtil.tokenize(treeShrinkPath));  
+		return buffer.toString();
+	}
+	/*.................................................................................................................*/
+	public void processSingleXMLPreference (String tag, String content) {
+		if ("treeShrinkPath".equalsIgnoreCase(tag)){
+			treeShrinkPath = parser.getFirstToken(content);
+		}
+}
+	
+	SingleLineTextField treeShrinkPathField;
+
+	/*.................................................................................................................*/
+	boolean queryOptions(){
+		if (!okToInteractWithUser(CAN_PROCEED_ANYWAY, "Querying Options")) 
+			return true;
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Tree Shrink Options",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 60, true);
+		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+		programBrowseButton.setActionCommand("programBrowse");
+		
+	//	dialog.addIntegerField("alpha: ", MOUSEEXIT, MOUSEDOWN, SINGLE_CELL, MAXPRIORITY);
+
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			treeShrinkPath = treeShrinkPathField.getText();
+
+			storePreferences();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
+			String pathTemp = MesquiteFile.openFileDialog("Choose path to run_treeshrink.py: ", null, null);
+			if (!StringUtil.blank(pathTemp)) {
+				treeShrinkPath = pathTemp;
+				if (treeShrinkPathField != null)
+					treeShrinkPathField.setText(treeShrinkPath);
+			}
+		} 
+	}
+
+	/*.................................................................................................................*/
+	protected String getPHYLIPTreeFileToExport(TreeVector treeVector) { 
+		Tree tree;
+		StringBuffer outputBuffer = new StringBuffer();
+		if (treeVector !=null && treeVector.size()>0) {
+			for (int iTree = 0; iTree < treeVector.size(); iTree++) {
+				tree = (Tree)treeVector.elementAt(iTree);
+				outputBuffer.append(tree.writeTreeSimpleByNames());  
+				outputBuffer.append(StringUtil.lineEnding());
+			}
+		}
+		return outputBuffer.toString();
+	}
+	final String treeFileName="trees.phy";
+	boolean scriptBased = true;
+	String treeShrinkPath = "";
+	/*.................................................................................................................*/
+	public String runTreeShrink(TreeVector trees) {
+		
+		if (!queryOptions())
+			return null;
+		String directoryPath = createSupportDirectory();
+		String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
+		String contents = getPHYLIPTreeFileToExport(trees);
+		MesquiteFile.putFileContents(treeFilePath, contents, true);
+		String outputFilePath = directoryPath + MesquiteFile.fileSeparator + "trees_treeshrink" + MesquiteFile.fileSeparator + "output.txt";
+
+		boolean success = false;
+		ProgressIndicator progressIndicator = new ProgressIndicator(getProject(), "Python script in progress");
+		progressIndicator.start();
+
+		if (scriptBased) {
+			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
+			String[] outputFilePaths = new String[1];
+			outputFilePaths[0] = outputFilePath;
+			ShellScriptRunner scriptRunner;
+			Random rng  = new Random(System.currentTimeMillis());
+			String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
+			StringBuffer shellScript = new StringBuffer(1000);
+			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
+			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
+			shellScript.append("python3 -h > pythonHelp.txt "+StringUtil.lineEnding());
+			shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
+
+			String scriptPath = directoryPath +MesquiteFile.fileSeparator +"treeShrinkScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
+			MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
+			//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
+
+			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, getName(), outputFilePaths, this, this, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+			success = scriptRunner.executeInShell();
+			if (success)
+				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
+		} else {
+			String treeShrinkOptions = "-t "+ treeFileName + " -q " + MesquiteDouble.toString(alpha);
+
+			ExternalProcessManager externalProcessManager = new ExternalProcessManager(this, directoryPath, treeShrinkPath, treeShrinkOptions, getName(), null, null, null, true, true, true, false);
+			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
+			success = externalProcessManager.executeInShell();
+			if (success) {
+				success = externalProcessManager.monitorAndCleanUpShell(progressIndicator);
+			} 
+		}
+
+
+		if (success) {
+			String output = MesquiteFile.getFileContentsAsString(outputFilePath);
+			if (progressIndicator.isAborted())
+				logln("Stopped by user\n");
+			progressIndicator.goAway();
+			return output;
+		}
+		return null;
+
+	}
+
+
+	/*.................................................................................................................*/
+	public boolean storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
+		if (StringUtil.blank(output))
+			return false;
+		flaggedTerminals = new Bits[numTrees];
+		for (int i = 0; i<flaggedTerminals.length; i++) {
+			flaggedTerminals[i]=new Bits(numTaxa);
+		}
+		processTreeShrinkOutputFile(output, taxa);
+		return flaggedTerminals!=null;
+	}
+	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
 	public boolean operateOnTrees(TreeVector trees){
 		if (trees == null)
 			return false;
-		if (flaggedTerminals==null) {
+		Taxa taxa = trees.getTaxa();
+		int numTaxa = taxa.getNumTaxa();
+		String output = runTreeShrink(trees);
+		if (StringUtil.blank(output))
+			return false;
+		if (!storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa))
+			return false;
+
+		/*		if (flaggedTerminals==null) {
 			String filePath = MesquiteFile.openFileDialog("Choose TreeShrink output file", null, null);
 			if (filePath == null)
 				return false;
 			else {
-				int numTaxa = trees.getTaxa().getNumTaxa();
 				String output = MesquiteFile.getFileContentsAsString(filePath);
-				if (StringUtil.blank(output))
-					return false;
-				flaggedTerminals = new Bits[trees.getNumberOfTrees()];
-				for (int i = 0; i<flaggedTerminals.length; i++) {
-					flaggedTerminals[i]=new Bits(numTaxa);
-				}
-				processTreeShrinkOutputFile(output, trees.getTaxa());
-				if (flaggedTerminals==null)
+				if (!storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa))
 					return false;
 			}
 		}
-		Taxa taxa = trees.getTaxa();
-		int numTaxa = taxa.getNumTaxa();
+		 */
 		int numNodeSpaces = MesquiteTree.standardNumNodeSpaces(taxa);
 		int numTrees = trees.size();
 		int outlierMarked = 0;
@@ -128,10 +283,10 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility {
 			trees.notifyListeners(this, new Notification(MesquiteListener.ELEMENT_CHANGED));
 		}
 		else
-			
+
 			logln("No outliers found");
 
-	
+
 		return true;
 
 	}
@@ -151,6 +306,28 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility {
 	/*.................................................................................................................*/
 	public String getExplanation() {
 		return "Marks terminal taxa in trees if they would be removed according to the results in an output file from an external TreeShrink analysis.";
+	}
+
+	public String[] modifyOutputPaths(String[] outputFilePaths) {
+		return null;
+	}
+	public boolean continueProcess(Process proc) {
+		return true;
+	}
+	public boolean userAborted() {
+		return false;
+	}
+	public boolean fatalErrorDetected() {
+		return false;
+	}
+	public boolean warnIfError() {
+		return false;
+	}
+	public void processOutputFile(String[] outputFilePaths, int fileNum) {
+
+	}
+	public void processCompletedOutputFiles(String[] outputFilePaths) {
+
 	}
 }
 
