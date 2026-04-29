@@ -54,7 +54,6 @@ import mesquite.lists.lib.TreeListUtility;
 
 /* ======================================================================== */
 public class FlagTerminalsByExternalTreeShrink extends TreeListUtility implements OutputFileProcessor,  ProcessWatcher, ActionListener{ 
-	Bits[] flaggedTerminals=null;
 	String treeShrinkPath = "";
 	double alpha = 0.05;
 	/*.................................................................................................................*/
@@ -144,7 +143,7 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility implement
 		if (!queryOptions())
 			return false;
 
-		flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  trees,  treeShrinkPath,  alpha);
+		Bits[] flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  trees,  treeShrinkPath,  alpha);
 
 		int numNodeSpaces = MesquiteTree.standardNumNodeSpaces(taxa);
 		int numTrees = trees.size();
