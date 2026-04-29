@@ -172,7 +172,7 @@ public class NodeSpotsMA extends TreeDisplayAssistantMA {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Add Spots Multi";
+		return "Show Spots on MultiTree Window";
 	}
 
 	/*.................................................................................................................*/
@@ -180,7 +180,7 @@ public class NodeSpotsMA extends TreeDisplayAssistantMA {
 	 * then the number refers to the Mesquite version.  This should be used only by modules part of the core release of Mesquite.
 	 * If a NEGATIVE integer, then the number refers to the local version of the package, e.g. a third party package*/
 	public int getVersionOfFirstRelease(){
-		return 401;  
+		return NEXTRELEASE;  
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
