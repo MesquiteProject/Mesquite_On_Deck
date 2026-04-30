@@ -19,9 +19,11 @@ import java.util.*;
 import java.awt.*;
 
 import mesquite.align.lib.MultipleSequenceAligner;
+import mesquite.charMatrices.BasicDataWindowCoord.BasicDataWindowCoord;
 import mesquite.genomic.lib.TreeFlagger;
 import mesquite.genomic.lib.TreeFlags;
 import mesquite.lib.*;
+import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
@@ -33,7 +35,9 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteCursor;
+import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteWindow;
 
 /* ======================================================================== */
 public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
@@ -48,21 +52,26 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	String cloudColor = blue;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
+	MesquiteModule previousMatrixWindowMaker = null;
+
 	MesquiteString flaggerName = new MesquiteString();
 	MesquiteCommand cstC;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
 		if (!MesquiteThread.isScripting()){
 			flaggerTask = (TreeFlagger)hireEmployee(TreeFlagger.class, "Criterion to assess concern about tree or its branches");
-		if (flaggerTask == null)
-			return sorry("an assessment module is needed.");
+			if (flaggerTask == null)
+				return sorry("an assessment module is needed.");
 		}
 		makeMenu("Branches_Of_Concern");
 		addMenuItem(null, "Close Branches Of Concern", makeCommand("closeConcern", this));
 		addMenuSeparator();
-		flaggerName = new MesquiteString(flaggerTask.getName());
+		flaggerName = new MesquiteString();
 		cstC = makeCommand("setFlagger",  this);
-		flaggerTask.setHiringCommand(cstC);
+		if (flaggerTask!= null) {
+			flaggerName.setValue(flaggerTask.getName());
+			flaggerTask.setHiringCommand(cstC);
+		}
 		if (numModulesAvailable(TreeFlagger.class)>1){
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Assessment of concern", cstC, TreeFlagger.class);
 			mss.setSelected(flaggerName);
@@ -74,7 +83,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 		addItemToSubmenu(null, mss, "Green", new MesquiteCommand("cloudColor", StringUtil.tokenize(green), this));
 		addItemToSubmenu(null, mss, "Blue", new MesquiteCommand("cloudColor", StringUtil.tokenize(blue), this));
 		addItemToSubmenu(null, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
-	//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
+		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
 		treeVectorHolder = findVectorHolder();
 		return true;
 	}
@@ -105,7 +114,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
-	//	temp.addLine("cloudSize " + cloudSize); 
+		//	temp.addLine("cloudSize " + cloudSize); 
 		temp.addLine("cloudColor " + StringUtil.tokenize(cloudColor));
 		temp.addLine("setFlagger", flaggerTask);
 		return temp;
@@ -131,7 +140,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets flagger", "[name of module]", commandName, "setFlagger")) {
-		TreeFlagger temp = (TreeFlagger) replaceEmployee(TreeFlagger.class, arguments, "Flagger", flaggerTask);
+			TreeFlagger temp = (TreeFlagger) replaceEmployee(TreeFlagger.class, arguments, "Flagger", flaggerTask);
 			if (temp != null){
 				flaggerTask = temp;
 				flaggerTask.setHiringCommand(cstC);
@@ -196,7 +205,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 }
 
 /* ======================================================================== */
-class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra {
+class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable {
 	HighlightBranchesOfConcern nsModule;
 	String currentColorHex = HighlightBranchesOfConcern.black;
 	Color currentColor = Color.black;
@@ -207,15 +216,15 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		nsModule = ownerModule;
 
 		setCloudColor(ownerModule.cloudColor);
-	//	setCloudSize(ownerModule.cloudSize);
+		//	setCloudSize(ownerModule.cloudSize);
 	}
 
-/*
+	/*
 	void setCloudSize(long t){
 		currentCloudSize = t;
 		treeDisplay.repaint();
 	}
-*/
+	 */
 	void setCloudColor(String t){
 		currentColorHex = t;
 		currentColor = ColorDistribution.colorFromHex(t);
@@ -229,31 +238,31 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			return;
 		if (treeFlags != null){
 			if (treeFlags.isBranchFlagOn(node)) {
-			double bx = treeDisplay.getTreeDrawing().lineBaseX[node];
-			double by = treeDisplay.getTreeDrawing().lineBaseY[node];
-			double tx = treeDisplay.getTreeDrawing().lineTipX[node];
-			double ty = treeDisplay.getTreeDrawing().lineTipY[node];
-			double centreX = (bx+tx)/2.0 + centeringOffsetX;
-			double centreY =(by+ty)/2.0 + centeringOffsetY;
-			double adjMultiplier = nsModule.multiplier*0.8;
-			double cloudWidth = treeDisplay.getTaxonSpacing()*adjMultiplier;
-			if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4)
-				cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4;
-			double cloudLength = cloudWidth;
-			if (bx == tx){ //up down
-				cloudLength = Math.abs(by-ty)/1.3;
-				if (cloudLength < cloudWidth)
-					cloudLength = cloudWidth;
-				GraphicsUtil.fillFadingOval(g, centreX-cloudWidth/2, centreY-cloudLength/2, cloudWidth,cloudLength, currentColor);
-			}
-			else if (by == ty){ // left right
-				cloudLength = Math.abs(bx-tx)/1.3;
-				if (cloudLength < cloudWidth)
-					cloudLength = cloudWidth;
-				GraphicsUtil.fillFadingOval(g, centreX-cloudLength/2, centreY-cloudWidth/2, cloudLength,cloudWidth, currentColor);
-			}
-			else
-				GraphicsUtil.fillFadingOval(g, centreX-cloudWidth/2, centreY-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
+				double bx = treeDisplay.getTreeDrawing().lineBaseX[node];
+				double by = treeDisplay.getTreeDrawing().lineBaseY[node];
+				double tx = treeDisplay.getTreeDrawing().lineTipX[node];
+				double ty = treeDisplay.getTreeDrawing().lineTipY[node];
+				double centreX = (bx+tx)/2.0 + centeringOffsetX;
+				double centreY =(by+ty)/2.0 + centeringOffsetY;
+				double adjMultiplier = nsModule.multiplier*0.8;
+				double cloudWidth = treeDisplay.getTaxonSpacing()*adjMultiplier;
+				if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4)
+					cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4;
+				double cloudLength = cloudWidth;
+				if (bx == tx){ //up down
+					cloudLength = Math.abs(by-ty)/1.3;
+					if (cloudLength < cloudWidth)
+						cloudLength = cloudWidth;
+					GraphicsUtil.fillFadingOval(g, centreX-cloudWidth/2, centreY-cloudLength/2, cloudWidth,cloudLength, currentColor);
+				}
+				else if (by == ty){ // left right
+					cloudLength = Math.abs(bx-tx)/1.3;
+					if (cloudLength < cloudWidth)
+						cloudLength = cloudWidth;
+					GraphicsUtil.fillFadingOval(g, centreX-cloudLength/2, centreY-cloudWidth/2, cloudLength,cloudWidth, currentColor);
+				}
+				else
+					GraphicsUtil.fillFadingOval(g, centreX-cloudWidth/2, centreY-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -352,9 +361,61 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		if (treeFlags != null)
 			treeFlags.clear();
 		if (nsModule.flaggerTask != null)
-		treeFlags = nsModule.flaggerTask.flagTree(myTree, tv, treeFlags);
+			treeFlags = nsModule.flaggerTask.flagTree(myTree, tv, treeFlags);
 	}
 
+	/**Add any desired menu items to the right click popup*/
+	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
+		popup.addItem("Show Linked Matrix...", ownerModule, new MesquiteCommand("showLinked", this), null);
+	}
+	/*public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID){
+		Debugg.errln("TOUCH " + modifiers);
+		return false;
+	}*/
+	/*.................................................................................................................*/
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Shows linked", null, commandName, "showLinked")) {
+			CharacterData data = myTree.findLinkedMatrix(nsModule.getProject());
+			if (data == null)
+				nsModule.logln("Sorry; no matrix linked to the tree has been found");
+			else
+				showMatrix(data);
+			return null;
+		}
+		return null;
+	}
+	int m = 0;
+	public void showMatrix(CharacterData data) {
+		MesquiteModule bdwC = ownerModule.findNearestColleagueWithDuty(BasicDataWindowCoord.class);
+		MesquiteProject proj = nsModule.getProject();
+		int imNext = proj.getMatrixNumber(data);
+		if (nsModule.previousMatrixWindowMaker == null){
+			CommandRecord previous = MesquiteThread.getCurrentCommandRecord();
+			CommandRecord record = new CommandRecord(true);
+			MesquiteThread.setCurrentCommandRecord(record);
+			MesquiteModule mb = (MesquiteModule)bdwC.doCommand("showExtraDataWindow", Integer.toString(imNext));
+			MesquiteWindow mw = mb.containerOfModule();
+			mw.doCommand("toggleTileOutWindow","true", CommandChecker.defaultChecker);
+			MesquiteThread.setCurrentCommandRecord(previous);
+			nsModule.previousMatrixWindowMaker = (MesquiteModule)mb;		
+			}
+		else {
+			CommandRecord previous = MesquiteThread.getCurrentCommandRecord();
+			CommandRecord record = new CommandRecord(true);
+			MesquiteThread.setCurrentCommandRecord(record);
+			MesquiteModule mb = (MesquiteModule)bdwC.doCommand("showExtraDataWindow", Integer.toString(imNext));
+			String cloneCommand =  Snapshot.getSnapshotCommands(nsModule.previousMatrixWindowMaker, null, "");
+			Puppeteer p = new Puppeteer(nsModule.previousMatrixWindowMaker);
+			MesquiteInteger pos = new MesquiteInteger(0);
+			MesquiteModule.incrementMenuResetSuppression();	
+			Object obj = p.sendCommands(mb, cloneCommand, pos, "", false, null,CommandChecker.defaultChecker);
+			MesquiteModule.decrementMenuResetSuppression();	
+			MesquiteThread.setCurrentCommandRecord(previous);
+			MesquiteWindow oldWindow = nsModule.previousMatrixWindowMaker.containerOfModule();
+			oldWindow.doCommand("closeWindow","true", CommandChecker.defaultChecker);
+			nsModule.previousMatrixWindowMaker = mb;
+		}
+	}
 
 
 }
