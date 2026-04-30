@@ -52,7 +52,6 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	String cloudColor = blue;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
-	MesquiteModule previousMatrixWindowMaker = null;
 
 	MesquiteString flaggerName = new MesquiteString();
 	MesquiteCommand cstC;
@@ -205,7 +204,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 }
 
 /* ======================================================================== */
-class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable {
+class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra {
 	HighlightBranchesOfConcern nsModule;
 	String currentColorHex = HighlightBranchesOfConcern.black;
 	Color currentColor = Color.black;
@@ -364,58 +363,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			treeFlags = nsModule.flaggerTask.flagTree(myTree, tv, treeFlags);
 	}
 
-	/**Add any desired menu items to the right click popup*/
-	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
-		popup.addItem("Show Linked Matrix...", ownerModule, new MesquiteCommand("showLinked", this), null);
-	}
-	/*public boolean cursorTouchField(Tree tree, Graphics g, int x, int y, int modifiers, int clickID){
-		Debugg.errln("TOUCH " + modifiers);
-		return false;
-	}*/
-	/*.................................................................................................................*/
-	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Shows linked", null, commandName, "showLinked")) {
-			CharacterData data = myTree.findLinkedMatrix(nsModule.getProject());
-			if (data == null)
-				nsModule.logln("Sorry; no matrix linked to the tree has been found");
-			else
-				showMatrix(data);
-			return null;
-		}
-		return null;
-	}
-	int m = 0;
-	public void showMatrix(CharacterData data) {
-		MesquiteModule bdwC = ownerModule.findNearestColleagueWithDuty(BasicDataWindowCoord.class);
-		MesquiteProject proj = nsModule.getProject();
-		int imNext = proj.getMatrixNumber(data);
-		if (nsModule.previousMatrixWindowMaker == null){
-			CommandRecord previous = MesquiteThread.getCurrentCommandRecord();
-			CommandRecord record = new CommandRecord(true);
-			MesquiteThread.setCurrentCommandRecord(record);
-			MesquiteModule mb = (MesquiteModule)bdwC.doCommand("showExtraDataWindow", Integer.toString(imNext));
-			MesquiteWindow mw = mb.containerOfModule();
-			mw.doCommand("toggleTileOutWindow","true", CommandChecker.defaultChecker);
-			MesquiteThread.setCurrentCommandRecord(previous);
-			nsModule.previousMatrixWindowMaker = (MesquiteModule)mb;		
-			}
-		else {
-			CommandRecord previous = MesquiteThread.getCurrentCommandRecord();
-			CommandRecord record = new CommandRecord(true);
-			MesquiteThread.setCurrentCommandRecord(record);
-			MesquiteModule mb = (MesquiteModule)bdwC.doCommand("showExtraDataWindow", Integer.toString(imNext));
-			String cloneCommand =  Snapshot.getSnapshotCommands(nsModule.previousMatrixWindowMaker, null, "");
-			Puppeteer p = new Puppeteer(nsModule.previousMatrixWindowMaker);
-			MesquiteInteger pos = new MesquiteInteger(0);
-			MesquiteModule.incrementMenuResetSuppression();	
-			Object obj = p.sendCommands(mb, cloneCommand, pos, "", false, null,CommandChecker.defaultChecker);
-			MesquiteModule.decrementMenuResetSuppression();	
-			MesquiteThread.setCurrentCommandRecord(previous);
-			MesquiteWindow oldWindow = nsModule.previousMatrixWindowMaker.containerOfModule();
-			oldWindow.doCommand("closeWindow","true", CommandChecker.defaultChecker);
-			nsModule.previousMatrixWindowMaker = mb;
-		}
-	}
+
 
 
 }
