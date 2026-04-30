@@ -123,12 +123,14 @@ public class TreeShrinkUtil {
 
 	/*.................................................................................................................*/
 	public static Bits[] storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
-		if (StringUtil.blank(output))
+		if (output==null || output.length()==0)
 			return null;
 		Bits[] flaggedTerminals = new Bits[numTrees];
 		for (int i = 0; i<flaggedTerminals.length; i++) {
 			flaggedTerminals[i]=new Bits(numTaxa);
 		}
+		if (StringUtil.blank(output))   // return empty flagged terminals;
+			return flaggedTerminals;
 		return processTreeShrinkOutputFile(output, taxa, flaggedTerminals);
 	}
 	
@@ -140,7 +142,7 @@ public class TreeShrinkUtil {
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha);
-		if (StringUtil.blank(output))
+		if (output==null)
 			return null;
 		return storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa);
 	}
