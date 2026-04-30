@@ -123,7 +123,7 @@ public class TreeShrinkUtil {
 
 	/*.................................................................................................................*/
 	public static Bits[] storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
-		if (output==null || output.length()==0)
+		if (output==null || output.length()<=1)
 			return null;
 		Bits[] flaggedTerminals = new Bits[numTrees];
 		for (int i = 0; i<flaggedTerminals.length; i++) {
