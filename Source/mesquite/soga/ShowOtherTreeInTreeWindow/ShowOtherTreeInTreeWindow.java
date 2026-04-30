@@ -48,7 +48,7 @@ import mesquite.trees.ShadeNumbersOnTree.ShadeNumbersOnTree;
 import mesquite.trees.lib.TaxonPolygon;
 
 /* ======================================================================== */
-public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantMA  {
+public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantA  {
 	DrawTreeCoordinator treeDrawCoordTask;
 	TreeSource extraTreeSource;
 	ShowOtherTreeExtra extra;

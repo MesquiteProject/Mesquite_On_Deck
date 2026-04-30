@@ -66,6 +66,9 @@ public class NodeSpotsMA extends TreeDisplayAssistantMA {
 
 		return true;
 	}
+	public boolean loadModule(){
+		return false;
+	}
 	/*.................................................................................................................*/
 	public boolean isSubstantive(){
 		return false;
