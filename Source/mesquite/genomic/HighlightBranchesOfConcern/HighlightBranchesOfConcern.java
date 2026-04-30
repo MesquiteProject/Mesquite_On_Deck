@@ -39,7 +39,7 @@ import mesquite.lib.ui.MesquiteSubmenuSpec;
 public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	Vector extras;
 	TreeFlagger flaggerTask;
-	int cloudSize = 32;
+	double multiplier = 2.0;
 	static String black = "#000000";
 	static String red = "#ff0000";
 	static String yellow = "#ffff00";
@@ -235,9 +235,10 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			double ty = treeDisplay.getTreeDrawing().lineTipY[node];
 			double centreX = (bx+tx)/2.0 + centeringOffsetX;
 			double centreY =(by+ty)/2.0 + centeringOffsetY;
-			double cloudWidth = treeDisplay.getTaxonSpacing()*1.5;
-			if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*6)
-				cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*6;
+			double adjMultiplier = nsModule.multiplier*0.8;
+			double cloudWidth = treeDisplay.getTaxonSpacing()*adjMultiplier;
+			if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4)
+				cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4;
 			double cloudLength = cloudWidth;
 			if (bx == tx){ //up down
 				cloudLength = Math.abs(by-ty)/1.3;
@@ -290,9 +291,10 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				double x = treeDisplay.getTreeDrawing().x[node] + centeringOffsetX;
 				double y = treeDisplay.getTreeDrawing().y[node] + centeringOffsetY;
-				double cloudWidth = treeDisplay.getTaxonSpacing()*2;
-				if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*10)
-					cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*10;
+				double multiplier = nsModule.multiplier;
+				double cloudWidth = treeDisplay.getTaxonSpacing()*multiplier;
+				if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*multiplier*5)
+					cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*multiplier*5;
 				GraphicsUtil.fillFadingOval(g, x-cloudWidth/2, y-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
 			}
 		}

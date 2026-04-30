@@ -195,6 +195,10 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		}
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
+		if (flaggedTerminals == null){
+			Debugg.errln("TREESHRINK found nothing ");
+		}
+		else {
 		int wT = whichTree(tree, context);
 		if (wT >=0){
 			
@@ -204,7 +208,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			}
 		}
 		else Debugg.errln("TREE NOT FOUND ");
-
+		}
     	
 		return flags;
 
