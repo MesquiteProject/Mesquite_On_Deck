@@ -116,6 +116,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 		//	temp.addLine("cloudSize " + cloudSize); 
 		temp.addLine("cloudColor " + StringUtil.tokenize(cloudColor));
 		temp.addLine("setFlagger", flaggerTask);
+		temp.addLine("reflag");
 		return temp;
 	}
 
@@ -139,16 +140,24 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets flagger", "[name of module]", commandName, "setFlagger")) {
-			TreeFlagger temp = (TreeFlagger) replaceEmployee(TreeFlagger.class, arguments, "Flagger", flaggerTask);
+			TreeFlagger temp = (TreeFlagger)replaceEmployee(TreeFlagger.class, arguments, "Flagger", flaggerTask);
 			if (temp != null){
 				flaggerTask = temp;
 				flaggerTask.setHiringCommand(cstC);
 				flaggerName.setValue(flaggerTask.getName());
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
+				return flaggerTask;
 			}
 		}
-		/*
+		else if (checker.compare(this.getClass(), "Forces a reflagging", "[]", commandName, "reflag")) {
+			for (int i = 0; i< extras.size(); i++) {
+				BranchesOfConcernDrawing clouds = (BranchesOfConcernDrawing)extras.elementAt(i);
+				clouds.reflag();
+			}
+			return null;
+		}
+	/*
 		else if (checker.compare(this.getClass(), "Sets cloud size", null, commandName, "cloudSize")) {
 			int ic = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(ic)){
@@ -354,6 +363,12 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		if (tree == null)
 			return;
 		myTree = (MesquiteTree)tree;
+		reflag();
+	}
+
+	public   void reflag() {
+		if (myTree == null)
+			return;
 		TreeVector tv = null;
 		if (nsModule.treeVectorHolder != null)
 			tv = nsModule.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
@@ -362,7 +377,6 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		if (nsModule.flaggerTask != null)
 			treeFlags = nsModule.flaggerTask.flagTree(myTree, tv, treeFlags);
 	}
-
 
 
 
