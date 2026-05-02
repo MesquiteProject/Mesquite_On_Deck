@@ -31,6 +31,8 @@ import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayRequests;
+import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
@@ -238,6 +240,13 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		currentColor = ColorDistribution.colorFromHex(t);
 		treeDisplay.repaint();
 	}
+	TreeDisplayRequests borderRequests = new TreeDisplayRequests(0, 0, 0, 0, 0, 0); 
+	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
+		borderRequests.bottomBorder = 0;
+		if (treeDisplay.isLeft() || treeDisplay.isRight())
+			borderRequests.bottomBorder = 20; //for tree name
+		return borderRequests;
+	}
 
 	double centeringOffsetX = 0; double centeringOffsetY = 0;  //These are the offsets needed to center the spot over the branch, considering branch width and tree orientation
 	/*_________________________________________________*/
@@ -253,9 +262,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 				double centreX = (bx+tx)/2.0 + centeringOffsetX;
 				double centreY =(by+ty)/2.0 + centeringOffsetY;
 				double adjMultiplier = nsModule.multiplier*0.8;
-				double cloudWidth = treeDisplay.getTaxonSpacing()*adjMultiplier;
-				if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4)
-					cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4;
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*adjMultiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4);
 				double cloudLength = cloudWidth;
 				if (bx == tx){ //up down
 					cloudLength = Math.abs(by-ty)/1.3;
@@ -279,7 +286,9 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 	}
 	/*_________________________________________________*/
 	public   void drawBranchClouds(TreeDisplay treeDisplay, Tree tree, int drawnRoot, Graphics g) {
-		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
+		if (treeFlags == null)
+			return;
+	double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		if (treeDisplay.isUp()){
 			centeringOffsetX = edgeWidth/2;
@@ -308,10 +317,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				double x = treeDisplay.getTreeDrawing().x[node] + centeringOffsetX;
 				double y = treeDisplay.getTreeDrawing().y[node] + centeringOffsetY;
-				double multiplier = nsModule.multiplier;
-				double cloudWidth = treeDisplay.getTaxonSpacing()*multiplier;
-				if (cloudWidth > treeDisplay.getTreeDrawing().useEdgeWidth()*multiplier*5)
-					cloudWidth = treeDisplay.getTreeDrawing().useEdgeWidth()*multiplier*5;
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*nsModule.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*nsModule.multiplier*5);
 				GraphicsUtil.fillFadingOval(g, x-cloudWidth/2, y-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
 			}
 		}
@@ -320,24 +326,54 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 
 	}	/*_________________________________________________*/
 	public   void drawTipClouds(TreeDisplay treeDisplay, Tree tree, int drawnRoot, Graphics g) {
+		if (treeFlags == null)
+			return;
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
-
+		double treeOffX = 0;
+		double treeOffY = 0;
+		double spanTree = 0;
+		double subRootX = treeDisplay.getTreeDrawing().lineBaseX[tree.getRoot()];
+		double subRootY = treeDisplay.getTreeDrawing().lineBaseY[tree.getRoot()];
+		
 		if (treeDisplay.isUp()){
 			centeringOffsetX = edgeWidth/2;
 			centeringOffsetY = edgeWidth/2;
+			treeOffY = 1.0;
+			subRootY = treeDisplay.effectiveFieldHeight() + treeDisplay.effectiveFieldBottomMargin();
+			spanTree = Math.abs(treeDisplay.getTreeDrawing().x[tree.rightmostTerminalOfNode(tree.getRoot())]-treeDisplay.getTreeDrawing().x[tree.leftmostTerminalOfNode(tree.getRoot())])*0.6;
 		}
 		else if (treeDisplay.isDown()){
 			centeringOffsetX = edgeWidth/2;
 			centeringOffsetY = -edgeWidth/2;
+			treeOffY = -1.0;
+			subRootY = 0;
+			spanTree = Math.abs(treeDisplay.getTreeDrawing().x[tree.rightmostTerminalOfNode(tree.getRoot())]-treeDisplay.getTreeDrawing().x[tree.leftmostTerminalOfNode(tree.getRoot())])*0.6;
 		}
 		else if (treeDisplay.isRight()){
 			centeringOffsetY = edgeWidth/2;
 			centeringOffsetX = -edgeWidth/2;
+			treeOffX = -1.0;
+			spanTree = Math.abs(treeDisplay.getTreeDrawing().y[tree.rightmostTerminalOfNode(tree.getRoot())]-treeDisplay.getTreeDrawing().y[tree.leftmostTerminalOfNode(tree.getRoot())])*0.6;
+			subRootX = 0; //treeDisplay.effectiveFieldLeftMargin();
 		}
 		else if (treeDisplay.isLeft()){
 			centeringOffsetY = edgeWidth/2;
+			treeOffX = 1.0;
+			spanTree = Math.abs(treeDisplay.getTreeDrawing().y[tree.rightmostTerminalOfNode(tree.getRoot())]-treeDisplay.getTreeDrawing().y[tree.leftmostTerminalOfNode(tree.getRoot())])*0.6;
+			subRootX = treeDisplay.effectiveFieldWidth() + treeDisplay.effectiveFieldRightMargin();
 		}
+			
 		if (MesquiteTree.OK(tree)) {
+			if (treeFlags != null && treeFlags.getTreeFlag()){
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*nsModule.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*nsModule.multiplier*5);
+				tree.rightmostTerminalOfNode(tree.getRoot());
+				if (treeDisplay.isUp() || treeDisplay.isDown())
+					GraphicsUtil.fillFadingOval(g, subRootX-spanTree/2, subRootY-cloudWidth/2, spanTree,cloudWidth, currentColor);
+				else if (treeDisplay.isLeft() || treeDisplay.isRight())
+					GraphicsUtil.fillFadingOval(g, subRootX-cloudWidth/2, subRootY-spanTree/2, cloudWidth,spanTree, currentColor);
+				else
+					GraphicsUtil.fillFadingOval(g, subRootX-cloudWidth/2, subRootY-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
+			}
 			drawTipCloudsRec(treeDisplay, (MesquiteTree)tree, g, drawnRoot);  
 		}
 	}
@@ -353,6 +389,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 	public   void drawUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		myTree = (MesquiteTree)tree;
 		drawTipClouds(treeDisplay, tree, drawnRoot, g);
+		
 	}
 	public   void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		myTree = (MesquiteTree)tree;
