@@ -62,7 +62,7 @@ public class TreeShrinkUtil {
 	final static String treeFileName="trees.phy";
 	static boolean scriptBased = true;
 	/*.................................................................................................................*/
-	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha) {
+	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling) {
 		
 		String directoryPath = ownerModule.createSupportDirectory();
 		String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
@@ -73,9 +73,16 @@ public class TreeShrinkUtil {
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(ownerModule.getProject(), "Python script in progress");
 		progressIndicator.start();
+		
 
 		if (scriptBased) {
+//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
 			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
+			if (kValue>0)
+				treeShrinkOptions +=  " -k  \"" + kValue+"\"";
+			if (StringUtil.notEmpty(kScaling))
+				treeShrinkOptions +=  " -s  \"" + kScaling+"\"";
+
 			String[] outputFilePaths = new String[1];
 			outputFilePaths[0] = outputFilePath;
 			ShellScriptRunner scriptRunner;
@@ -84,8 +91,7 @@ public class TreeShrinkUtil {
 			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
 			StringBuffer shellScript = new StringBuffer(1000);
 			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
-			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
-			shellScript.append("python3 -h > pythonHelp.txt "+StringUtil.lineEnding());
+//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
 
@@ -99,6 +105,10 @@ public class TreeShrinkUtil {
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 		} else {
 			String treeShrinkOptions = "-t "+ treeFileName + " -q " + MesquiteDouble.toString(alpha);
+			if (kValue>0)
+				treeShrinkOptions +=  " -k  " + kValue;
+			if (StringUtil.notEmpty(kScaling))
+				treeShrinkOptions +=  " -s  \'" + kScaling+"\'";
 
 			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, treeShrinkPath, treeShrinkOptions,"Tree Shrink", null, null, null, true, true, true, false);
 			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
@@ -141,7 +151,9 @@ public class TreeShrinkUtil {
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
-		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha);
+		int kValue = 0;   // user control  Debuggg
+		String kScaling=null;    // user control  Debuggg
+		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling);
 		if (output==null)
 			return null;
 		return storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa);
