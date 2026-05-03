@@ -128,6 +128,7 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 			flags = new TreeFlags(tree);
 		else 
 			flags.reset(tree);
+		flags.clear();
 		if (longestBranches == null) longestBranches = new Bits(tree.getNumNodeSpaces());
 
     	MesquiteDouble longest = new MesquiteDouble();
@@ -167,6 +168,10 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 	/*.................................................................................................................*/
 	public String getName() {
 		return "Flag by Ratio of Two Longest Branches";
+	}
+	/*.................................................................................................................*/
+	public String getVeryShortName() {
+		return "Ratio 2 Longest";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/

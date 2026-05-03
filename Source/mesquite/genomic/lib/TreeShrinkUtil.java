@@ -3,6 +3,7 @@ package mesquite.genomic.lib;
 import java.util.Random;
 
 import mesquite.lib.Bits;
+import mesquite.lib.Debugg;
 import mesquite.lib.ExternalProcessManager;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
@@ -13,6 +14,7 @@ import mesquite.lib.ShellScriptRunner;
 import mesquite.lib.ShellScriptUtil;
 import mesquite.lib.StringUtil;
 import mesquite.lib.taxa.Taxa;
+import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ProgressIndicator;
@@ -41,6 +43,10 @@ public class TreeShrinkUtil {
 					}
 				}
 			}
+			if (treeCount>20 && treeCount < 26) {
+				Debugg.errln("   pTSOF " + flaggedTerminals[treeCount].toString());
+			}
+
 			treeCount++;
 		}
 		return flaggedTerminals;
@@ -53,6 +59,9 @@ public class TreeShrinkUtil {
 		if (treeVector !=null && treeVector.size()>0) {
 			for (int iTree = 0; iTree < treeVector.size(); iTree++) {
 				tree = (Tree)treeVector.elementAt(iTree);
+				if (iTree>20 && iTree < 26) {
+					Debugg.errln("gPTFTE " + iTree + " " + tree.getID() + " " + ((MesquiteTree)tree).getVersionNumber() + " " + tree.getName());
+				}
 				outputBuffer.append(tree.writeTreeSimpleByNames());  
 				outputBuffer.append(StringUtil.lineEnding());
 			}
@@ -73,7 +82,7 @@ public class TreeShrinkUtil {
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(ownerModule.getProject(), "Python script in progress");
 		progressIndicator.start();
-
+		ownerModule.showSupportDirectory(); //Debugg.println
 		if (scriptBased) {
 			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
 			String[] outputFilePaths = new String[1];
@@ -141,6 +150,10 @@ public class TreeShrinkUtil {
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
+		for (int i = 21; i < 26; i++) {
+			Tree tree = trees.getTree(i);
+			Debugg.errln("gSTRFTSR " + i + " " + tree.getID() + " " + ((MesquiteTree)tree).getVersionNumber() + " " + tree.getName());
+		}
 		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha);
 		if (output==null)
 			return null;

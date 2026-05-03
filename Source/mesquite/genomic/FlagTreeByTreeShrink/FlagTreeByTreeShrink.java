@@ -167,6 +167,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			}
 			return -1;
 	 }
+	  boolean recalculationNeeded = true;
+		public void deassignCalculations(){
+		}
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
 		if (tree == null) {
@@ -186,11 +189,11 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		 * -- if this is a new treevector, add listener 
 		 * -- cache results and recalculate only if context changes or tree changes
 		 * */
-		boolean recalc = flaggedTerminals == null;
+		boolean recalc = recalculationNeeded || flaggedTerminals == null;
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		if (recalc) {
-			//Debugg.errln("FLAGGING ");
-					flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha);
+			Debugg.errln("FLAGGING " + context.getVersionNumber());
+			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha);
 			
 		}
 		treesUsed = context;
@@ -203,11 +206,13 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		if (wT >=0){
 			
 			for (int iT = 0; iT<tree.getNumTaxa(); iT++){
-				if (flaggedTerminals[wT].isBitOn(iT))
+				if (flaggedTerminals[wT].isBitOn(iT)) {
 						flags.setTaxonFlag(iT, true);
+				}
 			}
 		}
 		else Debugg.errln("TREE NOT FOUND ");
+		recalculationNeeded = false;
 		}
     	
 		return flags;
@@ -230,6 +235,10 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 	}
 	/*.................................................................................................................*/
 	public String getName() {
+		return "TreeShrink";
+	}
+	/*.................................................................................................................*/
+	public String getVeryShortName() {
 		return "TreeShrink";
 	}
 	/*.................................................................................................................*/

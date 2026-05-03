@@ -45,6 +45,9 @@ import mesquite.lib.ui.MesquiteWindow;
 public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	Vector extras;
 	TreeFlagger flaggerTask;
+	MesquiteString flaggerName = new MesquiteString();
+	MesquiteCommand cstC;
+
 	double multiplier = 2.0;
 	static String black = "#000000";
 	static String red = "#ff0000";
@@ -55,8 +58,6 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
 
-	MesquiteString flaggerName = new MesquiteString();
-	MesquiteCommand cstC;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
 		if (!MesquiteThread.isScripting()){

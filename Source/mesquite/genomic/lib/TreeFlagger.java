@@ -33,6 +33,10 @@ public abstract class TreeFlagger extends MesquiteModule  {
 		return new String[] {"#FlagByPhyIN", "#FlagLowOccupancySites", "#FlagBySpruceup", "#FlagByTrimAl"};
 	}
 */
+	
+	public void deassignCalculations(){
+	}
+
 	public abstract TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags); //if input flags is null, make one and return it. Otherwise, adjust the one input.
 
 	/*protected boolean forTrimming(){
