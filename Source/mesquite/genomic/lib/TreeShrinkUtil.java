@@ -77,14 +77,17 @@ public class TreeShrinkUtil {
 		String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
 		String contents = getPHYLIPTreeFileToExport(trees);
 		MesquiteFile.putFileContents(treeFilePath, contents, true);
-		String outputFilePath = directoryPath + MesquiteFile.fileSeparator + "trees_treeshrink" + MesquiteFile.fileSeparator + "output.txt";
+		Random rng  = new Random(System.currentTimeMillis());
+//		String outputFilePrefix = "output";
+		String outputFilePrefix = "output" + MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+		String outputFilePath = directoryPath + MesquiteFile.fileSeparator + "trees_treeshrink" + MesquiteFile.fileSeparator + outputFilePrefix+".txt";
 
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(ownerModule.getProject(), "Python script in progress");
 		progressIndicator.start();
 		if (scriptBased) {
 			//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
-			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
+			String treeShrinkOptions = "-t "+ treeFileName + " -O \"" + outputFilePrefix +  "\" -q \"" + MesquiteDouble.toString(alpha)+"\"";
 			if (kValue>0)
 				treeShrinkOptions +=  " -k  \"" + kValue+"\"";
 			if (StringUtil.notEmpty(kScaling))
@@ -93,7 +96,6 @@ public class TreeShrinkUtil {
 			String[] outputFilePaths = new String[1];
 			outputFilePaths[0] = outputFilePath;
 			ShellScriptRunner scriptRunner;
-			Random rng  = new Random(System.currentTimeMillis());
 			String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
 			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
 			StringBuffer shellScript = new StringBuffer(1000);
@@ -111,7 +113,7 @@ public class TreeShrinkUtil {
 			if (success)
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 		} else {
-			String treeShrinkOptions = "-t "+ treeFileName + " -q " + MesquiteDouble.toString(alpha);
+			String treeShrinkOptions = "-t "+ treeFileName + " -O " + outputFilePrefix + " -q " + MesquiteDouble.toString(alpha);
 			if (kValue>0)
 				treeShrinkOptions +=  " -k  " + kValue;
 			if (StringUtil.notEmpty(kScaling))
