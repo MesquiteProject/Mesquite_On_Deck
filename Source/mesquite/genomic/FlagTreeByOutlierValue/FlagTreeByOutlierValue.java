@@ -208,7 +208,10 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 		outliersKDE = StatsUtil.getOutliersUsingKDE(treeValues, alpha);
 		calcsNeeded = false;
 	}
-
+	public void deassignCalculations(){
+		calcsNeeded = true;
+	}
+long treesVersion = 0;
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
 		if (tree == null)
@@ -218,9 +221,12 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 		else 
 			flags.reset(tree);
 		flags.clear();
+		boolean recalc = calcsNeeded || outliersKDE == null;
+		recalc = treesBlock == null || context != treesBlock || treesVersion != context.getVersionNumber();
 		treesBlock = context;
-    	if (calcsNeeded)
+    	if (recalc)
     		doCalcs();
+    	treesVersion = context.getVersionNumber();
     	int wT = context.whichTreeByForm(tree);
   		if (outliersKDE != null && wT>= 0 && wT<outliersKDE.length && outliersKDE[wT])
   			flags.setTreeFlag(true);

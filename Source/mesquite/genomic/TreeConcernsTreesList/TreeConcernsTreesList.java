@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.BranchesOfConcernTreesList;
+package mesquite.genomic.TreeConcernsTreesList;
 /*~~  */
 
 import java.awt.Color;
@@ -45,17 +45,17 @@ import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lists.lib.TreeListAssistant;
 
 /* ======================================================================== */
-public class BranchesOfConcernTreesList extends TreeListAssistant implements MesquiteListener, Pausable {
+public class TreeConcernsTreesList extends TreeListAssistant implements MesquiteListener, Pausable {
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Branches of Concern (in List of Trees window)";
+		return "Tree Concerns (in List of Trees window)";
 	}
 	public String getNameForMenuItem() {
-		return "Branches of Concern";
+		return "Tree Concerns";
 	}
 
 	public String getExplanation() {
-		return "Shows information about branches of concern, e.g. for possible paralogy." ;
+		return "Shows information about concerns about the tree, e.g. for possible paralogy." ;
 	}
 	public void getEmployeeNeeds(){  //This gets called on startup to harvest information; override this and inside, call registerEmployeeNeed
 		EmployeeNeed e = registerEmployeeNeed(TreeFlagger.class, getName() + " needs a method to assess branches for each of the trees.",
@@ -73,7 +73,7 @@ public class BranchesOfConcernTreesList extends TreeListAssistant implements Mes
 		if (arguments !=null) {
 			flaggerTask = (TreeFlagger)hireNamedEmployee(TreeFlagger.class, arguments);
 			if (flaggerTask==null) {
-				return sorry("Branches of concern (for list) can't start because the requested calculator module wasn't successfully hired");
+				return sorry("Tree Concerns (for list) can't start because the requested calculator module wasn't successfully hired");
 			}
 		}
 		else {
