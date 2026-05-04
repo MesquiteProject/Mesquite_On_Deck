@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.HighlightBranchesOfConcern;
+package mesquite.genomic.HighlightTreeConcerns;
 /*~~  */
 
 import java.util.*;
@@ -25,6 +25,7 @@ import mesquite.genomic.lib.TreeFlags;
 import mesquite.lib.*;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
+import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
@@ -46,7 +47,7 @@ import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 
 /* ======================================================================== */
-public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
+public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	Vector extras;
 	TreeFlagger flaggerTask;
 	MesquiteString flaggerName = new MesquiteString();
@@ -69,8 +70,8 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 			if (flaggerTask == null)
 				return sorry("an assessment module is needed.");
 		}
-		makeMenu("Branches_Of_Concern");
-		addMenuItem(null, "Close Branches Of Concern", makeCommand("closeConcern", this));
+		makeMenu("Tree_Concerns");
+		addMenuItem(null, "Close Tree Concerns", makeCommand("closeConcern", this));
 		addMenuSeparator();
 		flaggerName = new MesquiteString();
 		cstC = makeCommand("setFlagger",  this);
@@ -112,7 +113,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	}
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		BranchesOfConcernDrawing clouds = new BranchesOfConcernDrawing(this, treeDisplay, 0); 
+		TreeConcernsExtra clouds = new TreeConcernsExtra(this, treeDisplay, 0); 
 		extras.addElement(clouds);
 		return clouds;
 	}
@@ -142,7 +143,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 			if (c!= null)
 				cloudColor = temp;
 			for (int i = 0; i< extras.size(); i++) {
-				BranchesOfConcernDrawing clouds = (BranchesOfConcernDrawing)extras.elementAt(i);
+				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.setCloudColor(cloudColor);
 			}
 		}
@@ -159,12 +160,12 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 		}
 		else if (checker.compare(this.getClass(), "Forces a reflagging", "[]", commandName, "reflag")) {
 			for (int i = 0; i< extras.size(); i++) {
-				BranchesOfConcernDrawing clouds = (BranchesOfConcernDrawing)extras.elementAt(i);
+				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.reflag();
 			}
 			return null;
 		}
-	/*
+		/*
 		else if (checker.compare(this.getClass(), "Sets cloud size", null, commandName, "cloudSize")) {
 			int ic = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(ic)){
@@ -191,11 +192,11 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Show Branches Of Concern";
+		return "Show Concerns about Tree";
 	}
 	/*.................................................................................................................*/
 	public String getNameForMenuItem() {
-		return "Show Branches Of Concern...";
+		return "Show Concerns about Tree...";
 	}
 
 	/*.................................................................................................................*/
@@ -208,11 +209,11 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Shows what branches are concerning, e.g. with respect to possible paralogy." ;
+		return "Shows any concerns about the tree, e.g. unusually long branches as a sign of possible paralogy." ;
 	}
 	public void endJob(){
 		for (int i = 0; i< extras.size(); i++) {
-			BranchesOfConcernDrawing clouds = (BranchesOfConcernDrawing)extras.elementAt(i);
+			TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 			clouds.turnOff(); 
 		}
 		super.endJob();
@@ -220,15 +221,15 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 }
 
 /* ======================================================================== */
-class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, TreeDisplayExtraMW, Commandable {
-	HighlightBranchesOfConcern nsModule;
-	String currentColorHex = HighlightBranchesOfConcern.black;
+class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, TreeDisplayExtraMW, Commandable, MesquiteListener {
+	HighlightTreeConcerns module;
+	String currentColorHex = HighlightTreeConcerns.black;
 	Color currentColor = Color.black;
 	MesquiteTree myTree = null;
 
-	public BranchesOfConcernDrawing (HighlightBranchesOfConcern ownerModule, TreeDisplay treeDisplay, int numTaxa) {
+	public TreeConcernsExtra (HighlightTreeConcerns ownerModule, TreeDisplay treeDisplay, int numTaxa) {
 		super(ownerModule, treeDisplay);
-		nsModule = ownerModule;
+		module = ownerModule;
 
 		setCloudColor(ownerModule.cloudColor);
 		//	setCloudSize(ownerModule.cloudSize);
@@ -266,7 +267,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 				double ty = treeDisplay.getTreeDrawing().lineTipY[node];
 				double centreX = (bx+tx)/2.0 + centeringOffsetX;
 				double centreY =(by+ty)/2.0 + centeringOffsetY;
-				double adjMultiplier = nsModule.multiplier*0.8;
+				double adjMultiplier = module.multiplier*0.8;
 				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*adjMultiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4);
 				double cloudLength = cloudWidth;
 				if (bx == tx){ //up down
@@ -293,7 +294,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 	public   void drawBranchClouds(TreeDisplay treeDisplay, Tree tree, int drawnRoot, Graphics g) {
 		if (treeFlags == null)
 			return;
-	double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
+		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		if (treeDisplay.isUp()){
 			centeringOffsetX = edgeWidth/2;
@@ -322,7 +323,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				double x = treeDisplay.getTreeDrawing().x[node] + centeringOffsetX;
 				double y = treeDisplay.getTreeDrawing().y[node] + centeringOffsetY;
-				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*nsModule.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*nsModule.multiplier*5);
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*module.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*module.multiplier*5);
 				GraphicsUtil.fillFadingOval(g, x-cloudWidth/2, y-cloudWidth/2, cloudWidth,cloudWidth, currentColor);
 			}
 		}
@@ -339,7 +340,7 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		double spanTree = 0;
 		double subRootX = treeDisplay.getTreeDrawing().lineBaseX[tree.getRoot()];
 		double subRootY = treeDisplay.getTreeDrawing().lineBaseY[tree.getRoot()];
-		
+
 		if (treeDisplay.isUp()){
 			centeringOffsetX = edgeWidth/2;
 			centeringOffsetY = edgeWidth/2;
@@ -367,10 +368,10 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 			spanTree = Math.abs(treeDisplay.getTreeDrawing().y[tree.rightmostTerminalOfNode(tree.getRoot())]-treeDisplay.getTreeDrawing().y[tree.leftmostTerminalOfNode(tree.getRoot())])*0.6;
 			subRootX = treeDisplay.effectiveFieldWidth() + treeDisplay.effectiveFieldRightMargin();
 		}
-			
+
 		if (MesquiteTree.OK(tree)) {
 			if (treeFlags != null && treeFlags.getTreeFlag()){
-				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*nsModule.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*nsModule.multiplier*5);
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*module.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*module.multiplier*5);
 				tree.rightmostTerminalOfNode(tree.getRoot());
 				if (treeDisplay.isUp() || treeDisplay.isDown())
 					GraphicsUtil.fillFadingOval(g, subRootX-spanTree/2, subRootY-cloudWidth/2, spanTree,cloudWidth, currentColor);
@@ -394,26 +395,50 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 	public   void drawUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		myTree = (MesquiteTree)tree;
 		drawTipClouds(treeDisplay, tree, drawnRoot, g);
-		
+
 	}
 	public   void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		myTree = (MesquiteTree)tree;
 		drawUnderTree(tree, drawnRoot, g);
 	}
-	
+
 	/**Add any desired menu items to the right click popup*/
 	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
-		MesquiteProject proj = nsModule.getProject();
+		if (tree.nodeExists(branch))
+			return;
+		MesquiteProject proj = module.getProject();
 		CharacterData data = ((MesquiteTree)treeDisplay.getTree()).findLinkedMatrix(proj);
-	//		popup.addItem("Selected" + data.getName(), nsModule, new MesquiteCommand("showInTreeWindow", this), "link");
-		
+		if (treeFlags != null) {
+			if (treeFlags.anyTaxonFlagsSet())
+				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
+			if (treeFlags.anyBranchFlagsSet())
+				popup.addItem("Select Taxa in Flagged Clades", module, new MesquiteCommand("selectFlaggedClades", this), null);
+		}
+
 	}
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Closes", null, commandName, "link")) {
+		if (checker.compare(this.getClass(), "Select flagged tips", null, commandName, "selectFlaggedTips")) {
+			if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
+				Tree tree = treeDisplay.getTree();
+				Taxa taxa = tree.getTaxa();
+				for (int it = 0; it<taxa.getNumTaxa(); it++)
+					if (treeFlags.isTaxonFlagOn(it))
+						taxa.setSelected(it, true);
+				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+			}
 			return null;
 		}
-		
+		else if (checker.compare(this.getClass(), "Select flagged clades", null, commandName, "selectFlaggedClades")) {
+			if (treeFlags != null && treeFlags.anyBranchFlagsSet()) {
+				Tree tree = treeDisplay.getTree();
+				selectCladesAboveFlaggedBranches(tree, tree.getRoot(), false, treeFlags);
+				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+			}
+
+			return null;
+		}
+
 
 		return null;
 	}
@@ -424,11 +449,36 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 	public boolean cursorTouchBranch(Tree tree, int branch, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
 		return false;
 	}
-*/
+	 */
+	/*.................................................................................................................*/
+	public void selectCladesAboveFlaggedBranches(Tree tree, int node, boolean select, TreeFlags treeFlags) {
+		if (tree.nodeIsTerminal(node)){
+			int it = tree.taxonNumberOfNode(node);
+			if (select) 
+				tree.getTaxa().setSelected(it, true);
+			return;
+		}
+		select = select || treeFlags.isBranchFlagOn(node);
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			selectCladesAboveFlaggedBranches(tree, d, select, treeFlags);
+		}
+	}
+	/*.................................................................................................................*/
+
 	TreeFlags treeFlags;
+	Taxa taxa;
 	public   void setTree(Tree tree) {
 		if (tree == null)
 			return;
+		if (taxa == null){
+			this.taxa = tree.getTaxa();
+			taxa.addListener(this);
+		}
+		else if (taxa != tree.getTaxa())
+			taxa.removeListener(this);
+		this.taxa = tree.getTaxa();
+		taxa.addListener(this);
+	
 		myTree = (MesquiteTree)tree;
 		reflag();
 	}
@@ -437,14 +487,30 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		if (myTree == null)
 			return;
 		TreeVector tv = null;
-		if (nsModule.treeVectorHolder != null)
-			tv = nsModule.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
+		if (module.treeVectorHolder != null)
+			tv = module.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
 		if (treeFlags != null)
 			treeFlags.clear();
-		if (nsModule.flaggerTask != null)
-			treeFlags = nsModule.flaggerTask.flagTree(myTree, tv, treeFlags);
+		if (module.flaggerTask != null)
+			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags);
 	}
 
+	public void changed(Object caller, Object obj, Notification notification) {
+		if (obj == taxa)
+			treeDisplay.repaint();
+	}
+
+	public void disposing(Object obj) {
+	}
+	public boolean okToDispose(Object obj, int queryUser) {
+		return true;
+	}
+
+	public void turnOff() {
+		if (taxa != null)
+			taxa.removeListener(this);
+		super.turnOff();
+	}
 
 
 }
