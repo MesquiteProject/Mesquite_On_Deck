@@ -371,7 +371,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 
 		if (MesquiteTree.OK(tree)) {
 			if (treeFlags != null && treeFlags.getTreeFlag()){
-				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*module.multiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*module.multiplier*5);
+				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*(module.multiplier+1),  treeDisplay.getTreeDrawing().useEdgeWidth()*(module.multiplier+1)*5);
 				tree.rightmostTerminalOfNode(tree.getRoot());
 				if (treeDisplay.isUp() || treeDisplay.isDown())
 					GraphicsUtil.fillFadingOval(g, subRootX-spanTree/2, subRootY-cloudWidth/2, spanTree,cloudWidth, currentColor);

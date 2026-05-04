@@ -29,10 +29,10 @@ public abstract class TreeFlagger extends MesquiteModule  {
 	public String getDutyName() {
 		return "Tree Flagger";
 	}
-	/*public String[] getDefaultModule() {
-		return new String[] {"#FlagByPhyIN", "#FlagLowOccupancySites", "#FlagBySpruceup", "#FlagByTrimAl"};
+	public String[] getDefaultModule() {
+		return new String[] {"#FlagTreeByTreeShrink", "#FlagTreeByRatioLongestBranches"};
 	}
-*/
+
 	
 	public void deassignCalculations(){
 	}

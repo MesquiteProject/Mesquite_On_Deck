@@ -1110,7 +1110,7 @@ public class TreeShrinker {
 				//reportMemory*/
 			}
 		}
-		/*	if (true)
+		/**/	if (true)
 			return null;
 		int outlierMarked = 0;
 		for (int iT = 0; iT<numTaxa; iT++){
@@ -1156,7 +1156,7 @@ public class TreeShrinker {
 				if (true || outlierMarked>0)
 					Debugg.errln(taxonResultString);
 			}
-		} */
+		} /**/
 		return outliers;
 	}
 }

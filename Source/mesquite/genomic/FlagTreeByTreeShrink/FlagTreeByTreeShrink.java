@@ -201,7 +201,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			Debugg.errln("TREESHRINK found nothing ");
 		}
 		else {
-		int wT = whichTree(tree, context);
+		int wT = context.whichTreeByForm(tree);
 		if (wT >=0){
 			
 			for (int iT = 0; iT<tree.getNumTaxa(); iT++){
