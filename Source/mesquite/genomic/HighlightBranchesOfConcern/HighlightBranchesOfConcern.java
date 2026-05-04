@@ -31,14 +31,18 @@ import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayExtraMW;
 import mesquite.lib.tree.TreeDisplayRequests;
 import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteCursor;
+import mesquite.lib.ui.MesquiteMenu;
+import mesquite.lib.ui.MesquiteMenuItem;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 
 /* ======================================================================== */
@@ -216,7 +220,7 @@ public class HighlightBranchesOfConcern extends TreeDisplayAssistantMA {
 }
 
 /* ======================================================================== */
-class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra {
+class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, TreeDisplayExtraMW, Commandable {
 	HighlightBranchesOfConcern nsModule;
 	String currentColorHex = HighlightBranchesOfConcern.black;
 	Color currentColor = Color.black;
@@ -396,6 +400,31 @@ class BranchesOfConcernDrawing extends TreeDisplayDrawnExtra implements TreeDisp
 		myTree = (MesquiteTree)tree;
 		drawUnderTree(tree, drawnRoot, g);
 	}
+	
+	/**Add any desired menu items to the right click popup*/
+	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
+		MesquiteProject proj = nsModule.getProject();
+		CharacterData data = ((MesquiteTree)treeDisplay.getTree()).findLinkedMatrix(proj);
+	//		popup.addItem("Selected" + data.getName(), nsModule, new MesquiteCommand("showInTreeWindow", this), "link");
+		
+	}
+	/*.................................................................................................................*/
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Closes", null, commandName, "link")) {
+			return null;
+		}
+		
+
+		return null;
+	}
+	/*
+	public void cursorTouchTaxon(Tree tree, int M, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
+		//
+		}
+	public boolean cursorTouchBranch(Tree tree, int branch, Graphics g, int modifiers, MesquiteTool tool){ //$%$%$%
+		return false;
+	}
+*/
 	TreeFlags treeFlags;
 	public   void setTree(Tree tree) {
 		if (tree == null)
