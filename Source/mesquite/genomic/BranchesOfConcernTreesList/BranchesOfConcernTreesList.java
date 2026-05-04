@@ -233,10 +233,8 @@ public class BranchesOfConcernTreesList extends TreeListAssistant implements Mes
 	TreeFlags treeFlags;
 	/*.................................................................................................................*/
 	public void doCalcs(){
-		Debugg.errln("doCalcs ");
 		if (!okToCalc() || flaggerTask==null || treesBlock == null)
 			return;
-		Debugg.errln("doCalcs 2 " + treesBlock);
 		outputInvalid();
 
 		int numTrees = treesBlock.size();
@@ -258,19 +256,14 @@ public class BranchesOfConcernTreesList extends TreeListAssistant implements Mes
 			String s = "";
 			if (treeFlags.getTreeFlag())
 				s = StringUtil.appendToList(s, "tree", ", ");
-			if (treeFlags.anyBranchFlagsSet())
-				s = StringUtil.appendToList(s, "branches", ", ");
 			if (treeFlags.anyTaxonFlagsSet())
-				s = StringUtil.appendToList(s, "tips", ", ");
+				s = StringUtil.appendToList(s, treeFlags.numTaxonFlagsSet() + " taxa", ", ");
+			if (treeFlags.anyBranchFlagsSet())
+				s = StringUtil.appendToList(s, treeFlags.numBranchFlagsSet() + " branches", ", ");
 			if (StringUtil.blank(s))
 				resultsArray.setValue(ic, "—");
 			else
 				resultsArray.setValue(ic, s);
-			if (ic>20 && ic < 26)
-				Debugg.errln("BoC " + ic + " <" + s + "> " + tree.getID() + " " + ((MesquiteTree)tree).getVersionNumber() + " " + tree.getName());
-			//Debugg.errln("dc " + s);
-			//	if (tree instanceof MesquiteTree)
-			//		((MesquiteTree)tree).setAssignedNumber(ic);
 			mn.setToUnassigned();
 			mn.setValue(ic);
 			//numberTask.calculateNumber(tree, mn, expl);

@@ -43,10 +43,6 @@ public class TreeShrinkUtil {
 					}
 				}
 			}
-			if (treeCount>20 && treeCount < 26) {
-				Debugg.errln("   pTSOF " + flaggedTerminals[treeCount].toString());
-			}
-
 			treeCount++;
 		}
 		return flaggedTerminals;
@@ -59,9 +55,6 @@ public class TreeShrinkUtil {
 		if (treeVector !=null && treeVector.size()>0) {
 			for (int iTree = 0; iTree < treeVector.size(); iTree++) {
 				tree = (Tree)treeVector.elementAt(iTree);
-				if (iTree>20 && iTree < 26) {
-					Debugg.errln("gPTFTE " + iTree + " " + tree.getID() + " " + ((MesquiteTree)tree).getVersionNumber() + " " + tree.getName());
-				}
 				outputBuffer.append(tree.writeTreeSimpleByNames());  
 				outputBuffer.append(StringUtil.lineEnding());
 			}
@@ -161,10 +154,6 @@ public class TreeShrinkUtil {
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 
-		for (int i = 21; i < 26; i++) {
-			Tree tree = trees.getTree(i);
-			Debugg.errln("gSTRFTSR " + i + " " + tree.getID() + " " + ((MesquiteTree)tree).getVersionNumber() + " " + tree.getName());
-		}
 		int kValue = 0;   // user control  Debuggg
 		String kScaling=null;    // user control  Debuggg
 		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling);

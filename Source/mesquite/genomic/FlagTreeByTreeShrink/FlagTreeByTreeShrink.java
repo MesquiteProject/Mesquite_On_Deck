@@ -192,7 +192,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		boolean recalc = recalculationNeeded || flaggedTerminals == null;
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		if (recalc) {
-			Debugg.errln("FLAGGING " + context.getVersionNumber());
 			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha);
 			
 		}
