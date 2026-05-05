@@ -269,6 +269,8 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 				double centreY =(by+ty)/2.0 + centeringOffsetY;
 				double adjMultiplier = module.multiplier*0.8;
 				double cloudWidth = MesquiteDouble.minimum(treeDisplay.getTaxonSpacing()*adjMultiplier,  treeDisplay.getTreeDrawing().useEdgeWidth()*adjMultiplier*4);
+				if (cloudWidth<2*treeDisplay.getTreeDrawing().useEdgeWidth())
+					cloudWidth = 2*treeDisplay.getTreeDrawing().useEdgeWidth();
 				double cloudLength = cloudWidth;
 				if (bx == tx){ //up down
 					cloudLength = Math.abs(by-ty)/1.3;
@@ -452,13 +454,13 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 	 */
 	/*.................................................................................................................*/
 	public void selectCladesAboveFlaggedBranches(Tree tree, int node, boolean select, TreeFlags treeFlags) {
+		select = select || treeFlags.isBranchFlagOn(node);
 		if (tree.nodeIsTerminal(node)){
 			int it = tree.taxonNumberOfNode(node);
 			if (select) 
 				tree.getTaxa().setSelected(it, true);
 			return;
 		}
-		select = select || treeFlags.isBranchFlagOn(node);
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
 			selectCladesAboveFlaggedBranches(tree, d, select, treeFlags);
 		}

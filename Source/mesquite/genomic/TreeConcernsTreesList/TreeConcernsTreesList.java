@@ -161,7 +161,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	public String getTitle() {
 		if (flaggerTask==null)
 			return "";
-		return "! — " + flaggerTask.getVeryShortName();
+		return "Concerns:" + flaggerTask.getVeryShortName();
 	}
 	/*.................................................................................................................*/
 	/** Indicate what could be paused */
@@ -256,12 +256,22 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			String s = "";
 			if (treeFlags.getTreeFlag())
 				s = StringUtil.appendToList(s, "tree", ", ");
-			if (treeFlags.anyTaxonFlagsSet())
-				s = StringUtil.appendToList(s, treeFlags.numTaxonFlagsSet() + " taxa", ", ");
-			if (treeFlags.anyBranchFlagsSet())
-				s = StringUtil.appendToList(s, treeFlags.numBranchFlagsSet() + " branches", ", ");
+			if (treeFlags.anyTaxonFlagsSet()){
+				long num = treeFlags.numTaxonFlagsSet();
+				if (num == 1)
+				s = StringUtil.appendToList(s, num + " taxon", ", ");
+				else
+					s = StringUtil.appendToList(s, num + " taxa", ", ");
+		}
+			if (treeFlags.anyBranchFlagsSet()){
+				long num = treeFlags.numBranchFlagsSet();
+				if (num==1)
+					s = StringUtil.appendToList(s, num + " branch", ", ");
+				else
+					s = StringUtil.appendToList(s, num + " branches", ", ");
+			}
 			if (StringUtil.blank(s))
-				resultsArray.setValue(ic, "—");
+				resultsArray.setValue(ic, "~");
 			else
 				resultsArray.setValue(ic, s);
 			mn.setToUnassigned();
@@ -286,8 +296,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	}
 	public String getWidestString(){
 		if (flaggerTask==null)
-			return "888888";
-		return "! — " + flaggerTask.getVeryShortName()+"888";
+			return "888888888";
+		return "Concerns: " + flaggerTask.getVeryShortName()+"8";
 	}
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
