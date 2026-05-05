@@ -85,6 +85,7 @@ public class TreeShrinkUtil {
 				treeShrinkOptions +=  " -k  \"" + kValue+"\"";
 			if (StringUtil.notEmpty(kScaling))
 				treeShrinkOptions +=  " -s  \"" + kScaling+"\"";
+			ownerModule.logln("Running TreeShrink with the following command:  run_treeshrink.py " + treeShrinkOptions);
 
 			String[] outputFilePaths = new String[1];
 			outputFilePaths[0] = outputFilePath;
@@ -148,14 +149,13 @@ public class TreeShrinkUtil {
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
-	public static Bits[] getSequencesToRemoveFromTreeShrinkRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha){
+	public static Bits[] getSequencesToRemoveFromTreeShrinkRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling){
 		if (trees == null)
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
+		
 
-		int kValue = 0;   // user control  Debuggg
-		String kScaling=null;    // user control  Debuggg
 		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling);
 		if (output==null)
 			return null;

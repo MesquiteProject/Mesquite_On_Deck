@@ -142,8 +142,11 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility implement
 		int numTaxa = taxa.getNumTaxa();
 		if (!queryOptions())
 			return false;
+		
+		int kValue = 0;
+		String kScaling=null;
 
-		Bits[] flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  trees,  treeShrinkPath,  alpha);
+		Bits[] flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  trees,  treeShrinkPath,  alpha,  kValue,  kScaling);
 
 		int numNodeSpaces = MesquiteTree.standardNumNodeSpaces(taxa);
 		int numTrees = trees.size();
@@ -194,6 +197,9 @@ public class FlagTerminalsByExternalTreeShrink extends TreeListUtility implement
 		return "Marks terminal taxa in trees if they would be removed according to the results in an output file from an external TreeShrink analysis.";
 	}
 
+	public boolean loadModule() {
+		return false;
+	}
 	public String[] modifyOutputPaths(String[] outputFilePaths) {
 		return null;
 	}
