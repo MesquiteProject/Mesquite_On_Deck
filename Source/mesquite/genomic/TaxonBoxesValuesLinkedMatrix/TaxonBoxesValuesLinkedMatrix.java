@@ -105,7 +105,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 
 
 	public boolean showLegend(){
-		return true;
+		return false;
 	}
 	public int getInitialOffsetX(){
 		return initialOffsetX;
@@ -426,14 +426,14 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
 		boolean toShow = false;
 		if (!holding) {
-			if (vLegend==null) {
+			if (vModule.showLegend() && vLegend==null) {
 				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
 				addPanelPlease(vLegend);
 				toShow = true;
 			}
 			//decorator or vLegend being set to null; MUST PROTECT
 			try {
-				if (vModule.numberTask!=null) {
+				if (vModule.numberTask!=null && vLegend != null) {
 					//vLegend.setValues(numArray);
 					vLegend.adjustLocation();
 					//vLegend.setColorRecords(decorator.getLegendColorRecords());
