@@ -196,16 +196,19 @@ public class FlagTreeByBoolean extends TreeFlagger {
 
 
 	/*.................................................................................................................*/
-	boolean[] treeValues;
+	MesquiteBoolean[] treeValues;
 	long previousChecksum = 0;
 	public void doCalcs(){
 		if (!okToCalc() || numberTask==null || treesBlock == null)
 			return;
 		int numTrees = treesBlock.size();
-		if (treeValues == null || treeValues.length != numTrees)
-			treeValues = new boolean[numTrees];
-		else
-			Bits.allFalse(treeValues);
+		if (treeValues == null || treeValues.length != numTrees){
+			treeValues = new MesquiteBoolean[numTrees];
+			for (int i = 0; i<treeValues.length; i++)
+				treeValues[i] = new MesquiteBoolean();
+		}
+		for (int i = 0; i<treeValues.length; i++)
+			treeValues[i].setToUnassigned();
 		MesquiteBoolean mn = new MesquiteBoolean();
 		MesquiteString expl = new MesquiteString();
 		for (int ic=0; ic<numTrees; ic++) {
@@ -215,7 +218,7 @@ public class FlagTreeByBoolean extends TreeFlagger {
 			//		((MesquiteTree)tree).setAssignedNumber(ic);
 			mn.setToUnassigned();
 			numberTask.calculateBoolean(tree, mn, expl);
-			treeValues[ic] = mn.getValue();
+			treeValues[ic].setValue(mn);
 		}
 		calcsNeeded = false;
 	}
@@ -258,7 +261,7 @@ public class FlagTreeByBoolean extends TreeFlagger {
 		treesVersion = context.getVersionNumber();
 		int wT = context.whichTreeByForm(tree);
 		if ( wT>= 0 && wT<treeValues.length){
-			if (treeValues[wT] != inverseBoolean)
+			if (!treeValues[wT].isUnassigned() && treeValues[wT].getValue() != inverseBoolean)
 				flags.setTreeFlag(true);
 		}
 
