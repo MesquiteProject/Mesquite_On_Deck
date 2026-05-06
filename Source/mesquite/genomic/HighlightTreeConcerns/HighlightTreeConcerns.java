@@ -406,14 +406,32 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		myTree = (MesquiteTree)tree;
 		drawUnderTree(tree, drawnRoot, g);
 	}
+	String colorShown(){
+		if (HighlightTreeConcerns.black.equals(currentColorHex))
+			return "Black";
+		if (HighlightTreeConcerns.red.equals(currentColorHex))
+			return "Red";
+		if (HighlightTreeConcerns.yellow.equals(currentColorHex))
+			return "Yellow";
+		if (HighlightTreeConcerns.green.equals(currentColorHex))
+			return "Green";
+		if (HighlightTreeConcerns.blue.equals(currentColorHex))
+			return "Blue";
+		return "?";
 
+	}
 	/**Add any desired menu items to the right click popup*/
 	public void addToRightClickPopup(MesquitePopup popup, MesquiteTree tree, int branch){
-		if (tree.nodeExists(branch))
+		if (tree.nodeExists(branch)) // only in field
 			return;
 		MesquiteProject proj = module.getProject();
 		CharacterData data = ((MesquiteTree)treeDisplay.getTree()).findLinkedMatrix(proj);
+
 		if (treeFlags != null) {
+			if (treeFlags != null && treeFlags.anyFlagsSet()){
+				popup.addItem(colorShown() + " clouds show concern about " + module.flaggerTask.getVeryShortName(), module, new MesquiteCommand(null, null), null);
+
+			}
 			if (treeFlags.anyTaxonFlagsSet())
 				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
 			if (treeFlags.anyBranchFlagsSet())
@@ -483,7 +501,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			taxa.removeListener(this);
 		this.taxa = tree.getTaxa();
 		taxa.addListener(this);
-	
+
 		myTree = (MesquiteTree)tree;
 		reflag();
 	}

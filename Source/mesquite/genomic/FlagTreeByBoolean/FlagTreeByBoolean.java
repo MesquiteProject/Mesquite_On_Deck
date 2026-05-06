@@ -282,13 +282,15 @@ public class FlagTreeByBoolean extends TreeFlagger {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Flag Trees by Boolean";
+		return "Flag Trees by Boolean Value (True/False)";
 	}
 	/*.................................................................................................................*/
 	public String getVeryShortName() {
 		if (numberTask == null)
-			return "Boolean Value";
-		return "Boolean:" + numberTask.getVeryShortName();
+			return "Boolean (True/False) Value";
+		if (inverseBoolean)
+			return "NOT " + numberTask.getVeryShortName();
+		return numberTask.getVeryShortName();
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
