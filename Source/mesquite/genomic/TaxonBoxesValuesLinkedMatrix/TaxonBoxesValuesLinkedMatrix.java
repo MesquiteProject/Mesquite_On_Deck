@@ -53,6 +53,7 @@ import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ColorRecord;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteTool;
 
 /* ======================================================================== */
 public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA implements LegendHolder {
@@ -88,7 +89,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 		numberTaskName = new MesquiteString(numberTask.getName());
 
 		traces = new Vector();
-		makeMenu("Taxon_Values");
+		makeMenu("Taxon_Values_(LM)");
 		resetContainingMenuBar();
 		if (numModulesAvailable(NumberForTaxonAndMatrix.class)>1){
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Value for Taxa", nfntC, NumberForTaxonAndMatrix.class);
@@ -282,6 +283,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 	NumberArray numArray;
 	double minValue, maxValue;
 	static Color lilac;
+	int boxSize = 10;
 	static {
 		lilac = new Color(210, 170, 255);
 	}
@@ -381,6 +383,24 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 		if (vLegend!=null)
 			vLegend.setMessage("");
 	}
+	
+	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		int it = treeDisplay.getTreeDrawing().findTerminalBox(tree, x, y, boxSize);
+		if (it>=0 && numArray != null)
+			vModule.containerOfModule().setAnnotation("", numArray.toString(it) + " — " +  vModule.numberTask.getNameAndParameters() );
+	}
+	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
+	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
+		if (M>=0 && numArray != null)
+			vModule.containerOfModule().setAnnotation(numArray.toString(M) + " — " +  vModule.numberTask.getNameAndParameters(), "");
+	}
+	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
+	public void cursorExitTaxon(Tree tree, int M, Graphics g){
+		if (M>=0 && numArray != null)
+			vModule.containerOfModule().setAnnotation("", "");
+	}
+
 	/**return a text version of information at node*/
 	public String textAtNode(Tree tree, int node){
 		if (numArray== null)
@@ -448,7 +468,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 				int node = tree.nodeOfTaxonNumber(it);
 				if (tree.nodeExists(node)){
 					ColorDistribution colors = new ColorDistribution(MesquiteColorTable.getGreenScale(numArray.getDouble(it), minValue, maxValue, false));
-					treeDisplay.getTreeDrawing().fillTerminalBoxWithColorsMinSize(tree,  node, colors, g, 10, 3);
+					treeDisplay.getTreeDrawing().fillTerminalBoxWithColorsMinSize(tree,  node, colors, g, boxSize, 3);
 				}
 			}
 		}
