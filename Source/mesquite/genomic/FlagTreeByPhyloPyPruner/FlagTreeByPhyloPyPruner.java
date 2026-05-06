@@ -52,7 +52,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagByPhyloPyPruner extends TreeFlagger implements ActionListener {
+public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener {
 	double alpha = 0.05;
 	int kValue = 0;
 	String kScaling=null;
