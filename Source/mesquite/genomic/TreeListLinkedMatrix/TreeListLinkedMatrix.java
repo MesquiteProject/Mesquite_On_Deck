@@ -19,6 +19,8 @@ import java.awt.Graphics;
 import java.awt.Image;
 
 import mesquite.lib.Debugg;
+import mesquite.lib.MesquiteCommand;
+import mesquite.lib.MesquiteEvent;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.Notification;
 import mesquite.lib.table.MesquiteTable;
@@ -27,11 +29,14 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquiteImage;
+import mesquite.lib.ui.MesquitePopup;
 import mesquite.lists.lib.TreeListAssistant;
 import mesquite.lib.characters.CharacterData;
+import mesquite.lib.characters.ShowLinkedMatrixMachine;
 /* ======================================================================== */
 public class TreeListLinkedMatrix extends TreeListAssistant {
 	Image matrixIcon;
+	ShowLinkedMatrixMachine showMachine = new ShowLinkedMatrixMachine(this);
 	/*.................................................................................................................*/
 	public String getName() {
 		return "Linked Matrix";
@@ -43,6 +48,7 @@ public class TreeListLinkedMatrix extends TreeListAssistant {
 	TreeVector treesBlock;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		matrixIcon = MesquiteImage.getImage(MesquiteModule.getRootImageDirectoryPath() + "windowIcons/matrixSequence.gif");
+		
 		return true;
 	}
 	MesquiteTable table;
@@ -98,11 +104,17 @@ public class TreeListLinkedMatrix extends TreeListAssistant {
 		g.setColor(oldColor);
 		if (table != null && data != null){
 			
-			g.drawImage(matrixIcon, x + (w-16)/2, y+(h-12)/2, table);
+			g.drawImage(matrixIcon, x + (w-16)/2, y+(h-12)/2, table.getMatrixPanel());
 		}
 	}
 	public boolean arrowTouchInRow(Graphics g, int ic, int x, int y, boolean doubleClick, int modifiers){ //so assistant can do something in response to arrow touch; return true if the event is to stop there, i.e. be intercepted
-		Debugg.errln("arrow " + ic + " x " + x);
+		if (MesquiteEvent.rightClick(modifiers) && linkedMatrix(ic) != null && table!= null){
+			MesquitePopup popup = new MesquitePopup(table.getMatrixPanel());
+			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);
+			showMachine.addPopupChoices(popup, tree);
+			popup.showPopup(x, y);						
+		return true;
+		}
 		return false;
 	}
 
