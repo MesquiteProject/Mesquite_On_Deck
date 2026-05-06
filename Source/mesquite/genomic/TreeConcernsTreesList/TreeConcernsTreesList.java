@@ -29,6 +29,7 @@ import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
+import mesquite.lib.MesquiteTimer;
 import mesquite.lib.Notification;
 import mesquite.lib.NumberArray;
 import mesquite.lib.Pausable;
@@ -41,6 +42,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.MesquiteColorTable;
+import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lists.lib.TreeListAssistant;
 
@@ -68,6 +70,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	TreeVector treesBlock;
 	boolean suppressedByScript = false;
 	MesquiteBoolean shadeCells = new MesquiteBoolean(false);
+	MesquiteMenuItemSpec mmis;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		if (arguments !=null) {
@@ -90,7 +93,10 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Assessment of concern", makeCommand("setFlagger",  this), TreeFlagger.class);
 			mss.setSelected(flaggerName);
 		}
-//	addCheckMenuItem(null, "Color Cells", makeCommand("toggleShadeCells",  this), shadeCells); 
+		addMenuSeparator();
+		mmis = addMenuItem("(" + flaggerTask.getVeryShortName() + ")", null);
+		mmis.setEnabled(false);
+		//	addCheckMenuItem(null, "Color Cells", makeCommand("toggleShadeCells",  this), shadeCells); 
 		return true;
 	}
 	/** Returns whether or not it's appropriate for an employer to hire more than one instance of this module.  
@@ -110,7 +116,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		Snapshot temp = new Snapshot();
 		temp.addLine("suppress"); 
 		temp.addLine("setFlagger ", flaggerTask); 
-	//	temp.addLine("toggleShadeCells " + shadeCells.toOffOnString());
+		//	temp.addLine("toggleShadeCells " + shadeCells.toOffOnString());
 		temp.addLine("desuppress"); 
 		return temp;
 	}
@@ -122,6 +128,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			if (temp!=null) {
 				flaggerTask = temp;
 				flaggerName.setValue(flaggerTask.getName());
+				mmis.setName("(" + flaggerTask.getVeryShortName() +")");
+				resetContainingMenuBar();
 				if (okToCalc()){
 					doCalcs();
 					parametersChanged();
@@ -154,7 +162,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	}
 	public void setTableAndTreeBlock(MesquiteTable table, TreeVector trees){
 		treesBlock = trees;
-		
+
 		if (okToCalc())
 			doCalcs();
 	}
@@ -247,22 +255,30 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		MesquiteNumber mn = new MesquiteNumber();
 		MesquiteString expl = new MesquiteString();
 		flaggerTask.deassignCalculations();
+		MesquiteTimer[] timers = MesquiteTimer.makeTimers(5);
 		for (int ic=0; ic<numTrees; ic++) {
 			CommandRecord.tick("Assessing concerning branches; examining tree " + ic);
+			timers[0].start();
 			Tree tree = treesBlock.getTree(ic);
+			timers[0].end();
+			timers[1].start();
 			if (treeFlags != null)
 				treeFlags.clear();
+			timers[1].end();
+			timers[2].start();
 			treeFlags = flaggerTask.flagTree(tree, treesBlock, treeFlags);
+			timers[2].end();
+			timers[3].start();
 			String s = "";
 			if (treeFlags.getTreeFlag())
 				s = StringUtil.appendToList(s, "tree", ", ");
 			if (treeFlags.anyTaxonFlagsSet()){
 				long num = treeFlags.numTaxonFlagsSet();
 				if (num == 1)
-				s = StringUtil.appendToList(s, num + " taxon", ", ");
+					s = StringUtil.appendToList(s, num + " taxon", ", ");
 				else
 					s = StringUtil.appendToList(s, num + " taxa", ", ");
-		}
+			}
 			if (treeFlags.anyBranchFlagsSet()){
 				long num = treeFlags.numBranchFlagsSet();
 				if (num==1)
@@ -279,7 +295,9 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			//numberTask.calculateNumber(tree, mn, expl);
 			na.setValue(ic, mn);
 			explArray.setValue(ic, expl.getValue());
+			timers[3].end();
 		}
+		Debugg.errln(MesquiteTimer.summarize(timers));
 		na.placeMinimumValue(min);
 		na.placeMaximumValue(max);
 	}

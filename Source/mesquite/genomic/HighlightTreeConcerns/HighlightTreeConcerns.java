@@ -18,8 +18,6 @@ import java.util.*;
 
 import java.awt.*;
 
-import mesquite.align.lib.MultipleSequenceAligner;
-import mesquite.charMatrices.BasicDataWindowCoord.BasicDataWindowCoord;
 import mesquite.genomic.lib.TreeFlagger;
 import mesquite.genomic.lib.TreeFlags;
 import mesquite.lib.*;
@@ -38,13 +36,9 @@ import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
-import mesquite.lib.ui.MesquiteCursor;
-import mesquite.lib.ui.MesquiteMenu;
-import mesquite.lib.ui.MesquiteMenuItem;
+import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
-import mesquite.lib.ui.MesquiteTool;
-import mesquite.lib.ui.MesquiteWindow;
 
 /* ======================================================================== */
 public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
@@ -62,6 +56,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	String cloudColor = blue;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
+	MesquiteMenuItemSpec mmis;
 
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
@@ -92,6 +87,12 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		addItemToSubmenu(null, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
 		treeVectorHolder = findVectorHolder();
+		addMenuSeparator();
+		String fN = "";
+		if (flaggerTask != null)
+			fN = flaggerTask.getVeryShortName();
+		mmis = addMenuItem("(" + fN + ")", null);
+		mmis.setEnabled(false);
 		return true;
 	}
 	TreeVectorHolder findVectorHolder(){
@@ -153,6 +154,8 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 				flaggerTask = temp;
 				flaggerTask.setHiringCommand(cstC);
 				flaggerName.setValue(flaggerTask.getName());
+				mmis.setName("(" + flaggerTask.getVeryShortName() +")");
+				resetContainingMenuBar();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 				return flaggerTask;

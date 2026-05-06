@@ -19,12 +19,14 @@ package mesquite.genomic.FlagTreeByOutlierValue;
 
 import java.awt.Checkbox;
 import java.util.Vector;
+import java.util.zip.CRC32;
 
 import mesquite.genomic.lib.TreeFlagger;
 import mesquite.genomic.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.CommandRecord;
+import mesquite.lib.Debugg;
 import mesquite.lib.DoubleArray;
 import mesquite.lib.Listable;
 import mesquite.lib.MesquiteBoolean;
@@ -36,6 +38,7 @@ import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
+import mesquite.lib.MesquiteTimer;
 import mesquite.lib.Notification;
 import mesquite.lib.NumberArray;
 import mesquite.lib.Snapshot;
@@ -48,6 +51,7 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ListDialog;
+import mesquite.lib.ui.MesquiteMenuItemSpec;
 
 /* ======================================================================== */
 public class FlagTreeByOutlierValue extends TreeFlagger {
@@ -55,6 +59,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 	NumberForTree numberTask;
 	TreeVector treesBlock;
 	boolean calcsNeeded = true;
+//	MesquiteMenuItemSpec mmis;
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -74,6 +79,9 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 			if (!queryOptions())
 				return false;
 		}
+/*		addMenuSeparator();
+		mmis = addMenuItem("(" + getVeryShortName() + ")", null);
+		mmis.setEnabled(false); */
 		addMenuItem("Outlier Options...", new MesquiteCommand("queryOptions", this));
 		return true;
 	}
@@ -134,6 +142,8 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 			NumberForTree temp= (NumberForTree)replaceEmployee(NumberForTree.class, arguments, "Number for a tree", numberTask);
 			if (temp!=null) {
 				numberTask = temp;
+	/*			mmis.setName("(" + getVeryShortName() +")");
+				resetContainingMenuBar(); */
 				if (okToCalc()){
 					calcsNeeded = true;
 					parametersChanged();
@@ -180,15 +190,15 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 			parametersChanged(notification);
 		}
 	}
-	
+
 
 	/*.................................................................................................................*/
 	double[] treeValues;
 	boolean[] outliersKDE;
+	long previousChecksum = 0;
 	public void doCalcs(){
 		if (!okToCalc() || numberTask==null || treesBlock == null)
 			return;
-
 		int numTrees = treesBlock.size();
 		if (treeValues == null || treeValues.length != numTrees)
 			treeValues = new double[numTrees];
@@ -211,26 +221,44 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 	public void deassignCalculations(){
 		calcsNeeded = true;
 	}
-long treesVersion = 0;
+	long treesVersion = 0;
+	boolean checkChecksum = true;
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
-		if (tree == null)
-			return flags;
 		if (flags == null)
 			flags = new TreeFlags(tree);
 		else 
 			flags.reset(tree);
 		flags.clear();
+		if (tree == null || context == null)
+			return flags;
 		boolean recalc = calcsNeeded || outliersKDE == null;
-		recalc = treesBlock == null || context != treesBlock || treesVersion != context.getVersionNumber();
+		recalc = recalc || treesBlock == null || context != treesBlock || treesVersion != context.getVersionNumber();
+		long currentChecksum = 0;
+		if (!recalc && checkChecksum){
+			CRC32 crc32 = new CRC32();
+			crc32.reset();
+			context.getVersionsChecksum(crc32);
+			currentChecksum = crc32.getValue();
+			if (currentChecksum != previousChecksum)
+				recalc = true;
+			previousChecksum = currentChecksum;
+		}
 		treesBlock = context;
-    	if (recalc)
-    		doCalcs();
-    	treesVersion = context.getVersionNumber();
-    	int wT = context.whichTreeByForm(tree);
-  		if (outliersKDE != null && wT>= 0 && wT<outliersKDE.length && outliersKDE[wT])
-  			flags.setTreeFlag(true);
-    	
+		if (recalc) {
+			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
+				CRC32 crc32 = new CRC32();
+				crc32.reset();
+				context.getVersionsChecksum(crc32);
+				previousChecksum = crc32.getValue();
+			}
+			doCalcs();
+		}
+		treesVersion = context.getVersionNumber();
+		int wT = context.whichTreeByForm(tree);
+		if (outliersKDE != null && wT>= 0 && wT<outliersKDE.length && outliersKDE[wT])
+			flags.setTreeFlag(true);
+
 		return flags;
 
 	}
@@ -255,7 +283,9 @@ long treesVersion = 0;
 	}
 	/*.................................................................................................................*/
 	public String getVeryShortName() {
-		return "Outlier Value";
+		if (numberTask == null)
+			return "Outlier Value";
+		return "Outlier:" + numberTask.getVeryShortName();
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/

@@ -20,6 +20,7 @@ package mesquite.genomic.FlagTreeByTreeShrink;
 import java.awt.Button;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.zip.CRC32;
 
 import mesquite.genomic.lib.TreeFlagger;
 import mesquite.genomic.lib.TreeFlags;
@@ -64,12 +65,12 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		if (!MesquiteThread.isScripting())
 			if (!queryOptions())
 				return false;
-		
+
 		addMenuItem("TreeShrink Options...", new MesquiteCommand("queryOptions", this));
-	//	treeSourceTask = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");
-	return true;
+		//	treeSourceTask = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");
+		return true;
 	}
-	
+
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
@@ -112,7 +113,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
 		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
 		programBrowseButton.setActionCommand("programBrowse");
-		
+
 		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
 		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
 		SingleLineTextField kScalingField = dialog.addTextField("kScaling (\"a, b\"): ", kScaling, 12);
@@ -197,45 +198,59 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 	public void changed(Object caller, Object obj, Notification notification){
 		parametersChanged();
 	}
-*/
-	
+	 */
+
 	Bits[] flaggedTerminals;
 	TreeVector treesUsed;
 	long treesVersion;
-	  int whichTree(Tree target, TreeVector trees){
-			for (int i = 0; i< trees.size(); i++){
-				MesquiteTree treeI = (MesquiteTree)trees.elementAt(i);
-				if (treeI.equalsTopology((MesquiteTree)target, true))
-					return i;
-			}
-			return -1;
-	 }
-	  boolean recalculationNeeded = true;
-		public void deassignCalculations(){
+	int whichTree(Tree target, TreeVector trees){
+		for (int i = 0; i< trees.size(); i++){
+			MesquiteTree treeI = (MesquiteTree)trees.elementAt(i);
+			if (treeI.equalsTopology((MesquiteTree)target, true))
+				return i;
 		}
+		return -1;
+	}
+	boolean recalculationNeeded = true;
+	boolean checkChecksum = true;
+	long previousChecksum = 0;
+	public void deassignCalculations(){
+		recalculationNeeded = true;
+	}
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
-		
+
 		if (tree == null) {
-			//Debugg.errln("FLAG TREE NO TREE");
 			return flags;
 		}
 		else if ( context == null) {
-			//Debugg.errln("FLAG TREE NO VECTOR ");
 			return flags;
 		}
 		if (flags == null)
 			flags = new TreeFlags(tree);
 		else 
 			flags.reset(tree);
-		
-		/* 
-		 * -- if this is a new treevector, add listener 
-		 * -- cache results and recalculate only if context changes or tree changes
-		 * */
-		boolean recalc = recalculationNeeded || flaggedTerminals == null;
-		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
+
+		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
+		long currentChecksum = 0;
+		if (!recalc && checkChecksum){
+			CRC32 crc32 = new CRC32();
+			crc32.reset();
+			context.getVersionsChecksum(crc32);
+			currentChecksum = crc32.getValue();
+			if (currentChecksum != previousChecksum)
+				recalc = true;
+			previousChecksum = currentChecksum;
+		}
+
+
 		if (recalc) {
+			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
+				CRC32 crc32 = new CRC32();
+				crc32.reset();
+				context.getVersionsChecksum(crc32);
+				previousChecksum = crc32.getValue();
+			}
 			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha, kValue, kScaling);
 		}
 		treesUsed = context;
@@ -244,19 +259,19 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			Debugg.errln("TREESHRINK found nothing ");
 		}
 		else {
-		int wT = context.whichTreeByForm(tree);
-		if (wT >=0){
-			
-			for (int iT = 0; iT<tree.getNumTaxa(); iT++){
-				if (flaggedTerminals[wT].isBitOn(iT)) {
+			int wT = context.whichTreeByForm(tree);
+			if (wT >=0){
+
+				for (int iT = 0; iT<tree.getNumTaxa(); iT++){
+					if (flaggedTerminals[wT].isBitOn(iT)) {
 						flags.setTaxonFlag(iT, true);
+					}
 				}
 			}
+			else Debugg.errln("TREE NOT FOUND ");
+			recalculationNeeded = false;
 		}
-		else Debugg.errln("TREE NOT FOUND ");
-		recalculationNeeded = false;
-		}
-    	
+
 		return flags;
 
 	}
