@@ -18,6 +18,7 @@ package mesquite.genomic.FlagTreeByPhyloPyPruner;
 
 
 import java.awt.Button;
+import java.awt.Checkbox;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -53,7 +54,7 @@ import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
 public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener {
-	double alpha = 0.05;
+	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(false);
 	int kValue = 0;
 	String kScaling=null;
 
@@ -74,7 +75,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", StringUtil.tokenize(phyloPyPrunerPath));  
-		StringUtil.appendXMLTag(buffer, 2, "alpha", alpha);  
+		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
 		StringUtil.appendXMLTag(buffer, 2, "kValue", kValue);  
 		StringUtil.appendXMLTag(buffer, 2, "kScaling", kScaling);  
 		return buffer.toString();
@@ -83,8 +84,13 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
 			phyloPyPrunerPath = parser.getFirstToken(content);
+			
 		}
-		if ("alpha".equalsIgnoreCase(tag)){
+		if ("useSelectedTaxaAsOutgroups".equalsIgnoreCase(tag)){
+			useSelectedTaxaAsOutgroups.setFromTrueFalseString(content);
+		}
+
+/*		if ("alpha".equalsIgnoreCase(tag)){
 			alpha = MesquiteDouble.fromString(content);
 		}
 		if ("kValue".equalsIgnoreCase(tag)){
@@ -93,7 +99,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		if ("kScaling".equalsIgnoreCase(tag)){
 			kScaling = parser.getFirstToken(content);
 		}
-	}
+*/	}
 	/*.................................................................................................................*/
 	SingleLineTextField phyloPyPrunerPathField;
 
@@ -109,18 +115,20 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				+ "kScaling: If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'  <br>");
 */
 		dialog.addLabel("PhyloPyPruner Options");
-		phyloPyPrunerPathField = dialog.addTextField ("Path to run_treeshrink.py:", phyloPyPrunerPath, 40, true);
+		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
 		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
 		programBrowseButton.setActionCommand("programBrowse");
+		Checkbox useSelectedTaxaAsOutgroupsField = dialog.addCheckBox("use selected taxa as outgroups",useSelectedTaxaAsOutgroups.getValue() );
 		
-		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
+/*		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
 		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
 		SingleLineTextField kScalingField = dialog.addTextField("kScaling (\"a, b\"): ", kScaling, 12);
-
+*/
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
-			double alphaTemp = alphaField.getValue();
+			useSelectedTaxaAsOutgroups.setValue(useSelectedTaxaAsOutgroupsField.getState());
+/*			double alphaTemp = alphaField.getValue();
 			if (MesquiteDouble.isCombinable(alphaTemp))
 				alpha=alphaTemp;
 			int kValueTemp = kValueField.getValue();
@@ -128,6 +136,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				kValue=kValueTemp;
 			kScaling = kScalingField.getText();
 			kScaling = StringUtil.removeCharacters(kScaling, "\"'");
+			*/
 			recalculationNeeded = true;   // this provokes a recalculation
 			storePreferences();
 		}
@@ -149,9 +158,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
-		temp.addLine("alpha " + alpha);
-		temp.addLine("kScaling " + kScaling);
-		temp.addLine("kValue " + kValue);
+		temp.addLine("useSelectedTaxaAsOutgroups " + useSelectedTaxaAsOutgroups.getValue());
 		return temp;
 	}
 
@@ -163,15 +170,16 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 					parametersChanged();
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets alpha.", "[decimal number]", commandName, "alpha")) {
+		else if (checker.compare(this.getClass(), "Sets useSelectedTaxaAsOutgroups.", "[boolean]", commandName, "useSelectedTaxaAsOutgroups")) {
+			boolean previousValue = useSelectedTaxaAsOutgroups.getValue();
+			useSelectedTaxaAsOutgroups.setFromTrueFalseString(arguments);
 			double temp = MesquiteDouble.fromString(arguments);
-			if (MesquiteDouble.isCombinable(temp) && temp != alpha){
-				alpha = temp; 
+			if (useSelectedTaxaAsOutgroups.getValue() != previousValue){
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets kScaling.", "[string, e.g. 5,2]", commandName, "kScaling")) {
+/*		else if (checker.compare(this.getClass(), "Sets kScaling.", "[string, e.g. 5,2]", commandName, "kScaling")) {
 			String temp = arguments;
 			if (temp!=null && temp.equalsIgnoreCase(kScaling)){
 				kScaling = temp; 
@@ -187,7 +195,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 					parametersChanged();
 			}
 		}
-		else
+*/		else
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
 	}
@@ -236,7 +244,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		boolean recalc = recalculationNeeded || flaggedTerminals == null;
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		if (recalc) {
-			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  alpha, kValue, kScaling);
+			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue());
 		}
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();

@@ -78,6 +78,7 @@ public class PhyloPyPrunerUtil {
 		String treeFileName = null;
 		StringBuffer outputBuffer = new StringBuffer();
 		FileInterpreterI exporter=null;	
+		boolean exportedSome = false;
 		
 		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),ownerModule.getName(), "Exporting data and trees", treeVector.size(), true);
 		if (progIndicator!=null){
@@ -90,14 +91,12 @@ public class PhyloPyPrunerUtil {
 			for (int iTree = 0; iTree < treeVector.size(); iTree++) {
 				tree = (Tree)treeVector.elementAt(iTree);
 				if (!(tree instanceof MesquiteTree)) {
-					if (progIndicator!=null) progIndicator.goAway();
-					return false;
+					continue;
 				}
 				MesquiteTree mTree = (MesquiteTree)tree;
 				CharacterData cData = mTree.findLinkedMatrix(ownerModule.getProject());
 				if (cData== null || !(cData instanceof MolecularData)) {
-					if (progIndicator!=null) progIndicator.goAway();
-					return false;
+					continue;
 				}
 				MolecularData mData = (MolecularData)cData;
 				Taxa taxa = mData.getTaxa();
@@ -114,11 +113,12 @@ public class PhyloPyPrunerUtil {
 					else
 						exporter = (FileInterpreterI)ownerModule.hireNamedEmployee(FileInterpreterI.class, "#InterpretFastaProtein");
 				saveFastaFile(exporter, mData, directoryPath + MesquiteFile.fileSeparator, matrixFileName); 
+				exportedSome=true;
 				progIndicator.setCurrentValue(iTree);
 			}
 		}
 		if (progIndicator!=null) progIndicator.goAway();
-		return true;
+		return exportedSome;
 	}
 	static boolean scriptBased = true;
 	/*.................................................................................................................*/
@@ -137,7 +137,7 @@ public class PhyloPyPrunerUtil {
 		return null;
 	}
 	/*.................................................................................................................*/
-	public static String runPhyloPyPruner(MesquiteModule ownerModule,TreeVector trees, String phyloPyPrunerPath, double alpha, int kValue, String kScaling) {
+	public static String runPhyloPyPruner(MesquiteModule ownerModule,TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups) {
 		Random rng  = new Random(System.currentTimeMillis());
 
 		String directoryPath = ownerModule.createSupportDirectory();
@@ -152,15 +152,14 @@ public class PhyloPyPrunerUtil {
 		if (!exportInputFiles(ownerModule, filesToAnalyzeDirectoryPath, trees))
 			return null;
 		
-		boolean selectedTaxaAsOutgroups = true;
 		String outgroupList = "";
-		if (selectedTaxaAsOutgroups)
+		if (useSelectedTaxaAsOutgroups)
 			outgroupList = getSelectedTaxaList(trees);
 		
 		
 //		String outputFilePrefix = "output";
-		String outputFilePrefix = "output" + MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
-		String outputFilePath = directoryPath + MesquiteFile.fileSeparator + "trees_treeshrink" + MesquiteFile.fileSeparator + outputFilePrefix+".txt";
+//		String outputFilePrefix = "output" + MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+		String outputFilePath = null;
 
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(ownerModule.getProject(), "PhyloPyPruner in progress");
@@ -185,25 +184,31 @@ public class PhyloPyPrunerUtil {
 			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
 			StringBuffer shellScript = new StringBuffer(1000);
 			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
+			shellScript.append("set -e"+StringUtil.lineEnding());
+
 			//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.protectForShellScript(phyloPyPrunerPath) + " "+phyloPyPrunerOptions+StringUtil.lineEnding());
+			shellScript.append("echo \"after PhyloPyPruner\" > afterPhyloPyPruner.txt "+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
+			shellScript.append("echo \"after Remove Command\" > afterRemove.txt "+StringUtil.lineEnding());
 
 			String scriptPath = directoryPath +MesquiteFile.fileSeparator +"phyloPyPrunerScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
 			MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
 			//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
 
-			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "PhyloPyPruner", outputFilePaths, null, null, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "PhyloPyPruner", null, null, null, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
 			success = scriptRunner.executeInShell();
 			if (success)
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 		} else {
-			String phyloPyPrunerOptions = "-t " + " -O " + outputFilePrefix + " -q " + MesquiteDouble.toString(alpha);
-			if (kValue>0)
+			String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
+			if (StringUtil.notEmpty(outgroupList))
+				phyloPyPrunerOptions += " --outgroup " + outgroupList;
+/*			if (kValue>0)
 				phyloPyPrunerOptions +=  " -k  " + kValue;
 			if (StringUtil.notEmpty(kScaling))
 				phyloPyPrunerOptions +=  " -s  \'" + kScaling+"\'";
-
+*/
 			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, phyloPyPrunerPath, phyloPyPrunerOptions,"PhyloPyPruner", null, null, null, true, true, true, false);
 			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
 			success = externalProcessManager.executeInShell();
@@ -214,8 +219,10 @@ public class PhyloPyPrunerUtil {
 
 
 		if (success) {
-			if (progressIndicator.isAborted())
+			if (progressIndicator.isAborted()) {
 				ownerModule.logln("Stopped by user\n");
+				return null;
+			}
 			progressIndicator.goAway();
 			return outputDirectoryPath;
 		}
@@ -230,6 +237,7 @@ public class PhyloPyPrunerUtil {
 		String alignmentDirectoryPath = outputDirectoryPath+MesquiteFile.fileSeparator+ "output_alignments";
 
 		File directory = new File(alignmentDirectoryPath);
+		boolean foundFiles = false;
 		if (directory.exists() && directory.isDirectory()) {
 			String[] files = directory.list();
 			for (int i=0; i<files.length; i++) { // going through the folders and finding the ace files
@@ -250,6 +258,7 @@ public class PhyloPyPrunerUtil {
 								subParser.setString(line);
 								String token = subParser.getFirstToken();
 								if (StringUtil.notEmpty(token) && token.equals(">")) {  // a header line
+									foundFiles=true;
 									token = subParser.getNextToken();  // this should be the taxon name
 									int taxonNumber = taxa.getTaxonNumberFromName(token);
 									if (treeNumber<flaggedTerminals.length && taxonNumber>=0 && taxonNumber<flaggedTerminals[treeNumber].getSize()) {
@@ -265,6 +274,8 @@ public class PhyloPyPrunerUtil {
 				}
 			}
 		}
+		if (!foundFiles)
+			return null;
 		return flaggedTerminals;
 	}
 	
@@ -284,15 +295,15 @@ public class PhyloPyPrunerUtil {
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
-	public static Bits[] getSequencesToRemoveFromRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling){
+	public static Bits[] getSequencesToRemoveFromRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, boolean useSelectedTaxaAsOutgroups){
 		if (trees == null)
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		
 
-		String outputFolderPath = runPhyloPyPruner(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling);
-		if (outputFolderPath==null)
+		String outputFolderPath = runPhyloPyPruner(ownerModule, trees, treeShrinkPath, useSelectedTaxaAsOutgroups);
+		if (StringUtil.blank(outputFolderPath))
 			return null;
 		
 		return storeFlaggedTerminals(ownerModule.getProject(), outputFolderPath+MesquiteFile.fileSeparator+"phylopypruner_output", trees, trees.getTaxa(), numTaxa);
