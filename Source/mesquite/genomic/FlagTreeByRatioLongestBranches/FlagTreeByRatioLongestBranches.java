@@ -44,6 +44,7 @@ import mesquite.lib.ui.ListDialog;
 /* ======================================================================== */
 public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 	boolean unrooted = true;
+	boolean ignoreRootDaughters = false;
 	double thresholdRatio = 5.0;
 
 	/*.................................................................................................................*/
@@ -59,6 +60,7 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
 		temp.addLine("unrooted " + unrooted);
+		temp.addLine("ignoreRootDaughters " + ignoreRootDaughters);
 		temp.addLine("thresholdRatio " + thresholdRatio);
 		return temp;
 	}
@@ -69,11 +71,13 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Flag by Branch Length Ratio",buttonPressed);  
 		DoubleField threshF = dialog.addDoubleField("Threshold ratio to be concerning", thresholdRatio, 6, 1.0, 1000);
 		Checkbox unrootedCB = dialog.addCheckBox("Treat tree as unrooted", unrooted);
+		Checkbox ignoreRootDaughtersCB = dialog.addCheckBox("If rooted, ignore daughters of root", ignoreRootDaughters);
 
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			unrooted = unrootedCB.getState();
+			ignoreRootDaughters = ignoreRootDaughtersCB.getState();
 			thresholdRatio = threshF.getValue();
 		}
 		dialog.dispose();
@@ -92,6 +96,15 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			if (temp != unrooted){
 				unrooted = temp; 
+				if (!MesquiteThread.isScripting()){
+					parametersChanged();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets whether to treat trees as unrooted.", "[true or false]", commandName, "ignoreRootDaughters")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != ignoreRootDaughters){
+				ignoreRootDaughters = temp; 
 				if (!MesquiteThread.isScripting()){
 					parametersChanged();
 				}
@@ -133,7 +146,7 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 
     	MesquiteDouble longest = new MesquiteDouble();
     	MesquiteDouble secondLongest = new MesquiteDouble();
-    	TreeUtil.getLongestBranches(tree, tree.getRoot(), longestBranches, longest, secondLongest, unrooted);
+    	TreeUtil.getLongestBranches(tree, tree.getRoot(), longestBranches, longest, secondLongest, unrooted, ignoreRootDaughters);
     	if (longest.isCombinable() && secondLongest.isCombinable() && secondLongest.getValue() != 0){
 		double ratio = longest.getValue()/secondLongest.getValue();
 		
