@@ -49,6 +49,8 @@ import mesquite.lib.tree.TreeDecorator;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayExtraMW;
+import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ColorRecord;
 import mesquite.lib.ui.MesquiteColorTable;
@@ -89,7 +91,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 		numberTaskName = new MesquiteString(numberTask.getName());
 
 		traces = new Vector();
-		makeMenu("Taxon_Values_(LM)");
+		makeMenu("Taxon_w_Matrix");
 		resetContainingMenuBar();
 		if (numModulesAvailable(NumberForTaxonAndMatrix.class)>1){
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Value for Taxa", nfntC, NumberForTaxonAndMatrix.class);
@@ -275,7 +277,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 
 /* ======================================================================== */
 
-class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
+class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements TreeDisplayExtraMW{
 	private MesquiteTree myTree;
 	TaxonBoxesValuesLinkedMatrix vModule;
 	public TDLegendWithColors vLegend;
@@ -284,6 +286,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 	double minValue, maxValue;
 	static Color lilac;
 	int boxSize = 10;
+	TreeDrawing oldTreeDrawing = null;
 	static {
 		lilac = new Color(210, 170, 255);
 	}
@@ -293,6 +296,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 		if (treeDisplay != null) {
 			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
 				treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
+				oldTreeDrawing = treeDisplay.getTreeDrawing();
 		}
 }
 	/*.................................................................................................................*/
@@ -324,7 +328,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 		holding = true;
 		linkedMatrixExists = false;
 		if (myTree == null) {
-			System.out.println("tree null in Values for Taxa with Matrix calculations");
+			//System.out.println("tree null in Values for Taxa with Matrix calculations");
 		}
 		else {
 			CharacterData data = myTree.findLinkedMatrix(vModule.getProject());
@@ -356,9 +360,9 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 				minValue = min.getDoubleValue();
 				maxValue = max.getDoubleValue();			
 			}
-			else
-				Debugg.errln("no linked matrix found");
-			
+			else {
+				//Debugg.errln("no linked matrix found");
+			}
 			holding = false;
 			treeDisplay.pleaseUpdate(false);
 			if (vLegend!=null) {
@@ -388,12 +392,13 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
 		int it = treeDisplay.getTreeDrawing().findTerminalBox(tree, x, y, boxSize);
 		if (it>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", numArray.toString(it) + " — " +  vModule.numberTask.getNameAndParameters() );
+			vModule.containerOfModule().setAnnotation("", numArray.toString(it) + " — " +  vModule.numberTask.getNameAndParameters() + " in " + tree.getTaxa().getTaxonName(it) );
 	}
 	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
 	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
-		if (M>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation(numArray.toString(M) + " — " +  vModule.numberTask.getNameAndParameters(), "");
+		if (M>=0 && numArray != null){
+			vModule.containerOfModule().setAnnotation("", numArray.toString(M) + " — " +  vModule.numberTask.getNameAndParameters()  + " in " + tree.getTaxa().getTaxonName(M));
+		}
 	}
 	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
 	public void cursorExitTaxon(Tree tree, int M, Graphics g){
@@ -446,6 +451,11 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra {
 	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
 		boolean toShow = false;
 		if (!holding) {
+			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
+			if (oldTreeDrawing != treeDisplay.getTreeDrawing()){
+				treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
+			oldTreeDrawing = treeDisplay.getTreeDrawing();
+			}
 			if (vModule.showLegend() && vLegend==null) {
 				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
 				addPanelPlease(vLegend);
