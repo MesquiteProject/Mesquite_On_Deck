@@ -140,8 +140,10 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*geneTaxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(geneTaxa, itr);
+			if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>2){
 			outputBuffer.append(getTreeString(geneTree, speciesTaxa)); 
 			outputBuffer.append(StringUtil.lineEnding());
+			}
 		}
 		MesquiteFile.putFileContents(rootDir + unique+"genes.tre", outputBuffer,false);
 		writeExtraFiles(rootDir + unique, speciesTaxa, geneTaxa);
