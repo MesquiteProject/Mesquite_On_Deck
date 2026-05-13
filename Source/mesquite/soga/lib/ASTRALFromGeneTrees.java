@@ -190,6 +190,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		}
 		else
 			showSupportDirectory();
+		showSupportDirectory();
 		if (!MesquiteTrunk.developmentMode)
 			deleteSupportDirectory(); 
 
