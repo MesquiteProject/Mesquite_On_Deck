@@ -30,13 +30,13 @@ public class ASTRALLiaison {
 	String builtinVersion;
 	String astralPath = ""; 
 	String alternativeManualPath ="";
-	MesquiteModule ownerModule;
+	ASTRALFromGeneTrees ownerModule;
 	
 	String versionCodeName;
 	String versionPublicName;
 	public int numThreads = 1;
 	
-	public ASTRALLiaison(MesquiteModule ownerModule, String versionCodeName, String versionPublicName) {
+	public ASTRALLiaison(ASTRALFromGeneTrees ownerModule, String versionCodeName, String versionPublicName) {
 		this.ownerModule = ownerModule;
 		this.versionCodeName = versionCodeName;
 		this.versionPublicName = versionPublicName;
@@ -68,7 +68,8 @@ public class ASTRALLiaison {
 		if (!StringUtil.blank(alternativeManualPath))
 			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
-		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
+		if (ownerModule.multiThreaded())
+			StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -92,7 +93,8 @@ public class ASTRALLiaison {
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
 		
-		threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
+		if (ownerModule.multiThreaded())
+			threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
 		
 		dialog.addLabel("[This is an early draft of ASTRAL communication.]");
 		if (ownerModule instanceof ASTRALFromGeneTrees)
@@ -106,6 +108,7 @@ public class ASTRALLiaison {
 			alternativeManualPath = appChooser.getManualPath(); //for preference writing
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
+			if (ownerModule.multiThreaded())
 			numThreads = threadsField.getValue();
 			ownerModule.storePreferences();
 		}

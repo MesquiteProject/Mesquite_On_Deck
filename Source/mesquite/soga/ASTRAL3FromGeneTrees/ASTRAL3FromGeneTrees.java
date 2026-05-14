@@ -39,9 +39,14 @@ public class ASTRAL3FromGeneTrees extends ASTRALFromGeneTrees {
 		return command;
 	}
 	protected String executionArguments(String geneTreesPath, String outputPath) {
-		String command = "  -i " + geneTreesPath+ " -t " + getNumThreads() + " -o " + outputPath;
+		String command = "  -i " + geneTreesPath+ " -t 8 " + " -o " + outputPath;
 		return command;
 	}
+	/*.................................................................................................................*/
+	protected boolean multiThreaded(){
+		return false;
+	}
+
 	protected Taxa getGeneTaxa(Taxa speciesTaxa){
 		return speciesTaxa;
 	}

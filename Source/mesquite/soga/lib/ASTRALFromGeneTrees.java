@@ -99,6 +99,11 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			storePreferences();
 	}
 	/*.................................................................................................................*/
+	protected boolean multiThreaded(){
+		return true;
+	}
+
+	/*.................................................................................................................*/
 	protected int getNumThreads(){
 		if (liaison == null)
 			return 1;
@@ -190,7 +195,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		}
 		else
 			showSupportDirectory();
-		showSupportDirectory();
+	//	showSupportDirectory();
 		if (!MesquiteTrunk.developmentMode)
 			deleteSupportDirectory(); 
 
