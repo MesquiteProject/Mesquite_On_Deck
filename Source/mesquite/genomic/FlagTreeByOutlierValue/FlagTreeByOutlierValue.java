@@ -255,8 +255,8 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 			doCalcs();
 		}
 		treesVersion = context.getVersionNumber();
-		int wT = context.whichTreeByForm(tree);
-		if (outliersKDE != null && wT>= 0 && wT<outliersKDE.length && outliersKDE[wT])
+		int whichTree = context.whichTreeByForm(tree);
+		if (outliersKDE != null && whichTree>= 0 && whichTree<outliersKDE.length && outliersKDE[whichTree])
 			flags.setTreeFlag(true);
 
 		return flags;
