@@ -24,15 +24,19 @@ import mesquite.lib.CommandRecord;
 import mesquite.lib.Debugg;
 import mesquite.lib.EmployeeNeed;
 import mesquite.lib.MesquiteBoolean;
+import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteFlag;
 import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.MesquiteTimer;
+import mesquite.lib.NameReference;
 import mesquite.lib.Notification;
 import mesquite.lib.NumberArray;
+import mesquite.lib.ObjectArray;
 import mesquite.lib.Pausable;
 import mesquite.lib.Snapshot;
 import mesquite.lib.StringArray;
@@ -95,6 +99,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			mss.setSelected(flaggerName);
 		}
 		addMenuSeparator();
+		addMenuItem("Mark Trees with Concerns", makeCommand("markConcerns", this));
+		addMenuSeparator();
 		mmis = addMenuItem("(" + flaggerTask.getVeryShortName() + ")", null);
 		mmis.setEnabled(false);
 		//	addCheckMenuItem(null, "Color Cells", makeCommand("toggleShadeCells",  this), shadeCells); 
@@ -132,7 +138,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 				mmis.setName("(" + flaggerTask.getVeryShortName() +")");
 				resetContainingMenuBar();
 				if (okToCalc()){
-					doCalcs();
+					doCalcs(false);
 					parametersChanged();
 				}
 				return temp;
@@ -146,6 +152,16 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 				parametersChanged();
 			}
 		}
+		else if (checker.compare(this.getClass(), "Attaches concerns to trees", "[]", commandName, "markConcerns")) {
+			if (okToCalc()){
+				String color = MesquiteString.queryString(containerOfModule(), "Hex value of color", "Set current color as a hex string (e.g., red would be #ff0000):", cloudColor);
+				if (!StringUtil.blank(color)){
+					cloudColor = color;
+					doCalcs(true);
+					parametersChanged();
+				}
+			}
+		}
 		else if (checker.compare(this.getClass(), "Suppresses calculation", null, commandName, "suppress")) {
 			suppressedByScript = true;
 		}
@@ -153,7 +169,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			if (suppressedByScript){
 				suppressedByScript = false;
 				outputInvalid();
-				doCalcs();
+				doCalcs(false);
 				parametersChanged();
 			}
 		}
@@ -161,11 +177,12 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
 	}
+	String cloudColor = "#ff0000";
 	public void setTableAndTreeBlock(MesquiteTable table, TreeVector trees){
 		treesBlock = trees;
 
 		if (okToCalc() && !MesquiteThread.isScripting())
-			doCalcs();
+			doCalcs(false);
 	}
 	public String getTitle() {
 		if (flaggerTask==null)
@@ -185,7 +202,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	/** to ask a Pausable to unpause (i.e. to resume regular activity)*/
 	public void unpause() {
 		paused = false;
-		doCalcs();
+		doCalcs(false);
 		parametersChanged(null);
 	}
 	/*.................................................................................................................*/
@@ -212,7 +229,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			return;
 		if (okToCalc()){
 			outputInvalid();
-			doCalcs();
+			doCalcs(false);
 			parametersChanged(notification);
 		}
 	}
@@ -220,7 +237,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (okToCalc()){
 			outputInvalid();
-			doCalcs();
+			doCalcs(false);
 			parametersChanged(notification);
 		}
 	}
@@ -240,12 +257,26 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	MesquiteNumber min = new MesquiteNumber();
 	MesquiteNumber max = new MesquiteNumber();
 	TreeFlags treeFlags;
+
+	boolean anyTreesWithSuffixMark(String flagName, int suffix){
+		int numTrees = treesBlock.size();
+		for (int ic=0; ic<numTrees; ic++) {
+			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);
+			if (tree.getAttachment(flagName + "." + suffix, MesquiteFlag.class) != null)
+				return true;
+
+			ObjectArray flagMarkings = tree.getAssociatedObjects(NameReference.getNameReference(flagName + "." + suffix));
+			if (flagMarkings != null)
+				return true;
+		}
+		return false;
+	}
+
 	/*.................................................................................................................*/
-	public void doCalcs(){
+	public void doCalcs(boolean markTrees){
 		if (!okToCalc() || flaggerTask==null || treesBlock == null)
 			return;
 		outputInvalid();
-
 		int numTrees = treesBlock.size();
 		na.deassignArrayToInteger();
 		na.resetSize(numTrees);
@@ -253,15 +284,63 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		resultsArray.resetSize(numTrees);
 		explArray.deassignArray();
 		resultsArray.deassignArray();
+		String flagName = "flag." + flaggerTask.flagToken();
+		int suffix = 1;
+		while (anyTreesWithSuffixMark(flagName, suffix)){
+			suffix++;
+		}
+		flagName += "." + suffix;
 		MesquiteNumber mn = new MesquiteNumber();
 		MesquiteString expl = new MesquiteString();
 		flaggerTask.deassignCalculations();
 		for (int ic=0; ic<numTrees; ic++) {
 			CommandRecord.tick("Assessing concerning branches; examining tree " + ic);
-			Tree tree = treesBlock.getTree(ic);
+			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);
+
 			if (treeFlags != null)
 				treeFlags.clear();
 			treeFlags = flaggerTask.flagTree(tree, treesBlock, treeFlags);
+			
+			//======== marking trees if requested ========
+			if (markTrees){
+				tree.setActiveIncrementVersion(false);
+				NameReference nr = tree.makeAssociatedObjects(flagName);  //Debugg.println NOTE: This will increment tree version, and thus cause recalculation
+				ObjectArray flagMarkings = tree.getAssociatedObjects(nr);
+				//make marks from all flags
+				if (treeFlags.anyBranchFlagsSet()){
+					Debugg.errln("branch flags set");
+					for (int node = 0; node<flagMarkings.getSize(); node++){
+						if (treeFlags.isBranchFlagOn(node)){
+							Debugg.errln("flags set for node " + node);
+							MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
+							flagMarkings.setValue(node, mflag);
+						}
+					}
+				}
+				if (treeFlags.anyTaxonFlagsSet()){
+					Debugg.errln("tip flags set");
+					for (int node = 0; node<flagMarkings.getSize(); node++){
+						int it = tree.taxonNumberOfNode(node);
+						if (treeFlags.isTaxonFlagOn(it)){
+							Debugg.errln("flags set for taxon " + it);
+							MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
+							mflag.setAtNode(true);
+							flagMarkings.setValue(node, mflag);
+						}
+					}
+				}
+				//also mark tree itself
+				if (treeFlags.anyFlagsSet()){
+					MesquiteFlag mflag = new MesquiteFlag(0, flagName, cloudColor, "Flag: " + flaggerTask.getName(), MesquiteDouble.unassigned);
+					tree.attachIfUniqueName(mflag);
+					if (treeFlags.getTreeFlag())
+						mflag.setBits(1);
+				}
+				tree.setActiveIncrementVersion(true); 
+
+			}
+			//========================================
+
 			String s = "";
 			if (treeFlags.getTreeFlag())
 				s = StringUtil.appendToList(s, "tree", ", ");

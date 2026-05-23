@@ -70,7 +70,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	//	treeSourceTask = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");
 	return true;
 	}
-	
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "PhyPyPrun";
+	}
+
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);

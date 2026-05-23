@@ -163,6 +163,9 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 		return flags;
 
 	}
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "BrLgthR";
+	}
 
 	/*.................................................................................................................*/
 	/** returns whether this module is requesting to appear as a primary choice */

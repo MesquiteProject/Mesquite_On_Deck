@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.genomic.FlagTreeByBoolean;
+package mesquite.genomic.FlagTreeByValueBoolean;
 /*~~  */
 
 
@@ -54,7 +54,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 
 /* ======================================================================== */
-public class FlagTreeByBoolean extends TreeFlagger {
+public class FlagTreeByValueBoolean extends TreeFlagger {
 	BooleanForTree numberTask;
 	TreeVector treesBlock;
 	boolean calcsNeeded = true;
@@ -87,6 +87,11 @@ public class FlagTreeByBoolean extends TreeFlagger {
 		addMenuItem("Boolean Options...", new MesquiteCommand("queryOptions", this));
 		return true;
 	}
+	
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "VBool";
+	}
+
 	/*.................................................................................................................*/
 	public Class getHireSubchoice(){
 		return BooleanForTree.class;

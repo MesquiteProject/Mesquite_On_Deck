@@ -85,7 +85,11 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 		addMenuItem("Outlier Options...", new MesquiteCommand("queryOptions", this));
 		return true;
 	}
-	/*.................................................................................................................*/
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "Outlier";
+	}
+
+	/*.................................................................................................................*
 	public Class getHireSubchoice(){
 		return NumberForTree.class;
 	}

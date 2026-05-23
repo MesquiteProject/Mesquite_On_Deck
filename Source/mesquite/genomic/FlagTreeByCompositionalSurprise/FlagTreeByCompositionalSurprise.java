@@ -24,6 +24,7 @@ import java.util.zip.CRC32;
 
 import mesquite.categ.lib.CategoricalState;
 import mesquite.categ.lib.DNAData;
+import mesquite.categ.lib.DNAState;
 import mesquite.genomic.lib.TreeFlagger;
 import mesquite.genomic.lib.TreeFlags;
 import mesquite.lib.Bits;
@@ -59,8 +60,6 @@ import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
-import java.util.Arrays;
-import java.util.Random;
 
 /* ======================================================================== */
 public class FlagTreeByCompositionalSurprise extends TreeFlagger {
@@ -77,6 +76,13 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 		}
 		addMenuItem("Surprise Options...", new MesquiteCommand("queryOptions", this));
 		return true;
+	}
+	/*.................................................................................................................*/
+	public boolean loadModule() {
+		return false;  
+	}
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "CompSurprise";
 	}
 
 	/*.................................................................................................................*/
@@ -168,40 +174,42 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 
 
 
-	    // Log-factorial helper to prevent overflow for large n
-	    private static double logFactorial(int n) {
-	        double logSum = 0;
-	        for (int i = 1; i <= n; i++) {
-	            logSum += Math.log(i);
-	        }
-	        return logSum;
-	    }
+	// Log-factorial helper to prevent overflow for large n
+	private static double logFactorial(int n) {
+		double logSum = 0;
+		for (int i = 1; i <= n; i++) {
+			logSum += Math.log(i);
+		}
+		return logSum;
+	}
 
-	    /**
-	     * Calculates the Probability Mass Function (PMF).
-	     */
-	    public static double multinomial(int[] counts, double[] probs) {
-	    	
-	        int n = Arrays.stream(counts).sum();
-	        if (n == 0)
-	        	Debugg.errln("EMPTY COUNTS");
-	        double logProb = logFactorial(n);
-	        
-	        for (int i = 0; i < counts.length; i++) {
-	        	if (probs[i]==0){
-	        		if (counts[i]>0)
-	        		return 0.0;
-	        	}
-	        	else {
-	        	logProb -= logFactorial(counts[i]);
-	            logProb += counts[i] * Math.log(probs[i]);
-	        	}
-	        }
-	        return Math.exp(logProb);
-	    }
+	/**
+	 * Calculates the Probability Mass Function (PMF).
+	 */
+	public static double multinomial(int[] counts, double[] probs) {
 
-	    
-	
+		int n = 0;
+		for (int i = 0; i<counts.length; i++)
+			n += counts[i];
+		if (n == 0)
+			Debugg.errln("EMPTY COUNTS");
+		double logProb = logFactorial(n);
+
+		for (int i = 0; i < counts.length; i++) {
+			if (probs[i]==0){
+				if (counts[i]>0)
+					return 0.0;
+			}
+			else {
+				logProb -= logFactorial(counts[i]);
+				logProb += counts[i] * Math.log(probs[i]);
+			}
+		}
+		return Math.exp(logProb);
+	}
+
+
+
 	/*.................................................................................................................*
 	double[][] tipInTreeValues;
 	long previousChecksum = 0;
@@ -258,8 +266,13 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 	long treesVersion = 0;
 	boolean checkChecksum = true;
 	int[][] frequenciesAtSites;
+	double[][] probColorInCharacter;
+	double[] normalizer;
 	double[][] proportionsAtSites;
 	boolean[] siteHasData;
+	double[] taxonValues;
+	boolean[] outliersKDE;
+	double[] outlierPsKDE;
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
 		if (flags == null)
@@ -270,7 +283,17 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 		if (tree == null)
 			return flags;
 		int numTaxa = tree.getTaxa().getNumTaxa();
+		if (taxonValues == null || taxonValues.length != numTaxa)
+			taxonValues = new double[numTaxa];
+		else
+			DoubleArray.zeroArray(taxonValues);
 		CharacterData lData = ((MesquiteTree)tree).findLinkedMatrix(getProject());
+	/*	int[] sample = new int[]{0,2};
+		double[] distribution = new double[]{0.5, 0.5};
+		Debugg.errln("prob " + multinomial(sample, distribution));
+*/
+		
+	//	Debugg.printStackTrace("flag");
 		if (lData != null || lData instanceof DNAData){
 			DNAData data = (DNAData)lData;
 			int numChars = data.getNumChars();
@@ -278,11 +301,15 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 			if (frequenciesAtSites == null || frequenciesAtSites.length < numChars){
 				frequenciesAtSites = new int[numChars][4];
 				proportionsAtSites = new double[numChars][4];
+				probColorInCharacter = new double[numChars][4];
 				siteHasData = new boolean[numChars];
+				normalizer = new double[numChars];
 			}
 			else {
 				IntegerArray.zeroArray(frequenciesAtSites);
 				DoubleArray.zeroArray(proportionsAtSites);
+				DoubleArray.zeroArray(probColorInCharacter);
+				DoubleArray.zeroArray(normalizer);
 				Bits.allFalse(siteHasData);
 			}
 			int numSitesWithData = 0;
@@ -316,50 +343,88 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 			 * P(urn k is the reference urn)
 
 			 * */			
-			Debugg.errln("proportionsAtSites " + Double2DArray.toString(proportionsAtSites));
+			//	Debugg.errln("proportionsAtSites " + Double2DArray.toString(proportionsAtSites));
+
+			for (int ic = 0; ic<numChars; ic++){ //for each character, calculate a normalizer -- the sum of calculated probabilities for each possible state
+				double probNextBallHasAnyColor = 0;
+				for (int X = 0; X<4; X++){
+					double probNextBallHasColorX = 0;
+					for (int k = 0; k<numChars; k++){
+						//how does this state compare to expectations from all the sites
+						double probNextBallHasColorXGivenUrnK = 1.0*frequenciesAtSites[k][X]/
+								(frequenciesAtSites[k][0]+frequenciesAtSites[k][1]+frequenciesAtSites[k][2]+frequenciesAtSites[k][3]);
+						double probSampleFromICGivenUrnK = multinomial(frequenciesAtSites[ic], proportionsAtSites[k]);
+						probNextBallHasColorX += probNextBallHasColorXGivenUrnK * probSampleFromICGivenUrnK; // * probUrnKisReferenceUrn;
+						//store prob of each state for each site!!!
+					}
+					probColorInCharacter[ic][X] = probNextBallHasColorX;
+					probNextBallHasAnyColor += probNextBallHasColorX;
+				}
+				normalizer[ic] = probNextBallHasAnyColor;
+			}
+
 			//OK, frequencies are obtained. Now for each taxon, see how surprising its states are
 			for (int it = 0; it<numTaxa; it++){
 				double sumNegLogProbs = 0;
+				double sumProbs = 0;
+			//	Debugg.errln("Taxon " + tree.getTaxa().getTaxonName(it));
 				int count = 0;
 				for (int ic = 0; ic<numChars; ic++){
 					if (siteHasData[ic]){
 						long stateSet = data.getState(ic, it);
 						if (CategoricalState.hasSingleCertainState(stateSet)){
 							int X = CategoricalState.minimum(stateSet);
-							double probNextBallHasColorX = 0;
-							for (int k = 0; k<numChars; k++){
+							double probNextBallHasColorX = probColorInCharacter[ic][X];
+							/*for (int k = 0; k<numChars; k++){
 								//how does this state compare to expectations from all the sites
 								double probNextBallHasColorXGivenUrnK = 1.0*frequenciesAtSites[k][X]/
-											(frequenciesAtSites[k][0]+frequenciesAtSites[k][1]+frequenciesAtSites[k][2]+frequenciesAtSites[k][3]);
+										(frequenciesAtSites[k][0]+frequenciesAtSites[k][1]+frequenciesAtSites[k][2]+frequenciesAtSites[k][3]);
 								double probSampleFromICGivenUrnK = multinomial(frequenciesAtSites[ic], proportionsAtSites[k]);
 								double probUrnKisReferenceUrn = 1.0/numSitesWithData;
 								probNextBallHasColorX += probNextBallHasColorXGivenUrnK * probSampleFromICGivenUrnK; // * probUrnKisReferenceUrn;
-								if (ic == 0 && k == 0) {
-									Debugg.errln("freq " + IntegerArray.toString(frequenciesAtSites[k]));
-									Debugg.errln("prop " + DoubleArray.toString(proportionsAtSites[k]));
-									Debugg.errln("probNextBallHasColorX " + MesquiteDouble.toString4(probNextBallHasColorX )
-										+ " probNextBallHasColorXGivenUrnK " + MesquiteDouble.toString4(probNextBallHasColorXGivenUrnK)
-										+ " probSampleFromICGivenUrnK " + MesquiteDouble.toString4(probSampleFromICGivenUrnK)
-										+ " probUrnKisReferenceUrn " + MesquiteDouble.toString4(probUrnKisReferenceUrn));
+								if (false && ic == 0 && k == 0) {
+									Debugg.errln("   freq " + IntegerArray.toString(frequenciesAtSites[k]));
+									Debugg.errln("   prop " + DoubleArray.toString(proportionsAtSites[k]));
+									Debugg.errln("   state in taxon " + DNAState.toString(stateSet));
+									Debugg.errln("   probNextBallHasColorXGivenUrnK " + MesquiteDouble.toString4(probNextBallHasColorXGivenUrnK)
+									+ " probSampleFromICGivenUrnK " + MesquiteDouble.toString4(probSampleFromICGivenUrnK)
+									+ " probUrnKisReferenceUrn " + MesquiteDouble.toString4(probUrnKisReferenceUrn));
 								}
-								/**/
-								count++;
 								
+							}*/
+							count++;
+
+							probNextBallHasColorX /= normalizer[ic];
+							if (false && it == 8){
+								Debugg.errln("   " + MesquiteDouble.toString4(probNextBallHasColorX ));
 							}
 							//We now have the probability of this state in this site in this taxon
-							if (probNextBallHasColorX > 0)
+							if (probNextBallHasColorX > 0) {
 								sumNegLogProbs += -Math.log(probNextBallHasColorX);
-							else
+								sumProbs += probNextBallHasColorX;
+							}
+							else if (false)
 								Debugg.errln("ZERO ic " + ic + " " + it);
 						}
 					}
 				}
 				double averageNegLogProb = sumNegLogProbs/count;
-				double averageProb = Math.exp(-averageNegLogProb);
-				Debugg.errln("  taxon " + tree.getTaxa().getTaxonName(it) +" averageNegLogProb " + averageNegLogProb + " numSitesWithData " + numSitesWithData);
-				if (averageNegLogProb > alpha)
-					flags.setTaxonFlag(it, true);
-					
+				double averageProbFromLogs = Math.exp(-averageNegLogProb);
+				double averageProb = sumProbs/count;
+				//Debugg.errln("Taxon " + tree.getTaxa().getTaxonName(it) + "  avg prob " + averageProb + " avgProbFromLog " + averageProbFromLogs + " numSitesWithData " + numSitesWithData);
+				taxonValues[it] = 1.0 - averageProbFromLogs; // so outlier 
+						
+			}
+		}
+		outliersKDE = StatsUtil.getOutliersUsingKDE(taxonValues, alpha);
+		Debugg.errln("calculated " +  tree.getName());
+	//	outlierPsKDE = StatsUtil.getOutlierPValuesUsingKDE(taxonValues);
+		//Debugg.errln("outliers " + Bits.toString(outliersKDE));
+	//	Debugg.errln("ps " + DoubleArray.toString(outlierPsKDE));
+		for (int it = 0; it<numTaxa; it++) {
+			if (outliersKDE[it]) {
+				flags.setTaxonFlag(it, true);
+				Debugg.errln("flagged " + it + " in " +  tree.getName());
 			}
 		}
 

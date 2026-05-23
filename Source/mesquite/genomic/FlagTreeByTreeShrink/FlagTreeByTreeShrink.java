@@ -70,6 +70,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		//	treeSourceTask = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");
 		return true;
 	}
+	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "TreeShrink";
+	}
 
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
@@ -160,6 +163,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Queries options", null, commandName, "queryOptions")) {
 			if (queryOptions()){
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -168,6 +172,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			double temp = MesquiteDouble.fromString(arguments);
 			if (MesquiteDouble.isCombinable(temp) && temp != alpha){
 				alpha = temp; 
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -176,6 +181,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			String temp = arguments;
 			if (temp!=null && temp.equalsIgnoreCase(kScaling)){
 				kScaling = temp; 
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -184,6 +190,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != kValue){
 				kValue = temp; 
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -230,7 +237,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 			flags = new TreeFlags(tree);
 		else 
 			flags.reset(tree);
-
 		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		long currentChecksum = 0;
 		if (!recalc && checkChecksum){

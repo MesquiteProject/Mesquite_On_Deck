@@ -39,6 +39,8 @@ public abstract class TreeFlagger extends MesquiteModule  {
 
 	public abstract TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags); //if input flags is null, make one and return it. Otherwise, adjust the one input.
 
+	public abstract String flagToken(); //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+
 	/*protected boolean forTrimming(){
 		return getHiredAs() == MatrixFlaggerForTrimming.class;
 	}
