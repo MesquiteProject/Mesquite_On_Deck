@@ -304,6 +304,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			//======== marking trees if requested ========
 			if (markTrees){
 				tree.setActiveIncrementVersion(false);
+				if (treeFlags.anyFlagsSet()){
 				NameReference nr = tree.makeAssociatedObjects(flagName);  //Debugg.println NOTE: This will increment tree version, and thus cause recalculation
 				ObjectArray flagMarkings = tree.getAssociatedObjects(nr);
 				//make marks from all flags
@@ -337,6 +338,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 						mflag.setBits(1);
 				}
 				tree.setActiveIncrementVersion(true); 
+				}
 
 			}
 			//========================================

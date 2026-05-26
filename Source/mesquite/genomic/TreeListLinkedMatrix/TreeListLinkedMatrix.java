@@ -42,7 +42,7 @@ public class TreeListLinkedMatrix extends TreeListAssistant {
 		return "Linked Matrix";
 	}
 	public String getExplanation() {
-		return "Indicates whether the tree assumes that any polytomies, if present, are hard or soft.  If not, the default assumption is used." ;
+		return "Shows whether there is a matrix linked to this tree, e.g. the gene locus from which a gene tree was inferred." ;
 	}
 	/*.................................................................................................................*/
 	TreeVector treesBlock;
