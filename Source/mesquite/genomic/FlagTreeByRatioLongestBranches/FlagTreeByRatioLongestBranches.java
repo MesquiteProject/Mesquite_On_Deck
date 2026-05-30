@@ -56,6 +56,9 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 		addMenuItem("Branch Length Ratio Options...", new MesquiteCommand("queryOptions", this));
 		return true;
 	}
+	public String explainFlag(){
+		return "Ratio of 2 longest branches";
+	}
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();

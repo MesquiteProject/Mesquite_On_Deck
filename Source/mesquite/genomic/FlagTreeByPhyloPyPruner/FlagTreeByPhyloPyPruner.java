@@ -73,6 +73,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 		return "PhyPyPrun";
 	}
+	public String explainFlag(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
+		return "PhyloPyPruner";
+	}
 
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {

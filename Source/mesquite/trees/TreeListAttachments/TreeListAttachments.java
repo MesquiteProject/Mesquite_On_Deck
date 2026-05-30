@@ -24,6 +24,7 @@ import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
 import mesquite.lib.DoubleArray;
+import mesquite.lib.Explainable;
 import mesquite.lib.Listable;
 import mesquite.lib.ListableVector;
 import mesquite.lib.LongArray;
@@ -32,12 +33,14 @@ import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteEvent;
 import mesquite.lib.MesquiteFlag;
+import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteLong;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.NameReference;
 import mesquite.lib.Notification;
 import mesquite.lib.ObjectArray;
+import mesquite.lib.Parser;
 import mesquite.lib.StringArray;
 import mesquite.lib.StringUtil;
 import mesquite.lib.table.MesquiteTable;
@@ -141,6 +144,29 @@ public class TreeListAttachments extends TreeListAssistant {
 
 
 		}
+		else if (checker.compare(this.getClass(), "Menu item selected for attachment for row", "[row][item]", commandName, "treeAttachMI")) {
+			Parser parser = new Parser(arguments);
+			int row = MesquiteInteger.fromString(parser);
+			int item = MesquiteInteger.fromString(parser);
+			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(row);
+			//Add tree attachments to popup
+			String[] tNames = tree.getAttachentTypesAndExplanations();
+			if (tNames != null)
+				Debugg.errln("tree " + row + " attachment " + item + " to tree " + tNames[item]);
+			
+		}
+		else if (checker.compare(this.getClass(), "Menu item selected for attachment for row", "[row][item]", commandName, "branchAttachMI")) {
+			Parser parser = new Parser(arguments);
+			int row = MesquiteInteger.fromString(parser);
+			int item = MesquiteInteger.fromString(parser);
+			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(row);
+			//Add tree attachments to popup
+			String[] tNames = tree.getAssociatesTypesAndNames();
+
+			if (tNames != null)
+				Debugg.errln("tree " + row + " attachment " + item + " to branches " + tNames[item]);
+			
+		}
 		else
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
@@ -154,21 +180,39 @@ public class TreeListAttachments extends TreeListAssistant {
 	static int FLAGS = 4;
 	static int OBJECTS = 5;
 
-	class AttachmentReference implements Listable {
+	class AttachmentReference implements Explainable {
 		int type = -1;
 		NameReference nr; //for associable attachments
 		Class cl; // for whole tree attachments
 		String name;
 		boolean toTree = false;
-		public AttachmentReference(String name, Class cl){
+		String explanation = null;
+		
+		public AttachmentReference(String name, Class cl, String explanation){
 			this.name = name;
 			this.cl = cl;
 			toTree = true;
+			this.explanation = explanation;
 		}
-		public AttachmentReference(NameReference nr, int typ){
+		public AttachmentReference(NameReference nr, int typ, String explanation){
 			this.nr = nr;
 			this.type = typ;
 			toTree = false;
+			this.explanation = explanation;
+		}
+		public String getExplanation(){
+			if (toTree){
+				String s = name;
+				if (!StringUtil.blank(explanation))
+					s = explanation;
+				return "Attached to tree: " + s + " type " + type + " cl " + cl;
+			}
+			if (nr == null)
+				return null;
+			String s = nr.getName();
+			if (!StringUtil.blank(explanation))
+				s = explanation;
+			return "Attached to branches: " + s;
 		}
 		public String getName(){
 			if (toTree){
@@ -196,6 +240,12 @@ public class TreeListAttachments extends TreeListAssistant {
 		}
 		vec.addElement(ar, false);
 	}
+	
+	String explanationIfPresent(Object obj){
+		if (obj instanceof Explainable)
+			return ((Explainable)obj).getExplanation();
+		return null;
+	}
 	/* -------------------------*/
 	ListableVector getAttachmentInfo(boolean allRegardless){
 		if (treesBlock == null)
@@ -214,36 +264,46 @@ public class TreeListAttachments extends TreeListAssistant {
 					for (int i =0; i<att.size(); i++){
 						Object obj = att.elementAt(i);
 						if (obj instanceof Listable && ((Listable)obj).getName()!=null){
-							addIfNew(vec, new AttachmentReference(((Listable)obj).getName(), obj.getClass()));
+							addIfNew(vec, new AttachmentReference(((Listable)obj).getName(), obj.getClass(), explanationIfPresent(obj)));
 						}
 					}
 				for (int i =0; i<tree.getNumberAssociatedLongs(); i++){
 					LongArray array = tree.getAssociatedLongs(i);
-					addIfNew(vec, new AttachmentReference(array.getNameReference(), LONGS));
+					addIfNew(vec, new AttachmentReference(array.getNameReference(), LONGS, explanationIfPresent(array)));
 
 				}
 				for (int i =0; i<tree.getNumberAssociatedDoubles(); i++){
 					DoubleArray array = tree.getAssociatedDoubles(i);
-					addIfNew(vec, new AttachmentReference(array.getNameReference(), DOUBLES));
+					addIfNew(vec, new AttachmentReference(array.getNameReference(), DOUBLES, explanationIfPresent(array)));
 				}
 				for (int i =0; i<tree.getNumberAssociatedStrings(); i++){
 					StringArray array = tree.getAssociatedStrings(i);
-					addIfNew(vec, new AttachmentReference(array.getNameReference(), STRINGS));
+					addIfNew(vec, new AttachmentReference(array.getNameReference(), STRINGS, explanationIfPresent(array)));
 				}
 				for (int i =0; i<tree.getNumberAssociatedBits(); i++){
 					Bits array = tree.getAssociatedBits(i);
-					addIfNew(vec, new AttachmentReference(array.getNameReference(), BITS));
+					addIfNew(vec, new AttachmentReference(array.getNameReference(), BITS, explanationIfPresent(array)));
 				}
 				for (int i =0; i<tree.getNumberAssociatedObjects(); i++){
 					ObjectArray array = tree.getAssociatedObjects(i);
-					addIfNew(vec, new AttachmentReference(array.getNameReference(), OBJECTS));
+					addIfNew(vec, new AttachmentReference(array.getNameReference(), OBJECTS, explanationIfPresent(array)));
 				}
 			}
 		}
 		return vec;
 	}
-	/*==========================*/
-
+	/*==========================*
+	boolean alreadyRepresentedByTreeAttachment(){
+		Object obj = attachments.elementAt(i);
+		if (obj instanceof MesquiteFlag){
+			MesquiteFlag mf = (MesquiteFlag)obj;
+			NameReference nr = NameReference.getNameReference(mf.getName());
+			if (tree.getAssociatedObjects(nr) != null)
+				total--;
+			
+		}
+		return false;
+	}
 	/*.................................................................................................................*/
 	public String getStringForTree(int ic){
 		if (treesBlock==null)
@@ -258,6 +318,19 @@ public class TreeListAttachments extends TreeListAssistant {
 		//Calculate total number of node associates
 		total += tree.getNumberAssociatedBits() +tree.getNumberAssociatedLongs() + tree.getNumberAssociatedDoubles() 
 		+ tree.getNumberAssociatedStrings() + tree.getNumberAssociatedObjects();
+		//But subtract associates of branches that are already represented by attached MesquiteFlag to the tree.
+		if (attachments != null){
+			for (int i = 0; i< attachments.size(); i++){
+				Object obj = attachments.elementAt(i);
+				if (obj instanceof MesquiteFlag){
+					MesquiteFlag mf = (MesquiteFlag)obj;
+					NameReference nr = NameReference.getNameReference(mf.getName());
+					if (tree.getAssociatedObjects(nr) != null)
+						total--;
+					
+				}
+			}
+		}
 		if (total>0)
 			return Integer.toString(total);
 		return "-";
@@ -270,10 +343,10 @@ public class TreeListAttachments extends TreeListAssistant {
 			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);
 			//Add tree attachments to popup
 			popup.addItem("Attached to tree", (MesquiteCommand)null, null);
-			String[] tNames = tree.getAttachentTypesAndNames();
+			String[] tNames = tree.getAttachentTypesAndExplanations();
 			if (tNames != null)
 				for (int i= 0; i<tNames.length; i++)
-					popup.addItem(tNames[i], new MesquiteCommand("", this), null);
+					popup.addItem(tNames[i], new MesquiteCommand("treeAttachMI", this), "" + ic + " " + i);
 			else
 				popup.addItem("Nothing", (MesquiteCommand)null, null);
 			//Add node attachments to popup
@@ -281,8 +354,10 @@ public class TreeListAttachments extends TreeListAssistant {
 			popup.addItem("Attached to branches/nodes", (MesquiteCommand)null, null);
 			tNames = tree.getAssociatesTypesAndNames();
 			if (tNames != null)
-				for (int i= 0; i<tNames.length; i++)
-					popup.addItem(tNames[i], new MesquiteCommand("", this), null);
+				for (int i= 0; i<tNames.length; i++) {
+					
+					popup.addItem(tNames[i], new MesquiteCommand("branchAttachMI", this), "" + ic + " " + i);
+				}
 			else
 				popup.addItem("Nothing", (MesquiteCommand)null, null);
 

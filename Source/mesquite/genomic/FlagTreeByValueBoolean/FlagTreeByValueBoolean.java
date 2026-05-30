@@ -55,7 +55,7 @@ import mesquite.lib.ui.MesquiteMenuItemSpec;
 
 /* ======================================================================== */
 public class FlagTreeByValueBoolean extends TreeFlagger {
-	BooleanForTree numberTask;
+	BooleanForTree booleanTask;
 	TreeVector treesBlock;
 	boolean calcsNeeded = true;
 	boolean inverseBoolean = false;
@@ -64,14 +64,14 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		if (arguments !=null) {
-			numberTask = (BooleanForTree)hireNamedEmployee(BooleanForTree.class, arguments);
-			if (numberTask==null) {
+			booleanTask = (BooleanForTree)hireNamedEmployee(BooleanForTree.class, arguments);
+			if (booleanTask==null) {
 				return sorry(getName() + " can't start because the requested calculator module wasn't successfully hired");
 			}
 		}
 		else {
-			numberTask = (BooleanForTree)hireEmployee(BooleanForTree.class, "Boolean to flag trees");
-			if (numberTask==null) {
+			booleanTask = (BooleanForTree)hireEmployee(BooleanForTree.class, "Boolean to flag trees");
+			if (booleanTask==null) {
 				return sorry(getName() + " can't start because the requested calculator module wasn't successfully hired");
 			}
 		}
@@ -91,6 +91,11 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 		return "VBool";
 	}
+	public String explainFlag(){
+		if (booleanTask == null)
+			return "Boolean value";
+		return "Boolean value (" + booleanTask.getName() + ")";
+	}
 
 	/*.................................................................................................................*/
 	public Class getHireSubchoice(){
@@ -100,7 +105,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
-		temp.addLine("setValueTask ", numberTask); 
+		temp.addLine("setValueTask ", booleanTask); 
 		temp.addLine("inverseBoolean " + inverseBoolean);
 		return temp;
 	}
@@ -109,8 +114,8 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	public boolean queryOptions(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Flag by Boolean",buttonPressed);  
-		dialog.addLabel("Currently assessed whether " + numberTask.getVeryShortName());
-		Checkbox inverseBooleanCB = dialog.addCheckBox("Inverted sense (NOT " + numberTask.getVeryShortName() + ")", inverseBoolean);
+		dialog.addLabel("Currently assessed whether " + booleanTask.getVeryShortName());
+		Checkbox inverseBooleanCB = dialog.addCheckBox("Inverted sense (NOT " + booleanTask.getVeryShortName() + ")", inverseBoolean);
 
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
@@ -147,9 +152,9 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Sets module that calculates a number for a tree", "[name of module]", commandName, "setValueTask")) {
-			BooleanForTree temp= (BooleanForTree)replaceEmployee(BooleanForTree.class, arguments, "Number for a tree", numberTask);
+			BooleanForTree temp= (BooleanForTree)replaceEmployee(BooleanForTree.class, arguments, "Number for a tree", booleanTask);
 			if (temp!=null) {
-				numberTask = temp;
+				booleanTask = temp;
 	/*			mmis.setName("(" + getVeryShortName() +")");
 				resetContainingMenuBar(); */
 				if (okToCalc()){
@@ -204,7 +209,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	MesquiteBoolean[] treeValues;
 	long previousChecksum = 0;
 	public void doCalcs(){
-		if (!okToCalc() || numberTask==null || treesBlock == null)
+		if (!okToCalc() || booleanTask==null || treesBlock == null)
 			return;
 		int numTrees = treesBlock.size();
 		if (treeValues == null || treeValues.length != numTrees){
@@ -222,7 +227,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 			//	if (tree instanceof MesquiteTree)
 			//		((MesquiteTree)tree).setAssignedNumber(ic);
 			mn.setToUnassigned();
-			numberTask.calculateBoolean(tree, mn, expl);
+			booleanTask.calculateBoolean(tree, mn, expl);
 			treeValues[ic].setValue(mn);
 		}
 		calcsNeeded = false;
@@ -294,11 +299,11 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	}
 	/*.................................................................................................................*/
 	public String getVeryShortName() {
-		if (numberTask == null)
+		if (booleanTask == null)
 			return "Boolean (True/False) Value";
 		if (inverseBoolean)
-			return "NOT " + numberTask.getVeryShortName();
-		return numberTask.getVeryShortName();
+			return "NOT " + booleanTask.getVeryShortName();
+		return booleanTask.getVeryShortName();
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/

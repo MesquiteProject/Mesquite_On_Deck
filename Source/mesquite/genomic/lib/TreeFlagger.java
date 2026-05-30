@@ -41,6 +41,8 @@ public abstract class TreeFlagger extends MesquiteModule  {
 
 	public abstract String flagToken(); //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 
+	public abstract String explainFlag();
+	
 	/*protected boolean forTrimming(){
 		return getHiredAs() == MatrixFlaggerForTrimming.class;
 	}

@@ -84,7 +84,9 @@ public class FlagTreeByCompositionalSurprise extends TreeFlagger {
 	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 		return "CompSurprise";
 	}
-
+	public String explainFlag(){
+		return "Compositional surprise (alpha " + MesquiteDouble.toString4(alpha) + ")";
+	}
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();

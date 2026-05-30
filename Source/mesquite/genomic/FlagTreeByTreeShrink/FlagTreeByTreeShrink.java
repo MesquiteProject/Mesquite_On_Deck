@@ -73,6 +73,15 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 	public String flagToken(){ //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 		return "TreeShrink";
 	}
+	public String explainFlag(){
+		String params = " -q \"" + MesquiteDouble.toString4(alpha) + "\"";
+		if (kValue>0)
+			params += " -k \"" + kValue + "\"";;
+		if (StringUtil.notEmpty(kScaling))
+			params +=  " -s  \"" + kScaling+"\"";
+		
+		return "TreeShrink (" + params + ")";
+	}
 
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {

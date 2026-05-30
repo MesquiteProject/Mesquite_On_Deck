@@ -332,7 +332,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 				}
 				//also mark tree itself
 				if (treeFlags.anyFlagsSet()){
-					MesquiteFlag mflag = new MesquiteFlag(0, flagName, cloudColor, "Flag: " + flaggerTask.getName(), MesquiteDouble.unassigned);
+					MesquiteFlag mflag = new MesquiteFlag(0, flagName, cloudColor, "Flag: " + flaggerTask.explainFlag(), MesquiteDouble.unassigned);
 					tree.attachIfUniqueName(mflag);
 					if (treeFlags.getTreeFlag())
 						mflag.setBits(1);

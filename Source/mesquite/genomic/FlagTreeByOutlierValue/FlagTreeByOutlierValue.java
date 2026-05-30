@@ -89,6 +89,11 @@ public class FlagTreeByOutlierValue extends TreeFlagger {
 		return "Outlier";
 	}
 
+	public String explainFlag(){
+		if (numberTask == null)
+			return "Outlier";
+		return "Outlier in " + numberTask.getName();
+	}
 	/*.................................................................................................................*
 	public Class getHireSubchoice(){
 		return NumberForTree.class;
