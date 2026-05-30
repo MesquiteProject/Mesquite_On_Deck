@@ -246,7 +246,7 @@ class TreeFlagsDrawing extends TreeDisplayDrawnExtra implements TreeDisplayBkgdE
 						first = false;
 					//	Debugg.errln("add " + ParseUtil.tokenize(flag.getName()));
 						if (tree.nodeIsInternal(branch))
-							popup.addItem("Flag on branch: " + flag, new MesquiteCommand("flashFlags", this), ParseUtil.tokenize(flag.getName()));
+							popup.addItem("Flag on branch: " + flag, new MesquiteCommand("flashFlags", this), ParseUtil.tokenize(flag.getName()));  //Integer.toString(branch)
 						else
 							popup.addItem("Flag at tip: " + flag,  new MesquiteCommand("flashFlags", this), ParseUtil.tokenize(flag.getName()));
 					}
