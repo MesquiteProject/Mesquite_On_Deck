@@ -405,6 +405,7 @@ class DFOILSearchOperator extends ArcOperator {
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalTip(){ return false; }
 	public boolean usesFocalClade(){ return false; }
+	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
 
 	public String getLegendHeading() {

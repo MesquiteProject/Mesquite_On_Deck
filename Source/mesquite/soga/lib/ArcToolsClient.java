@@ -25,6 +25,7 @@ public interface ArcToolsClient {
 	public boolean usesExcluded();
 	public boolean usesFocalTip();
 	public boolean usesFocalClade();
+	public boolean permitFocalCladeAsTip();
 	public boolean usesHidden();
 
 }

@@ -259,10 +259,11 @@ public class GhostParserRunner extends MesquiteModule {
 				results = new GhostParserResult[gpResults.length-1];
 				for (int i = 1; i<gpResults.length; i++){
 					results[i-1] = new GhostParserResult(gpResults[i]);
-					Debugg.errln("result  " + results[i-1]);
+					//Debugg.errln("result  " + results[i-1]);
 				}
 			}
 			returnedCommand.doItMainThread("success", null, this);
+		//	showSupportDirectory();
 		}
 		else {
 			logln("GhostParser problems. Output file not found: " + outputFilePath);

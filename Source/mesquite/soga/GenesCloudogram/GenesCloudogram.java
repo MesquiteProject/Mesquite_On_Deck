@@ -231,6 +231,7 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, ArcToolsC
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalTip(){ return false; }
 	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
 
 	/* ................................................................................................................. */

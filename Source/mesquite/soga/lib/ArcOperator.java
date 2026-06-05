@@ -164,6 +164,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalTip(){ return true; }
 	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return true; }
 	protected boolean anyDesignatedNodes(NameReference nr){
 		return ArcUtils.anyDesignatedNodes(myTree, nr);

@@ -194,6 +194,14 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return false;
 	}
+	boolean anyPermitFocalCladeAsTip(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.permitFocalCladeAsTip())
+				return true;
+		}
+		return false;
+	}
 	boolean anyUseFocalTip(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
@@ -288,7 +296,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-			if (okToShowFocus(displayTree(), nodeFound) || displayTree().nodeIsTerminal(nodeFound))
+			if (okToShowFocus(displayTree(), nodeFound) || (!anyPermitFocalCladeAsTip()&& displayTree().nodeIsTerminal(nodeFound)))
 				return null;
 			if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
 				deDesignateAll(focalCladeNR);

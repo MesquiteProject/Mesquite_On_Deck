@@ -289,6 +289,7 @@ class GhostParserOperator extends ArcOperator   {
 	public boolean usesExcluded(){ return false; }
 	public boolean usesFocalTip(){ return false; }
 	public boolean usesFocalClade(){ return false; }
+	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
 
 	public  String getNameForCommands() {

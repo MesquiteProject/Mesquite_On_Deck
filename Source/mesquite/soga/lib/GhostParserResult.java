@@ -28,6 +28,23 @@ public class GhostParserResult {
 	// Columns 9-10 THT_statistic	THT_p_value
 	// Columns 11-12 AB_median, BC_median
 	// Column 13 Test_conclusion
+
+	//NEW version (April 2026)
+	//Columns 0 triplet;
+	//Column 1 species tree
+	//Columns 2, 3 discordant topologies
+	//Column 4 highest freq topologies
+	//5, 6, 7 = counts
+	//8 = most frequent is concordant
+	//9 dct chi sq
+	//10 dct p value
+	//11 dcd significant
+	//12 ks stat
+	//13 ks p value
+	//14 ks signficiant
+	//15, 16, 17 summary things
+	//18 classification
+	//19 analyzed trees
 	public int Taxon_C, Taxon_B, Taxon_A, Taxon_out;
 	public double DCT_statistic;
 	public MesquiteBigDecimal DCT_p_value;
@@ -53,11 +70,10 @@ public class GhostParserResult {
 		Taxon_A = getTaxonNumber(tripletString[0]);
 		Taxon_B = getTaxonNumber(tripletString[1]);
 		Taxon_C = getTaxonNumber(tripletString[2]);
-		Taxon_out = getTaxonNumber(row[3]);
-		DCT_statistic = MesquiteDouble.fromString(row[7]);
-		DCT_p_value = new MesquiteBigDecimal(row[8]);
-		Test_conclusion = row[17];
-		Debugg.errln(Test_conclusion);
+		DCT_statistic = MesquiteDouble.fromString(row[9]);
+		DCT_p_value = new MesquiteBigDecimal(row[10]);
+		Test_conclusion = row[18];
+		//Debugg.errln("##########TEST CONCLUSION ###: " + Test_conclusion);
 		if (Test_conclusion.indexOf("no_introgression")>=0)
 			conclusion = ArcQuartetRecord.noEvidenceConclusion;
 		else if (Test_conclusion.indexOf("outflow_introgression")>=0){
