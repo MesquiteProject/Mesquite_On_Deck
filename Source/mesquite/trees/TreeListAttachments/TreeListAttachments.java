@@ -70,7 +70,7 @@ public class TreeListAttachments extends TreeListAssistant {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "All Attachments to Trees";
+		return "Manage Attachments to Trees";
 	}
 	public String getExplanation() {
 		return "Shows and manages what metadata is attached to trees." ;
