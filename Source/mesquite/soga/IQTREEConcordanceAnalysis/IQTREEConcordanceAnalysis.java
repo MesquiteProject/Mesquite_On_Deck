@@ -213,10 +213,10 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA implements
 		script += iqTreePath + " -t " + rootDir + speciesTreeFileName +" --gcf " + geneTreeFileName + " -s " + matrixFileName +" --scf 100 --prefix out"+ unique;
 		script +=  " 2> " +unique + "IQTree.log" + "\n";
 		MesquiteFile.putFileContents(scriptPath, script, false);
-
 		//running script
 		logln("Sending information to IQ-TREE for concordance analysis.");
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
+		boolean success2 = false;
 		if (success){
 			logln("IQ-Tree finished; harvesting results.");
 			String outputPath = rootDir + "out" + unique + ".cf.branch";
@@ -225,7 +225,7 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA implements
 			}
 			MesquiteFile outputFile = new MesquiteFile();
 			outputFile.setPath(outputPath);
-			boolean success2 = false;
+			success2 = false;
 			if (outputFile.openReading()) {
 				SimpleNamesTaxonNamer taxonNamer = new SimpleNamesTaxonNamer();
 				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, taxonNamer, "@newickDialect.IQTREE", "IQTREE");
@@ -257,8 +257,10 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA implements
 						((MesquiteModule)obj).doCommand("newWindowAssistant", "#ShowConcordanceFactorsIQTREE", CommandChecker.defaultChecker);
 				}
 			}
+			else 
+				MesquiteFile.showDirectory(rootDir);
 		}
-		if (!MesquiteTrunk.developmentMode)
+		if (success2 && !MesquiteTrunk.developmentMode)
 			deleteSupportDirectory(); 
 		//MesquiteFile.showDirectory(rootDir);
 
