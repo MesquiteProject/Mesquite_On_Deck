@@ -18,6 +18,12 @@ import java.awt.Graphics;
 import java.util.Enumeration;
 import java.util.Vector;
 
+import mesquite.categ.lib.CategoricalData;
+import mesquite.categ.lib.CategoricalState;
+import mesquite.categ.lib.DNAData;
+import mesquite.categ.lib.DNAState;
+import mesquite.categ.lib.ProteinData;
+import mesquite.categ.lib.ProteinState;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
 import mesquite.lib.EmployeeNeed;
@@ -107,7 +113,7 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 
 
 	public boolean showLegend(){
-		return false;
+		return true;
 	}
 	public int getInitialOffsetX(){
 		return initialOffsetX;
@@ -283,6 +289,8 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 	private boolean holding = false;
 	NumberArray numArray;
 	double minValue, maxValue;
+	long categStates;
+	int representsCategoricalStates = 0;
 	static Color lilac;
 	int boxSize = 10;
 	TreeDrawing oldTreeDrawing = null;
@@ -300,7 +308,7 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 	}
 	/*.................................................................................................................*/
 	public   void setTree(Tree tree){
-		
+
 		myTree = (MesquiteTree)tree;
 
 		if (vModule.isInStartup() && MesquiteThread.isScripting()) //don't do the calculations if starting in script, because numForNodeTasks will be reset anyways
@@ -341,13 +349,20 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 				numArray.deassignArray();
 			MesquiteNumber min = new MesquiteNumber();
 			MesquiteNumber max = new MesquiteNumber();
-
+			categStates = 0L;
+			representsCategoricalStates = 0;
 			MesquiteNumber num = new MesquiteNumber();
 			for (int it = 0; it<numTaxa; it++) {
 				num.deassignAllValues();
 				vModule.numberTask.calculateNumber(taxa.getTaxon(it), num, null);
-				min.setMeIfIAmMoreThan(num);
-				max.setMeIfIAmLessThan(num);
+				if (num.representsCategoricalState()==0){
+					min.setMeIfIAmMoreThan(num);
+					max.setMeIfIAmLessThan(num);
+				}
+				else{
+					categStates = categStates | num.getLongValue();
+					representsCategoricalStates = num.representsCategoricalState();
+				};
 				numArray.setValue(it, num);
 			}
 			minValue = min.getDoubleValue();
@@ -356,7 +371,13 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 
 			holding = false;
 			treeDisplay.pleaseUpdate(false);
+			if (vModule.showLegend() && vLegend==null) {
+				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
+				addPanelPlease(vLegend);
+			}
 			if (vLegend!=null) {
+				ColorRecord[] boxes = getLegendColors();
+				vLegend.setColorRecords(boxes);
 				vLegend.offHold();
 				vLegend.repaint();
 			}
@@ -380,10 +401,26 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 	}
 	/**return a text version of information at node*/
 	public String textAtNode(Tree tree, int node){
+		if (tree.nodeIsInternal(node))
+			return "";
 		if (numArray== null)
 			return "?";
 		else {
-			String s = numArray.toString(node);
+			String s = numArray.toString(tree.taxonNumberOfNode(node));
+			if (StringUtil.blank(s))
+				return "?";
+			else
+				return s;
+		}
+	}
+	/**return a text version of information at node*/
+	public String textAtTaxon(Tree tree, int taxon){
+		if (taxon<0)
+			return "";
+		if (numArray== null)
+			return "?";
+		else {
+			String s = numArray.toString(taxon);
 			if (StringUtil.blank(s))
 				return "?";
 			else
@@ -392,36 +429,54 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 	}
 	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
-		int it = treeDisplay.getTreeDrawing().findTerminalBox(tree, x, y, boxSize);
-		if (it>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", numArray.toString(it) + " — " +  vModule.numberTask.getNameAndParameters()  + " in " + tree.getTaxa().getTaxonName(it));
 	}
 	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
 	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
-		if (M>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", numArray.toString(M) + " — " +  vModule.numberTask.getNameAndParameters() + " in " + tree.getTaxa().getTaxonName(M) );
+		if (vLegend!=null)
+			vLegend.setMessage(textAtTaxon(tree, M));
 	}
 	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
 	public void cursorExitTaxon(Tree tree, int M, Graphics g){
-		if (M>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", "");
+		if (vLegend!=null)
+			vLegend.setMessage("");
 	}
 
-	ColorRecord[] legend;
 
 	public ColorRecord[] getLegendColors(){
-		if (legend == null) 
-			legend = new ColorRecord[11];
+
+		if ((categStates & CategoricalState.statesBitsMask) != 0L) {
+			long states = (categStates & CategoricalState.statesBitsMask);
+			int maxState = CategoricalState.maximum(states);
+			ColorRecord[] legendColors = new ColorRecord[CategoricalState.cardinality(states)];
+			int count = 0;
+			for (int i=0; i<CategoricalState.maxCategoricalState; i++){
+				if (CategoricalState.isElement(states, i)){
+					if (representsCategoricalStates == 1)
+						legendColors[count] = new ColorRecord(CategoricalData.getCategColorOfState(i, maxState, null), Integer.toString(i));
+					else if (representsCategoricalStates == 2)
+						legendColors[count] = new ColorRecord(DNAData.getDNAColorOfState(i), DNAState.toString(i));
+					else if (representsCategoricalStates == 3)
+						legendColors[count] = new ColorRecord(ProteinData.getProteinColorOfState(i), ProteinState.toString(i));
+
+					count++;
+				}
+			}
+			return legendColors;
+
+		}
+
+
 		if (minValue >= maxValue) {
 			return null;
 		}
+		ColorRecord[] legendColors = new ColorRecord[11];
 		double interval = (maxValue-minValue)/10;
 		for (int i = 0; i< 10; i++){
 			double startInterval = interval*i + minValue;
-			legend[i] = new ColorRecord(MesquiteColorTable.getGreenScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
+			legendColors[i] = new ColorRecord(MesquiteColorTable.getBlueScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
 		}
-		legend[10] = new ColorRecord(MesquiteColorTable.getGreenScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
-		return legend;
+		legendColors[10] = new ColorRecord(MesquiteColorTable.getBlueScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
+		return legendColors;
 	}
 
 	/**return a text version of any legends or other explanatory information*/
@@ -437,17 +492,11 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
-		boolean toShow = false;
 		if (!holding) {
 			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
 			if (oldTreeDrawing != treeDisplay.getTreeDrawing()){
 				treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
-			oldTreeDrawing = treeDisplay.getTreeDrawing();
-			}
-			if (vModule.showLegend() && vLegend==null) {
-				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
-				addPanelPlease(vLegend);
-				toShow = true;
+				oldTreeDrawing = treeDisplay.getTreeDrawing();
 			}
 			//decorator or vLegend being set to null; MUST PROTECT
 			try {
@@ -455,7 +504,7 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 					//vLegend.setValues(numArray);
 					vLegend.adjustLocation();
 					//vLegend.setColorRecords(decorator.getLegendColorRecords());
-					if (toShow || !vLegend.isVisible())
+					if (!vLegend.isVisible())
 						vLegend.setVisible(true);
 				}
 			}
@@ -464,34 +513,62 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 			for (int it = 0; it< tree.getTaxa().getNumTaxa(); it++){
 				int node = tree.nodeOfTaxonNumber(it);
 				if (tree.nodeExists(node)){
-					ColorDistribution colors = new ColorDistribution(MesquiteColorTable.getGreenScale(numArray.getDouble(it), minValue, maxValue, false));
-					treeDisplay.getTreeDrawing().fillTerminalBoxWithColorsMinSize(tree,  node, colors, g, boxSize, 3);
+					Color color = null;
+					if (representsCategoricalStates>0){
+						long states = numArray.getLong(it);
+						if (CategoricalState.isCombinable(states)){
+							int card = CategoricalState.cardinality(states);
+							if (card > 1){
+								color = Color.lightGray;
+							}
+							else {
+								int oneState = CategoricalState.maximum(states);
+								if (representsCategoricalStates == 1){
+									long allstates = (categStates & CategoricalState.statesBitsMask);
+									int maxState = CategoricalState.maximum(allstates);
+									color = CategoricalData.getCategColorOfState(oneState, maxState, null);
+								}
+								else if (representsCategoricalStates == 2)
+									color = DNAData.getDNAColorOfState(oneState);
+								else if (representsCategoricalStates == 3)
+									color = ProteinData.getProteinColorOfState(oneState);
+
+							}
+						}
+					}
+					else
+						color = MesquiteColorTable.getBlueScale(numArray.getDouble(it), minValue, maxValue, false);
+					if (color != null){
+						ColorDistribution colors = new ColorDistribution(color);
+
+						treeDisplay.getTreeDrawing().fillTerminalBoxWithColorsMinSize(tree,  node, colors, g, boxSize, 3);
+					}
 				}
 			}
 		}
 	}
-		public   void printOnTree(Tree tree, int drawnRoot, Graphics g) {
-			drawOnTree(tree, drawnRoot, g);
-			//vLegend.print(g);
-		}
-		public void turnOff(){
-			if (vLegend!=null && treeDisplay!=null)
-				removePanelPlease(vLegend);
-			if (treeDisplay != null)
-				treeDisplay.getTreeDrawing().decrementEnableTerminalBoxes();
+	public   void printOnTree(Tree tree, int drawnRoot, Graphics g) {
+		drawOnTree(tree, drawnRoot, g);
+		//vLegend.print(g);
+	}
+	public void turnOff(){
+		if (vLegend!=null && treeDisplay!=null)
+			removePanelPlease(vLegend);
+		if (treeDisplay != null)
+			treeDisplay.getTreeDrawing().decrementEnableTerminalBoxes();
 
-			super.turnOff();
-		}
+		super.turnOff();
 	}
-	class ParamString extends MesquiteString {
-		ValuesForTaxaOperator vANO;
-		public ParamString (ValuesForTaxaOperator vANO){
-			super();
-			this.vANO = vANO;
-		}
-		public String getValue(){
-			return vANO.getNote();
-		}
+}
+class ParamString extends MesquiteString {
+	ValuesForTaxaOperator vANO;
+	public ParamString (ValuesForTaxaOperator vANO){
+		super();
+		this.vANO = vANO;
 	}
+	public String getValue(){
+		return vANO.getNote();
+	}
+}
 
 
