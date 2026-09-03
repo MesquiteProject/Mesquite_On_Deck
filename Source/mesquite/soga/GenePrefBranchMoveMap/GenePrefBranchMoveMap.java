@@ -79,14 +79,14 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
-		Debugg.errln(" GPBMM1");
-		makeMenu("#GenesPrefMove");
+		Debugg.errln(" MGP1");
+		makeMenu("#MapGenePrefs");
 		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
 		addMenuSeparator();
-		addMenuItem( "Close #GenesPrefMove", makeCommand("closeAttracted",  this));
+		addMenuItem( "Close #MapGenePrefs", makeCommand("closeAttracted",  this));
 		addMenuSeparator();
 		ctC = makeCommand("setDistance",  this);
-		Debugg.errln(" GPBMM2");
+		Debugg.errln(" MGP2");
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Concatenated and alternative trees' score according to the gene");
@@ -97,19 +97,19 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 				((MesquiteModule)geneTreeSource).setUseMenubar(false);
 			((MesquiteModule)scoreTask).setHiringCommand(ctC);
 			scoreTaskName.setValue(scoreTask.getName());
-			Debugg.errln(" GPBMM3");
+			Debugg.errln(" MGP3");
 			if (!queryCalculations())
 				return false;
 		}
 		else
 			ready = false;
-		Debugg.errln(" GPBMM4");
+		Debugg.errln(" MGP4");
 		if (numModulesAvailable(GeneScoreOfTree.class)>1) {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Scoring Alternative trees", ctC, GeneScoreOfTree.class);
 			mss.setSelected(scoreTaskName);
 		}
 
-		Debugg.errln(" GPBMM5");
+		Debugg.errln(" MGP5");
 		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		if (MesquiteTrunk.developmentMode){
@@ -118,7 +118,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 			addMenuItem("Dump branch move preferences", new MesquiteCommand("dumpAttractions", this));  //Debugg.println
 			addMenuSeparator();
 		}
-		Debugg.errln(" GPBMM6");
+		Debugg.errln(" MGP6");
 		return true;
 	} 
 
@@ -164,7 +164,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 
 	boolean queryCalculations(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for #GenesPrefMove",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for #MapGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		IntegerField prohibitDistanceF = dialog.addIntegerField("Prohibit moves this close (0 = no prohibition)", mrcaProximityForbidden, 4);
@@ -172,7 +172,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 		//	dialog.addLabel("(Such a move preference can come from ILS and not introgression)");
 		Checkbox prohibitAncCB = dialog.addCheckBox("Prohibit moves to ancestor", prohibitMoveToAncestor);
 		dialog.addHorizontalLine(1);
-		dialog.addLabel("If a branch is chosen with the Sun (#GenesPrefMove) tool, ", Label.LEFT);
+		dialog.addLabel("If a branch is chosen with the Sun (#MapGenePrefs) tool, ", Label.LEFT);
 		dialog.addLabel("highlight other branches with signs of having", Label.LEFT);
 
 		int rdChoice = 1;
@@ -339,7 +339,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "NumGenesPrefMove: # Genes Preferring a Branch Move";
+		return "Map Gene Preferences";
 	}
 
 	/*.................................................................................................................*/
@@ -417,7 +417,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	MesquiteTree myTree;
 	public GenePrefBranchMoveMapExtra (GenePrefBranchMoveMap ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
-		focusBranchTool = new TreeTool(this, "Focus branch selected for #GenesPrefMove", ownerModule.getPath(), "attraction.gif", 6,6,"Sun (#GenesPrefMove)", "This tool sets the focal branch of the survey of gene preferences for branch moves (GPBM Map).");
+		focusBranchTool = new TreeTool(this, "Focus branch selected for #MapGenePrefs", ownerModule.getPath(), "attraction.gif", 6,6,"Sun (#MapGenePrefs)", "This tool sets the focal branch of the survey of gene preferences for branch moves (GPBM Map).");
 		focusBranchTool.setTouchedCommand(new MesquiteCommand("toggleFocusBranch",  this));
 		focusBranchTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffBranch",  this));
 		((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusBranchTool);
@@ -490,7 +490,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	/*-----------------------*/
 	String getHeader(){ //SOGATODO
 		String s = null;
-		s = "Survey of #GenesPrefMove: Mapping how many genes prefer branch moves";
+		s = "Survey of #MapGenePrefs: Mapping how many genes prefer branch moves";
 		if (module.scoreTask != null)
 			s += " (Criterion: " + module.scoreTask.getName() + ")";
 		s += "\nCounts how many genes fit the tree better if a branch were moved.\nIntrogression";
@@ -836,7 +836,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		parallelizer.setPingbackInterval(400);
 
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
-		module.logln("#GenesPrefMove counting permitted branch moves");
+		module.logln("#MapGenePrefs counting permitted branch moves");
 		totalAlternatives = countTotalAlternatives(); //totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch);
 		module.logln("" + totalAlternatives + " permitted branch moves found; now to be assessed.");
 		String s = "Calculations underway";
@@ -859,7 +859,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
-		module.logln("Survey of #GenePrefMoves completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		module.logln("Survey of #MapGenePrefs completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		//areAllAttractableDone(myTree, myTree.getRoot(), chosenBranch);
 		s = "Done " + parallelizer.getTotalCalculated();
 		if (totalAlternatives != 0)
