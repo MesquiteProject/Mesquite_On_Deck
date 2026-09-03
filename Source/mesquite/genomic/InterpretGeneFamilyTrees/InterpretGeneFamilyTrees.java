@@ -31,6 +31,13 @@ import mesquite.lib.tree.Tree;
 /* ============  a file interpreter for gene family trees in standard Newick ============*/
 
 public class InterpretGeneFamilyTrees extends InterpretPhylipTrees {
+	/*.................................................................................................................
+	 * @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule() {
+		return false;  
+	}
+	/* @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*/
+
 	GeneFamilyTaxonNamer geneFamilyTaxonNamer = new GeneFamilyTaxonNamer(this);
 	/*.................................................................................................................*/
 	public void readTreeFile(MesquiteProject mf, MesquiteFile file, String arguments) {
