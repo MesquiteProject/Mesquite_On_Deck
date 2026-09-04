@@ -34,24 +34,27 @@ import mesquite.soga.lib.Quartet;
 /* ======================================================================== */
 public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	public Vector extras;
+	NameReference sCFnr = NameReference.getNameReference("sCF");
+	NameReference gCFnr = NameReference.getNameReference("gCF");
 	NameReference gDF1nr =  NameReference.getNameReference("gDF1_N");
 	NameReference gDF2nr = NameReference.getNameReference("gDF2_N");
 	NameReference gDFPnr = NameReference.getNameReference("gDFP_N");
 	NameReference gNnr = NameReference.getNameReference("gN");
 
-	NameReference sCFnr = NameReference.getNameReference("sCF");
 
-	static int SHOWGDF = 1;
 	static int SHOWSCF = 0;
+	static int SHOWGCF = 1;
+	static int SHOWGDF = 2;
 	StringArray showOptions;
 	int whatToShow = 0;
 	MesquiteString optionShown = new MesquiteString();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
-		showOptions = new StringArray(2);
-		showOptions.setValue(0, "Site Concordance Factor");
-		showOptions.setValue(1, "Discordance Asymmetry (gDFs)");
+		showOptions = new StringArray(3);
+		showOptions.setValue(0, "Site Concordance Factor (sCF)");
+		showOptions.setValue(1, "Gene Concordance Factor (gCF)");
+		showOptions.setValue(2, "Discordance Asymmetry (gDFs)");
 		makeMenu("Concordance");
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Show", new MesquiteCommand("setShow", this));
 		mss.setList(showOptions);
@@ -92,6 +95,9 @@ public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHO
 
 	public double getSiteConcordanceFactor(Tree tree, int node){
 		return tree.getAssociatedDouble(sCFnr, node);
+	}
+	public double getGeneConcordanceFactor(Tree tree, int node){
+		return tree.getAssociatedDouble(gCFnr, node);
 	}
 	public long getDiscordantCountLeft(Tree tree, int node){
 		return tree.getAssociatedLong(gDF1nr, node);
@@ -194,8 +200,22 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 					scCFF = 0F;
 				else if (scCFF > 1F)
 					scCFF = 1F;
-				Debugg.errln("scCFF " + scCFF);
+				//Debugg.errln("scCFF " + scCFF);
 			return new ColorDistribution(new Color(scCFF, scCFF, 1.0F));  //blue
+			}
+			
+		}
+		else if (module.whatToShow == module.SHOWGCF){
+			int power = 1;
+			double gCF = module.getGeneConcordanceFactor(tree,node);
+			if (MesquiteDouble.isCombinable(gCF)){
+				float gcCFF = (float)(1.0 -Math.pow(gCF/100.0, power));
+				if (gcCFF < 0F)
+					gcCFF = 0F;
+				else if (gcCFF > 1F)
+					gcCFF = 1F;
+				//Debugg.errln("gcCFF " + gcCFF);
+			return new ColorDistribution(new Color(gcCFF, gcCFF, 1.0F));  //blue
 			}
 			
 		}
