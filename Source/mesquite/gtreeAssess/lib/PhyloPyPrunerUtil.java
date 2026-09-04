@@ -106,7 +106,7 @@ public class PhyloPyPrunerUtil {
 //				private static void writeTreeByPhyloPyPrunerNames(MesquiteTree tree, Taxa taxa, int node, StringBuffer treeDescription, boolean includeBranchLengths, boolean includeAssociated, boolean associatedUseComments) {
 				StringBuffer treeDescription = new StringBuffer();
 				writeTreeByPhyloPyPrunerNames(mTree, taxa, tree.getRoot(), treeDescription, true, mData.getName());
-				MesquiteFile.putFileContents(treeFilePath, treeDescription.toString()+StringUtil.lineEnding(), true);
+				MesquiteFile.putFileContents(treeFilePath, treeDescription.toString()+";"+StringUtil.lineEnding(), true);
 				if (exporter == null)
 					if (mData instanceof DNAData)
 						exporter = (FileInterpreterI)ownerModule.hireNamedEmployee(FileInterpreterI.class, "#InterpretFastaDNA");
@@ -137,7 +137,7 @@ public class PhyloPyPrunerUtil {
 		return null;
 	}
 	/*.................................................................................................................*/
-	public static String runPhyloPyPruner(MesquiteModule ownerModule,TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups) {
+	public static String runPhyloPyPruner(MesquiteModule ownerModule,TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups, String arguments) {
 		Random rng  = new Random(System.currentTimeMillis());
 
 		String directoryPath = ownerModule.createSupportDirectory();
@@ -169,6 +169,7 @@ public class PhyloPyPrunerUtil {
 			String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
 			if (StringUtil.notEmpty(outgroupList))
 				phyloPyPrunerOptions += " --outgroup " + outgroupList;
+			phyloPyPrunerOptions += " " + arguments;
 
 /*			if (kValue>0)
 				phyloPyPrunerOptions +=  " -k  \"" + kValue+"\"";
@@ -295,14 +296,14 @@ public class PhyloPyPrunerUtil {
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
-	public static Bits[] getSequencesToRemoveFromRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, boolean useSelectedTaxaAsOutgroups){
+	public static Bits[] getSequencesToRemoveFromRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, boolean useSelectedTaxaAsOutgroups, String arguments){
 		if (trees == null)
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		
 
-		String outputFolderPath = runPhyloPyPruner(ownerModule, trees, treeShrinkPath, useSelectedTaxaAsOutgroups);
+		String outputFolderPath = runPhyloPyPruner(ownerModule, trees, treeShrinkPath, useSelectedTaxaAsOutgroups, arguments);
 		if (StringUtil.blank(outputFolderPath))
 			return null;
 		

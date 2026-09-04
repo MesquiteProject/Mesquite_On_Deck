@@ -249,8 +249,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		 * */
 		boolean recalc = recalculationNeeded || flaggedTerminals == null;
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
+		
 		if (recalc) {
-			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue());
+			String arguments = "--prune MI  --no-plot --min-taxa 10 --min-otu-occupancy 0.1 --min-gene-occupancy 0.1 --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife 1> standardOut.txt 2> standardErr.txt";
+			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue(), arguments);
 		}
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
