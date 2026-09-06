@@ -38,6 +38,7 @@ import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
+import mesquite.lib.ProcessWatcher;
 import mesquite.lib.Snapshot;
 import mesquite.lib.StringUtil;
 import mesquite.lib.duties.TreeSource;
@@ -53,7 +54,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener {
+public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher {
 	double alpha = 0.05;
 	int kValue = 0;
 	String kScaling=null;
@@ -266,7 +267,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 				context.getVersionsChecksum(crc32);
 				previousChecksum = crc32.getValue();
 			}
-			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha, kValue, kScaling);
+			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha, kValue, kScaling, userAborted);
+			if (userAborted.getValue())
+				return null;
 		}
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
@@ -324,6 +327,19 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 	 * If a NEGATIVE integer, then the number refers to the local version of the package, e.g. a third party package*/
 	public int getVersionOfFirstRelease(){
 		return NEXTRELEASE;  
+	}
+
+	public boolean continueProcess(Process proc) {
+		return true;
+	}
+	public boolean userAborted() {
+		return false;
+	}
+	public boolean fatalErrorDetected() {
+		return false;
+	}
+	public boolean warnIfError() {
+		return false;
 	}
 
 

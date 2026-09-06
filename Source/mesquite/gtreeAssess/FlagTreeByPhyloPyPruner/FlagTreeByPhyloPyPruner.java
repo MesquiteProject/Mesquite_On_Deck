@@ -371,7 +371,6 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	public boolean fatalErrorDetected() {
 		return false;
 	}
-	@Override
 	public boolean warnIfError() {
 		return false;
 	}

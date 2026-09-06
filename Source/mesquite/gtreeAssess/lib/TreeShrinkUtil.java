@@ -5,11 +5,13 @@ import java.util.Random;
 import mesquite.lib.Bits;
 import mesquite.lib.Debugg;
 import mesquite.lib.ExternalProcessManager;
+import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteTrunk;
 import mesquite.lib.Parser;
+import mesquite.lib.ProcessWatcher;
 import mesquite.lib.ShellScriptRunner;
 import mesquite.lib.ShellScriptUtil;
 import mesquite.lib.StringUtil;
@@ -64,7 +66,7 @@ public class TreeShrinkUtil {
 	final static String treeFileName="trees.phy";
 	static boolean scriptBased = true;
 	/*.................................................................................................................*/
-	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling) {
+	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling, MesquiteBoolean userAborted) {
 
 		String directoryPath = ownerModule.createSupportDirectory();
 		String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
@@ -102,7 +104,10 @@ public class TreeShrinkUtil {
 			MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
 			//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
 
-			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "Tree Shrink", outputFilePaths, null, null, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+			ProcessWatcher pw= null;
+			if (ownerModule instanceof ProcessWatcher)
+				pw=(ProcessWatcher)ownerModule;
+			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "Tree Shrink", outputFilePaths, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
 			success = scriptRunner.executeInShell();
 			if (success)
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
@@ -121,6 +126,8 @@ public class TreeShrinkUtil {
 			} 
 		}
 
+		if (progressIndicator.isAborted())
+			userAborted.setValue(true);
 
 		if (success) {
 			String output = MesquiteFile.getFileContentsAsString(outputFilePath);
@@ -149,14 +156,14 @@ public class TreeShrinkUtil {
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
-	public static Bits[] getSequencesToRemoveFromTreeShrinkRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling){
+	public static Bits[] getSequencesToRemoveFromTreeShrinkRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling, MesquiteBoolean userAborted){
 		if (trees == null)
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		
 
-		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling);
+		String output = runTreeShrink(ownerModule, trees, treeShrinkPath, alpha, kValue, kScaling, userAborted);
 		if (output==null)
 			return null;
 		return storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa);

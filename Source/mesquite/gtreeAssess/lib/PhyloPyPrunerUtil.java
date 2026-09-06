@@ -178,11 +178,6 @@ public class PhyloPyPrunerUtil {
 				phyloPyPrunerOptions += " --outgroup " + outgroupList;
 			phyloPyPrunerOptions += " " + arguments;
 
-/*			if (kValue>0)
-				phyloPyPrunerOptions +=  " -k  \"" + kValue+"\"";
-			if (StringUtil.notEmpty(kScaling))
-				phyloPyPrunerOptions +=  " -s  \"" + kScaling+"\"";
-				*/
 			ownerModule.logln("Running PhyloPyPruner with the following command:  phylopypruner " + phyloPyPrunerOptions);
 
 			String[] outputFilePaths = new String[1];
@@ -215,11 +210,7 @@ public class PhyloPyPrunerUtil {
 			String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
 			if (StringUtil.notEmpty(outgroupList))
 				phyloPyPrunerOptions += " --outgroup " + outgroupList;
-/*			if (kValue>0)
-				phyloPyPrunerOptions +=  " -k  " + kValue;
-			if (StringUtil.notEmpty(kScaling))
-				phyloPyPrunerOptions +=  " -s  \'" + kScaling+"\'";
-*/
+
 			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, phyloPyPrunerPath, phyloPyPrunerOptions,"PhyloPyPruner", null, null, null, true, true, true, false);
 			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
 			success = externalProcessManager.executeInShell();
