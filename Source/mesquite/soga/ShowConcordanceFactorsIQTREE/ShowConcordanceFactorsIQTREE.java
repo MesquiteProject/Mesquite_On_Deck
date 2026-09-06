@@ -28,38 +28,66 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.soga.lib.Quartet;
 
 /* ======================================================================== */
 public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
+	
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	public Vector extras;
+	NameReference sCFnr = NameReference.getNameReference("sCF");
+	NameReference gCFnr = NameReference.getNameReference("gCF");
 	NameReference gDF1nr =  NameReference.getNameReference("gDF1_N");
 	NameReference gDF2nr = NameReference.getNameReference("gDF2_N");
 	NameReference gDFPnr = NameReference.getNameReference("gDFP_N");
 	NameReference gNnr = NameReference.getNameReference("gN");
 
-	NameReference sCFnr = NameReference.getNameReference("sCF");
-
-	static int SHOWGDF = 1;
-	static int SHOWSCF = 0;
+	// OPTIONS OF WHAT TO SHOW
+	static int SHOWsCF = 0;
+	static int SHOWgCF = 1;
+	static int SHOWgDF = 2;
 	StringArray showOptions;
 	int whatToShow = 0;
 	MesquiteString optionShown = new MesquiteString();
+	
+	double contrastPower = 2.0;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
-		showOptions = new StringArray(2);
-		showOptions.setValue(0, "Site Concordance Factor");
-		showOptions.setValue(1, "Discordance Asymmetry (gDFs)");
+		showOptions = new StringArray(3);
+		showOptions.setValue(0, "Site Concordance Factor (sCF)");
+		showOptions.setValue(1, "Gene Concordance Factor (gCF)");
+		showOptions.setValue(2, "Discordance Asymmetry (gDFs)");
 		makeMenu("Concordance");
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Show", new MesquiteCommand("setShow", this));
 		mss.setList(showOptions);
 		mss.setSelected(optionShown);
 		optionShown.setValue(showOptions.getValue(whatToShow));
+		addMenuItem( "Color scale contrast...", makeCommand("contrastPower",  this));
 		addMenuItem( "Close Show Concordance", makeCommand("closeConcordance",  this));
+		loadPreferences();
 		return true;
 	} 
+	/*.................................................................................................................*/
+public void processSingleXMLPreference (String tag, String content) {
+	if ("contrastPower".equalsIgnoreCase(tag)) 
+		contrastPower = MesquiteDouble.fromString(content);
+
+}
+
+public String preparePreferencesForXML () {
+	
+	StringBuffer buffer = new StringBuffer(200);
+	StringUtil.appendXMLTag(buffer, 2, "contrastPower", contrastPower);  
+
+	return buffer.toString();
+}
 
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
@@ -85,6 +113,22 @@ public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHO
 				}
 			}
 		}
+		else if (checker.compare(this.getClass(), "Sets option of what to show", "[item number]", commandName, "contrastPower")) {
+			double d = MesquiteDouble.fromString(parser.getFirstToken(arguments));
+			if (!MesquiteDouble.isCombinable(d)){
+				d = MesquiteDouble.queryDouble(containerOfModule(), "Contrast of color scale", 
+						"Enter a number above 0 (1.0=linear, 2.0=default)", contrastPower);
+				if (MesquiteDouble.isCombinable(d))
+					storePreferences();
+			}
+			if (MesquiteDouble.isCombinable(d)){
+				contrastPower = d;
+				for (int i = 0; i<extras.size(); i++){
+					ConcordanceExtra extra = (ConcordanceExtra)extras.elementAt(i);
+					extra.update();
+				}
+			}
+		}
 		else
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
@@ -92,6 +136,9 @@ public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHO
 
 	public double getSiteConcordanceFactor(Tree tree, int node){
 		return tree.getAssociatedDouble(sCFnr, node);
+	}
+	public double getGeneConcordanceFactor(Tree tree, int node){
+		return tree.getAssociatedDouble(gCFnr, node);
 	}
 	public long getDiscordantCountLeft(Tree tree, int node){
 		return tree.getAssociatedLong(gDF1nr, node);
@@ -185,17 +232,32 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 	 * */
 	ColorDistribution getColor(Tree tree, int node){
 
-		if (module.whatToShow == module.SHOWSCF){
-			int power = 1;
+		if (module.whatToShow == module.SHOWsCF){
 			double sCF = module.getSiteConcordanceFactor(tree,node);
 			if (MesquiteDouble.isCombinable(sCF)){
-				float scCFF = (float)(1.0 -Math.pow((sCF/100.0)-0.33, power));
+
+				double scCFF = 1.5*((sCF/100.0)-0.33);
+				Color color = MesquiteColorTable.getBlueScale(scCFF, 0, 1, false, module.contrastPower);
+				return new ColorDistribution(color);  //blue
+
+				/*else {
+					float scCFF = (float)(1.0 -Math.pow((sCF/100.0)-0.33, power));
 				if (scCFF < 0F)
 					scCFF = 0F;
 				else if (scCFF > 1F)
 					scCFF = 1F;
-				Debugg.errln("scCFF " + scCFF);
+				//Debugg.errln("scCFF " + scCFF);
 			return new ColorDistribution(new Color(scCFF, scCFF, 1.0F));  //blue
+				}*/
+			}
+			
+		}
+		else if (module.whatToShow == module.SHOWgCF){
+			double gCF = module.getGeneConcordanceFactor(tree,node);
+			if (MesquiteDouble.isCombinable(gCF)){
+				double gcCFF = gCF/100.0;
+				Color color = MesquiteColorTable.getBlueScale(gcCFF, 0, 1, false, module.contrastPower);
+				return new ColorDistribution(color);  //blue
 			}
 			
 		}
@@ -222,12 +284,13 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 				if (gRight>gLeft){  //
 					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " bscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
 					//return new ColorDistribution(new Color(0.86F, 0.86F, 1.0F));  //blue
-					return new ColorDistribution(new Color(scaled, scaled, 1.0F));  //blue
+					return new ColorDistribution(MesquiteColorTable.getBlueScale(scaled, 0, 1, false, module.contrastPower));  //blue
 				}
 				else {
 					float greenBrightness = 0.9F*(1-scaled) + scaled; 
 					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " gscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
-					return new ColorDistribution(new Color(scaled, greenBrightness, scaled)); //green
+					//return new ColorDistribution(new Color(scaled, greenBrightness, scaled)); //green
+					return new ColorDistribution(MesquiteColorTable.getGreenScale(scaled, 0, 1, false, module.contrastPower, greenBrightness)); //green
 				}
 			}
 		}
