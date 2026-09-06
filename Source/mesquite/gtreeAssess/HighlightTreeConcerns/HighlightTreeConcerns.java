@@ -447,8 +447,10 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			tv = module.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
 		if (treeFlags != null)
 			treeFlags.clear();
-		if (module.flaggerTask != null)
-			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags);
+		if (module.flaggerTask != null) {
+			MesquiteBoolean userAborted = new MesquiteBoolean(false);
+			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);
+		}
 	}
 
 	public void changed(Object caller, Object obj, Notification notification) {

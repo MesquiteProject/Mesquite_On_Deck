@@ -238,7 +238,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger {
 	long treesVersion = 0;
 	boolean checkChecksum = true;
 	/*======================================================*/
-	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
+	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 		if (flags == null)
 			flags = new TreeFlags(tree);
 		else 

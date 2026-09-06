@@ -299,7 +299,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 
 			if (treeFlags != null)
 				treeFlags.clear();
-			treeFlags = flaggerTask.flagTree(tree, treesBlock, treeFlags);
+			MesquiteBoolean userAborted = new MesquiteBoolean(false);
+			treeFlags = flaggerTask.flagTree(tree, treesBlock, treeFlags, userAborted);
 			
 			//======== marking trees if requested ========
 			if (markTrees){

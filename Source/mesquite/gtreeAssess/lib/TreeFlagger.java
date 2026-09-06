@@ -13,6 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.gtreeAssess.lib;
 
+import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
@@ -37,7 +38,7 @@ public abstract class TreeFlagger extends MesquiteModule  {
 	public void deassignCalculations(){
 	}
 
-	public abstract TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags); //if input flags is null, make one and return it. Otherwise, adjust the one input.
+	public abstract TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted); //if input flags is null, make one and return it. Otherwise, adjust the one input.
 
 	public abstract String flagToken(); //the token to put as the suffix to the flag tag in tree descriptions, e.g. "TreeShrink" or "BrLgthR", as in "flag.TreeShrink.1";
 

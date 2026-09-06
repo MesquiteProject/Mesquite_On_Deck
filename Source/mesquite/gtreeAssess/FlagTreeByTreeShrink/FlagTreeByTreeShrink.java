@@ -234,7 +234,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener 
 		recalculationNeeded = true;
 	}
 	/*======================================================*/
-	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
+	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
 		if (tree == null) {
 			return flags;

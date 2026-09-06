@@ -137,7 +137,7 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger {
 
 
 	/*======================================================*/
-	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
+	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 		if (tree == null)
 			return flags;
 		if (flags == null)

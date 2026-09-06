@@ -19,8 +19,11 @@ package mesquite.gtreeAssess.FlagTreeByPhyloPyPruner;
 
 import java.awt.Button;
 import java.awt.Checkbox;
+import java.awt.Choice;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+
+import javax.swing.JLabel;
 
 import mesquite.gtreeAssess.lib.PhyloPyPrunerUtil;
 import mesquite.gtreeAssess.lib.TreeFlagger;
@@ -38,6 +41,7 @@ import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
+import mesquite.lib.ProcessWatcher;
 import mesquite.lib.Snapshot;
 import mesquite.lib.StringUtil;
 import mesquite.lib.duties.TreeSource;
@@ -53,10 +57,26 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener {
+public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener, ProcessWatcher {
 	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(false);
-	int kValue = 0;
-	String kScaling=null;
+	String otherOptions = "";
+	int threads = 0;
+	
+	// threads
+	// other options
+	
+	//			arguments += "  --min-taxa 10 --min-otu-occupancy 0.1 --min-gene-occupancy 0.1 --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife 1> standardOut.txt 2> standardErr.txt";
+
+	
+	static final int pruneLS=0;  //Largest Subtree
+	static final int pruneMI=1;  //Maximum Inclusion
+	static final int pruneRT=2;
+	static final int pruneMO=3;
+	static final int prune1to1 = 4;
+	
+	int pruneMethod = pruneLS;
+	
+	
 
 	String phyloPyPrunerPath = "";
 	/*.................................................................................................................*/
@@ -82,30 +102,25 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", StringUtil.tokenize(phyloPyPrunerPath));  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
-		StringUtil.appendXMLTag(buffer, 2, "kValue", kValue);  
-		StringUtil.appendXMLTag(buffer, 2, "kScaling", kScaling);  
+		StringUtil.appendXMLTag(buffer, 2, "threads", threads);  
+		StringUtil.appendXMLTag(buffer, 2, "otherOptions", otherOptions);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
 		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
-			phyloPyPrunerPath = parser.getFirstToken(content);
-			
+			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
+		}
+		if ("otherOptions".equalsIgnoreCase(tag)){
+			otherOptions = StringUtil.cleanXMLEscapeCharacters(content);
 		}
 		if ("useSelectedTaxaAsOutgroups".equalsIgnoreCase(tag)){
 			useSelectedTaxaAsOutgroups.setFromTrueFalseString(content);
 		}
-
-/*		if ("alpha".equalsIgnoreCase(tag)){
-			alpha = MesquiteDouble.fromString(content);
+		if ("threads".equalsIgnoreCase(tag)){
+			threads = MesquiteInteger.fromString(content);
 		}
-		if ("kValue".equalsIgnoreCase(tag)){
-			kValue = MesquiteInteger.fromString(content);
-		}
-		if ("kScaling".equalsIgnoreCase(tag)){
-			kScaling = parser.getFirstToken(content);
-		}
-*/	}
+	}
 	/*.................................................................................................................*/
 	SingleLineTextField phyloPyPrunerPathField;
 
@@ -124,15 +139,22 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
 		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
 		programBrowseButton.setActionCommand("programBrowse");
+		Choice pruneChoice = dialog.addPopUpMenu ("Pruning Methods", new String[]  {"Largest Subtree", "Maximum Inclusion", "Rooted Tree", "Monophyletic Outgroups", "1to1 Orthologs"},  pruneMethod);
+		SingleLineTextField otherOptionsField = dialog.addTextField("Other options:", otherOptions, 80);
 		Checkbox useSelectedTaxaAsOutgroupsField = dialog.addCheckBox("use selected taxa as outgroups",useSelectedTaxaAsOutgroups.getValue() );
 		
 /*		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
 		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
-		SingleLineTextField kScalingField = dialog.addTextField("kScaling (\"a, b\"): ", kScaling, 12);
-*/
+		*/
+
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
+		
+			pruneMethod = pruneChoice.getSelectedIndex();
+		
+			otherOptions = otherOptionsField.getText();
+
 			useSelectedTaxaAsOutgroups.setValue(useSelectedTaxaAsOutgroupsField.getState());
 /*			double alphaTemp = alphaField.getValue();
 			if (MesquiteDouble.isCombinable(alphaTemp))
@@ -227,8 +249,24 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	  boolean recalculationNeeded = true;
 		public void deassignCalculations(){
 		}
-	/*======================================================*/
-	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags) {
+		/*.................................................................................................................*/
+		private String pruneOptionFromInt(int pruneMethod) {
+			switch (pruneMethod) {
+			case pruneLS: 
+				return "LS";
+			case pruneMI:
+				return "MI";
+			case pruneRT:
+				return "RT";
+			case pruneMO:
+				return "MO";
+			case prune1to1:
+				return "1to1";
+			}
+			return "";
+		}
+		/*======================================================*/
+	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 		
 		if (tree == null) {
 			//Debugg.errln("FLAG TREE NO TREE");
@@ -251,8 +289,20 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		
 		if (recalc) {
-			String arguments = "--prune MI  --no-plot --min-taxa 10 --min-otu-occupancy 0.1 --min-gene-occupancy 0.1 --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife 1> standardOut.txt 2> standardErr.txt";
-			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue(), arguments);
+//			arguments += "  --min-taxa 10 --min-otu-occupancy 0.1 --min-gene-occupancy 0.1 --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife";
+			String arguments=" ";
+			String prune = pruneOptionFromInt(pruneMethod);
+			if (StringUtil.notEmpty(prune))
+				arguments += "--prune "+prune;
+			arguments += " --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife";
+			if (StringUtil.notEmpty(otherOptions))
+				arguments += " "+otherOptions;
+			arguments+=" --no-plot ";
+			arguments += " 1> standardOut.txt 2> standardErr.txt";
+			Debugg.println("*********** \n"+arguments + "\n***********");
+			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue(), arguments, userAborted);
+			if (userAborted.getValue())
+				return null;
 		}
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
@@ -310,6 +360,21 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	 * If a NEGATIVE integer, then the number refers to the local version of the package, e.g. a third party package*/
 	public int getVersionOfFirstRelease(){
 		return NEXTRELEASE;  
+	}
+	public boolean continueProcess(Process proc) {
+		return true;
+	}
+	public boolean userAborted() {
+		Debugg.println("||||||||||||||||||||||  User Aborted ||||||||||||||||||||");
+		return false;
+	}
+	@Override
+	public boolean fatalErrorDetected() {
+		return false;
+	}
+	@Override
+	public boolean warnIfError() {
+		return false;
 	}
 
 
