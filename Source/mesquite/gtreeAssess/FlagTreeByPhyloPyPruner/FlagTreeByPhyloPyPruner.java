@@ -100,7 +100,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", StringUtil.tokenize(phyloPyPrunerPath));  
+		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
 		StringUtil.appendXMLTag(buffer, 2, "threads", threads);  
 		StringUtil.appendXMLTag(buffer, 2, "otherOptions", otherOptions);  
@@ -299,7 +299,6 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				arguments += " "+otherOptions;
 			arguments+=" --no-plot ";
 			arguments += " 1> standardOut.txt 2> standardErr.txt";
-			Debugg.println("*********** \n"+arguments + "\n***********");
 			flaggedTerminals = PhyloPyPrunerUtil.getSequencesToRemoveFromRun(this,  context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue(), arguments, userAborted);
 			if (userAborted.getValue())
 				return null;
