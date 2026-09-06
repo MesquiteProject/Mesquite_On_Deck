@@ -31,6 +31,7 @@ import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.soga.lib.GeneSupportEvaluator;
+import mesquite.soga.lib.GeneSupportRecord;
 import mesquite.soga.lib.Quartet;
 
 /* ======================================================================== */
@@ -49,7 +50,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 	StringArray showOptions;
 	int whatToShow = 0;
 	MesquiteString optionShown = new MesquiteString();
-	
+
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		showOptions = new StringArray(3);
@@ -62,7 +63,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 		optionShown.setValue(showOptions.getValue(whatToShow));
 		return true;
 	} 
-	
+
 
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
@@ -111,34 +112,68 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 	public long getTotalDecisiveCount(Tree tree, int node){
 		return tree.getAssociatedLong(gNnr, node);
 	}
-	
+
 	double[] expEqual = new double[]{0.5, 0.5};
 	ChiSquareTest chi2 = new ChiSquareTest();
 
 	double chiSqEqualFreq(long[] obs){
 		return chi2.chiSquareTest(expEqual, obs);
 	}
-  	 /*Returns the support value. Between -1 and +1. If simple, use 0 to 1. If there is a polarity, e.g. left versus right, use -1 for left and +1 for right.
+	public boolean calculateGeneSupport(Tree tree, MesquiteString responseString){
+		boolean OK = false;
+		if (whatToShow == SHOWsCF){
+			OK = tree.getAssociatedDoubles(sCFnr)!= null;
+
+		}
+		else if (whatToShow == SHOWgCF){
+			OK = tree.getAssociatedDoubles(gCFnr)!= null;
+		}
+		else {
+			OK =  tree.getAssociatedLongs(gDF1nr)!= null 
+					&& tree.getAssociatedLongs(gDF2nr)!= null && tree.getAssociatedLongs(gNnr)!= null;
+		}
+		if (responseString != null){
+			if (!OK)
+				responseString.setValue("There are no IQ-TREE concordance factor results attached to the tree. "
+						+"One way to obtain them is to have the gene trees and concatenated matrix in the file, "
+						+"and run IQ-TREE Concordance Analysis");
+			else {
+				Debugg.errln("OK3 " + OK);
+				String s ="";
+				if (whatToShow == SHOWsCF){
+					s = "Showing site concordance factors (sCF)";
+				}
+				else if (whatToShow == SHOWgCF){
+					s = "Showing gene concordance factors (gCF)";
+				}
+				else 
+					s = "Showing asymmetry between gene discordant factors, either left dominant (green) or right (blue).";
+				responseString.setValue(s);
+			}
+		}
+		return OK;
+	}
+	 /*Returns the support value (0 to 1) and the color code (blue, green, red, grey).
 		This is called while drawing, and so it should cache calculated values for speed, and calculate only when detects not cached.
 	*/
-	public double getSupportValue(Tree tree, int node){
-
+	public GeneSupportRecord getSupportValue(Tree tree, int node){
+		GeneSupportRecord record = new GeneSupportRecord();
 		if (whatToShow == SHOWsCF){
 			double sCF = getSiteConcordanceFactor(tree,node);
 			if (MesquiteDouble.isCombinable(sCF)){
 
-				double scCFF = 1.5*((sCF/100.0)-0.33);
-				return scCFF;  
+				record.value = 1.5*((sCF/100.0)-0.33);
+				record.colorCode =  GeneSupportRecord.BLUE;
 			}
-			
+
 		}
 		else if (whatToShow == SHOWgCF){
 			double gCF = getGeneConcordanceFactor(tree,node);
 			if (MesquiteDouble.isCombinable(gCF)){
-				double gcCFF = gCF/100.0;
-				return gcCFF; 
+				record.value = gCF/100.0;
+				record.colorCode =  GeneSupportRecord.BLUE;
 			}
-			
+
 		}
 		else {
 			long gLeft = getDiscordantCountLeft(tree,node);
@@ -146,31 +181,35 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 			long gN = getTotalDecisiveCount(tree,node);
 			//System.err.println("@n " + node + " gLeft " + gLeft + " gRight " + gRight + " gTotal " + gN);
 			if (!MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gN)){
-				return MesquiteDouble.unassigned;
+				record.value = MesquiteDouble.unassigned;
+				record.colorCode =  GeneSupportRecord.GREY;
+				return record;
 			}
 
 			float ch2pDiscordantUnequal = 1.0F;  //highlight these if unequal (suggests introgression)
 			if (gLeft>0 || gRight>0){
 				if (gLeft == gRight)
-					return 0;
-				ch2pDiscordantUnequal = (float)chiSqEqualFreq(new long[]{gLeft, gRight});
-				//System.err.println("@n " + node + " p " + ch2pDiscordantUnequal +  " gLeft " + gLeft + " gRight " + gRight);
-				double whiteCutoff = 0.3;
-				if (ch2pDiscordantUnequal>whiteCutoff)
-					return 0;
-
-				float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
-				if (gRight>gLeft){  //
-					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " bscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
-					//return new ColorDistribution(new Color(0.86F, 0.86F, 1.0F));  //blue
-					return scaled;
-				}
+					record.value = 0;
 				else {
-					return -scaled;
+					ch2pDiscordantUnequal = (float)chiSqEqualFreq(new long[]{gLeft, gRight});
+					//System.err.println("@n " + node + " p " + ch2pDiscordantUnequal +  " gLeft " + gLeft + " gRight " + gRight);
+					double whiteCutoff = 0.3;
+					if (ch2pDiscordantUnequal>whiteCutoff)
+						record.value = 0;
+					else {
+						float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
+						record.value =  scaled;
+						if (gRight>gLeft) //
+							record.colorCode =  GeneSupportRecord.BLUE;
+
+						else 
+							record.colorCode =  GeneSupportRecord.GREEN;
+					}
 				}
 			}
 		}
-		return MesquiteDouble.unassigned;
+
+		return record;
 	}
 	/*.................................................................................................................*/
 	public String getName() {

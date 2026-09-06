@@ -34,11 +34,13 @@ public abstract class GeneSupportEvaluator extends MesquiteModule  {
    	 }
 */
  	
- 	
- 	 /*Returns the support value. Between -1 and +1. If simple, use 0 to 1. If there is a polarity, e.g. left versus right, use -1 for left and +1 for right.
+ 	public abstract boolean calculateGeneSupport(Tree tree, MesquiteString responseString);
+
+
+	/*Returns the support value (0 to 1) and the color code (blue, green, red, grey).
 		This is called while drawing, and so it should cache calculated values for speed, and calculate only when detects not cached.
 	*/
- 	public abstract double getSupportValue(Tree tree, int node);
+ 	public abstract GeneSupportRecord getSupportValue(Tree tree, int node);
   	
 }
 

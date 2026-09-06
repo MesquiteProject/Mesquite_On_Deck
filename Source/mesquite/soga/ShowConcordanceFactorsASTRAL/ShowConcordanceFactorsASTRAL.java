@@ -30,6 +30,11 @@ import mesquite.lib.ui.ColorDistribution;
 
 /* ======================================================================== */
 public class ShowConcordanceFactorsASTRAL extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	public Vector extras;
 	NameReference q1 =  NameReference.getNameReference("q1");
 	NameReference q2 = NameReference.getNameReference("q2");

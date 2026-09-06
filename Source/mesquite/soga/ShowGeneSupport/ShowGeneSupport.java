@@ -16,10 +16,9 @@ package mesquite.soga.ShowGeneSupport;
 
 import java.util.*;
 
-import org.apache.commons.math3.stat.inference.ChiSquareTest;
+
 
 import java.awt.*;
-import java.awt.image.*;
 
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
@@ -27,20 +26,20 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayLegendSimpleText;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
-import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.GeneSupportEvaluator;
-import mesquite.soga.lib.Quartet;
+import mesquite.soga.lib.GeneSupportRecord;
 
 /* ======================================================================== */
 public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	public Vector extras;
 	GeneSupportEvaluator supportTask;
-	
+
 	double contrastPower = 2.0;
-	
+
 	/* TO DO
 	 * have submenu to choose support task
 	 * have ASTRAL one (and give instructions)
@@ -52,36 +51,46 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
-		
+
 		makeMenu("Gene_Support");
 		addMenuItem( "Close Gene Support", makeCommand("closeGeneSupport",  this));
+		addMenuSeparator();
 		supportTask = (GeneSupportEvaluator)hireEmployee(GeneSupportEvaluator.class, "Gene support evaluator");
 		if (supportTask == null) {
 			return sorry(getName() + " couldn't start because no calculator was obtained.");
 		}
-		
+
+		addMenuItem( "Evaluator of Gene Support...", makeCommand("setSupportTask",  this));
 		addMenuItem( "Color scale contrast...", makeCommand("contrastPower",  this));
 		loadPreferences();
 		return true;
 	} 
+	public void endJob(){
+		for (int i = 0; i<extras.size(); i++){
+			GeneSupportExtra extra = (GeneSupportExtra)extras.elementAt(i);
+			extra.turnOff();
+		}
+		super.endJob();
+	}
 	/*.................................................................................................................*/
-public void processSingleXMLPreference (String tag, String content) {
-	if ("contrastPower".equalsIgnoreCase(tag)) 
-		contrastPower = MesquiteDouble.fromString(content);
+	public void processSingleXMLPreference (String tag, String content) {
+		if ("contrastPower".equalsIgnoreCase(tag)) 
+			contrastPower = MesquiteDouble.fromString(content);
 
-}
+	}
 
-public String preparePreferencesForXML () {
-	
-	StringBuffer buffer = new StringBuffer(200);
-	StringUtil.appendXMLTag(buffer, 2, "contrastPower", contrastPower);  
+	public String preparePreferencesForXML () {
 
-	return buffer.toString();
-}
+		StringBuffer buffer = new StringBuffer(200);
+		StringUtil.appendXMLTag(buffer, 2, "contrastPower", contrastPower);  
+
+		return buffer.toString();
+	}
 
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
+		temp.addLine("setSupportTask", supportTask);
 		temp.addLine("contrastPower " + ParseUtil.tokenize(MesquiteDouble.toString(contrastPower)));
 		return temp;
 	}
@@ -91,7 +100,19 @@ public String preparePreferencesForXML () {
 		if (checker.compare(this.getClass(), "Closes display of gene support", "[on or off]", commandName, "closeGeneSupport")) {
 			iQuit();
 		}
-		
+
+		else if (checker.compare(this.getClass(), "Sets the support evaluator", "[name of module]", commandName, "setSupportTask")) {
+			GeneSupportEvaluator temp = (GeneSupportEvaluator)replaceEmployee(GeneSupportEvaluator.class, arguments, "Evaluator of gene support", supportTask);
+			if (temp !=null){
+				supportTask = temp;
+				for (int i = 0; i<extras.size(); i++){
+					GeneSupportExtra extra = (GeneSupportExtra)extras.elementAt(i);
+					extra.resetLegend();
+				}
+				parametersChanged();
+				return supportTask;
+			}
+		}
 		else if (checker.compare(this.getClass(), "Sets contrast of color scale", "[number above 0]", commandName, "contrastPower")) {
 			double d = MesquiteDouble.fromString(parser.getFirstToken(arguments));
 			if (!MesquiteDouble.isCombinable(d)){
@@ -113,7 +134,16 @@ public String preparePreferencesForXML () {
 		return null;
 	}
 
-	double getValue(Tree tree, int node){
+	/* ................................................................................................................. */
+	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
+		if (MesquiteThread.isScripting())
+			return;
+		for (int i = 0; i<extras.size(); i++){
+			GeneSupportExtra extra = (GeneSupportExtra)extras.elementAt(i);
+			extra.update();
+		}
+	}
+	GeneSupportRecord getValue(Tree tree, int node){
 		return supportTask.getSupportValue(tree,node);
 	}
 	/*.................................................................................................................*/
@@ -160,17 +190,42 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 	ShowGeneSupport module;
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	ColorDistribution colorWhite = new ColorDistribution(Color.white);
+	TreeDisplayLegendSimpleText legend;
+	String legendMessage = "";
 
 	MesquiteTree myTree;
 	public GeneSupportExtra (ShowGeneSupport ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
+		legend = new TreeDisplayLegendSimpleText(treeDisplay);
+		legend.setSize(600, 400);
+		resetLegend();
+		addPanelPlease(legend);
+		legend.setVisible(true);	
 
 	}
+	/* ................................................................................................................. */
+	void resetLegend(){
+		String s = null;
+		s = "Gene support: " + module.supportTask.getName();
+		if (!StringUtil.blank(legendMessage))
+			s += "\n" + legendMessage;
+		legend.setText(s);
+		legend.checkSize();
+		legend.repaint();
+	}
 	public void update(){
+		response.setValue("");
+		legendMessage = "";
+		if (!module.supportTask.calculateGeneSupport(treeDisplay.getTree(), response)){
+			//Debugg.errln("No support information: " + response);
+			legendMessage = response.toString();
+		}
+		else legendMessage = response.toString();
+		resetLegend();
 		treeDisplay.repaint();
 	}
-	
+
 	public boolean requestTraceMode(){
 		return true;
 	}
@@ -183,26 +238,34 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 	 * 
 	 * */
 	ColorDistribution getColor(Tree tree, int node){
-		double value = module.getValue(tree, node);
-		if (!MesquiteDouble.isCombinable(value))
+		GeneSupportRecord record = module.getValue(tree, node);
+		if (!MesquiteDouble.isCombinable(record.value))
 			return colorNeutral;
-		else if (value<0){
-			float greenBrightness = (float)(0.9*(1-value) + value); 
-			return new ColorDistribution(MesquiteColorTable.getGreenScale(-value, 0, 1, false, module.contrastPower, greenBrightness)); //green
-		}
-		else if (value == 0)
+		else if (record.value == 0)
 			return colorWhite;
-		else {
-			Color color = MesquiteColorTable.getBlueScale(value, 0, 1, false, module.contrastPower);
+		else if (record.colorCode == GeneSupportRecord.GREEN){
+			float greenBrightness = (float)(0.9*(1-record.value) + record.value); 
+			return new ColorDistribution(MesquiteColorTable.getGreenScale(record.value, 0, 1, false, module.contrastPower, greenBrightness)); //green
+		}
+		else if (record.colorCode == GeneSupportRecord.BLUE){
+			Color color = MesquiteColorTable.getBlueScale(record.value, 0, 1, false, module.contrastPower);
 			return new ColorDistribution(color);  //blue
+		}
+		else if (record.colorCode == GeneSupportRecord.RED){
+			Color color = MesquiteColorTable.getRedScale(record.value, 0, 1, false, module.contrastPower);
+			return new ColorDistribution(color);  //red
+		}
+		else {
+			Color color = MesquiteColorTable.getGrayScale(record.value, 0, 1, false, module.contrastPower);
+			return new ColorDistribution(color);  //red
 		}
 	}
 
 	/*.................................................................................................................*/
-	public void drawOnTree(Tree tree, int node, Graphics g) {
+	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
 
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			drawOnTree(tree, d, g);
+			drawOnTreeRec(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
 
@@ -216,6 +279,16 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 		}
 
 		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, getColor(tree, node), g);			
+
+
+	}
+
+	MesquiteString response = new MesquiteString();
+	/*.................................................................................................................*/
+	public void drawOnTree(Tree tree, int node, Graphics g) {
+
+		drawOnTreeRec(tree, node, g);
+
 
 
 	}
@@ -234,12 +307,21 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 	}
 
 	public void turnOff() {
+		removePanelPlease(legend);
 		module.extras.removeElement(this);
 		super.turnOff();
 	}
 
 
 	public void setTree(Tree tree) {
+		response.setValue("");
+		legendMessage = "";
+		if (!module.supportTask.calculateGeneSupport(tree, response)){
+			//Debugg.errln("No support information: " + response);
+			legendMessage = response.toString();
+		}
+		else legendMessage = response.toString();
+		resetLegend();
 	}
 }
 

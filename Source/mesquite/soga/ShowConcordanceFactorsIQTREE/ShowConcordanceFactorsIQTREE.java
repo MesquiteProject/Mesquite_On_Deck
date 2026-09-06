@@ -74,6 +74,13 @@ public class ShowConcordanceFactorsIQTREE extends TreeWindowAssistantSGA { //SHO
 		loadPreferences();
 		return true;
 	} 
+	public void endJob(){
+		for (int i = 0; i<extras.size(); i++){
+			ConcordanceExtra extra = (ConcordanceExtra)extras.elementAt(i);
+			extra.turnOff();
+		}
+		super.endJob();
+	}
 	/*.................................................................................................................*/
 public void processSingleXMLPreference (String tag, String content) {
 	if ("contrastPower".equalsIgnoreCase(tag)) 
