@@ -14,7 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.gtreeAssess.FlagTreeByPhyloPyPruner;
 /*~~  */
 
-
+// TODO:   Snapshot?
 
 
 import java.awt.Button;
@@ -68,20 +68,19 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 
 	boolean useParalogyThreshold = false; //todo
 	int paralogyFrequencyThreshold = 4; //todo
+	
+	boolean useDivergentThreshold = false; //todo
 	double trimDivergentThreshold = 1.25; //todo
+	
 	double trimLongBranches = 5; //todo
 
 	double minimumSupportThreshold = 0.7; //todo
 	boolean useMidpointRooting = false; //todo
 	
 	
-	//	arguments += "  --trim-divergent 1.25";
-	
 	// --min-support <threshold>  collapse nodes with a support value below <threshold>   into polytomies; in percent or in decimal format (0.0-1.0)
-
 	// --trim-lb <factor>  remove sequences with a branch length that is <factor>  times larger than the standard deviation of all  branches within its tree
 	//  --root {midpoint}     root trees using this method in case no outgroups were  provided or if outgroup rooting fails
-	//--trim-divergent <percentage>    exclude OTUs on a per-alignment basis, where the ratio    between the maximum pairwise distance between    sequences within the OTU and the average pairwise    distance between sequences outside the OTU exceeds the    user-defined percentage
 
 	//--jackknife   leave out each OTU one by one and output statistics    for each OTU left out into the summary file; use the '    --exclude' flag in a subsequent run to remove taxa    deemed as problematic
 	
@@ -120,10 +119,12 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
-		StringUtil.appendXMLTag(buffer, 2, "autoThreads", specifyThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "specifyThreads", specifyThreads);  
 		StringUtil.appendXMLTag(buffer, 2, "threads", threads);  
-		StringUtil.appendXMLTag(buffer, 2, "useParalogyThreshold", threads);  
-		StringUtil.appendXMLTag(buffer, 2, "paralogyFrequencyThreshold", threads);  
+		StringUtil.appendXMLTag(buffer, 2, "useParalogyThreshold", useParalogyThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "paralogyFrequencyThreshold", paralogyFrequencyThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "useDivergentThreshold", useDivergentThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "trimDivergentThreshold", trimDivergentThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "otherOptions", otherOptions);  
 		return buffer.toString();
 	}
@@ -138,7 +139,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		if ("useSelectedTaxaAsOutgroups".equalsIgnoreCase(tag)){
 			useSelectedTaxaAsOutgroups.setFromTrueFalseString(content);
 		}
-		if ("autoThreads".equalsIgnoreCase(tag)){
+		if ("specifyThreads".equalsIgnoreCase(tag)){
 			specifyThreads = MesquiteBoolean.fromTrueFalseString(content);
 		}
 		if ("threads".equalsIgnoreCase(tag)){
@@ -149,6 +150,12 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		}
 		if ("paralogyFrequencyThreshold".equalsIgnoreCase(tag)){
 			paralogyFrequencyThreshold = MesquiteInteger.fromString(content);
+		}
+		if ("useDivergentThreshold".equalsIgnoreCase(tag)){
+			useDivergentThreshold = MesquiteBoolean.fromTrueFalseString(content);
+		}
+		if ("trimDivergentThreshold".equalsIgnoreCase(tag)){
+			trimDivergentThreshold = MesquiteDouble.fromString(content);
 		}
 	}
 	/*.................................................................................................................*/
@@ -180,16 +187,16 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		dialog.suppressNewPanel();
 		IntegerField paralogyThresholdValueField = dialog.addIntegerField(" Paralogy threshold:", paralogyFrequencyThreshold, 12, 1, MesquiteInteger.infinite);
 		
+		Checkbox divergentThresholdBox = dialog.addCheckBox("trim divergent sequences.",useDivergentThreshold);
+		dialog.suppressNewPanel();
+		DoubleField divergentThresholdValueField = dialog.addDoubleField(" Divergence threshold:", trimDivergentThreshold, 12, 0, MesquiteDouble.infinite);
 		
 		
 		Checkbox maskingField = dialog.addCheckBox("mask monophyly using pairwise distance",maskingMonophylyByPDist);
 		SingleLineTextField otherOptionsField = dialog.addTextField("Other options:", otherOptions, 80);
 		Checkbox useSelectedTaxaAsOutgroupsField = dialog.addCheckBox("use selected taxa as outgroups",useSelectedTaxaAsOutgroups.getValue() );
 		
-		
-/*		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
-		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
-		*/
+
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
@@ -206,6 +213,11 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 			temp = paralogyThresholdValueField.getValue();
 			if (MesquiteInteger.isCombinable(temp))
 				paralogyFrequencyThreshold=temp;
+
+			useDivergentThreshold = divergentThresholdBox.getState();
+			double doub = divergentThresholdValueField.getValue();
+			if (MesquiteDouble.isCombinable(doub))
+				trimDivergentThreshold=doub;
 
 			maskingMonophylyByPDist = maskingField.getState();
 			useSelectedTaxaAsOutgroups.setValue(useSelectedTaxaAsOutgroupsField.getState());
@@ -334,10 +346,13 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				arguments += " --mask longest";
 			if (specifyThreads)
 				arguments += " --threads "+threads;
-			//arguments += " --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife";
-	
+			//arguments += " --trim-divergent 1.25 --jackknife";
 			if (useParalogyThreshold)
 				arguments += " --trim-freq-paralogs " +paralogyFrequencyThreshold;
+			if (useDivergentThreshold)
+				arguments += " --trim-divergent " +trimDivergentThreshold;
+
+
 	
 			if (StringUtil.notEmpty(otherOptions))
 				arguments += " "+otherOptions;
@@ -348,6 +363,8 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				MesquiteMessage.discreetNotifyUser("Problem with PhyloPyPruner run:  no output files found");  //TODO: abort
 				// pull standard error? Present it to user? 
 			}
+			else
+				logln("PhyloPyPruner analysis completed");
 			if (userAborted.getValue())
 				return null;
 		}

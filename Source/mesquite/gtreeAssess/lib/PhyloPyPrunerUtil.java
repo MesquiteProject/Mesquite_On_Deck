@@ -310,6 +310,7 @@ public class PhyloPyPrunerUtil {
 		if (StringUtil.blank(outputFolderPath))
 			return null;
 		
+		ownerModule.logln("PhyloPyPruner calculations completed; about to process results.");
 		return storeFlaggedTerminals(ownerModule.getProject(), outputFolderPath+MesquiteFile.fileSeparator+"phylopypruner_output", trees, trees.getTaxa(), numTaxa);
 		
 	}
