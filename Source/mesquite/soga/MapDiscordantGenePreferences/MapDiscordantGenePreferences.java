@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.GenePrefBranchMoveMap;
+package mesquite.soga.MapDiscordantGenePreferences;
 /*~~  */
 
 import java.util.*;
@@ -59,9 +59,11 @@ import mesquite.soga.lib.GeneScoreOfTree;
 -- use other tool rather than selection, so doesn't dull colour, and so selection can be used for other things, e.g. to restrict branches surveyed.
 -- unexpected, or an error: With Pellenattus, selecting CYPRE shows interest from MRCA of limatus group, but the attracted gene trees don't seem to reflect that. 
 			BUT that may because the move allows townsendii & longimanus to form a clade!!!
+			
+			name MapGeneRather, Preference, Wish, instead, desires  MapAltGenePref
  */
 /* ======================================================================== */
-public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD BE ONE TREE DISPLAY ONLY
+public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //SHOULD BE ONE TREE DISPLAY ONLY
 	TreeSource geneTreeSource;
 	GeneScoreOfTree scoreTask;
 	GenePrefBranchMoveMapExtra qSExtra;
@@ -80,10 +82,10 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
 		Debugg.errln(" MGP1");
-		makeMenu("#MapGenePrefs");
+		makeMenu("MapDiscordantGenePrefs");
 		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
 		addMenuSeparator();
-		addMenuItem( "Close #MapGenePrefs", makeCommand("closeAttracted",  this));
+		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
 		addMenuSeparator();
 		ctC = makeCommand("setDistance",  this);
 		Debugg.errln(" MGP2");
@@ -164,7 +166,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 
 	boolean queryCalculations(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for #MapGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for MapDiscordantGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		IntegerField prohibitDistanceF = dialog.addIntegerField("Prohibit moves this close (0 = no prohibition)", mrcaProximityForbidden, 4);
@@ -172,7 +174,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 		//	dialog.addLabel("(Such a move preference can come from ILS and not introgression)");
 		Checkbox prohibitAncCB = dialog.addCheckBox("Prohibit moves to ancestor", prohibitMoveToAncestor);
 		dialog.addHorizontalLine(1);
-		dialog.addLabel("If a branch is chosen with the Sun (#MapGenePrefs) tool, ", Label.LEFT);
+		dialog.addLabel("If a branch is chosen with the Sun (MapDiscordantGenePrefs) tool, ", Label.LEFT);
 		dialog.addLabel("highlight other branches with signs of having", Label.LEFT);
 
 		int rdChoice = 1;
@@ -339,13 +341,13 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Map Gene Preferences";
+		return "Map Discordant Gene Preferences";
 	}
 
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Shows how many genes would prefer a branch to be moved onto chosen branch, or chosen branch to be moved onto the branch. This suggests that the gene might have followed a different history, i.e. introgressed." ;
+		return "Shows how many genes would prefer a different tree, namely that a branch be moved onto chosen branch, or chosen branch to be moved onto the branch. This suggests that the gene might have followed a different history, i.e. introgressed." ;
 	}
 	public boolean isSubstantive(){
 		return true;
@@ -376,7 +378,7 @@ public class GenePrefBranchMoveMap extends TreeWindowAssistantISGA {  //SHOULD B
 /* ======================================================================== */
 /* ======================================================================== */
 class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Parallelizable, Commandable, ArcToolsClient   {
-	GenePrefBranchMoveMap module;
+	MapDiscordantGenePreferences module;
 	//Quartet quartet;
 	ColorDistribution colorSelected = new ColorDistribution(Color.orange);
 	ColorDistribution colorChecking = new ColorDistribution(Color.pink);
@@ -415,9 +417,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	NameReference focalBranchNR = NameReference.getNameReference("BranchAttractionFocusNode");
 	Image sunIn, sunOut;
 	MesquiteTree myTree;
-	public GenePrefBranchMoveMapExtra (GenePrefBranchMoveMap ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public GenePrefBranchMoveMapExtra (MapDiscordantGenePreferences ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
-		focusBranchTool = new TreeTool(this, "Focus branch selected for #MapGenePrefs", ownerModule.getPath(), "attraction.gif", 6,6,"Sun (#MapGenePrefs)", "This tool sets the focal branch of the survey of gene preferences for branch moves (GPBM Map).");
+		focusBranchTool = new TreeTool(this, "Focus branch selected for MapDiscordantGenePrefs", ownerModule.getPath(), "attraction.gif", 6,6,"Sun (MapDiscordantGenePrefs)", "This tool sets the focal branch of the survey of gene preferences for branch moves (GPBM Map).");
 		focusBranchTool.setTouchedCommand(new MesquiteCommand("toggleFocusBranch",  this));
 		focusBranchTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffBranch",  this));
 		((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusBranchTool);
@@ -466,7 +468,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	/*-----------------------*/
 	public boolean queryDisplay(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Display of GenePrefMove",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Display of MapDiscordantGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 
 		dialog.addLabel("Emphasis of stronger versus weaker signals:");
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},widthContrast);
@@ -490,7 +492,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	/*-----------------------*/
 	String getHeader(){ //SOGATODO
 		String s = null;
-		s = "Survey of #MapGenePrefs: Mapping how many genes prefer branch moves";
+		s = "Survey of MapDiscordantGenePrefs: Mapping how many genes prefer branch moves";
 		if (module.scoreTask != null)
 			s += " (Criterion: " + module.scoreTask.getName() + ")";
 		s += "\nCounts how many genes fit the tree better if a branch were moved.\nIntrogression";
@@ -836,7 +838,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		parallelizer.setPingbackInterval(400);
 
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
-		module.logln("#MapGenePrefs counting permitted branch moves");
+		module.logln("MapDiscordantGenePrefs counting permitted branch moves");
 		totalAlternatives = countTotalAlternatives(); //totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch);
 		module.logln("" + totalAlternatives + " permitted branch moves found; now to be assessed.");
 		String s = "Calculations underway";
@@ -859,7 +861,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
-		module.logln("Survey of #MapGenePrefs completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		module.logln("Survey of MapDiscordantGenePrefs completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		//areAllAttractableDone(myTree, myTree.getRoot(), chosenBranch);
 		s = "Done " + parallelizer.getTotalCalculated();
 		if (totalAlternatives != 0)

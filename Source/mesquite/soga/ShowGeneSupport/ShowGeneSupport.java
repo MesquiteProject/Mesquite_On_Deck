@@ -260,7 +260,6 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 			return new ColorDistribution(color);  //red
 		}
 	}
-
 	/*.................................................................................................................*/
 	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
 
@@ -296,10 +295,20 @@ class GeneSupportExtra extends TreeDisplayExtra   {
 	public void printOnTree(Tree tree, int node, Graphics g) {
 		drawOnTree(tree, node, g);
 	}
+	public void cursorEnterBranch(Tree tree, int N, Graphics g){
+		GeneSupportRecord record = module.getValue(tree, N);
+		if (record == null)
+			return;
+		Debugg.errln(record.message);
+		
+	}
 
 	/**return a text version of information at node*/
 	public String textAtNode(Tree tree, int node){
-		return null;
+		GeneSupportRecord record = module.getValue(tree, node);
+		if (record == null)
+			return null;
+		return record.message;
 	}
 	/**return a text version of any legends or other explanatory information*/
 	public String textForLegend(){

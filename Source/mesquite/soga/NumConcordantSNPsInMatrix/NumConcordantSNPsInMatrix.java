@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
-package mesquite.soga.NumConcordantSNPsInGene;
+package mesquite.soga.NumConcordantSNPsInMatrix;
 
 import mesquite.categ.lib.RequiresAnyMolecularData;
 import mesquite.lib.CompatibilityTest;
@@ -29,7 +29,7 @@ import mesquite.soga.lib.GeneScoreOfTree;
 /* ======================================================================== */
 /**A wrapper class for NumCharsInformativeConcordant to serve as a number for a matrix and a gene.*/
 
-public class NumConcordantSNPsInGene extends NumCharsInformativeConcordant implements GeneScoreOfTree {
+public class NumConcordantSNPsInMatrix extends NumCharsInformativeConcordant implements GeneScoreOfTree {
    	
 	public int getObjectUsed(){
 		return ALIGNMENT;
@@ -60,7 +60,7 @@ return true;
 }
 	/*.................................................................................................................*/
 	 public String getName() {
-	return "Number of Concordant SNPs in Locus";
+	return "Number of Concordant SNPs in Matrix";
 	 }
 
 

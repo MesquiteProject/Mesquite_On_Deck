@@ -21,6 +21,7 @@ import org.apache.commons.math3.stat.inference.ChiSquareTest;
 import java.awt.*;
 import java.awt.image.*;
 
+import mesquite.categ.lib.CategoricalState;
 import mesquite.categ.lib.DNAState;
 import mesquite.categ.lib.MCategoricalDistribution;
 import mesquite.categ.lib.MCategoricalHistory;
@@ -30,19 +31,16 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.ui.ColorDistribution;
-import mesquite.lib.ui.MesquiteColorTable;
-import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.soga.lib.GeneSupportEvaluator;
 import mesquite.soga.lib.GeneSupportRecord;
-import mesquite.soga.lib.Quartet;
+import mesquite.trees.lib.DrawTreeUtil;
 
 /* ======================================================================== */
 public class GeneSupportSNPsInMatrix extends GeneSupportEvaluator { 
 
 	MatrixSourceCoord characterSourceTask;
 	MCategoricalHistory downStates, upStates;
+	ObjectArray supportRecords;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		characterSourceTask = (MatrixSourceCoord) hireCompatibleEmployee(MatrixSourceCoord.class, DNAState.class, "Source of characters (for SNPs)");
@@ -71,38 +69,137 @@ public class GeneSupportSNPsInMatrix extends GeneSupportEvaluator {
 		if (checker.compare(this.getClass(), "Returns the character source", null, commandName, "getCharSource")) {
 			return characterSourceTask;
 		}
-		
+
 		else
 			return super.doCommand(commandName, arguments, checker);
 	}	
 
-	
+	/*_________________________________________________*/
+	private void downPass(Tree tree, int node, MCategoricalDistribution matrix, MCategoricalHistory downStates) {
+		if (tree.nodeIsTerminal(node)){
+			for (int ic = 0; ic< matrix.getNumChars(); ic++){
+				long observed = matrix.getState(ic, tree.taxonNumberOfNode(node));
+				if (CategoricalState.isCombinable(observed) && CategoricalState.cardinality(observed)==1 && !CategoricalState.isUncertain(observed))
+					downStates.setState(ic, node, observed);
+				else
+					downStates.setState(ic, node, 0L);
+			}
+		}
+		else {
+			for (int ic = 0; ic< matrix.getNumChars(); ic++)
+				downStates.setState(ic, node, 0L);
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+				downPass(tree, d, matrix, downStates);
+				for (int ic = 0; ic< matrix.getNumChars(); ic++){
+					long accumulated = downStates.getState(ic, node); //accumulated so far
+					long daughterAccum = downStates.getState(ic, d);
+					downStates.setState(ic, node, accumulated | daughterAccum);  //union
+				}
+			}
+		}
+	}	
+	/*_________________________________________________*/
+	private void upPass(Tree tree, int node, MCategoricalDistribution matrix, MCategoricalHistory downStates, MCategoricalHistory upStates) {
+		if (!tree.nodeIsTerminal(node)){
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+
+				//about to do uppass for daughter, so accumulate states from its sisters
+				for (int ic = 0; ic< matrix.getNumChars(); ic++){
+					long accumulated = 0L;
+					if (node != tree.getRoot())
+						accumulated = upStates.getState(ic, node); //start with upstate coming below
+					for (int s = tree.firstDaughterOfNode(node); tree.nodeExists(s); s = tree.nextSisterOfNode(s)){
+						if (s != d)
+							accumulated = accumulated | downStates.getState(ic, s); //now union with downstate from sister
+					}
+					upStates.setState(ic, d, accumulated); 
+				}
+				upPass(tree, d, matrix, downStates, upStates);
+			}
+		}
+	}		
+	/*_________________________________________________*/
+	private void recordPass(Tree tree, int node, MCategoricalHistory downStates, MCategoricalHistory upStates) {
+		if (tree.nodeIsTerminal(node)){
+			supportRecords.setValue(node, new GeneSupportRecord());
+		}
+		else {
+			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+				recordPass(tree, d, downStates, upStates);
+			GeneSupportRecord record = new GeneSupportRecord();
+			//Debugg.errln("gSV NODE " + node);
+			if (tree.getRoot() != node){
+			int concordant = 0;
+			int discordant = 0;
+			for (int ic = 0; ic< downStates.getNumChars(); ic++){
+				long down = downStates.getState(ic, node);
+				long up = upStates.getState(ic, node);
+				long intersection = down & up;
+				//Debugg.errln("   ic " + ic + " down " + CategoricalState.toString(down) + " up " + CategoricalState.toString(up) + " inter " +  intersection + " union " +   ( down | up));
+				if (CategoricalState.cardinality(intersection)>1) //double shared, therefore 01 10 00 11 all exist, and must be discordant
+					discordant++;
+				else {
+					long union = down | up;
+					if (CategoricalState.cardinality(union)>1){ //if one state or zero overall, then neither concordant nor discordant
+						if (CategoricalState.cardinality(intersection)==0) 
+							concordant++; //more than one, but intersection empty, so up and down must have discrete difference
+					}
+				}
+
+			}
+			//Debugg.errln("gSV node " + node + " concordant " + concordant + " discordant " + discordant);
+			if (concordant+discordant>0) {
+				record.value = concordant*1.0/(concordant+discordant);
+				record.message = "Concordant sites: " + concordant + "; discordant: " + discordant;
+			}
+			else 
+				record.message = "No decisive sites";
+			supportRecords.setValue(node, record);
+			}
+		}
+	}		/*_________________________________________________*/
+
 	public boolean calculateGeneSupport(Tree tree, MesquiteString responseString){
 		Taxa taxa = tree.getTaxa();
 		MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getCurrentMatrix(taxa);
 		if (matrix == null)
 			return false;
-		alert("Doesn't work yet");
 		if (downStates == null || downStates.getTaxa() != taxa){
 			downStates = new MCategoricalHistory(taxa, matrix.getNumChars(), tree.getNumNodeSpaces());
 			upStates = new MCategoricalHistory(taxa, matrix.getNumChars(), tree.getNumNodeSpaces());
+			supportRecords = new ObjectArray(tree.getNumNodeSpaces());
 		}
 		else {
 			downStates.setSize(matrix.getNumChars(), tree.getNumNodeSpaces());
 			upStates.setSize(matrix.getNumChars(), tree.getNumNodeSpaces());
+			supportRecords.resetSize(tree.getNumNodeSpaces());
 		}
-		
+		long time = System.currentTimeMillis();
+		Debugg.err("calculating gene support: downpass ");
+		downPass(tree, tree.getRoot(), matrix, downStates);
+		Debugg.errln(" " + (System.currentTimeMillis()-time)/1000.0);
+		time = System.currentTimeMillis();
+		Debugg.err("calculating gene support: uppass ");
+		upPass(tree, tree.getRoot(), matrix, downStates, upStates);
+		Debugg.errln(" " + (System.currentTimeMillis()-time)/1000.0);
+		time = System.currentTimeMillis();
+		Debugg.err("calculating gene support: recording ");
+		recordPass(tree, tree.getRoot(), downStates, upStates);
+		Debugg.errln(" " + (System.currentTimeMillis()-time)/1000.0);
+		Debugg.errln("calculating gene support: done ");
+		//Debugg.errln("cGS done");
 		return true;
 	}
-	 /*Returns the support value (0 to 1) and the color code (blue, green, red, grey).
+	/*Returns the support value (0 to 1) and the color code (blue, green, red, grey).
 		This is called while drawing, and so it should cache calculated values for speed, and calculate only when detects not cached.
-	*/
+	 */
 	public GeneSupportRecord getSupportValue(Tree tree, int node){
-		GeneSupportRecord record = new GeneSupportRecord();
-		
+		//CHECK TO SEE IF TREE IS SAME AS CALC
+		//Debugg.errln("gSV NODE " + node);
+		if (supportRecords == null)
+			return new GeneSupportRecord();
+		return (GeneSupportRecord)supportRecords.getValue(node);
 
-
-		return record;
 	}
 	/*.................................................................................................................*/
 	public String getName() {

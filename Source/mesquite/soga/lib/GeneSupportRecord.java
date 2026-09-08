@@ -29,7 +29,7 @@ public class GeneSupportRecord  {
 	
    	public double value = MesquiteDouble.unassigned;
    	public int colorCode = 1;
-  	
+  	public String message = "";
 }
 
 

@@ -165,6 +165,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 				record.value = 1.5*((sCF/100.0)-0.33);
 				record.colorCode =  GeneSupportRecord.BLUE;
 			}
+			record.message = "sCF: " + MesquiteDouble.toStringDigitsSpecified(sCF, 4);
 
 		}
 		else if (whatToShow == SHOWgCF){
@@ -173,6 +174,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 				record.value = gCF/100.0;
 				record.colorCode =  GeneSupportRecord.BLUE;
 			}
+			record.message = "gCF: " + MesquiteDouble.toStringDigitsSpecified(gCF, 4);
 
 		}
 		else {
@@ -183,6 +185,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 			if (!MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gN)){
 				record.value = MesquiteDouble.unassigned;
 				record.colorCode =  GeneSupportRecord.GREY;
+				record.message = "?";
 				return record;
 			}
 
@@ -199,6 +202,7 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 					else {
 						float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
 						record.value =  scaled;
+						record.message = "Left " + gLeft + " right " + gRight;
 						if (gRight>gLeft) //
 							record.colorCode =  GeneSupportRecord.BLUE;
 
