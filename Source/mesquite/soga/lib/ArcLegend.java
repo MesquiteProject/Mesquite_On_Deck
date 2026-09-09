@@ -91,7 +91,8 @@ public class ArcLegend extends TreeDisplayLegend {
 		checkSize();
 	}
 	public void legendResized(int widthChange, int heightChange){
-		scrollText.setSize(scrollText.getWidth()+ widthChange, scrollText.getHeight() + heightChange);
+	scrollHeight = scrollText.getHeight() + heightChange;
+		scrollText.setSize(scrollText.getWidth()+ widthChange, scrollHeight);
 	}
 
 }

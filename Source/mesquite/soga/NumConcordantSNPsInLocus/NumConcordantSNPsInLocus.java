@@ -10,8 +10,8 @@ Mesquite's web site is http://mesquiteproject.org
 
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
-*/
-package mesquite.soga.NumConcordantSNPsInMatrix;
+ */
+package mesquite.soga.NumConcordantSNPsInLocus;
 
 import mesquite.categ.lib.RequiresAnyMolecularData;
 import mesquite.lib.CompatibilityTest;
@@ -29,22 +29,22 @@ import mesquite.soga.lib.GeneScoreOfTree;
 /* ======================================================================== */
 /**A wrapper class for NumCharsInformativeConcordant to serve as a number for a matrix and a gene.*/
 
-public class NumConcordantSNPsInMatrix extends NumCharsInformativeConcordant implements GeneScoreOfTree {
-   	
+public class NumConcordantSNPsInLocus extends NumCharsInformativeConcordant implements GeneScoreOfTree {
+
 	public int getObjectUsed(){
 		return ALIGNMENT;
 	}
-	
+
 	/*.................................................................................................................*/
 	/** Returns CompatibilityTest so other modules know if this is compatible with some object. */
 	public CompatibilityTest getCompatibilityTest(){return new RequiresAnyMolecularData();}
 
 
- 	//gene is either a tree or a matrix
+	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
 		calculateNumber(t1, (MCharactersDistribution)gene, result, resultString);
 	}
-	
+
 	public boolean largerIsBetter(){
 		return true;
 	}
@@ -52,17 +52,21 @@ public class NumConcordantSNPsInMatrix extends NumCharsInformativeConcordant imp
 		return true;
 	}
 	public boolean usesFocalNode(){
-	return false;
+		return false;
 	}
 
-public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?
-return true;
-}
+	public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?
+		return true;
+	}
 	/*.................................................................................................................*/
-	 public String getName() {
-	return "Number of Concordant SNPs in Matrix";
-	 }
+	public String getName() {
+		return "Number of Concordant SNPs in a Gene";
+	}
 
+	/*.................................................................................................................*/
+	public String getExplanation() {
+		return "Counts how many SNPs in a locus (matrix) are concordant with the tree while also being unordered-parsimony informative";
+	}
 
 }
 
