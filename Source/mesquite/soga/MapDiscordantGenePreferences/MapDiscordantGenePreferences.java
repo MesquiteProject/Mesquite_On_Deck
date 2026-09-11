@@ -43,6 +43,7 @@ import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.MesquiteImage;
 import mesquite.lib.ui.MesquiteMenuItem;
+import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenu;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
@@ -87,13 +88,14 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		loadPreferences();
 		makeMenu("MapDiscordantGenePrefs");
 		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
+		addMenuItem("Explanation...", new MesquiteCommand("explain", this));  //Debugg.println
 		addMenuSeparator();
 		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
 		addMenuSeparator();
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of species tree and alternatives according to each gene");
+			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of gene fit to species tree");
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
@@ -114,7 +116,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		showOptions = new StringArray(3);
 		showOptions.setValue(0, "Number of Genes Preferring Alternative");
-		showOptions.setValue(1, "Log Chi2 of Alternative Ratio");
+		showOptions.setValue(1, "Log Chi2 of Current vs. Alternative");
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Counting Genes", new MesquiteCommand("setShow", this));
 		mss.setList(showOptions);
 		mss.setSelected(optionShown);
@@ -301,6 +303,28 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
 			qSExtra.doCalcs();
 			qSExtra.refresh();
+		}
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			String explanation = "<html><body><h3>Map Discordant Gene Preferences</h3>This is a non-statistical visualization to explore signals of introgression. "
+			+" The current tree in the window is assumed to be the species tree or concatenated-matrix tree."
+			+" Discord between individual gene loci and the species tree is measured by moving a branch on the species tree, and assessing whether a gene locus (or its gene tree)"
+			+ " would prefer that alternative tree over the current tree. If so, then that gene is counted as preferring the branch move. "
+			+"If introgression were the reason that the gene's descent matches the alternative tree better, then the suggested flow of introgression would be "
+			+ "the reverse of the branch move. Thus, if 500 genes prefer a branch move of node 12 onto node 5, that could be explained by introgression from node 5 to node 12."
+			+" There are no statistical tests done, and thus the output uses only the weak word \"hint\" to describe the result. "
+			+ "<p><b>Graphics (Menu item: Signal Strength Display)</b> — Such signals of introgression are shown as looping lines whose thickness and color indicates the strength of the signal. "
+			+"By default the line strength is not linear, but with heightened contrast to emphasize the larger values. "
+			+ "<p><b>Criteria for gene preferences (Menu item: Score for Alternative Species Trees)</b> — The file must have either separate gene loci or a tree block with gene trees."
+			+" Some criteria for a gene's preference use the gene's alignment, e.g. to count the number of SNPs that prefer one species tree versus another. "
+			+" Other criteria for a gene's preference use its gene tree, e.g. to count the number of partitions shared between the gene tree and the species tree. "
+			+ "<p><b>Signal strength (Menu item: Counting Genes) </b> — The signal strength has two options, either the number of genes showing a preference for the alternative species tree,"
+			+" or the log chi-square of the current versus alternative preferences. The latter is only pseudo-statistical, designed to emphasize situations where many genes prefer the alternative, "
+			+"and where the alternative is preferred relatively well compared to the current species tree. It calculates the logarithm of the chi-squared of the observed numbers of genes preferring "
+			+ "the alternative tree versus the current tree against the expectation of almost full preference for the current tree. "
+			+"Thus the value is higher if there are 500 vs. 1000 genes for the alternative versus the current than if there were 300 vs. 1000"
+			+" because the former has a larger group of discordant genes,"
+			+ " and if there were 500 vs. 1000 than if there were 300 vs. 600 because the former has a larger sample size.";
+			alertHTML(containerOfModule().getParentFrame(), explanation,"Explanation of Map Discordant Gene Preferences", null, 600, 500);
 		}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpAttractions")) {
 			logln("Attractions of branches:");
