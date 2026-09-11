@@ -95,7 +95,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of gene fit to species tree");
+			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of gene's fit to species tree");
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
@@ -116,7 +116,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		showOptions = new StringArray(3);
 		showOptions.setValue(0, "Number of Genes Preferring Alternative");
-		showOptions.setValue(1, "Log Chi2 of Current vs. Alternative");
+		showOptions.setValue(1, "Log Chi2 of Alternative vs. Current");
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Counting Genes", new MesquiteCommand("setShow", this));
 		mss.setList(showOptions);
 		mss.setSelected(optionShown);
