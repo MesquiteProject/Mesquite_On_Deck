@@ -109,7 +109,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		else
 			ready = false;
 		if (numModulesAvailable(GeneScoreOfTree.class)>1) {
-			MesquiteSubmenuSpec mss = addSubmenu(null, "Score for Alternative Species Trees", ctC, GeneScoreOfTree.class);
+			MesquiteSubmenuSpec mss = addSubmenu(null, "Score for Gene's fit to Species Tree", ctC, GeneScoreOfTree.class);
 			mss.setSelected(scoreTaskName);
 		}
 
