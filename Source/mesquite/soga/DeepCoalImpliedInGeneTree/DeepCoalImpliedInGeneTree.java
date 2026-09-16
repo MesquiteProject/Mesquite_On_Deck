@@ -135,6 +135,9 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 	public boolean largerIsBetter(){
 		return false;
 	}
+	public boolean isPrerelease(){
+		return true;
+	}
 	public boolean requestPrimaryChoice(){
 		return false;
 	}

@@ -13,6 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.TextArea;
@@ -48,6 +49,11 @@ public class ArcLegend extends TreeDisplayLegend {
 		scrollText.setSize(legendWidth-8, scrollHeight);
 		add(scrollText);
 	}
+	
+public void setBackground(Color c){
+	super.setBackground(c);
+	scrollText.setBackground(c);
+}
 	public void setScrollHeight(int scrollHeight){
 		this.scrollHeight = scrollHeight;
 	}

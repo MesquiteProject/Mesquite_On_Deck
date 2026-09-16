@@ -23,12 +23,9 @@ import java.util.*;
 
 import java.awt.*;
 import java.awt.event.KeyEvent;
-import java.awt.geom.Path2D;
 
 import mesquite.categ.lib.CategoricalState;
 import mesquite.lib.*;
-import mesquite.lib.characters.*;
-import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
 import mesquite.lib.parallel.ParallelParams;
 import mesquite.lib.parallel.Parallelizable;
@@ -37,31 +34,14 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayBkgdExtra;
-import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.tree.TreeDisplayLegend;
-import mesquite.lib.tree.TreeDisplayLegendSimpleText;
-import mesquite.lib.tree.TreeDisplayRequests;
-import mesquite.lib.tree.TreeDrawing;
-import mesquite.lib.tree.TreeTool;
-import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.lib.ui.GraphicsUtil;
-import mesquite.lib.ui.MQTextArea;
-import mesquite.lib.ui.MesquiteFrame;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
-import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
-import mesquite.lib.ui.MesquiteTool;
-import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
-import mesquite.lib.ui.QueryDialogs;
 import mesquite.lib.ui.RadioButtons;
-import mesquite.lib.ui.StringInABox;
 import mesquite.soga.lib.ABBABABACalculator;
-import mesquite.soga.lib.ArcLegend;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.ArcUtils;
@@ -123,12 +103,13 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 			return sorry(getName() + " couldn't start because no calculator was obtained.");
 		}
 		if (!MesquiteThread.isScripting()) {
-			if (!queryCalculations())
+			if (!queryPValue())
 				return false;
 		}
 		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", makeCommand("recalculate", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
+		addMenuItem("Explanation...", new MesquiteCommand("explain", this));
 
 		addMenuItem( "-", null);
 		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
@@ -138,12 +119,13 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		calcTaskName = new MesquiteString(calculatorTask.getName());
 
 		if (numModulesAvailable(ABBABABACalculator.class)>1) {
-			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Alternative Patterns", ctC, ABBABABACalculator.class);
+			MesquiteSubmenuSpec mss = addSubmenu(null, "Counting of Discordant Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
 		}
 
 
-		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
+		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
 		addMenuItem( "-", null);
 		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
 		nextLowerMmis = addMenuItem("Show Quartet of Highest Signal", new MesquiteCommand("nextLower", this));
@@ -180,31 +162,31 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
 		if (numThreads <0)
-			queryCalculations();
+			queryThreads();
 		operator = new ABBABABASurveyOperator(this, treeDisplay, numThreads);
 		return operator;
 	}
 	/*.................................................................................................................*/
 
-	boolean queryCalculations(){
+	boolean queryPValue(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Survey for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-
+/*
 		dialog.addLabel("Highlight discordance signalled by:");
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry", "Discordance asymmetry score", "Discordant signal outweighs concordant"},alarmToShow);
 		dialog.addHorizontalLine(1);
-		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
-		Checkbox bonferroniCB = dialog.addCheckBox("If P-value, use Bonferroni correction", showOnlyBonferroni);
+		*/
+		dialog.addLargeOrSmallTextLabel("A signal of introgression is shown if the discordance frequencies are sufficiently unequal. Inequality is measured by an approximate P-value from a binomial distribution. "
+				+" You can here set the P-value required for a signal to appear.");
+		DoubleField thresholdField = dialog.addDoubleField("Threshold for signal (alpha)", binomialThreshold, 10, 0, 0.5);
+		Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
 		dialog.addHorizontalLine(1);
-
-		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			numThreads = threadsField.getValue();
 			binomialThreshold = thresholdField.getValue();
-			alarmToShow = rb.getValue();
+		//	alarmToShow = rb.getValue();
 			showOnlyBonferroni = bonferroniCB.getState();
 
 			storePreferences();
@@ -214,7 +196,22 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		return (buttonPressed.getValue()==0);
 	}
 	/*.................................................................................................................*/
-	/*.................................................................................................................*/
+	/* ................................................................................................................. */
+	boolean queryThreads(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Number of calculation threads",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+
+		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+		dialog.addBlankLine();
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			numThreads = threadsField.getValue();
+			storePreferences();
+		}
+		dialog.dispose();
+		return buttonPressed.getValue()==0;
+	}	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
@@ -255,6 +252,9 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 			operator.doCalcs();
 			operator.refresh();
 		}
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
+			}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "getOperator")) {
 			return operator;
 		}
@@ -276,16 +276,21 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
 		}
-		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
+		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
 			double oldBinomThresh = binomialThreshold;
 			int oldAlarmToCalc = alarmToShow;
-			if (queryCalculations()){
+			if (queryPValue()){
 				operator.setNumThreads(numThreads);
 				if (!MesquiteThread.isScripting()){
 					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToShow)
 						operator.doCalcs();
 					operator.refresh();
 				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryThreads")) {
+			if (queryPValue()){
+				operator.setNumThreads(numThreads);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryDisplay")) {

@@ -53,6 +53,7 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 		extras = new Vector();
 
 		makeMenu("Gene_Support");
+		addMenuItem("Explanation...", new MesquiteCommand("explain", this));
 		addMenuItem( "Close Gene Support", makeCommand("closeGeneSupport",  this));
 		addMenuSeparator();
 		supportTask = (GeneSupportEvaluator)hireEmployee(GeneSupportEvaluator.class, "Gene support evaluator");
@@ -100,6 +101,9 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 		if (checker.compare(this.getClass(), "Closes display of gene support", "[on or off]", commandName, "closeGeneSupport")) {
 			iQuit();
 		}
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
+			}
 
 		else if (checker.compare(this.getClass(), "Sets the support evaluator", "[name of module]", commandName, "setSupportTask")) {
 			GeneSupportEvaluator temp = (GeneSupportEvaluator)replaceEmployee(GeneSupportEvaluator.class, arguments, "Evaluator of gene support", supportTask);

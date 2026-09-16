@@ -29,7 +29,7 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
  		return "ABBA BABA Calculator";
    	 }
    	 public String[] getDefaultModule() {
-   	 	return new String[] {"#ABBABABABySNPs", "#ABBABABAByNumGenesSNPs", "#ABBABABAByGeneTrees"};
+   	 	return new String[] {"#ABBABABAByNumGenesSNPs", "#ABBABABAByGeneTrees"};
    	 }
 
    	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).

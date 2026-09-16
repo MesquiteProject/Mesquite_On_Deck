@@ -1330,7 +1330,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					scrollString += "\n---\n";
 
 				scrollString += calculationsUnderwayLegendMessage;
-			}		}
+			}		
+			legend.setBackground(ColorDistribution.veryVeryLightGray);
+			}
 		else if (calculationsStale){
 			introString += "\n---\nCalculations need to be done. ";
 			boolean exDesig = usesExcluded() &&ArcUtils.anyDesignatedNodes(myTree, excludeNR);
@@ -1346,7 +1348,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				scrollString += "Designate excluded taxa using the Exclude tool if desired.\n";
 			if (!outgroupsDesig && !exDesig && ( usesExcluded() ||  usesOutgroups()))
 				scrollString += " Then, choose Calculate from the menu.\n";
-		}
+			legend.setBackground(ColorDistribution.veryVeryLightGray);
+	}
 		else {
 			introString += getSignalExplanation(); 
 			if (!StringUtil.blank(specialMessage)) 
@@ -1360,6 +1363,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 				scrollString += calculationsSummaryLegendMessage;
 			}
+			legend.setBackground(Color.white);
 		}
 		if (!force && previousLegendText.equals(scrollString))
 			return;
@@ -1584,14 +1588,15 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			ancestorCollapseThresholdF = dialog.addDoubleField("Collapse to ancestor threshold:", ancestorCollapseThreshold, 5);
 			dialog.addHorizontalLine(1);
 		}
-		dialog.addLabel("Show signal of these types:");
 
 		Checkbox[] row = null;
 		if (canDistinguishGhost() && canDistinguishPolarized()) {
+			dialog.addLabel("Show signal of these types:");
 			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow", "Ghost (Unsampled source of introgression)"}, 
 					new boolean[] {showUnpolarized, showPolarized, showGhost});
 		}
 		else if (canDistinguishPolarized()) {
+			dialog.addLabel("Show signal of these types:");
 			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow"}, 
 					new boolean[] {showUnpolarized, showPolarized});
 		}

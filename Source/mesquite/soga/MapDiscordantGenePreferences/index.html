@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Soga: Map Discordant Gene Preferences</title>
+</head>
+
+<body>
+<h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
+<h2> Map Discordant Gene Preferences </h2>
+This is a non-statistical visualization to explore signals of introgression. The current tree in the window is assumed to be the species tree or concatenated-matrix tree. Discord between individual gene loci and the species tree is measured by moving a branch on the species tree, and assessing whether a gene locus (or its gene tree) would prefer that alternative tree over the current tree. If so, then that gene is counted as preferring the branch move.<p>The logic connecting branch moves and introgression is as follows. If introgression were the reason that the gene's descent matches the alternative tree better, then the suggested flow of introgression would be the reverse of the branch move. Thus, if 500 genes prefer a branch move of node 12 onto node 5, that could be explained by introgression from node 5 to node 12. There are no statistical tests done, and thus the output uses only the weak word &quot;hint&quot; to describe the result.
+<p>The calculations assume that the gene trees or matrices and the species tree use the same taxa block. That is, this is not designed for use with truly nested species/gene situation, i.e., it does not work when there are separate taxa blocks for species and genes linked via a Taxa Association. 
+<p>When the results are being displayed, you can hold the mouse over a branch to receive a more detailed report. It is useful to have Node Numbers turned on via the Form menu of the Tree window, to be able to interpret the results.
+<hr>
+<h4>Options</h4>
+<p> <strong>Score for Gene's fit to Species Tree</strong> &#8212; This controls the criterion by which the gene's fit to the species tree is assessed. If the fit is higher for the alternative tree, the gene is counted as preferring the branch move. Some criteria for a gene's preference use the gene's alignment; other criteria for a gene's preference use its gene tree.  The file must have either gene loci as separate matrices or a tree block with gene trees.
+<ul>
+<li><strong>Number of Concordant SNPs in a Gene</strong> &#8212; Counts the number of SNPs in a matrix (representing one gene locus) that are concordant with the species tree. Here, a concordant SNP is a site in the alignment that is parsimony-informative (under an unordered model) and which has no extra parsimony steps on the tree beyond the minimum conceivable. </li>
+<li><strong>Shared Partitions with Gene Tree</strong> &#8212; Counts the number of partitions shared between a gene tree and the species tree. The sharing of a partition can be incomplete. That is, if the species tree shows the partition (a, b, c), (w, x, y) and the gene tree shows the partition (b, c), (w, x), they are considered shared.</li>
+<li><strong>Deep Coalescences implied in Gene Tree</strong> &#8212; Counts the number of deep coalescences (W. Maddison 1997) for the gene tree within the species tree, using the calculations of the Coalesce package of Mesquite. The gene tree is considered as unrooted, without branch lengths, and any polytomies are auto-resolved to minimize deep coalescences. This calculation can be slow. </li>
+</ul></p>
+
+<p> <strong>Broad Survey versus Chosen Branch</strong> &#8212; By default, the visualization surveys all allowable branch moves (subject to the restrictions mentioned below) and summarizes the results. However, the calculations can be restricted to branch moves involving a single branch, if the Sun tool (<img src="attraction.gif">) is used to designated a Chosen Branch</p>Here are two screenshots showing results without and with a chosen branch. The chosen branch is marked orange and has a yellow spot with red triangles. The triangles point toward the node if the calculations have focused on the chosen branch receiving introgression, away from the node if donation.</p>
+<img src="withoutChosenBranch.jpg" width="45%">
+<img src="withChosenBranch.jpg" width="45%">
+
+<p> <strong>Introgression Distance Restrictions</strong> &#8212; Signals of introgression are explored by comparing the current species tree to alternatives by moving branches one at a time, and surveying the gene matrices or gene trees for whether they prefer the current tree or the alternative tree.
+<ul><li>To avoid signals from incomplete lineage sorting, one can prohibit moves to or from the aunt of the a node.</li>
+<li>To avoid supposing an extinct ghost branch that donated genes to a later relative, moves to an ancestor can be prohibit.</li>
+<li>To focus on introgression to/from different distances, other nearby branch moves in the species tree can be prohibited. An MRCA closeness setting of C prohibits moves if either the donor or recipient node is within C nodes of their most recent common ancestor (MRCA).</li>
+</ul>
+<p> <strong>Donate or Receive when Chosen Branch Designated</strong> &#8212; If the Sun tool (<img src="attraction.gif">) has been used to mark a Chosen branch, the calculations then concentrate only on that branch when considering the possibility of genes being donated to or received from other branches. This option determines whether the focus is on receiving or donating.
+
+<p> <strong>Gene Counting Style</strong>&#8212; The signal strength has two options, either the number of genes showing a preference for the alternative species tree, or the log chi-square of the current versus alternative preferences. The latter is only pseudo-statistical, designed to emphasize situations where many genes prefer the alternative, and where the alternative is preferred relatively well compared to the current species tree. It calculates the logarithm of the chi-squared of the observed numbers of genes preferring the alternative tree versus the current tree against the expectation of almost full preference for the current tree. Thus the value is higher if there are 500 vs. 1000 genes for the alternative versus the current than if there were 300 vs. 1000 because the former has a larger group of discordant genes, and if there were 500 vs. 1000 than if there were 300 vs. 600 because the former has a larger sample size. </p>
+
+<ul><li><strong>For/Against threshold</strong>&#8212; If the gene counting style is chosen as Number of Genes, then there is an additional option that determines whether or not a signal is shown. The For/Against threshold controls whether signals are shown according to the relative number of genes <strong>for</strong> versus <strong>against</strong> a branch move.  A signal is shown if (number for a branch move) > (number against * threshold).  Thus, if the threshold is 1, a signal will be shown if the number of genes preferring a move is greater than those against. If 0.2, a signal is shown if the number prefering a move is at least 20% of the number against. If 0, a signal is shown if any genes prefer a move.</li></ul>
+
+<p> <strong>Contrast of Width and Color</strong> &#8212; Signals of introgression are shown as looping lines whose thickness and color indicates the strength of the signal. By default the line strength is not linear, but with heightened contrast to emphasize the larger values. The Contrast of Width and Color menu item controls the strength of contrast.</p>
+
+
+<p> <strong>Number of threads</strong> &#8212; This controls how many calculations are done in parallel. If your computer has many cores in its processor, raising this value will speed the calculations. </p>
+</p>
+
+<hr>
+<h4>Tools in tool palette</h4>
+<ul><li>The <strong>Set Excluded tool</strong> (<img src="../ArcToolManager/exclude.gif">) marks taxa and their clades as excluded from branch moves,  although those taxa remain included in the assessment of the fit between genes and the species tree. If taxon exclusion is changed, the calculations need to be redone.</li>
+
+<li>The <strong>Focus on Clade tool</strong> (<img src="../ArcToolManager/focalClade.gif">) filters the results to show only those signals that involve the clade selected by this tool. The clade selected will be marked by a large simple orange spot at its most recent common ancestor.  This filtering does not require calculations to be redone.</li>
+
+<li>The <strong>Sun tool</strong> (<img src="attraction.gif">) marks a branch as the Chosen branch. The calculations then concentrate on genes that might have been received by that branch from other branches of the species tree, or donated by that branch to other branches. The results of designating a Chosen branch are similar to using the Focus on Clade tool, but more details are given, and the calculations are faster. Whether to focus on receiving or donating is determined by the option chosen below. If this option is changed, the calculations need to be redone.</li>
+</ul>
+<hr>
+
+</body>
+</html>

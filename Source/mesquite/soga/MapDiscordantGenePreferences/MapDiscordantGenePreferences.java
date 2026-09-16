@@ -19,6 +19,7 @@ import java.util.*;
 import org.apache.commons.math3.stat.inference.ChiSquareTest;
 
 import java.awt.*;
+import java.awt.event.KeyEvent;
 
 import mesquite.categ.lib.MolecularData;
 import mesquite.lib.*;
@@ -64,8 +65,8 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	boolean ready = true;
 
 	//calculationsOptions
-	int numThreads = 1;
-	boolean chosenDonates = true;
+	int numThreads = 2;
+	boolean chosenDonates = false;
 	boolean prohibitMoveToAncestor = true;
 	boolean prohibitMoveToFromAunt = true;
 	int mrcaProximityForbidden = 0;
@@ -76,19 +77,19 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	// OPTIONS OF WHAT TO SHOW
 	static int SHOW_GENECOUNT = 0;
 	static int SHOW_CHI2 = 1;
-	StringArray showOptions;
 	int signalStrengthMeasure = 0;
-	MesquiteString optionShown = new MesquiteString();
 
 
 	/* TODO
-	 * Have Signal Strength Display (threshold, whatToShow) and Contrast dialogs?
+	 * have common Recalculate menu shortcut
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
 		makeMenu("MapDiscordantGenePrefs");
-		addMenuItem("Calculate", new MesquiteCommand("recalculate", this));  //Debugg.println
-		addMenuItem("Explanation...", new MesquiteCommand("explain", this));  //Debugg.println
+		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", new MesquiteCommand("recalculate", this)); 
+		mmis.setShortcut(KeyEvent.VK_R); // all
+		mmis.setShortcutNeedsShift(true);
+		addMenuItem("Explanation...", new MesquiteCommand("explain", this));
 		addMenuSeparator();
 		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
 		addMenuSeparator();
@@ -103,8 +104,6 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				((MesquiteModule)geneTreeSource).setUseMenubar(false);
 			((MesquiteModule)scoreTask).setHiringCommand(ctC);
 			scoreTaskName.setValue(scoreTask.getName());
-			if (!queryCalculations())
-				return false;
 		}
 		else
 			ready = false;
@@ -113,21 +112,19 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			mss.setSelected(scoreTaskName);
 		}
 
-		addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
-		showOptions = new StringArray(3);
-		showOptions.setValue(0, "Number of Genes Preferring Alternative");
-		showOptions.setValue(1, "Log Chi2 of Alternative vs. Current");
-		MesquiteSubmenuSpec mss = addSubmenu(null, "Counting Genes", new MesquiteCommand("setShow", this));
-		mss.setList(showOptions);
-		mss.setSelected(optionShown);
-		optionShown.setValue(showOptions.getValue(signalStrengthMeasure));
-		addMenuItem("Signal Strength Display Options...", new MesquiteCommand("queryDisplay", this));
-		if (MesquiteTrunk.developmentMode){
+		addMenuItem("Introgression Distance Restrictions...", new MesquiteCommand("queryBranchMovesAllowed", this));
+		addMenuItem("Donate or Receive When Chosen Branch Designated...", new MesquiteCommand("querySunMode", this));
+		addMenuItem("Gene Counting Style...", new MesquiteCommand("queryCountStyle", this));
+		addMenuSeparator();
+		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
+		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
+		addMenuSeparator();
+		/*if (MesquiteTrunk.developmentMode){
 			addMenuSeparator();
 			addMenuItem("Dump current happiness", new MesquiteCommand("dumpCurrent", this));  //Debugg.println
 			addMenuItem("Dump branch move preferences", new MesquiteCommand("dumpAttractions", this));  //Debugg.println
 			addMenuSeparator();
-		}
+		}*/
 		return true;
 	} 
 
@@ -173,45 +170,84 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	}
 	/*.................................................................................................................*/
 
-	boolean queryCalculations(){
+	boolean queryBranchMovesAllowed(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Options for MapDiscordantGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Introgression distance restrictions",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 
-		dialog.addLargeOrSmallTextLabel("This calculation compares the current species tree to alternatives by moving branches one at a time, and surveying the gene matrices or gene trees for whether they prefer the current tree or the alternative tree."
-				+"\n\nTo focus on introgression to/from different distances, some branch moves in the species tree can be prohibited. "
+		dialog.addLargeOrSmallTextLabel("To focus on introgression to/from different distances, some branch moves in the species tree can be prohibited. "
 				+ "\n\nAn MRCA closeness setting of C prohibits moves if either the donor or recipient node is within C nodes of their most recent common ancestor (MRCA).\n\n[Defaults: Yes for aunt, yes for ancestor, 0 for MRCA]");
 		Checkbox prohibitAuntCB = dialog.addCheckBox("Prohibit moves to/from aunt node to avoid signal from ILS", prohibitMoveToFromAunt);
 		//	dialog.addLabel("(Such a move preference can come from ILS and not introgression)");
 		Checkbox prohibitAncCB = dialog.addCheckBox("Prohibit moves to ancestor", prohibitMoveToAncestor);
 		IntegerField prohibitDistanceF = dialog.addIntegerField("Prohibit moves whose MRCA is this close (0 = no prohibition)", mrcaProximityForbidden, 4);
 		//	dialog.addLargeOrSmallTextLabel("\n[Defaults: Yes for aunt, yes for ancestor, 0 for MRCA]");
-		dialog.addHorizontalLine(2);
-		dialog.addLargeOrSmallTextLabel("Three tools in the palette can be used to control how the calculation and display orient to different taxa: "
-				+"The Sun, Set Excluded, and Focus on Clade tools.");
-		dialog.addLabel("If a branch is chosen with the Sun (MapDiscordantGenePrefs) tool, ", Label.LEFT);
-		dialog.addLabel("highlight other branches with signs of having", Label.LEFT);
-
-		int rdChoice = 1;
-		if (chosenDonates)
-			rdChoice = 0;
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"received genes from chosen branch", "donated genes to chosen branch"},rdChoice);
-		dialog.addHorizontalLine(2);
-
-
-		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
-		int choice = -1;
+		dialog.addHorizontalLine(1);
 		dialog.addBlankLine();
+		dialog.setHelpURL(null, getPath() + "index.html");
 		dialog.addLabel("NOTE: The calculate will not start automatically. You will need to choose Calculate from the menu.", Label.LEFT);
 		dialog.addBlankLine();
+		dialog.addHorizontalLine(1);
+		dialog.addLabel("For explanation touch on link below", Label.LEFT);
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			if (qSExtra != null && (chosenDonates != (rb.getValue()==0)|| mrcaProximityForbidden != prohibitDistanceF.getValue() || prohibitMoveToFromAunt != prohibitAuntCB.getState() || prohibitMoveToAncestor != prohibitAncCB.getState()))
+			if (qSExtra != null && (mrcaProximityForbidden != prohibitDistanceF.getValue() || prohibitMoveToFromAunt != prohibitAuntCB.getState() || prohibitMoveToAncestor != prohibitAncCB.getState()))
 				qSExtra.calculationsStale = true;
-			chosenDonates =  rb.getValue() == 0;
 			mrcaProximityForbidden = prohibitDistanceF.getValue();
 			prohibitMoveToFromAunt = prohibitAuntCB.getState();
 			prohibitMoveToAncestor = prohibitAncCB.getState();
+			storePreferences();
+		}
+		dialog.dispose();
+		return buttonPressed.getValue()==0;
+	}
+	/* ................................................................................................................. */
+	boolean querySunMode(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Donate or Receive in Chosen Branch Mode (Sun)",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+
+		/*dialog.addLargeOrSmallTextLabel("The Sun tool marks a branch as the Chosen branch. The calculations then concentrate on genes that might have "
+				+"been received by that branch from other branches of the species tree, or donated by that branch to other branches. "
+				+"The results of designating a Chosen branch are similar to using the Focus on Clade tool, "
+				+"but more details are given, and the calculations are faster."
+				+" Whether to focus on receiving or donating is determined by the option chosen below. If this option is changed, the calculations need to be redone.");*/
+		dialog.addLabel("If a branch is chosen with the Sun (MapDiscordantGenePrefs) tool, ", Label.LEFT);
+		dialog.addLabel("show signals of the chosen branch", Label.LEFT);
+		int rdChoice = 1;
+		if (chosenDonates)
+			rdChoice = 0;
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"donating genes to other branches", "receiving genes from other branches"},rdChoice);
+		dialog.addHorizontalLine(2);
+		dialog.addBlankLine();
+		dialog.addLabel("NOTE: The calculate will not start automatically. You will need to choose Calculate from the menu.", Label.LEFT);
+		dialog.setHelpURL(null, getPath() + "index.html");
+
+
+		dialog.addBlankLine();
+		dialog.addHorizontalLine(1);
+		dialog.addLabel("For explanation touch on link below", Label.LEFT);
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			if (qSExtra != null && (chosenDonates != (rb.getValue()==0)))
+				qSExtra.calculationsStale = true;
+			chosenDonates =  rb.getValue() == 0;
+			storePreferences();
+		}
+		dialog.dispose();
+		return buttonPressed.getValue()==0;
+	}
+	/* ................................................................................................................. */
+	/* ................................................................................................................. */
+	boolean queryThreads(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Number of calculation threads",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+
+		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+		dialog.addBlankLine();
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
 			numThreads = threadsField.getValue();
 			if (qSExtra != null)
 				qSExtra.setNumThreads(numThreads);
@@ -220,9 +256,51 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		dialog.dispose();
 		return buttonPressed.getValue()==0;
 	}
-	/* ................................................................................................................. */
+	/*-----------------------*/
+	public boolean queryContrast(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Contrast of signal strength display",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 
-	/*.................................................................................................................*/
+		dialog.addLabel("Emphasis of stronger versus weaker signals:");
+		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},qSExtra.widthContrast);
+		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High", "Extremely High", "11"},qSExtra.colorContrast);
+
+		
+		dialog.addBlankLine();
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			qSExtra.widthContrast = widthChoice.getSelectedIndex();
+			qSExtra.colorContrast = colorChoice.getSelectedIndex();
+			storePreferences();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
+	/*-----------------------*/
+	public boolean queryCountStyle(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Gene Counting",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+
+		dialog.addLabel("Style of counting gene preference:", Label.LEFT);
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"Number of Genes Preferring Alternative", "Log Chi2 of Alternative vs. Current"},signalStrengthMeasure);
+
+		dialog.addHorizontalLine(1);
+		dialog.addLabel("If gene counting style is Number of genes:", Label.LEFT);
+		DoubleField scaleF = dialog.addDoubleField("For/Against Threshold:", qSExtra.forAgainstThreshold, 5, 0, 1.0);
+		dialog.setHelpURL(null, getPath() + "index.html");
+
+		dialog.addBlankLine();
+		dialog.addHorizontalLine(1);
+		dialog.addLabel("For explanation touch on link below", Label.LEFT);
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			qSExtra.forAgainstThreshold = scaleF.getValue();
+			signalStrengthMeasure = rb.getValue();
+			storePreferences();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
@@ -257,7 +335,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		temp.addLine("prohibitMoveToAunt " + prohibitMoveToFromAunt); 
 		temp.addLine("prohibitMoveToAncestor " + prohibitMoveToAncestor); 
 		temp.addLine("mrcaProximityForbidden " + mrcaProximityForbidden); 
-		temp.addLine("setShow " + ParseUtil.tokenize(optionShown.getValue()));
+		temp.addLine("setCountStyle " + signalStrengthMeasure);
 		if (qSExtra != null)
 			temp.addLine("setDisplayOptions " + qSExtra.getSnapArgs()); 
 		temp.addLine("ready"); 
@@ -270,23 +348,36 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			iQuit();
 		}
 
-		else if (checker.compare(this.getClass(), "Query calculation options", "[]", commandName, "queryCalculations")) {
-			if (queryCalculations()){
+		else if (checker.compare(this.getClass(), "Query branch moves allowed", "[]", commandName, "queryBranchMovesAllowed")) {
+			if (queryBranchMovesAllowed()){
 				qSExtra.resetForTree();
 				parametersChanged();
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets option of what to show", "[item number]", commandName, "setShow")) {
-			String option = ParseUtil.getFirstToken(arguments, new MesquiteInteger(0));
-			int which = showOptions.indexOf(option);
-			if (MesquiteInteger.isCombinable(which)){
-				signalStrengthMeasure = which;
-				optionShown.setValue(option);
+		else if (checker.compare(this.getClass(), "Query whether chosen branch donates or receives", "[]", commandName, "querySunMode")) {
+			if (querySunMode()){
+				qSExtra.resetForTree();
 				parametersChanged();
 			}
 		}
-		else if (checker.compare(this.getClass(), "Query display options", "[]", commandName, "queryDisplay")) {
-			if (qSExtra != null && qSExtra.queryDisplay()){
+		else if (checker.compare(this.getClass(), "Query number of threads", "[]", commandName, "queryThreads")) {
+			if (queryThreads()){
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets option of what to show", "[item number]", commandName, "setCountStyle")) {
+			int which = MesquiteInteger.fromString(arguments, new MesquiteInteger(0));
+			if (MesquiteInteger.isCombinable(which)){
+				signalStrengthMeasure = which;
+				parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Query contrast options", "[]", commandName, "queryContrast")) {
+			if (qSExtra != null && queryContrast()){
+				qSExtra.refresh();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Query counting style options", "[]", commandName, "queryCountStyle")) {
+			if (qSExtra != null && queryCountStyle()){
 				qSExtra.refresh();
 			}
 		}
@@ -305,27 +396,8 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			qSExtra.refresh();
 		}
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
-			String explanation = "<html><body><h3>Map Discordant Gene Preferences</h3>This is a non-statistical visualization to explore signals of introgression. "
-			+" The current tree in the window is assumed to be the species tree or concatenated-matrix tree."
-			+" Discord between individual gene loci and the species tree is measured by moving a branch on the species tree, and assessing whether a gene locus (or its gene tree)"
-			+ " would prefer that alternative tree over the current tree. If so, then that gene is counted as preferring the branch move. "
-			+"If introgression were the reason that the gene's descent matches the alternative tree better, then the suggested flow of introgression would be "
-			+ "the reverse of the branch move. Thus, if 500 genes prefer a branch move of node 12 onto node 5, that could be explained by introgression from node 5 to node 12."
-			+" There are no statistical tests done, and thus the output uses only the weak word \"hint\" to describe the result. "
-			+ "<p><b>Graphics (Menu item: Signal Strength Display)</b> — Such signals of introgression are shown as looping lines whose thickness and color indicates the strength of the signal. "
-			+"By default the line strength is not linear, but with heightened contrast to emphasize the larger values. "
-			+ "<p><b>Criteria for gene preferences (Menu item: Score for Alternative Species Trees)</b> — The file must have either separate gene loci or a tree block with gene trees."
-			+" Some criteria for a gene's preference use the gene's alignment, e.g. to count the number of SNPs that prefer one species tree versus another. "
-			+" Other criteria for a gene's preference use its gene tree, e.g. to count the number of partitions shared between the gene tree and the species tree. "
-			+ "<p><b>Signal strength (Menu item: Counting Genes) </b> — The signal strength has two options, either the number of genes showing a preference for the alternative species tree,"
-			+" or the log chi-square of the current versus alternative preferences. The latter is only pseudo-statistical, designed to emphasize situations where many genes prefer the alternative, "
-			+"and where the alternative is preferred relatively well compared to the current species tree. It calculates the logarithm of the chi-squared of the observed numbers of genes preferring "
-			+ "the alternative tree versus the current tree against the expectation of almost full preference for the current tree. "
-			+"Thus the value is higher if there are 500 vs. 1000 genes for the alternative versus the current than if there were 300 vs. 1000"
-			+" because the former has a larger group of discordant genes,"
-			+ " and if there were 500 vs. 1000 than if there were 300 vs. 600 because the former has a larger sample size.";
-			alertHTML(containerOfModule().getParentFrame(), explanation,"Explanation of Map Discordant Gene Preferences", null, 600, 500);
-		}
+			showWebPage(getPath() + "index.html", false);
+			}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpAttractions")) {
 			logln("Attractions of branches:");
 			logln(Integer2DArray.toString(qSExtra.branchPreferenceForMoved));
@@ -373,7 +445,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				((MesquiteModule)scoreTask).setHiringCommand(ctC);
 				((MesquiteModule)scoreTask).setUseMenubar(false);
 				((MesquiteModule)geneTreeSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.TREE);
-
+				qSExtra.refreshThreads = true;
 				scoreTaskName.setValue(scoreTask.getName());
 				if (!MesquiteThread.isScripting()){
 					qSExtra.parallelizer.reset();
@@ -515,36 +587,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			forAgainstThreshold = fAT;
 	}
 
-	/*-----------------------*/
-	public boolean queryDisplay(){
-		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Display of MapDiscordantGenePrefs",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 
-		dialog.addLabel("Emphasis of stronger versus weaker signals:");
-		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},widthContrast);
-		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High", "Extremely High", "11"},colorContrast);
-
-		dialog.addHorizontalLine(1);
-
-		//	if (branchPreferenceForMoved[nodeFrom][nodeTo]>0 && branchPreferenceForMoved[nodeFrom][nodeTo]>branchPreferenceAgainstMoved[nodeFrom][nodeTo]*forAgainstThreshold){
-		dialog.addLargeOrSmallTextLabel("The For/Against threshold controls whether signals are shown according to the relative number of genes for versus against a branch move. "
-				+" A signal is shown if number fpr a branch move > number against * threshold. "
-				+" Thus, if the threshold is 1, a signal will be shown if the number of genes preferring a move is greater than those against. "
-				+"If 0.2, a signal is shown if the number prefering a move is at least 20% of the number against."
-				+"If 0, a signal is shown if any genes prefer a move.");
-		DoubleField scaleF = dialog.addDoubleField("For/Against Threshold:", forAgainstThreshold, 5, 0, 1.0);
-
-		dialog.addBlankLine();
-		dialog.completeAndShowDialog(true);
-		if (buttonPressed.getValue()==0)  {
-			widthContrast = widthChoice.getSelectedIndex();
-			colorContrast = colorChoice.getSelectedIndex();
-			forAgainstThreshold = scaleF.getValue();
-			ownerModule.storePreferences();
-		}
-		dialog.dispose();
-		return (buttonPressed.getValue()==0);
-	}
 	/*-----------------------*/
 	String getHeader(){ //SOGATODO
 		String s = null;
@@ -581,8 +624,12 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	void resetLegend(){
 		String s = getHeader();
 
-		if (!StringUtil.blank(legendMessage))
+		if (!StringUtil.blank(legendMessage)){
 			s += "\n" + legendMessage;
+			legend.setBackground(ColorDistribution.veryVeryLightGray);
+		}
+		else
+			legend.setBackground(Color.white);
 		s += "\n\n";
 		legend.setIntroText(s);
 		legend.checkSize();
@@ -592,8 +639,12 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		legendMessage = sm;
 		String s = getHeader();
 
-		if (!StringUtil.blank(legendMessage))
+		if (!StringUtil.blank(legendMessage)){
 			s += "\n---\n" + legendMessage;
+			legend.setBackground(ColorDistribution.veryVeryLightGray);
+		}
+		else
+			legend.setBackground(Color.white);
 		legend.setIntroText(s);
 		legend.checkSize();
 		legend.repaint();
@@ -953,8 +1004,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 
 	/* ................................................................................................................. */
 	public void refresh() {
-		if (calculationsStale)
+		if (calculationsStale){
 			resetLegend("The calculations need to be done. After using the Sun and Set Excluded tools if desired, select \"Calculate\" from the menu.");
+		}
 		treeDisplay.redoCalculations(88129);
 		treeDisplay.repaint();
 	}
@@ -1043,6 +1095,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (System.currentTimeMillis()- startTime>30000)
 			MesquiteMessage.beep();
 
+		refreshThreads = false;  //this is reset to true whenever critical options change
 
 	}
 
@@ -1370,9 +1423,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	public void ping(Parallelizer parallelizer){
 		repaintTree();
 	}
-
+	boolean refreshThreads = false;
 	public boolean pleaseReuseParallelThreads(){
-		return true;
+		return !refreshThreads;
 	}
 
 	boolean verbose = false;
