@@ -27,6 +27,9 @@ import javax.swing.JLabel;
 
 import mesquite.gtreeAssess.lib.PhyloPyPrunerUtil;
 import mesquite.gtreeAssess.lib.TreeFlagger;
+import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
+import mesquite.gtreeAssess.lib.TreeFlaggerTips;
+import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
 import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
@@ -58,7 +61,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener, ProcessWatcher {
+public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {
 	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(false);
 	String otherOptions = "";
 	boolean maskingMonophylyByPDist= true;

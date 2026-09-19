@@ -20,7 +20,7 @@ import mesquite.lib.tree.TreeVector;
 
 
 /* ======================================================================== */
-/**Flags sites in molecular data, e.g. for trimming*/
+/**Flags branches, tips, or whole gene tree, e.g. for trimming*/
 
 public abstract class TreeFlagger extends MesquiteModule  {
 

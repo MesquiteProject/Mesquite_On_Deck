@@ -23,6 +23,9 @@ import java.awt.event.ActionListener;
 import java.util.zip.CRC32;
 
 import mesquite.gtreeAssess.lib.TreeFlagger;
+import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
+import mesquite.gtreeAssess.lib.TreeFlaggerTips;
+import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
 import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.gtreeAssess.lib.TreeShrinkUtil;
 import mesquite.lib.Bits;
@@ -54,7 +57,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher {
+public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {
 	double alpha = 0.05;
 	int kValue = 0;
 	String kScaling=null;

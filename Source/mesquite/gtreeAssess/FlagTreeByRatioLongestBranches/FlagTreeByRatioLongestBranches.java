@@ -20,6 +20,8 @@ package mesquite.gtreeAssess.FlagTreeByRatioLongestBranches;
 import java.awt.Checkbox;
 
 import mesquite.gtreeAssess.lib.TreeFlagger;
+import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
+import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
 import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
@@ -42,7 +44,7 @@ import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ListDialog;
 
 /* ======================================================================== */
-public class FlagTreeByRatioLongestBranches extends TreeFlagger {
+public class FlagTreeByRatioLongestBranches extends TreeFlagger implements TreeFlaggerWhole, TreeFlaggerBranches {
 	boolean unrooted = true;
 	boolean ignoreRootDaughters = false;
 	double thresholdRatio = 5.0;

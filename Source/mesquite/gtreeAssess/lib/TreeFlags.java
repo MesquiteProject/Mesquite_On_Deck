@@ -18,6 +18,9 @@ public class TreeFlags {
 	public void reset(Tree tree) {
 		reset(tree.getNumNodeSpaces(), tree.getTaxa().getNumTaxa());
 	}
+	public int size(){
+		return numNodeSpaces;
+	}
 	public void reset(int nNS, int nT) {
 		numNodeSpaces = nNS;
 		numTaxa = nT;

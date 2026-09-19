@@ -22,6 +22,8 @@ import java.util.Vector;
 import java.util.zip.CRC32;
 
 import mesquite.gtreeAssess.lib.TreeFlagger;
+import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
+import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
 import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
@@ -54,7 +56,7 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 
 /* ======================================================================== */
-public class FlagTreeByValueBoolean extends TreeFlagger {
+public class FlagTreeByValueBoolean extends TreeFlagger implements TreeFlaggerWhole {
 	BooleanForTree booleanTask;
 	TreeVector treesBlock;
 	boolean calcsNeeded = true;

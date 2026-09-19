@@ -99,7 +99,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			mss.setSelected(flaggerName);
 		}
 		addMenuSeparator();
-		addMenuItem("Mark Trees with Concerns", makeCommand("markConcerns", this));
+		addMenuItem("Embed Concerns in Saved Trees", makeCommand("markConcerns", this));  //Debugg.println allw this?
 		addMenuSeparator();
 		mmis = addMenuItem("(" + flaggerTask.getVeryShortName() + ")", null);
 		mmis.setEnabled(false);
@@ -392,7 +392,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	}
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
-		return true;  
+		return true;  // allow markConcerns?
 	}
 	/*.................................................................................................................*/
 	/** returns whether this module is requesting to appear as a primary choice */
