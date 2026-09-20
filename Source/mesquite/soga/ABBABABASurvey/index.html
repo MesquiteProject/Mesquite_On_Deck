@@ -8,24 +8,35 @@
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
 <h2> ABBA-BABA Survey </h2>
-This visualization diagnoses signals of introgression across a species tree, using a simple ABBA-BABA approach. The current tree in the window is assumed to be the species tree or concatenated-matrix tree.
+This visualization diagnoses signals of introgression across a species tree, using a simple ABBA-BABA approach, which examines discordance patterns in genes, gene trees, or SNPs to distinguish introgression from incomplete lineage sorting. The current tree in the window is assumed to be the species tree or concatenated-matrix tree.
 <p>The calculation finds all permissable quartets of terminal taxa in the tree, i.e. that include one of the designated outgroups, that form a ladder (out,(X,(Y,Z))) and that don't include excluded taxa. For each, it assesses the support for the current resolution (X,(Y,Z)) and that for the other two resolutions (X,Y),Z) and ((X,Z),Y). Support for alternative resolutions of the quartet can be measured by SNPs or gene tree matches.</p>
-<p>As per the principles of the ABBA-BABA test, unequal frequencies in the two discordant resolutions are treated as a signal of possible introgression, because incomplete lineage sorting (ILS) is expected to result in equal frequencies. The test statistic used
+<p>As per the principles of the ABBA-BABA test, unequal frequencies in the two discordant resolutions are treated as a signal of possible introgression, because incomplete lineage sorting (ILS) is expected to result in equal frequencies. The test statistic used is a simple binomial test of sampling from a coin flip, which is an approximation of the standard method for ABBA-BABA (see test statistic, below).</p>
 <p>The calculations assume that the gene trees or matrices and the species tree use the same taxa block. That is, this is not designed for use with truly nested species/gene situation, i.e., it does not work when there are separate taxa blocks for species and genes linked via a Taxa Association. </p>
 <p>When the results are being displayed, you can ask to focus on the results from a single clade or single terminal taxon, using the Focus on Clade and Focus on Tip tools. Taxa can be excluded from the calculation using the Exclude tool.</p>
-<p><strong>Although the calculation can be done without designating outgroups, it is highly recommend that you designate outgroups using the Designate Outgroups tool</strong>, because otherwise you will may misleading signals from quartets that you don't plan on comparing.
+<p>If you use the visualization, here is a suggested citation: "Signals of introgression found by Mesquite's ABBA-BABA survey, which examines all suitable quartets in the tree and for each does an approximate ABBA-BABA test comparing the frequency of discordant patterns, measured by the number of [insert one of: matrices favouring SNP pattern, gene trees matching quartet, SNP quartet patterns in concatenated matrix, SNPs summed over matrices]."</p>
 <hr>
-<h4>Options</h4>
-<p> <strong>Counting of Discordant Patterns</strong> &#8212; CCCCC.  The file must have either gene loci as separate matrices or a tree block with gene trees.
+<p><strong>Although the calculation can be done without designating outgroups, it is highly recommend that you designate outgroups using the Designate Outgroups tool</strong>, because otherwise you may be misled by signals from quartets that you don't plan on comparing.</p>
+<hr>
+<p><strong>Setting up the calculations</strong> &#8212; The visualization is done in a tree window that is showing the species tree or concatenated matrix tree. The file must have either gene loci represented either as separate matrices, concatenated matrix, or as genes stored within a single tree block. (You can obtained the last by having a file with separate matrices, and in the List of Character Matrices choosing the menu item Utilities &gt; Infer Trees from Matrices.) Request the visualization using the menu item Analysis:Tree &gt; Introgression analysis &amp; visualization &gt; ABBA-BABA Survey.</p>
+<p> <strong>Options: Counting of Discordant Patterns</strong> &#8212; Method to count patterns discordant with current species tree, using either alignments directly (SNPs) or gene trees.  
 <ol>
-<li><strong>Matrices favouring SNP Pattern</strong> &#8212; This is suitable if the file has many genes, represented as separate matrices. In general it is recommended over the other options 3 and 4 because it considers independence of different genes.</li>
-<li><strong>Gene Tree Quartet Matches</strong> &#8212; This uses the gene trees in a single block of taxa. </li>
-<li><strong>SNP Quartet Patterns in a Matrix</strong> &#8212; This is suitable only for concatenated matrices. It XXXX. </li>
+<li><strong>Matrices favouring SNP Pattern</strong> &#8212; This is suitable if the file has many genes, represented as separate matrices. In general it is recommended over the other options 3 and 4 because it considers independence of different genes. For details as to how SNPs are counted, see the module's <a href="../ABBABABAByNumGenesSNPs/index.html">documentation</a></li>
+<li><strong>Gene Trees Matching Quartet</strong> &#8212; This uses the gene trees in a single block of taxa. </li>
+<li><strong>SNP Quartet Patterns in Concatenated Matrix</strong> &#8212; This is suitable only for concatenated matrices. </li>
 <li><strong>SNPs summed over matrices</strong> &#8212; This uses the gene trees in a single block of taxa. </li>
 </ol></p>
 
+<p> <strong>Test Statistic and P-value threshold</strong> &#8212; A signal of introgression is judged when the frequencies of the two discordant patterns are sufficiently unequal to be unlikely by chance, i.e. less probable than the chosen alpha value.<ul><li>You can set the alpha for p-value significance and whether to use the Bonferroni correction (because the survey does many tests) using the <strong>P-value Threshold</strong> menu item.</li>
+<li>The test of inequality used in Mesquite is an approximation, comparing the frequencies of the two discordant patterns to an unbiased coin-flip. This does not account for linkage and non-independence of sites, and thus we recommend the options "Matrices favouring SNP Pattern" and "Gene Trees Matching Quartet" because they count loci rather than sites. However, in our experience, the other options give similar results</li>
+<li>Also, this simple test can give misleading results at very low sample sizes (Allman et al. 2022), and therefore a limit is set on sample size, by default 100. A signal will not be registered if the sample size is below the set minimum.</li>
+</ul>
+</p>
 
-
+<p> <strong>Examining individual quartets</strong> &#8212; You can scroll through the results from individual quartets using the menu items and their shortcuts "]" and "[". This will show only the quartets with a significant signal as judged by the test above.
+<ul><li>As you do so, you'll see details in the legend, and the quartet members will be shown: The loop shows the discordant resolution preferred, a large pale blue spot will show the taxon  being abandoned by its donating/receiving sister, and a solid purple spot shows the outgroup.</li>
+<li>When individual quartets are being shown, you can examine the source of the signals using the menu items in the submenu <strong>Select/Deselect Loci, Sites, or Gene Trees</strong>. For instance, if you are counting gene trees to assess discordance asymmetry, and you choose Stronger Signals in this submenu, it will select or deselect the gene trees that show the discordant link illustrated by the blue looping line. If you are counting matrices, the supporting matrices will be selected/deselected; if you are counting SNPs in a concatenated matrix, the sites will be selected/deselected. 
+</ul>
+</p>
 
 <p> <strong>Display Options</strong> &#8212; 
 <ul>

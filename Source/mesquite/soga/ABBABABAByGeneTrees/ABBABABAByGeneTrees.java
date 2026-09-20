@@ -199,7 +199,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Gene Tree Quartet Matches";
+		return "Gene Trees Matching Quartet";
 	}
   	
 

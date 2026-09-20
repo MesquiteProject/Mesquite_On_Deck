@@ -75,7 +75,8 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		addMenuItem( "-", null);
 		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
-		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
+		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
+		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
 		nextLowerMmis = addMenuItem("Show Quartet of Highest Signal", new MesquiteCommand("nextLower", this));
 		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
 		MesquiteMenuItemSpec nextHigherMmis = addMenuItem("Next Higher Signal", new MesquiteCommand("nextHigher", this));
@@ -201,8 +202,15 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 				}
 			}*/
 		}
-		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryDisplay")) {
-			if (operator.queryDisplay()){
+		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryContrast")) {
+			if (operator.queryContrast()){
+				if (!MesquiteThread.isScripting()){
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
+			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
 					operator.refresh();
 				}

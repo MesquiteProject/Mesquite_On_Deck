@@ -143,7 +143,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "SNP Quartet Patterns in a matrix";
+		return "SNP Quartet Patterns in Concatenated Matrix";
 	}
   	
 	/*.................................................................................................................*/

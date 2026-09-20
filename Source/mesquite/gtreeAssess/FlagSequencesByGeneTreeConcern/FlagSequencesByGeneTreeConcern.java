@@ -31,6 +31,7 @@ import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteMessage;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
@@ -192,6 +193,7 @@ public class FlagSequencesByGeneTreeConcern extends MatrixFlaggerForTrimming  {
 	public MesquiteBoolean userAborted = new MesquiteBoolean(false);
 
 	TreeFlags treeFlags;
+	static int warnings = 0;
 	/*======================================================*/
 	public MatrixFlags flagMatrix(CharacterData data, MatrixFlags flags) {
 
@@ -204,10 +206,18 @@ public class FlagSequencesByGeneTreeConcern extends MatrixFlaggerForTrimming  {
 				return flags;
 			if (linkedTrees == null)
 				linkedTrees = data.chooseLinkedTreeVector(containerOfModule(), getProject());
-			if (linkedTrees == null)
+			if (linkedTrees == null) {
+				if (warnings++ <20)
+					MesquiteMessage.println("No tree block found that contains tree linked to matrix.");
 				return flags;
-			Tree tree = findLinkedTree(data, linkedTrees);;
+			}
+			Tree tree = findLinkedTree(data, linkedTrees);
 
+			if (tree == null) {
+				if (warnings++ <20)
+					MesquiteMessage.println("No tree found that is linked to matrix.");
+				return flags;
+			}
 
 			if (treeFlags != null)
 				treeFlags.clear();

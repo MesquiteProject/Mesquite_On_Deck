@@ -48,9 +48,13 @@ import mesquite.soga.lib.ArcUtils;
 
 /*======================================================================== */
 /* TODO:
+ * Put references in index.html
+ * Block-jacknife? Or put floor of 100s.
+ * 
  * Query calculations
  * -- which alarm to show
  * -- binomial threshold
+ * 
  * 
  * Query display
  * -- whichcontrast level
@@ -89,7 +93,8 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 
 	//OPTIONS
 	int numThreads = 1;
-	double binomialThreshold = 0.0001;
+	double binomialThreshold = 0.001;
+	int minimumSampleSizeDiscordance = 100;
 	int alarmToShow = ABBABABASurveyOperator.ABBABABAQuartetRecord.SHOW_PVALUE;
 
 	boolean showOnlyBonferroni = true;
@@ -127,7 +132,8 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
 		addMenuItem( "-", null);
-		addMenuItem("Display Options...", new MesquiteCommand("queryDisplay", this));
+		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
+		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
 		nextLowerMmis = addMenuItem("Show Quartet of Highest Signal", new MesquiteCommand("nextLower", this));
 		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
 		MesquiteMenuItemSpec nextHigherMmis = addMenuItem("Next Higher Signal", new MesquiteCommand("nextHigher", this));
@@ -137,12 +143,12 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem( "-", null);
 		MesquiteSubmenuSpec mss = addSubmenu(null, "Select/Deselect Loci, Sites, or Gene Trees");
-		mmSelectSignal = addItemToSubmenu(null, mss, "Select/Deselect Discordant Signal...", makeCommand("selectDiscordant", this));
+		mmSelectSignal = addItemToSubmenu(null, mss, "Select/Deselect Stronger Discordant Signal...", makeCommand("selectDiscordant", this));
 		mmSelectConcordant = addItemToSubmenu(null, mss, "Select/Deselect Concordant...", makeCommand("selectConcordant", this));
 		addItemToSubmenu(null, mss, "Why do the menu items above become disabled?", makeCommand("whenDimmed", this));
 		mmSelectSignal.setEnabled(false);
 		mmSelectConcordant.setEnabled(false);
-
+		
 		addMenuItem( "-", null);
 		addMenuItem("Save Signals to File...", new MesquiteCommand("saveSignals", this));
 		addMenuItem( "-", null);
@@ -164,6 +170,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		if (numThreads <0)
 			queryThreads();
 		operator = new ABBABABASurveyOperator(this, treeDisplay, numThreads);
+		MesquiteTrunk.resetMenuItemEnabling();
 		return operator;
 	}
 	/*.................................................................................................................*/
@@ -172,23 +179,29 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-/*
+		/*
 		dialog.addLabel("Highlight discordance signalled by:");
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry", "Discordance asymmetry score", "Discordant signal outweighs concordant"},alarmToShow);
 		dialog.addHorizontalLine(1);
-		*/
-		dialog.addLargeOrSmallTextLabel("A signal of introgression is shown if the discordance frequencies are sufficiently unequal. Inequality is measured by an approximate P-value from a binomial distribution. "
-				+" You can here set the P-value required for a signal to appear.");
+		 */
+		dialog.addLargeOrSmallTextLabel("A signal of introgression is shown if the discordance frequencies are sufficiently unequal. "
+				+"Inequality is measured by an approximate P-value from a binomial distribution. "
+				+" You can here set the P-value required for a signal to appear."
+				+ " Because the binomial is an approximation, it can give misleading results if the sample size is small. Hence, you can set a minimum total number of discordances (suggested: 100) for a signal to be registered."
+				);
 		DoubleField thresholdField = dialog.addDoubleField("Threshold for signal (alpha)", binomialThreshold, 10, 0, 0.5);
 		Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
+		IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
+		;
 		dialog.addHorizontalLine(1);
+		dialog.setHelpURL(null, getPath() + "index.html");
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			binomialThreshold = thresholdField.getValue();
-		//	alarmToShow = rb.getValue();
+			//	alarmToShow = rb.getValue();
 			showOnlyBonferroni = bonferroniCB.getState();
-
+			minimumSampleSizeDiscordance = minSampleSize.getValue();
 			storePreferences();
 			suppressed = false;
 		}
@@ -254,7 +267,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		}
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
 			showWebPage(getPath() + "index.html", false);
-			}
+		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "getOperator")) {
 			return operator;
 		}
@@ -279,10 +292,11 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
 			double oldBinomThresh = binomialThreshold;
 			int oldAlarmToCalc = alarmToShow;
+			int oldSampleSize = minimumSampleSizeDiscordance;
 			if (queryPValue()){
 				operator.setNumThreads(numThreads);
 				if (!MesquiteThread.isScripting()){
-					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToShow)
+					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToShow || oldSampleSize != minimumSampleSizeDiscordance)
 						operator.doCalcs();
 					operator.refresh();
 				}
@@ -293,8 +307,15 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 				operator.setNumThreads(numThreads);
 			}
 		}
-		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryDisplay")) {
-			if (operator.queryDisplay()){
+		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryContrast")) {
+			if (operator.queryContrast()){
+				if (!MesquiteThread.isScripting()){
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
+			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
 					operator.refresh();
 				}
@@ -316,7 +337,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 			operator.showAll();
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects discordant loci/sites/gene trees.", "[]", commandName, "selectDiscordant")) {
-			
+
 			operator.togglePattern(true);
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects concordant loci/sites/gene trees.", "[]", commandName, "selectConcordant")) {
@@ -545,8 +566,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 									if (countQuartets){
 										numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalATaxon)]++;
 										numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalBTaxon)]++;
-									//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
-									//	numQuartetsAsFork[pqt.pairNode]++;
+										//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
+										//	numQuartetsAsFork[pqt.pairNode]++;
 									}
 									return pFocals;
 								}
@@ -594,8 +615,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 					if (countQuartets){
 						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalATaxon)]++;
 						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalBTaxon)]++;
-					//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
-					//	numQuartetsAsFork[pqt.pairNode]++;
+						//	numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
+						//	numQuartetsAsFork[pqt.pairNode]++;
 					}
 					return pFocals;
 				}
@@ -613,12 +634,12 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		protected double pValueNegLog10  = MesquiteDouble.unassigned;
 		private double asymmetryScore = MesquiteDouble.unassigned;  //not sure about calculations, but crude approx % intorgressed assuming all asymmetry is due to it. If ABBA is greater than BABA, then (ABBA-BABA)/(concordantBBAA-BABA + (ABBA-BABA))
 		private double discordanceDominance = MesquiteDouble.unassigned;  //If ABBA is greater than BABA, then ABBA/concordantBBAA
-		
+
 		public ABBABABAQuartetRecord(double pvalueNL, double asymScore, double discDom, int mrcaCD, boolean tipRecord, MesquiteInteger[] fs, int storedAtNode){
 			super(mrcaCD, tipRecord, storedAtNode);
 			if (fs != null)
 				for (int i = 0; i<3; i++)
-				factors[i] = fs[i].getValue();
+					factors[i] = fs[i].getValue();
 			this.pValueNegLog10 = pvalueNL;
 			this.asymmetryScore = asymScore;
 			this.discordanceDominance = discDom;
@@ -630,7 +651,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			for (int i = 0; i<3; i++)
 				clone.factors[i] = factors[i];
 			return clone;
-			}
+		}
 
 		//Make abstract
 		public double getSignalLevel(){
@@ -645,8 +666,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 				alarm = 0;
 			return alarm;
 		}
-			
-			void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni){
+
+		void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni){
 			this.outgroupNode = outgroupNode;
 			this.donatingNode = donatingNode;
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
@@ -872,28 +893,29 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 			int f0 = pqt.factors[0].getValue();
 			int f1 = pqt.factors[1].getValue();
-			int f2 = pqt.factors[2].getValue();
+			int f2 = pqt.factors[2].getValue();  //concordant
 
+			if (f1+f0>module.minimumSampleSizeDiscordance){  //signal measured only if at least 100 total discordant loci
 			//first version, if there is ABBA/BABA asymmetry, approx of real test (binomial on # ABBA vs. #BABA).
-			MesquiteBigDecimal bH = ArcUtils.pValueCoinFlip(f0, f1);
-			double approxProbability = bH.getDoubleValue();
-			pValueNL = -bH.getLog10();  //remember as alarm only if below threshold
-			if (pValueNL > highestPValueAlarmRegardlessWhetherPasses)
-				highestPValueAlarmRegardlessWhetherPasses = pValueNL;
-			if (approxProbability<module.binomialThreshold)
-				alarm = true;
-
-			//second version, if either ABBA BABA is greater than BBAA
-			if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2]))
-				alarm = true;
-			if (f2 == 0)
-				discordDominance = 2;
-			else
-				discordDominance = MesquiteDouble.maximum(1.0*f0/f2, 1.0*f1/f2);
-			if (discordDominance > highestDiscordDominanceAlarmRegardlessWhetherPasses)
-				highestDiscordDominanceAlarmRegardlessWhetherPasses = discordDominance;
-			if (!module.showOnlyBonferroni && discordDominance>1)
-				alarm = true;
+				MesquiteBigDecimal bH = ArcUtils.pValueCoinFlip(f0, f1);
+				double approxProbability = bH.getDoubleValue();
+				pValueNL = -bH.getLog10();  //remember as alarm only if below threshold
+				if (pValueNL > highestPValueAlarmRegardlessWhetherPasses)
+					highestPValueAlarmRegardlessWhetherPasses = pValueNL;
+				if (approxProbability<module.binomialThreshold)
+					alarm = true;
+				/*
+				//second version, if either ABBA BABA is greater than BBAA
+				if (pqt.factors[0].greaterThan(pqt.factors[2]) || pqt.factors[1].greaterThan(pqt.factors[2]))
+					alarm = true;
+				if (f2 == 0)
+					discordDominance = 2;
+				else
+					discordDominance = MesquiteDouble.maximum(1.0*f0/f2, 1.0*f1/f2);
+				if (discordDominance > highestDiscordDominanceAlarmRegardlessWhetherPasses)
+					highestDiscordDominanceAlarmRegardlessWhetherPasses = discordDominance;
+				if (!module.showOnlyBonferroni && discordDominance>1)
+					alarm = true;
 
 			//third version, asymmetry score
 			//asymmScore
@@ -907,7 +929,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 			if (asymmScore > highestAsymmScoreAlarmRegardlessWhetherPasses)
 				highestAsymmScoreAlarmRegardlessWhetherPasses = asymmScore;
-			/**/
+					*/
+			}
 
 			//System.err.println("@ pValueNL " + pValueNL + " discordDominance" + discordDominance + " asymmScore " + asymmScore);
 			if (alarm){
@@ -1010,13 +1033,13 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()){
 			numQuartetsAsExchangeable =new int[myTree.getNumNodeSpaces()];
-		//	numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
-		//	numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
+			//	numQuartetsAsPlayer =new int[myTree.getNumNodeSpaces()];
+			//	numQuartetsAsFork =new int[myTree.getNumNodeSpaces()];
 		}
 		else for (int i = 0; i< myTree.getNumNodeSpaces(); i++){
 			numQuartetsAsExchangeable[i] = 0;
-		//	numQuartetsAsPlayer[i] = 0;
-		//	numQuartetsAsFork[i] = 0;
+			//	numQuartetsAsPlayer[i] = 0;
+			//	numQuartetsAsFork[i] = 0;
 		}
 		pqt.quartetTips = new boolean[num];
 
@@ -1249,7 +1272,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public void threadCompletedAssignedTasks(ParallelParams params, Parallelizer parallelizer){}
 	public void ping(Parallelizer parallelizer){}
-/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
+	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public boolean pleaseReuseParallelThreads() {
 		return module.okToReuse;
 	}

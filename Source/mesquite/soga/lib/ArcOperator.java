@@ -242,7 +242,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		while (qR != null){
 			if (showableQuartetArc(qR, cladeFocusNode, tipFocusNode, false, false, true)){
 				if (countShowable == ordinal) {
-					Debugg.errln("get " + qR);
 					return qR;
 				}
 				countShowable++;
@@ -253,7 +252,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			else
 				qR = null;
 		}
-		Debugg.errln("NONE " + countTotal);
 		return null;
 	}
 
@@ -1569,38 +1567,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/* ................................................................................................................. */
 
-	public boolean queryDisplay(){
+	public boolean queryContrast(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Display of discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
-		Checkbox restrictArcsCB=null;
-		Checkbox rescaleWidthsCB=null;
-		if (usesFocalClade()){
-			dialog.addLabel("When a clade is in focus:");
-			restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
-			rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
-			dialog.addHorizontalLine(1);
-		}
-		Checkbox fallToAncestorCB = null;
-		DoubleField ancestorCollapseThresholdF = null;
-		if (okToCollapse){
-			fallToAncestorCB= dialog.addCheckBox("Collapse to ancestors", fallToAncestor);
-			ancestorCollapseThresholdF = dialog.addDoubleField("Collapse to ancestor threshold:", ancestorCollapseThreshold, 5);
-			dialog.addHorizontalLine(1);
-		}
-
-		Checkbox[] row = null;
-		if (canDistinguishGhost() && canDistinguishPolarized()) {
-			dialog.addLabel("Show signal of these types:");
-			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow", "Ghost (Unsampled source of introgression)"}, 
-					new boolean[] {showUnpolarized, showPolarized, showGhost});
-		}
-		else if (canDistinguishPolarized()) {
-			dialog.addLabel("Show signal of these types:");
-			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow"}, 
-					new boolean[] {showUnpolarized, showPolarized});
-		}
-		dialog.addHorizontalLine(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Emphasis of signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		dialog.addLabel("Emphasis of stronger versus weaker signals:");
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},widthContrast);
 		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High", "Extremely High", "11"},colorContrast);
@@ -1615,12 +1584,65 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (buttonPressed.getValue()==0)  {
 			widthContrast = widthChoice.getSelectedIndex();
 			colorContrast = colorChoice.getSelectedIndex();
+			scaleToSpecified = scaleToSpecifiedCB.getState();
+			specifiedScale = scaleF.getValue();
+			ownerModule.storePreferences();
+			if (atManager != null)
+				atManager.storeContrastPreferences(widthContrast, colorContrast);
+
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
+	public boolean querySignalShow(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Discordant gene signals to display",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+		Checkbox restrictArcsCB=null;
+		Checkbox rescaleWidthsCB=null;
+		boolean somethingToDo = false;
+		if (usesFocalClade()){
+			dialog.addLabel("When a clade is in focus:");
+			restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
+			rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);
+			dialog.addHorizontalLine(1);
+			somethingToDo = true;
+		}
+		Checkbox fallToAncestorCB = null;
+		DoubleField ancestorCollapseThresholdF = null;
+		if (okToCollapse){
+			fallToAncestorCB= dialog.addCheckBox("Draw loop to ancestor if all clade shows signal", fallToAncestor);
+			ancestorCollapseThresholdF = dialog.addDoubleField("Loop to ancestor threshold:", ancestorCollapseThreshold, 5);
+			dialog.addHorizontalLine(1);
+			somethingToDo = true;
+		}
+
+		Checkbox[] row = null;
+		if (canDistinguishGhost() && canDistinguishPolarized()) {
+			dialog.addLabel("Show signal of these types:");
+			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow", "Ghost (Unsampled source of introgression)"}, 
+					new boolean[] {showUnpolarized, showPolarized, showGhost});
+			somethingToDo = true;
+		}
+		else if (canDistinguishPolarized()) {
+			dialog.addLabel("Show signal of these types:");
+			row = dialog.addCheckboxRow(new String[]{"Unpolarized", "Polarized direction of gene flow"}, 
+					new boolean[] {showUnpolarized, showPolarized});
+			somethingToDo = true;
+		}
+	
+		if (!somethingToDo){
+			dialog.dispose();
+			atManager.alert("Sorry, no options available now.");
+			return false;
+		}
+		dialog.addBlankLine();
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
 			if (restrictArcsCB!= null){
 				restrictArcsWithinFocalClade = restrictArcsCB.getState();
 				rescaleWidthsWithinClade = rescaleWidthsCB.getState();
 			}
-			scaleToSpecified = scaleToSpecifiedCB.getState();
-			specifiedScale = scaleF.getValue();
 			if (okToCollapse){
 				fallToAncestor = fallToAncestorCB.getState();
 				ancestorCollapseThreshold = ancestorCollapseThresholdF.getValue();
@@ -1637,8 +1659,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					showGhost = row[2].getState();
 			}
 			ownerModule.storePreferences();
-			if (atManager != null)
-				atManager.storeContrastPreferences(widthContrast, colorContrast);
 
 		}
 		dialog.dispose();

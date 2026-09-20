@@ -350,8 +350,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 			return true;
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TGZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		/* ### UPDATE VERSION NUMBER ### */
-		String s = "<h2>TGZap version 0.91</h2>TGZap (Transcriptome-Genome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
+		/* ### UPDATE VERSION NUMBER in index.html ### */
+		/*String s = "<h2>TGZap version 0.91</h2>TGZap (Transcriptome-Genome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
 				+"e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. "
 				+ "<p>When transcriptomes and genomic sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon"
 				+ " aligned against a ragged flank region in the genomic sequences. TGZap attempts to find such regions."
@@ -401,9 +401,12 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				+ "</ol>";
 
 		dialog.appendToHelpString(s);
-		if (taxa != null && !taxa.anySelected()) {
+		*/
+		dialog.setHelpURL(null, getPath() + "index.html");
+	if (taxa != null && !taxa.anySelected()) {
 			dialog.addLargeOrSmallTextLabel("TGZap will calculate discordant blocks only if you have some taxa (rows) selected to indicate which are the transcriptome or genome taxa."
 					+"\n\nSelect all the rows in the matrix that are from transcriptomes (or all those from genomes, if that is easier), and try again.");
+			dialog.addLabel("For explanation touch on link below", Label.LEFT);
 			dialog.addBlankLine();
 			dialog.addPrimaryButtonRow("OK", null);
 			dialog.prepareAndDisplayDialog();  //TODO add just OK
@@ -414,7 +417,7 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 				+ "selected and non-selected rows (i.e. transcriptomes and genomes). Lowering the block discordance threshold "
 				+"makes it more senstive to differences. "
 				+"You must select ALL rows that are transcriptomes (alternatively, all rows that are genomes). "
-				+"See help button (?) for explanation of calculations.");
+				+"For explanation of calculations touch on link below.");
 		
 		dialog.addBlankLine();
 		dialog.addBoldLabel("Criteria for discordance");
