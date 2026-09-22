@@ -58,27 +58,27 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 			return super.doCommand(commandName, arguments, checker);
 	}	
 	
-	boolean distinct(long x, long xx, long y, long yy){
-		/*
-		 * ((x & xx) != 0L) => the Xs share a state
-			((y & yy) != 0L) => the Ys share a state
-			 (((x | xx) & (y | yy)) == 0L) => none of the Xs have any state in common with any of the Ys
-		 * */
-		return  ((x & xx) != 0L) && ((y & yy) != 0L) && (((x | xx) & (y | yy)) == 0L);
-	}
 	
 	String matrixName = "";
+	MesquiteInteger miBBAA = new  MesquiteInteger(0);
+	MesquiteInteger miABBA = new  MesquiteInteger(0);
+	MesquiteInteger miBABA = new  MesquiteInteger(0);
 	 //must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
 	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
-		int BBAA = 0;
-		int ABBA = 0;
-		int BABA = 0;
 		MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getCurrentMatrix(taxa);
 		if (matrix == null){
 			resultMessage.setValue("Alignment not obtained ");
 			return null;
 		}
 		matrixName = matrix.getName();
+		miBBAA.setValue(0);
+		miABBA.setValue(0);
+		miBABA.setValue(0);
+		surveySNPsABBABABA( matrix,  focalA,  focalB,  focalC,  focalD,  miBBAA,   miABBA,   miBABA,  resultMessage);
+		int BBAA = miBBAA.getValue();
+		int ABBA = miABBA.getValue();
+		int BABA = miBABA.getValue();
+		/*
 		for (int ic = 0; ic<matrix.getNumChars(); ic++){
 			long stateA = matrix.getState(ic, focalA);
 			long stateB = matrix.getState(ic, focalB);
@@ -100,6 +100,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 				}
 			}
 		}
+		*/
 		String matrixName = "";
 		if (matrix.getParentData()!=null)
 			matrixName = " " + matrix.getParentData().getName();
@@ -116,14 +117,15 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		int count = 0;
 		CharacterData data = matrix.getParentData();
 		for (int ic = 0; ic<matrix.getNumChars(); ic++){
-			long stateA = matrix.getState(ic, focalA);
-			long stateB = matrix.getState(ic, focalB);
-			long stateC = matrix.getState(ic, focalC);
-			long stateD = matrix.getState(ic, focalD);
+			long stateA = matrix.getState(ic, focalA) & CategoricalState.statesBitsMask;
+			long stateB = matrix.getState(ic, focalB) & CategoricalState.statesBitsMask;
+			long stateC = matrix.getState(ic, focalC) & CategoricalState.statesBitsMask;
+			long stateD = matrix.getState(ic, focalD) & CategoricalState.statesBitsMask;
+			if (stateA != 0L && stateB != 0L && stateC != 0L && stateD != 0L){  //if any were ? or -, no patterns counted
 			if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
-				boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
-				boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
-				boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
+				boolean distinctBBAA = quartetSupported(stateA, stateB, stateC, stateD);
+				boolean distinctABBA = quartetSupported(stateA, stateD, stateB, stateC);
+				boolean distinctBABA = quartetSupported(stateA, stateC, stateB, stateD);
 				if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
 					;
 				else {
@@ -135,6 +137,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 						count++;
 					}
 				}
+			}
 			}
 		}
 		logln("" + count + " SNPs selected");

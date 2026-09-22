@@ -314,7 +314,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	/* ................................................................................................................. */
 	protected ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
 	protected ColorDistribution colorWhite = new ColorDistribution(Color.white);
-	protected Color colorViolet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
+	protected ColorDistribution colorBlack = new ColorDistribution(Color.black);
+	protected ColorDistribution colorVVLGray = new ColorDistribution(ColorDistribution.veryVeryLightGray);
+	protected Color violet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
+	protected ColorDistribution colorQuartet = new ColorDistribution(ColorDistribution.colorFromHex("#a090ff"));
 	protected ObjectArray alarmQtets = new ObjectArray(8);
 	protected Object2DArray highestQtetToOtherNode = new Object2DArray(8, 8);
 	protected Double2DArray highestToOtherNode = new Double2DArray(8, 8);
@@ -516,6 +519,23 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);			
 	}
 	/*.................................................................................................................*/
+	public int drawQuartet(Tree tree, int node, Graphics g, ArcQuartetRecord qr) {
+		int desc = 0;
+		if (qr.sittingNode == node || qr.outgroupNode == node || qr.donatingNode == node || qr.receivingNode == node)
+			desc = 1;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			desc += drawQuartet(tree, d, g, qr);
+		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
+			return desc;
+		//for strength of color, use alarm as proportion of highest alarm among similar nodes
+		ColorDistribution c = colorVVLGray;
+
+		if (desc>0 && desc<4)
+			c = colorQuartet;
+		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, c, g);	
+		return desc;
+	}
+	/*.................................................................................................................*/
 	public   void fillBranchesWhenHighlightedTip(Tree tree, int node, int layerHighlightNode, boolean withinHighlight, MesquiteNumber minAlarmWithin, MesquiteNumber maxAlarmWithin, Graphics g) {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			fillBranchesWhenHighlightedTip(tree, d, layerHighlightNode, withinHighlight || node == layerHighlightNode,minAlarmWithin, maxAlarmWithin, g);
@@ -610,14 +630,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				maxAlarmContextClade = maxAlarmGlobal;
 			}
 
-			//################################################  COLOUR BRANCHES  ################################################
-			drawOnTreeAlarm(tree, contextCladeForDrawing, g, minAlarmGlobal, maxAlarmGlobal, cladeFocusNode, tipFocusNode);
 
 			//################################################  DRAW ARCS & SPOTS  ################################################
-			if (ordinalShown>=0){	//>>>>>>>>>>>>>>>>  SHOWING ORDINALS WITHIN THIS CONTEXT  <<<<<<<<<<<<<<<<<<<
+			if (ordinalShown >= 0) {	//>>>>>>>>>>>>>>>>  SHOWING ORDINALS WITHIN THIS CONTEXT  <<<<<<<<<<<<<<<<<<<
 				
 				ArcQuartetRecord qR = getOrdinalQuartet(arcsHighestToLowest, ordinalShown);
 				if (qR != null) {
+					drawQuartet(tree, contextCladeForDrawing, g, qR);
+				
 					double alarm = qR.getSignalLevel();
 					double aD = alarm/maxAlarmGlobal.getDoubleValue();
 					if (scaleToSpecified)
@@ -628,8 +648,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					}
 					if (tree.nodeExists(qR.outgroupNode)){
-					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.7);
-					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, colorViolet, g, 0.5);
+					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, violet, g, 0.7);
+					ArcUtils.spotAtNode(treeDisplay, qR.outgroupNode, violet, g, 0.5);
 					}
 					if (!tree.nodeExists(qR.outgroupNode) || !tree.nodeExists(qR.sittingNode)) {
 						for (int i = 0; i<qR.focalTaxa.length; i++){
@@ -662,8 +682,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					g.setColor(cc);
 					resetLegend(null, false, false);
 				}
-			}
+			
+		}
 			else {	//>>>>>>>>>>>>>>>>  SHOWING ALL ARCS FOR CONTEXT  <<<<<<<<<<<<<<<<<<<
+				//################################################  COLOUR BRANCHES  ################################################
+					drawOnTreeAlarm(tree, contextCladeForDrawing, g, minAlarmGlobal, maxAlarmGlobal, cladeFocusNode, tipFocusNode);
+
 				Color cc = g.getColor();
 				int numAlarmsInContext = 0;
 				Vector passingQuartets = new Vector();

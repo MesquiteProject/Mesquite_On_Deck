@@ -132,7 +132,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
 		addMenuItem( "-", null);
-		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
+		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
 		nextLowerMmis = addMenuItem("Show Quartet of Highest Signal", new MesquiteCommand("nextLower", this));
 		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
@@ -330,10 +330,10 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 				alert("Sorry, there are no signals to save.");
 			else MesquiteFile.putFileContentsQuery("Save signals to file", signals, false);
 		}
-		else if (checker.compare(this.getClass(), "Shows next lower alarm", null, commandName, "nextLower")) {
+		else if (checker.compare(this.getClass(), "Shows next lower signal", null, commandName, "nextLower")) {
 			operator.nextLower();
 		}
-		else if (checker.compare(this.getClass(), "Show all alarms", null, commandName, "showAll")) {
+		else if (checker.compare(this.getClass(), "Show all signal", null, commandName, "showAll")) {
 			operator.showAll();
 		}
 		else if (checker.compare(this.getClass(), "Selects/deselects discordant loci/sites/gene trees.", "[]", commandName, "selectDiscordant")) {
@@ -1127,7 +1127,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 		}
 		if (module.alarmToShow == ABBABABAQuartetRecord.SHOW_PVALUE)
-			cSLM += " (The signal in " + totalQuartetsPassingGlobalBonferroni + " of these quartets is strong enough to be still significant under a Bonferroni correction for the total number of quartet comparisons, given the alpha chosen in Calculations Options.)";
+			cSLM += " (The signal in " + totalQuartetsPassingGlobalBonferroni + " of these quartets is strong enough to be still significant under a Bonferroni correction for the total number of quartet comparisons, given the alpha chosen in P-Value Threshold.)";
 		if (arcsHighestToLowest.size()>0){
 			ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();

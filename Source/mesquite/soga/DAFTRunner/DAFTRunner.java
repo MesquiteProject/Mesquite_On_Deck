@@ -155,17 +155,19 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 
-		//TEMP ======
+		/*/TEMP ======
 		rootDir = daftPath;
 		unique = "";
-		//==============
+		//==============*/
 
 		uniquePath = rootDir + unique;
 		//Writing file of gene trees
 		treeSourceTask.setPreferredTaxa(taxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(taxa);
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
-		outputBuffer.append("gt" + StringUtil.lineEnding());
+		boolean useCSVtree = false;
+		if (useCSVtree)
+			outputBuffer.append("gt" + StringUtil.lineEnding());
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
 			MesquiteTree geneTreeClone = null;
@@ -178,8 +180,10 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 					geneTree.deleteClade(geneTree.nodeOfTaxonNumber(kt), false);
 				}
 			}
+			if (useCSVtree)
 			outputBuffer.append("\"");
 			outputBuffer.append(getTreeString(geneTree)+ ";"); 
+			if (useCSVtree)
 			outputBuffer.append("\"");
 			outputBuffer.append(StringUtil.lineEnding());
 		}
@@ -197,17 +201,17 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		//	String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
 		//	if (!StringUtil.blank(pathAdditions))
 
-		script += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
+		script += ShellScriptUtil.getChangeDirectoryCommand(daftPath) + "\n";
 		//script += "echo $PATH > path.log\n";
 		//String pythonCommand = "python"; //PythonUtil.python3Path;
-		String command = "nice -n -20 python3 "+ StringUtil.protectFilePathForCommandLine(daftPath + "DAFT_Significance.py");
+		String command = "daft-test ";
 		String argumentFilePath = uniquePath;
 		command += " --sp " + spTree;
 		command += " --gt " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"genes.tre");
-		command += " --output \"output\"";
+		command += " --output \"fromMesquite\"";
 		command += " --sibling 1 ";
 		command += " --excel 1 ";
-		command += " --direction 1 ";
+		command += " --direction 0 ";
 		script += command + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
@@ -234,7 +238,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 
 		//TEMP
 		//MesquiteFile.showDirectory(rootDir);
-		//	showSupportDirectory();
+		showSupportDirectory();
 		return true;
 	}
 	public DAFTResult[] getDAFTResults(){
@@ -285,8 +289,8 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		if (thread.status == -1){
 			logln("DAFT calculations failed.");
 		}
-		String significanceFilePath = uniquePath+"DAFT_results/DAFT_Significance_output.txt";
-		String directionFilePath = uniquePath+"DAFT_results/DAFT_Direction_output.txt";
+		String significanceFilePath = daftPath+"DAFT_results_fromMesquite/DAFT_Test_fromMesquite.txt";
+		//String directionFilePath = daftPath+"DAFT_results/DAFT_Direction_output.txt";
 
 	//	significanceFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Significance_output.txt";
 	//	directionFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Direction_output.txt";
@@ -301,17 +305,18 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				String spTDescr = speciesTreeLine.substring(speciesTreeLine.indexOf("=")+1, speciesTreeLine.length());
 				Taxa taxa = speciesTree.getTaxa();
 				MesquiteTree speciesTreeWithLabels = new MesquiteTree(taxa, spTDescr, true);
-				//Debugg.errln("@@@@ speciesTree " + speciesTree.writeTree());
-			//	Debugg.errln("@@@@ speciesTreeWithLabels " + speciesTreeWithLabels.writeTree());
+				Debugg.errln("@@@@ speciesTree " + speciesTree.writeTree());
+				Debugg.errln("@@@@ speciesTreeWithLabels " + speciesTreeWithLabels.writeTree());
 				Vector resultsVector = new Vector();
 				int currentFocal = -1;
 				
 				for (int i = 1; i<daftSigResults.length; i++){
 					int result = DAFTResult.checkLine(daftSigResults[i]);
 					if (result == -1){// a result line!
-						DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
+						Debugg.errln("  [result lines] " + StringArray.toString(daftSigResults[i]));
+					DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
 						if (dR.hasSignalOKUnconfirmed()) {
-							//Debugg.errln(">>>>>>SIG " + dR.toString());
+							Debugg.errln(">>>>>>SIG " + dR.toString());
 							resultsVector.addElement(dR);
 						}
 						//else Debugg.errln(">>>>>INSIG " + dR.toString());
@@ -323,7 +328,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				DAFTResult[] tempResults = new DAFTResult[resultsVector.size()]; 
 				for (int i = 0; i<resultsVector.size(); i++)
 					tempResults[i] = (DAFTResult)resultsVector.elementAt(i);
-
+/*
 				String[] daftDirectionResults = MesquiteFile.getFileContentsAsStrings(directionFilePath, false);
 				boolean relationsSection = false;
 				MesquiteInteger pos = new MesquiteInteger();
@@ -365,14 +370,16 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 						}
 					}
 					i++;
-				}
+				}*/
+				int numConfirmed = tempResults.length;
 				results = new DAFTResult[numConfirmed];
-				i = 0;
+			//	i = 0;
 				for (int k = 0; k< tempResults.length; k++){
-					if (tempResults[k].confirmed){
+					results[k] = tempResults[k];
+					/*if (tempResults[k].confirmed){
 						results[i++] = tempResults[k];
 						//Debugg.errln("=====>stored in results " + tempResults[k]);
-					}
+					}*/
 				}
 				//	showSupportDirectory();
 				returnedCommand.doItMainThread("success", null, this);
@@ -383,6 +390,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				returnedCommand.doItMainThread("failure", null, this);
 			}
 		}
+		else	logln("[DAFT] not found "+ significanceFilePath);
 	}
 }
 
@@ -401,6 +409,7 @@ class DAFTThread extends Thread {
 				status = 0;
 			else
 				status = -1;
+			module.logln("Result " + result + " status " + status);
 			module.logln("DAFT calculations took " + MesquiteDouble.toStringDigitsSpecified(((System.currentTimeMillis()-timeStarted)/1000.0), 1));
 		}
 		module.resultsReturned();
