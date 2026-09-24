@@ -80,19 +80,67 @@ public class ExportVCF extends FileInterpreterI {
 		return (CategoricalData)getProject().chooseData(containerOfModule(), file, null, DNAState.class, "Select data to export");
 	}
 
-
+	//returns state as 0 (reference) etc., but also fills a list of symbols, and also reference state
+	String getFirstNonStarState(CategoricalData data, int ic){
+		for (int it = 0; it< data.getNumTaxa(); it++){
+			long st = data.getState(ic, it);
+			if (DNAState.isCombinable(st)){
+				if (DNAState.hasMultipleStates(st) && !DNAState.isUncertain(st)){ //polymorphic; problematical???
+					for (int i=0; i<4; i++){
+						if (DNAState.isElement(st, i)){
+							long singleState = DNAState.makeSet(i);
+							String singleS = DNAData.getIUPACSymbol(singleState);
+							return singleS;
+						}
+					}
+				}
+				else {
+					return DNAData.getIUPACSymbol(st);		
+				}
+			}
+		}
+		return null;
+	}
+	//returns state as 0 (reference) etc., but also fills a list of symbols, and also reference state
 	String getStateAsString(CategoricalData data, int ic, int it, StringBuffer symbols){
 		long st = data.getState(ic, it);
 		String s = "";
 		if (DNAState.isCombinable(st)){
 			if (DNAState.hasMultipleStates(st) && !DNAState.isUncertain(st)){ //polymorphic; problematical???
-				s = "*";
+				for (int i=0; i<4; i++){
+					if (DNAState.isElement(st, i)){
+						long singleState = DNAState.makeSet(i);
+						String singleS = DNAData.getIUPACSymbol(singleState);
+						if (s.length()>0)
+							s += "/";
+						int sPos = symbols.indexOf(singleS);
+						if (sPos<0){
+							symbols.append(singleS);
+							sPos = symbols.length()-1;
+						}
+						s += Integer.toString(sPos);
+					}
+				}
 			}
-			else
-				s =DNAData.getIUPACSymbol(st);
+			else {
+				String iupacS =DNAData.getIUPACSymbol(st);
+				int sPos = symbols.indexOf(iupacS);
+				if (sPos<0){
+					symbols.append(iupacS);
+					sPos = symbols.length()-1;
+				}
+				s = Integer.toString(sPos);				
+			}
 		}
-		else
-			s ="*";
+		else {
+			String sG ="*";
+			int sPos = symbols.indexOf(sG);
+			if (sPos<0){
+				symbols.append(sG);
+				sPos = symbols.length()-1;
+			}
+			s += Integer.toString(sPos);
+		}
 		return s;
 	}
 	/*.................................................................................................................*/
@@ -121,55 +169,40 @@ public class ExportVCF extends FileInterpreterI {
 		outputBuffer.append(getLineEnding());
 		log("Exporting matrix to VCF ");
 		for (int ic = 0; ic<numChars; ic++) {
-			long refState = data.getState(ic, 0);
-			String accumulated = "";
-			int numDiffCombinable = 0;
-			if (DNAState.isCombinable(refState))
-				numDiffCombinable = 1;
-			statesB.setLength(0);
-			statesB.append("\t.\t.\t.\tGT\t0");  //Qual, Filter, Info, Format
-			//accumulate states
-			for (int it = 1; it<numTaxa; it++){
-				long sIT = data.getState(ic, it);
-				String s = getStateAsString(data, ic, it, symbols);
-				//Debugg.errln("~~ " + s + " " + (accumulated.indexOf(s)<0) + " " + (sIT != refState));
-				if (accumulated.indexOf(s)<0 && sIT != refState){
-					if (accumulated.length() != 0)
-						accumulated += ",";
-					accumulated = accumulated + s;
-					if (DNAState.isCombinable(sIT))
-						numDiffCombinable++;
-
+			String refS = getFirstNonStarState( data, ic);
+			if (refS != null){
+				symbols.setLength(0);
+				symbols.append(refS); //to make sure it's first
+				statesB.setLength(0);
+				statesB.append("\t.\t.\t.\tGT");  //Qual, Filter, Info, Format
+				//accumulate states
+				for (int it = 0; it<numTaxa; it++){
+					String s = getStateAsString(data, ic, it, symbols);
+					statesB.append("\t" + s);
 				}
-				if (sIT == refState)
-					statesB.append("\t0");
-				else 
-					statesB.append("\t" + (accumulated.indexOf(s)/2+1));
+				int numNonStarSymbols = symbols.length();
+				if (symbols.indexOf("*")>=0)
+					numNonStarSymbols--;
+				if (numNonStarSymbols>1){ //yes, it has multiple states observed [### but not necessarily variability -- they could all be heterozygotes!]
+					//could also filter for: Is there variability among specimens with observed states? Is it parsimony informative? Is it biallelic?
+					outputBuffer.append("1\t" + (ic+1) +"\t.");
+					outputBuffer.append("\t" + symbols.charAt(0) + "\t");
+					for (int i = 1; i<symbols.length(); i++){
+						if (i>1)
+							outputBuffer.append(",");
+
+						outputBuffer.append(symbols.charAt(i));
+					}
+					outputBuffer.append(statesB);
+					outputBuffer.append(getLineEnding());
+				}
+				if ((ic+1) % 5000 == 0)
+					log(".");
 			}
-			//Debugg.println("accumulated " + accumulated);
-			if (numDiffCombinable>1){
-				outputBuffer.append("1\t" + (ic+1) +"\t.");
-				String s = getStateAsString(data, ic, 0, symbols);  //reference state
-				outputBuffer.append("\t" + s);
-				outputBuffer.append("\t" + accumulated);
-				outputBuffer.append(statesB);
-				outputBuffer.append(getLineEnding());
-			}
-			if ((ic+1) % 5000 == 0)
-				log(".");
 		}
 		logln(".");
 
-		/*	
-		for (int ic = 0; ic<numChars; ic++) {
-		for (int it = 0; it<numTaxa; it++){
-
-
-					outputBuffer.append(getLineEnding());
-
-			}
-
-		 */
+		
 		saveExportedFileWithExtension(outputBuffer, arguments, "vcf");
 
 
