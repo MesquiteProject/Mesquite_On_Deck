@@ -43,7 +43,8 @@ import mesquite.soga.lib.DAFTResult;
 
 /*======================================================================== */
 /* TODO:
-
+1. Once nodes can be labelled, then process as before.
+2. Also Go straight to direction and read final results?
  * */
 public class DAFTSurvey extends TreeWindowAssistantISGA {
 

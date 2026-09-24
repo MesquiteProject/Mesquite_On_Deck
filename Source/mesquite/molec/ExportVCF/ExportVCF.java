@@ -19,12 +19,14 @@ import mesquite.categ.lib.DNAState;
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteProject;
+import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteStringBuffer;
 import mesquite.lib.duties.FileInterpreterI;
 import mesquite.lib.taxa.Taxa;
 
 
-
+/* TO DO: Polymorphic/heterozygote?
+ */
 public class ExportVCF extends FileInterpreterI {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -79,11 +81,16 @@ public class ExportVCF extends FileInterpreterI {
 	}
 
 
-	String getStateAsString(CategoricalData data, int ic, int it){
+	String getStateAsString(CategoricalData data, int ic, int it, StringBuffer symbols){
 		long st = data.getState(ic, it);
 		String s = "";
-		if (DNAState.isCombinable(st))
-			s =DNAData.getIUPACSymbol(st);
+		if (DNAState.isCombinable(st)){
+			if (DNAState.hasMultipleStates(st) && !DNAState.isUncertain(st)){ //polymorphic; problematical???
+				s = "*";
+			}
+			else
+				s =DNAData.getIUPACSymbol(st);
+		}
 		else
 			s ="*";
 		return s;
@@ -107,6 +114,7 @@ public class ExportVCF extends FileInterpreterI {
 		outputBuffer.append(getLineEnding());
 		outputBuffer.append("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 		StringBuffer statesB = new StringBuffer(numChars);
+		StringBuffer symbols = new StringBuffer(0);
 		for (int it = 0; it<numTaxa; it++)
 			if (!data.entirelyInapplicableTaxon(it))
 				outputBuffer.append("\t" + taxa.getTaxonName(it));
@@ -123,7 +131,7 @@ public class ExportVCF extends FileInterpreterI {
 			//accumulate states
 			for (int it = 1; it<numTaxa; it++){
 				long sIT = data.getState(ic, it);
-				String s = getStateAsString(data, ic, it);
+				String s = getStateAsString(data, ic, it, symbols);
 				//Debugg.errln("~~ " + s + " " + (accumulated.indexOf(s)<0) + " " + (sIT != refState));
 				if (accumulated.indexOf(s)<0 && sIT != refState){
 					if (accumulated.length() != 0)
@@ -141,7 +149,7 @@ public class ExportVCF extends FileInterpreterI {
 			//Debugg.println("accumulated " + accumulated);
 			if (numDiffCombinable>1){
 				outputBuffer.append("1\t" + (ic+1) +"\t.");
-				String s = getStateAsString(data, ic, 0);  //reference state
+				String s = getStateAsString(data, ic, 0, symbols);  //reference state
 				outputBuffer.append("\t" + s);
 				outputBuffer.append("\t" + accumulated);
 				outputBuffer.append(statesB);

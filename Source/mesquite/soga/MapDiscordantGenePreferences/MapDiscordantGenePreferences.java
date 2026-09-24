@@ -75,13 +75,12 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	MesquiteString scoreTaskName = new MesquiteString();
 
 	// OPTIONS OF WHAT TO SHOW
-	static int SHOW_GENECOUNT = 0;
-	static int SHOW_CHI2 = 1;
+	static int SHOW_CHI2 = 0;
+	static int SHOW_GENECOUNT = 1;
 	int signalStrengthMeasure = 0;
 
 
-	/* TODO
-	 * have common Recalculate menu shortcut
+	/* REPORT chi2 in mouseover
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
@@ -282,7 +281,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(),  "Gene Counting",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 
 		dialog.addLabel("Style of counting gene preference:", Label.LEFT);
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"Number of Genes Preferring Alternative", "Log Chi2 of Alternative vs. Current"},signalStrengthMeasure);
+		RadioButtons rb = dialog.addRadioButtons(new String[]{ "Log10 Chi2 of Alternative vs. Current", "Number of Genes Preferring Alternative"},signalStrengthMeasure);
 
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("If gene counting style is Number of genes:", Label.LEFT);
@@ -1517,7 +1516,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		double chi2VsConcordant = chiSqAllConcord(genesFor, genesAgainst);
 		double logChi2 = 0;
 		if (chi2VsConcordant>0)
-			logChi2 = Math.log(chi2VsConcordant);
+			logChi2 = Math.log10(chi2VsConcordant);
 		return logChi2;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -1679,7 +1678,10 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			String toFromString = " donated genes to ";
 			if (module.chosenDonates)
 				toFromString = " received genes from ";
-			String s = "\n" + branchPreferenceForMoved[targetNode][node] + " genes hint that branch " + node + toFromString + "chosen branch " + targetNode + "; against " + branchPreferenceAgainstMoved[targetNode][node] +".";
+			double logChi2 = logChiSqAllConcord(branchPreferenceForMoved[targetNode][node], branchPreferenceAgainstMoved[targetNode][node]);
+
+			String s = "\n" + branchPreferenceForMoved[targetNode][node] + " genes hint that branch " + node + toFromString + "chosen branch " + targetNode + "; against " + branchPreferenceAgainstMoved[targetNode][node] +
+					" (neg. log10 Chi-square " + MesquiteDouble.toString4(logChi2) + ").";
 			return s;
 		}
 	}
