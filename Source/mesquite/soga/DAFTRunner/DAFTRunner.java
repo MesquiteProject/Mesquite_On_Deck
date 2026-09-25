@@ -211,8 +211,9 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		command += " --output \"fromMesquite\"";
 		command += " --sibling 1 ";
 		command += " --excel 1 ";
-		command += " --direction 0 ";
-		script += command + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
+		command += " --mesquite 1 ";
+		script += command + " --direction 0 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
+		script += command + " --direction 1 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
