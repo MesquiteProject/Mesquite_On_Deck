@@ -336,10 +336,10 @@ class DAFTOperator extends ArcOperator   {
 			super(0, tipRecord, storedAtNode);
 			
 			this.result = result;
-			if(result.bidirectional)
-				conclusion = introgressionUnpolarized;
-			else 
+			if(result.directional)
 				conclusion = introgressionPolarized;
+			else 
+				conclusion = introgressionUnpolarized;
 			zScore = -MesquiteDouble.minimum(result.zUncle, result.zSibling);
 			focalTaxa[0] = taxonOfNode(result.uncle); focalTaxa[1] =  taxonOfNode(result.focal); focalTaxa[2]= taxonOfNode(result.test); focalTaxa[3]= taxonOfNode(result.sibling);
 			receivingNode = result.receiverNode;

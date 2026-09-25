@@ -26,7 +26,7 @@ public class DAFTResult {
 	public int focalL, testL, uncleL, siblingL;
 	public int donorNode, receiverNode;
 	public double zUncle, zSibling;
-	public boolean bidirectional = false;
+	public boolean directional = false;
 	public boolean confirmed = false;
 	static MesquiteInteger pos = new MesquiteInteger(0);
 
@@ -93,7 +93,7 @@ public class DAFTResult {
 	public String toString(){
 		String s = "DAFT result ";
 		s += "\tfocal\t" + focal+ "\ttest\t" + test+ "\tunc\t" + uncle+ "\tsib\t" + sibling;
-		s += "\tdonor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tbidirec\t" + bidirectional;
+		s += "\tdonor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tdirectional\t" + directional;
 		s += "\tzUncle\t" + zUncle+ "\tzSibling\t" + zSibling;
 		s += "\tfocalL\t" + focalL+ "\ttestL\t" + testL+ "\tuncL\t" + uncleL+ "\tsibL\t" + siblingL;
 		return s;

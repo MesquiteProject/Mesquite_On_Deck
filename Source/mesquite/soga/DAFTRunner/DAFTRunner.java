@@ -51,7 +51,7 @@ public class DAFTRunner extends MesquiteModule {
 
 	boolean queryCalculations(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "DAFFT settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "DAFT settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 		// SingleLineTextField pathAddF = dialog.addTextField ("Additions to PATH", pathAdditions, 30, true);
 		// SingleLineTextField ghostDirF = dialog.addTextField ("Directory of DAFT", ghostDirectory, 30, true);
@@ -181,10 +181,10 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				}
 			}
 			if (useCSVtree)
-			outputBuffer.append("\"");
+				outputBuffer.append("\"");
 			outputBuffer.append(getTreeString(geneTree)+ ";"); 
 			if (useCSVtree)
-			outputBuffer.append("\"");
+				outputBuffer.append("\"");
 			outputBuffer.append(StringUtil.lineEnding());
 		}
 		MesquiteFile.putFileContents(uniquePath+"genes.tre", outputBuffer,false);
@@ -208,12 +208,14 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		String argumentFilePath = uniquePath;
 		command += " --sp " + spTree;
 		command += " --gt " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"genes.tre");
-		command += " --output \"fromMesquite\"";
 		command += " --sibling 1 ";
 		command += " --excel 1 ";
 		command += " --mesquite 1 ";
-		script += command + " --direction 0 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
-		script += command + " --direction 1 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
+		script += command + " --output \"fromMesquite\" --direction 0 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + "\n";
+		script += command + " --output \"fromMesquite_correct\" --direction 0 --correct 1 " + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrect.log") + "\n";
+		script += command + " --output \"fromMesquite_direction\" --direction 1 --correct 0" + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection.log") + "\n";
+		script += command + " --output \"fromMesquite_direction_correction\" --direction 1 --correct 1" + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_correction.log") + "\n";
+		script += "tput bel;\n";
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
@@ -253,17 +255,21 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		if (labelHere == label)
 			return node;
 
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-				int nfound = findNodeWithLabel(tree, d, label);
-				if (nfound>=0)
-					return nfound;
-			}
-			return -1;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			int nfound = findNodeWithLabel(tree, d, label);
+			if (nfound>=0)
+				return nfound;
+		}
+		return -1;
 	}
-	boolean recordTreeAndDirections(MesquiteTree spT, MesquiteTree spTWL, int testLineage, int focalLineage, int receiver, int donor, boolean bidirectional, DAFTResult[] tempResults){
+	boolean recordTreeAndDirections(MesquiteTree spT, MesquiteTree spTWL, int testLineage, int focalLineage, int receiver, int donor, boolean directional, DAFTResult[] tempResults){
 		DAFTResult result = null;
 		for (int i = 0; i<tempResults.length && result == null; i++){
 			DAFTResult iResult = tempResults[i];
+			if (!directional){
+				if ((iResult.focalL == focalLineage && iResult.testL == testLineage) || (iResult.focalL == testLineage && iResult.testL == focalLineage))
+					result = iResult;
+			}
 			if (iResult.focalL == focalLineage && iResult.testL == testLineage)
 				result = iResult;
 		}
@@ -277,9 +283,9 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		result.sibling = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), result.siblingL)));
 		result.receiverNode = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), receiver)));
 		result.donorNode = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), donor)));
-		result.bidirectional = bidirectional;
+		result.directional = directional;
 		result.confirmed = true;
-	//	Debugg.errln("====>>>CONF " + result.toString());
+		//Debugg.errln("====>>>CONF " + result.toString());
 		return true;
 	}
 
@@ -290,17 +296,17 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		if (thread.status == -1){
 			logln("DAFT calculations failed.");
 		}
-		String significanceFilePath = daftPath+"DAFT_results_fromMesquite/DAFT_Test_fromMesquite.txt";
-		//String directionFilePath = daftPath+"DAFT_results/DAFT_Direction_output.txt";
+		String testResultsFilePath = daftPath+"/DAFT_results_fromMesquite/DAFT_Test_fromMesquite.txt";
+		String directionFilePath = daftPath+"/DAFT_results_fromMesquite_direction_correction/DAFT_Direction_fromMesquite_direction_correction.txt";
 
-	//	significanceFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Significance_output.txt";
-	//	directionFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Direction_output.txt";
+		//	significanceFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Significance_output.txt";
+		//	directionFilePath = "/Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Direction_output.txt";
 		//    /Users/wmaddisn/Dropbox/Mine/Mesquite Wayne Dropbox/Soga methods/DAFT/TESTDAFT_results/DAFT_Direction_output.txt 
 		//showSupportDirectory();
-
-		if (MesquiteFile.fileExists(significanceFilePath)){
+		
+		if (MesquiteFile.fileExists(testResultsFilePath) && MesquiteFile.fileExists(directionFilePath)){
 			logln("DAFT done; harvesting results.");
-			String[][] daftSigResults = MesquiteFile.getTabDelimitedTextFile(significanceFilePath, false);
+			String[][] daftSigResults = MesquiteFile.getTabDelimitedTextFile(testResultsFilePath, false);
 			if (daftSigResults != null){
 				String speciesTreeLine = daftSigResults[0][0];
 				String spTDescr = speciesTreeLine.substring(speciesTreeLine.indexOf("=")+1, speciesTreeLine.length());
@@ -310,18 +316,19 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				Debugg.errln("@@@@ speciesTreeWithLabels " + speciesTreeWithLabels.writeTree());
 				Vector resultsVector = new Vector();
 				int currentFocal = -1;
-				
+
 				for (int i = 1; i<daftSigResults.length; i++){
-					int result = DAFTResult.checkLine(daftSigResults[i]);
+					int result = DAFTResult.checkLine(daftSigResults[i]);	//-3 blank -2 interstitial -1 result line; otherwise focal lineage line and return focal lineage label
+
 					if (result == -1){// a result line!
-						Debugg.errln("  [result lines] " + StringArray.toString(daftSigResults[i]));
-					DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
+						//Debugg.errln("  [result lines*] " + StringArray.toString(daftSigResults[i]));
+						DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
 						if (dR.hasSignalOKUnconfirmed()) {
 							Debugg.errln(">>>>>>SIG " + dR.toString());
 							resultsVector.addElement(dR);
 						}
 						//else Debugg.errln(">>>>>INSIG " + dR.toString());
-				}
+					}
 					else if (result >=0){// a focal lineage line!
 						currentFocal = result;
 					}
@@ -329,69 +336,89 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				DAFTResult[] tempResults = new DAFTResult[resultsVector.size()]; 
 				for (int i = 0; i<resultsVector.size(); i++)
 					tempResults[i] = (DAFTResult)resultsVector.elementAt(i);
-/*
+				/**/
 				String[] daftDirectionResults = MesquiteFile.getFileContentsAsStrings(directionFilePath, false);
 				boolean relationsSection = false;
 				MesquiteInteger pos = new MesquiteInteger();
 				Parser parser = new Parser();
 				int i = 0;
 				int numConfirmed = 0;
+				boolean showOnlyDirectional = false;
 				while (i<daftDirectionResults.length){
 					String line = daftDirectionResults[i];
-					if (!relationsSection){
-						if (line.indexOf("INFERRED RELATIONS")>0){
-							relationsSection = true;
-							i++;
-						}
-					}
-					else {
-						if (line.startsWith("******************")){
-							relationsSection = false;
-							i = daftDirectionResults.length;  //done!
-						}
-						else {  //A report of significant conclusion!!!
+					if (line.indexOf("INFERRED RELATIONS")>=0){
+						i++; //skip ============
+						line = daftDirectionResults[i];
+						while (i<daftDirectionResults.length && !line.startsWith("******************")){
 							parser.setString(line);
 							int testLineage = MesquiteInteger.fromString(parser);
-							parser.getNextToken();//and
+							parser.getNextToken();//AND
 							int focalLineage = MesquiteInteger.fromString(parser);
-							parser.getNextToken();//receiver
+							parser.getNextToken();//RECIPIENT
 							parser.getNextToken();//:
 							int receiver = MesquiteInteger.fromString(parser);
-							parser.getNextToken();//and
-							parser.getNextToken();//donor
+							parser.getNextToken();//AND
+							parser.getNextToken();//Donor
 							parser.getNextToken();//:
 							int donor = MesquiteInteger.fromString(parser);
 							String token = parser.getNextToken();//:
-							boolean bidirectional = !StringUtil.blank(token) && token.startsWith("(");
-							
-							//Debugg.errln("###reading Direction testLineage " + testLineage + " focalLineage " + focalLineage + " receiver " + receiver + " donor " + donor + " bidirectional " + bidirectional);
-							if (recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, receiver, donor, bidirectional, tempResults)){
-							numConfirmed++;
+							boolean directional = !(!StringUtil.blank(token) && token.startsWith("("));
+
+							Debugg.errln("###reading Direction testLineage " + testLineage + " focalLineage " + focalLineage + " receiver " + receiver + " donor " + donor + " directional " + directional);
+							if (recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, receiver, donor, directional, tempResults))
+								numConfirmed++;
+							i++;
+							if (i<daftDirectionResults.length)
+								line = daftDirectionResults[i];
 						}
-						}
+
 					}
+					else if (line.indexOf("SIGNIFICANT PAIRS")>=0){
+						i++; //skip ============
+						line = daftDirectionResults[i];
+						while (i<daftDirectionResults.length && !line.startsWith("******************")){
+							parser.setString(line);
+							parser.getFirstToken(); //BETWEEN
+							int testLineage = MesquiteInteger.fromString(parser);
+							parser.getNextToken();//AND
+							int focalLineage = MesquiteInteger.fromString(parser);
+							int receiver = testLineage;
+							int donor = focalLineage;
+							int numNNI = MesquiteInteger.fromString(parser);
+							if (numNNI == 1){
+								boolean directional = false;
+								Debugg.errln("###reading nondirection testLineage " + testLineage + " focalLineage " + focalLineage + " receiver " + receiver + " donor " + donor + " directional " + directional);
+								if (!showOnlyDirectional && recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, receiver, donor, directional, tempResults))
+									numConfirmed++;
+							}
+							i++;
+							if (i<daftDirectionResults.length)
+								line = daftDirectionResults[i];
+						}
+
+					}
+
 					i++;
-				}*/
-				int numConfirmed = tempResults.length;
+				}/**/
+
 				results = new DAFTResult[numConfirmed];
-			//	i = 0;
+				i = 0;
 				for (int k = 0; k< tempResults.length; k++){
-					results[k] = tempResults[k];
-					/*if (tempResults[k].confirmed){
+					if (tempResults[k].confirmed){
 						results[i++] = tempResults[k];
 						//Debugg.errln("=====>stored in results " + tempResults[k]);
-					}*/
+					}
 				}
 				//	showSupportDirectory();
 				returnedCommand.doItMainThread("success", null, this);
 			}
 			else {
-				logln("DAFT problems. Output file not found: " + significanceFilePath);
+				logln("DAFT problems. Output file not found: " + testResultsFilePath);
 				showSupportDirectory();
 				returnedCommand.doItMainThread("failure", null, this);
 			}
 		}
-		else	logln("[DAFT] not found "+ significanceFilePath);
+		else	logln("[DAFT] not found \n"+ testResultsFilePath + "\n OR \n" + directionFilePath);
 	}
 }
 
