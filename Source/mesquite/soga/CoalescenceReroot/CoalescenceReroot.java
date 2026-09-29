@@ -12,7 +12,6 @@ This source code and its compiled class files are free and modifiable under the 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
 
-/* December 2003  D.R. Maddison */
 
 package mesquite.soga.CoalescenceReroot;
 

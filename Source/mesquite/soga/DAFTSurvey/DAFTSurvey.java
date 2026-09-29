@@ -34,6 +34,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.soga.DAFTRunner.DAFTRunner;
 import mesquite.soga.lib.ArcOperator;
@@ -344,6 +345,15 @@ class DAFTOperator extends ArcOperator   {
 			focalTaxa[0] = taxonOfNode(result.uncle); focalTaxa[1] =  taxonOfNode(result.focal); focalTaxa[2]= taxonOfNode(result.test); focalTaxa[3]= taxonOfNode(result.sibling);
 			receivingNode = result.receiverNode;
 			donatingNode = result.donorNode;
+			if (result.directional){
+				arcOverflow = Color.red;
+				arcBaseColor = Color.red;
+			}
+			else {
+				arcOverflow = Color.blue;
+			arcBaseColor = ColorDistribution.aquamarine;
+			}
+		
 		//	sittingNode = nodeOfTaxon(result.Taxon_A);
 		//	outgroupNode = nodeOfTaxon(result.);
 		//	donatingNode = nodeOfTaxon(result.Taxon_C);

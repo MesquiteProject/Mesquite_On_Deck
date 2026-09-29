@@ -13,9 +13,12 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
+import java.awt.Color;
+
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
 public abstract class ArcQuartetRecord {
@@ -31,6 +34,11 @@ public abstract class ArcQuartetRecord {
 	public int[] factors = new int[3];
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 	public int conclusion = -1;
+	public Color arcOverflow = Color.blue;
+	public Color arcBaseColor = ColorDistribution.aquamarine;
+	public Color ghostColor = Color.red;
+	public Color collapseColor = ColorDistribution.strongGreen;
+	
 	public static int noEvidenceConclusion = 0;
 	public static int introgressionUnpolarized = 1;
 	public static int introgressionPolarized = 2;

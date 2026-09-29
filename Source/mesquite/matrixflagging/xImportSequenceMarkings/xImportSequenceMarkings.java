@@ -63,6 +63,7 @@ public class xImportSequenceMarkings extends CharMatricesListUtility {
 		Parser parser = new Parser();
 		CharacterData data = null;
 		boolean changed = false;
+		ListableVector allDatasInProject = getProject().getCharacterMatrices();
 		for (int i = 0; i<mLines.length; i++){
 			parser.setString(mLines[i]);
 			String kind = parser.getFirstToken();
@@ -90,6 +91,9 @@ public class xImportSequenceMarkings extends CharMatricesListUtility {
 						Associable taxInfo = data.getTaxaInfo(true);
 						taxInfo.setAssociatedBit(markedNR, it, true);
 						logln("Sequence for taxon " + name + " in matrix " + data.getName() + " marked.");
+						int whichData = allDatasInProject.indexOf(data);
+						if (whichData>=0)
+							allDatasInProject.setSelected(whichData, true);
 						changed = true;
 					}
 				}
@@ -97,7 +101,8 @@ public class xImportSequenceMarkings extends CharMatricesListUtility {
 		}
 		if (changed && data != null)
 			data.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));  
-
+		if (changed && allDatasInProject != null)
+			allDatasInProject.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));  
 		//listeners
 		return true;
 

@@ -58,11 +58,10 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	String cloudColor = blue;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
-	MesquiteMenuItemSpec mmis;
+	MesquiteMenuItemSpec mmis, colorNameMenuItem;
 
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
-		Debugg.errln(" HTC start");
 		if (!MesquiteThread.isScripting()){
 			flaggerTask = (TreeFlagger)hireEmployee(TreeFlagger.class, "Criterion to assess concern about tree or its branches");
 			if (flaggerTask == null)
@@ -88,6 +87,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		addItemToSubmenu(concernMenu, mss, "Green", new MesquiteCommand("cloudColor", StringUtil.tokenize(green), this));
 		addItemToSubmenu(concernMenu, mss, "Blue", new MesquiteCommand("cloudColor", StringUtil.tokenize(blue), this));
 		addItemToSubmenu(concernMenu, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
+		colorNameMenuItem = addMenuItem("Current color: " + colorName(cloudColor), null);
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
 		treeVectorHolder = findVectorHolder();
 		addMenuSeparator();
@@ -97,9 +97,24 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		mmis = addMenuItem("(" + fN + ")", null);
 		mmis.setEnabled(false);
 		
-		Debugg.errln(" HTC success");
 		return true;
 	}
+	String colorName(String code){
+		if  (code == null)
+			return "none";
+		else if (code.equals(black))
+			return "Black";
+		else if (code.equals(red))
+			return "Red";
+		else if (code.equals(yellow))
+			return "Yellow";
+		else if (code.equals(green))
+			return "Green";
+		else if (code.equals(blue))
+			return "Blue";
+		else
+			return code;
+		}
 	TreeVectorHolder findVectorHolder(){
 		MesquiteModule employer = getEmployer();
 		while (employer != null){
@@ -153,6 +168,8 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.setCloudColor(cloudColor);
 			}
+			colorNameMenuItem.setName("Current color: " + colorName(cloudColor));
+			resetContainingMenuBar();
 		}
 		else if (checker.compare(this.getClass(), "Sets flagger", "[name of module]", commandName, "setFlagger")) {
 			TreeFlagger temp = (TreeFlagger)replaceEmployee(TreeFlagger.class, arguments, "Flagger", flaggerTask);

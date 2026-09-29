@@ -59,7 +59,7 @@ public class DeleteMarkedSequences extends MolecularDataAlterer  implements Data
 					if (bits.isBitOn(it)) {
 						data.setToInapplicable(it);
 						bits.setBit(it, false);
-						Debugg.errln("it " + it + " in matrix " + data.getName());
+						logln("Sequence deleted of " + taxa.getTaxonName(it) + " in matrix " + data.getName());
 						changed = true;
 					}
 				}
