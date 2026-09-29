@@ -37,6 +37,7 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
+import mesquite.lib.ui.MesquiteMenuSpec;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.trees.lib.DrawTreeUtil;
@@ -61,12 +62,13 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extras = new Vector();
+		Debugg.errln(" HTC start");
 		if (!MesquiteThread.isScripting()){
 			flaggerTask = (TreeFlagger)hireEmployee(TreeFlagger.class, "Criterion to assess concern about tree or its branches");
 			if (flaggerTask == null)
 				return sorry("an assessment module is needed.");
 		}
-		makeMenu("Tree_Concerns");
+		MesquiteMenuSpec concernMenu = makeMenu("Tree_Concerns");
 		addMenuItem(null, "Close Tree Concerns", makeCommand("closeConcern", this));
 		addMenuSeparator();
 		flaggerName = new MesquiteString();
@@ -76,16 +78,16 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			flaggerTask.setHiringCommand(cstC);
 		}
 		if (numModulesAvailable(TreeFlagger.class)>1){
-			MesquiteSubmenuSpec mss = addSubmenu(null, "Assessment of concern", cstC, TreeFlagger.class);
+			MesquiteSubmenuSpec mss = addSubmenu(concernMenu, "Assessment of concern", cstC, TreeFlagger.class);
 			mss.setSelected(flaggerName);
 		}
-		MesquiteSubmenuSpec mss = addSubmenu(null, "Color of Concerning Clouds");
-		addItemToSubmenu(null, mss, "Black", new MesquiteCommand("cloudColor", StringUtil.tokenize(black), this));
-		addItemToSubmenu(null, mss, "Red", new MesquiteCommand("cloudColor", StringUtil.tokenize(red), this));
-		addItemToSubmenu(null, mss, "Yellow", new MesquiteCommand("cloudColor", StringUtil.tokenize(yellow), this));
-		addItemToSubmenu(null, mss, "Green", new MesquiteCommand("cloudColor", StringUtil.tokenize(green), this));
-		addItemToSubmenu(null, mss, "Blue", new MesquiteCommand("cloudColor", StringUtil.tokenize(blue), this));
-		addItemToSubmenu(null, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
+		MesquiteSubmenuSpec mss = addSubmenu(concernMenu, "Color of Concerning Clouds");
+		addItemToSubmenu(concernMenu, mss, "Black", new MesquiteCommand("cloudColor", StringUtil.tokenize(black), this));
+		addItemToSubmenu(concernMenu, mss, "Red", new MesquiteCommand("cloudColor", StringUtil.tokenize(red), this));
+		addItemToSubmenu(concernMenu, mss, "Yellow", new MesquiteCommand("cloudColor", StringUtil.tokenize(yellow), this));
+		addItemToSubmenu(concernMenu, mss, "Green", new MesquiteCommand("cloudColor", StringUtil.tokenize(green), this));
+		addItemToSubmenu(concernMenu, mss, "Blue", new MesquiteCommand("cloudColor", StringUtil.tokenize(blue), this));
+		addItemToSubmenu(concernMenu, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
 		treeVectorHolder = findVectorHolder();
 		addMenuSeparator();
@@ -94,6 +96,8 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			fN = flaggerTask.getVeryShortName();
 		mmis = addMenuItem("(" + fN + ")", null);
 		mmis.setEnabled(false);
+		
+		Debugg.errln(" HTC success");
 		return true;
 	}
 	TreeVectorHolder findVectorHolder(){

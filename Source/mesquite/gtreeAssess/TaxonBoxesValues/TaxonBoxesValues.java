@@ -362,6 +362,7 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 			representsCategoricalStates = 0;
 			MesquiteNumber num = new MesquiteNumber();
 			for (int it = 0; it<numTaxa; it++) {
+				if (myTree.taxonInTree(it)){
 				num.deassignAllValues();
 				vModule.numberTask.calculateNumber(taxa.getTaxon(it), num, null);
 				if (num.representsCategoricalState()==0){
@@ -373,6 +374,7 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 					representsCategoricalStates = num.representsCategoricalState();
 				};
 				numArray.setValue(it, num);
+				}
 			}
 			minValue = min.getDoubleValue();
 			maxValue = max.getDoubleValue();			

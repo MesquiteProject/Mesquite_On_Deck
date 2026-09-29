@@ -360,11 +360,13 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 			MCharactersDistribution matrix = data.getMCharactersDistribution();
 				MesquiteNumber num = new MesquiteNumber();
 				for (int it = 0; it<numTaxa; it++) {
+					if (myTree.taxonInTree(it)){
 					num.deassignAllValues();
 					vModule.numberTask.calculateNumber(taxa.getTaxon(it), matrix, num, null);
 					min.setMeIfIAmMoreThan(num);
 					max.setMeIfIAmLessThan(num);
 					numArray.setValue(it, num);
+					}
 				}
 				minValue = min.getDoubleValue();
 				maxValue = max.getDoubleValue();			
@@ -439,9 +441,9 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 		double interval = (maxValue-minValue)/10;
 		for (int i = 0; i< 10; i++){
 			double startInterval = interval*i + minValue;
-			legend[i] = new ColorRecord(MesquiteColorTable.getGreenScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
+			legend[i] = new ColorRecord(MesquiteColorTable.getBlueScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
 		}
-		legend[10] = new ColorRecord(MesquiteColorTable.getGreenScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
+		legend[10] = new ColorRecord(MesquiteColorTable.getBlueScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
 		return legend;
 	}
 
