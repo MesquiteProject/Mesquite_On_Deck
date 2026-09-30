@@ -111,7 +111,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 
 
 	public boolean showLegend(){
-		return false;
+		return true;
 	}
 	public int getInitialOffsetX(){
 		return initialOffsetX;
@@ -125,7 +125,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 	}
 	/*.................................................................................................................*/
 	public boolean isPrerelease(){
-		return false;
+		return true;  //doesn't show legend or have toggle; doesn't complain if no linked matrix
 	}
 	public void employeeQuit(MesquiteModule m){
 		//	if(m==displayTask)
@@ -347,7 +347,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 		}
 		else {
 			CharacterData data = myTree.findLinkedMatrix(vModule.getProject());
-
+			
 			if (vLegend!=null) {
 				vLegend.onHold();
 				vLegend.setTitle(vModule.numberTask.getName());
@@ -378,7 +378,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 				maxValue = max.getDoubleValue();			
 			}
 			else {
-				//Debugg.errln("no linked matrix found");
+				vModule.logln("No linked matrix found for Taxon Values display");
 			}
 			holding = false;
 			treeDisplay.pleaseUpdate(false);
