@@ -26,9 +26,14 @@ public class DAFTResult {
 	public int focalL, testL, uncleL, siblingL;
 	public int donorNode, receiverNode;
 	public double zUncle, zSibling;
+	public double zUncleCorrected, zSiblingCorrected;
 	public boolean directional = false;
+	public boolean directionalCorrected = false;
 	public boolean confirmed = false;
+	public boolean confirmedCorrected = false;
 	static MesquiteInteger pos = new MesquiteInteger(0);
+	public String[] originalRow;
+	public int whereFrom = -1;
 
 	public static String[] conclusionStrings = new String[]{"No evidence of introgression",
 			"Evidence of sampled introgression, possibly involving inflow.",
@@ -37,6 +42,7 @@ public class DAFTResult {
 
 	public DAFTResult(String[] row, int focal){
 		this.focalL = focal;
+		originalRow = row;
 		String testPart = row[0];
 		int NNI_Sp = MesquiteInteger.fromFirstToken(testPart, pos);
 		testL = MesquiteInteger.fromString(testPart, pos);
@@ -59,6 +65,8 @@ public class DAFTResult {
 			if (MesquiteDouble.isCombinable(zS ))
 				zSibling = zS;
 		}
+		zUncleCorrected = MesquiteDouble.unassigned;  //to be set later
+		zSiblingCorrected = MesquiteDouble.unassigned;
 	}
 	
 	//-3 blank -2 interstitial -1 result line; otherwise focal lineage line and return focal lineage label
@@ -80,11 +88,14 @@ public class DAFTResult {
 	public boolean keepResult(){
 		return true;
 	}
+	double Zcutoff = -1.96;
 	public boolean hasSignalOKUnconfirmed(){
-		return (MesquiteDouble.isCombinable(zUncle)&& zUncle< -1.96) || (MesquiteDouble.isCombinable(zSibling)&& zSibling< -1.96);
+		double minZuncle = MesquiteDouble.minimum(zUncle, zUncleCorrected);
+		double minZsibling = MesquiteDouble.minimum(zSibling, zSiblingCorrected);
+		return (MesquiteDouble.isCombinable(minZuncle)&& minZuncle< Zcutoff) || (MesquiteDouble.isCombinable(minZsibling)&& minZsibling< Zcutoff);
 	}
 	public boolean hasSignal(){
-		return confirmed && (MesquiteDouble.isCombinable(zUncle)&& zUncle< -1.96) || (MesquiteDouble.isCombinable(zSibling)&& zSibling< -1.96);
+		return confirmed && confirmedCorrected && (hasSignalOKUnconfirmed());
 	}
 	int getTaxonNumber(String s){
 		s = s.substring(1, s.length());

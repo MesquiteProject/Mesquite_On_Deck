@@ -25,9 +25,10 @@ import mesquite.lib.characters.CharacterData;
 import mesquite.lib.table.MesquiteTable;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lists.lib.CharMatricesListUtility;
+import mesquite.lists.lib.CharMatricesListUtilitySecondary;
 
 /* ======================================================================== */
-public class xExportMarkedSequences extends CharMatricesListUtility { 
+public class xExportMarkedSequences extends CharMatricesListUtilitySecondary { 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		return true;

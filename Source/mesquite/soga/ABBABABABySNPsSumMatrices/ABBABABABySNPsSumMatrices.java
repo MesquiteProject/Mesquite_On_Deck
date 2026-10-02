@@ -35,6 +35,9 @@ public class ABBABABABySNPsSumMatrices extends ABBABABACalculator {
 		}*/
 		return true;
 	}
+	public boolean isPrerelease(){
+		return true; //option to use selected matrices if any selected
+	}
 
 
 	/* ................................................................................................................. *

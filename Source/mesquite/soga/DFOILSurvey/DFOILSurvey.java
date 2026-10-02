@@ -64,7 +64,6 @@ import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.DFOILResult;
-import mesquite.soga.lib.GhostParserResult;
 
 /*======================================================================== */
 

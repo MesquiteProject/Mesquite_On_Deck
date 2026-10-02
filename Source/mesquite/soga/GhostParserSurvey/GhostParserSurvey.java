@@ -348,22 +348,7 @@ class GhostParserOperator extends ArcOperator   {
 		return null;
 	}
 
-	/*.................................................................................................................*/
-	public int findOutgroupNode(Tree tree, int node) {
-		if (tree.nodeIsTerminal(node) && isDesignatedNode(node, outgroupNR))
-			return node;
-		int onlyOne = -1;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			int thisOne = findOutgroupNode(tree, d);
-			if (thisOne>0){
-				if (onlyOne==-1)
-					onlyOne = thisOne;
-				else
-					return -2;
-			}
-		}
-		return onlyOne;
-	}
+	
 	/* ................................................................................................................. */
 	/** Gets the next set of 3 focal tips besides the outgrroup. 
 	 * They are first proposed just as the next combination of three tips, then assessed as to whether they make a valid triplet for GhostParser, i.e. with one among the outgroups, and otherwise a ladder */
@@ -655,7 +640,7 @@ class GhostParserOperator extends ArcOperator   {
 	public boolean isReady(){
 		if (myTree == null)
 			return false;
-		int outgroupNode = findOutgroupNode(myTree, myTree.getRoot());
+		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
 		return (outgroupNode>=0);
 	}
 	/* ##################################################################################################################. */
@@ -676,7 +661,7 @@ class GhostParserOperator extends ArcOperator   {
 		if (numTerminals()<4)
 			return;
 		int num = numTerminals();
-		int outgroupNode = findOutgroupNode(myTree, myTree.getRoot());
+		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
 		if (outgroupNode<0){
 			System.err.println("Outgroup not designated ");
 			return;

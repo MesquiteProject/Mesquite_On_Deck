@@ -34,6 +34,7 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 	public String[] getDefaultModule() {
 		return new String[] {"#ABBABABAByGeneTrees", "#ABBABABAByNumGenesSNPs"};
 	}
+
 	//Are M and N supported as together versus O and P?
 	protected boolean quartetSupported(long M, long N, long O, long P){
 		/* ((M & N) != 0L) =>  M and N share a state
@@ -42,10 +43,10 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 		 * */
 		return  ((M & N) != 0L) && ((O & P) != 0L) && (((M | N) & (O | P)) == 0L);
 	}
-
 	protected void surveySNPsABBABABA(MCategoricalDistribution matrix, int focalM, int focalN, int focalO, int focalP, MesquiteInteger miBBAA,  MesquiteInteger miABBA,  MesquiteInteger miBABA, MesquiteString resultMessage){
 		int BBAA=0, ABBA=0, BABA = 0;
 		for (int ic = 0; ic<matrix.getNumChars(); ic++){
+
 			long stateM = matrix.getState(ic, focalM) & CategoricalState.statesBitsMask;
 			long stateN = matrix.getState(ic, focalN) & CategoricalState.statesBitsMask;
 			long stateO = matrix.getState(ic, focalO) & CategoricalState.statesBitsMask;
@@ -67,10 +68,11 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 					}
 				}
 			}
-			miBBAA.setValue(BBAA);
-			miABBA.setValue(ABBA);
-			miBABA.setValue(BABA);
+
 		}
+		miBBAA.setValue(BBAA);
+		miABBA.setValue(ABBA);
+		miBABA.setValue(BABA);
 	}
 
 	//must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).

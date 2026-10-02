@@ -29,6 +29,7 @@ import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.NameReference;
 import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
@@ -136,7 +137,25 @@ public class ArcUtils {
 			b.clearAllBits();
 	}
 
-	
+	/*.................................................................................................................*/
+	static NameReference outgroupNR = NameReference.getNameReference("IntrTestOutgr");
+
+	public static int findOutgroupNode(MesquiteTree tree, int node) {
+		if (tree.nodeIsTerminal(node) && isDesignatedNode(tree, node, outgroupNR))
+			return node;
+		int onlyOne = -1;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			int thisOne = findOutgroupNode(tree, d);
+			if (thisOne>0){
+				if (onlyOne==-1)
+					onlyOne = thisOne;
+				else
+					return -2;
+			}
+		}
+		return onlyOne;
+	}
+
 	/*-----------------------------------------*/
 	/*-----------------------------------------*/
 	public static MesquiteBigDecimal pValueCoinFlip(int heads, int tails){

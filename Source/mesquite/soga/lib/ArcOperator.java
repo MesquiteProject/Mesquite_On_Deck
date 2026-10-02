@@ -298,6 +298,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			MesquiteMessage.printStackTrace();
 			return;
 		}
+		if (v == null){
+			MesquiteMessage.warnProgrammer("no Vector in ArcOperator");
+			return;
+		}
 		for (int i = 0; i<v.size(); i++){
 			Object obj = v.elementAt(i);
 			if (obj instanceof ArcQuartetRecord){
@@ -318,7 +322,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected ColorDistribution colorVVLGray = new ColorDistribution(ColorDistribution.veryVeryLightGray);
 	protected Color violet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
 	protected ColorDistribution colorQuartet = new ColorDistribution(ColorDistribution.colorFromHex("#a090ff"));
-	protected ObjectArray alarmQtets = new ObjectArray(8);
+	protected ObjectArray alarmQtets = new ObjectArray(8); //This is called "alarm" rather than "significant" because there might or might not be a statistical test. These are the ones strong enough to show
 	protected Object2DArray highestQtetToOtherNode = new Object2DArray(8, 8);
 	protected Double2DArray highestToOtherNode = new Double2DArray(8, 8);
 	protected Double2DArray highestToOtherNodeAncMax = new Double2DArray(8, 8);

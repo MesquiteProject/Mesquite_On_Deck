@@ -55,7 +55,10 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 		}
 		return true;
 	}
-	
+	public boolean isPrerelease(){
+		return true; //option to use selected trees if any selected
+	}
+
 	public String purposeOfEmployee(MesquiteModule mb){
 		if (mb == treeSourceTask)
 			return "to supply gene trees for quartet matches";

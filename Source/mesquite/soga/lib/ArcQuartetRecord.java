@@ -63,7 +63,6 @@ public abstract class ArcQuartetRecord {
 		}*/
 
 
-	//Make abstract
 	public abstract double getSignalLevel();
 	
 	public abstract String toString(); /*{
