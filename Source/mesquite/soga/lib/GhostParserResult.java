@@ -22,12 +22,20 @@ import mesquite.lib.StringUtil;
 
 /*====================================*/
 public class GhostParserResult {
+	//VERSION 2025
 	//Columns 0-3 taxonCdonating, taxonA, taxonB, taxonOut;
 	// Column 4-5 DCT_statistic, DCT_p_value
 	//Columns 6-8 AB_count, BC_count, AC_count
 	// Columns 9-10 THT_statistic	THT_p_value
 	// Columns 11-12 AB_median, BC_median
 	// Column 13 Test_conclusion
+	//Columns 0-3 taxonCdonating, taxonA, taxonB, taxonOut;
+	// Column 4-5 DCT_statistic, DCT_p_value
+	//Columns 6-8 AB_count, BC_count, AC_coount
+	// Columns 9-10 THT_statistic	THT_p_value
+	// Columns 11-12 AB_median, BC_median
+	// Column 13 Test_conclusion
+
 
 	//NEW version (April 2026)
 	//Columns 0 triplet;
@@ -45,15 +53,20 @@ public class GhostParserResult {
 	//15, 16, 17 summary things
 	//18 classification
 	//19 analyzed trees
+
+	//NEW version (October 2026)
+	static int TRIPLET, ABC_MAPPING, SPECIES_TREE, N_CONC, N_DISC1, N_DISC2,  DIS1TOP;
+	static int DCTSTAT, DCTP, CLASSIFICATION, INFERENCE;
+	static {TRIPLET = 0; ABC_MAPPING=1; SPECIES_TREE=2; N_CONC=3; N_DISC1=4; N_DISC2=5; DIS1TOP=6; 
+	DCTSTAT=8; DCTP=9; CLASSIFICATION = 30; INFERENCE= 31;}
+
 	public int Taxon_C, Taxon_B, Taxon_A, Taxon_out;
 	public double DCT_statistic;
 	public MesquiteBigDecimal DCT_p_value;
 	public int AB_Count, BC_Count, AC_Count;
-	public double THT_statistic;
-	public MesquiteBigDecimal THT_p_value;
 	public double AB_median, BC_median;
 
-	public String Test_conclusion;
+	public String Test_conclusion, inference;
 	public int conclusion;
 	public boolean outflow = false;
 	public static int headerRow = -2;
@@ -63,17 +76,28 @@ public class GhostParserResult {
 			"Evidence of introgression, with direction.",
 	"Evidence of ghost (unsampled) introgression."};
 
-	public GhostParserResult(String[] row){
-		if (row[0].contains("triplet"))
-			System.err.println("oops in GhostParserResult");
-		String[] tripletString = StringUtil.delimitedTokensToStrings(row[0], ',');
+	public GhostParserResult(String[] cells){
+		if (cells[0].contains("triplet"))
+			System.err.println("Header row mistakenly read in GhostParserResult");
+		String[] abcMapping = StringUtil.delimitedTokensToStrings(cells[ABC_MAPPING], ',');
+		String[] Avalue = StringUtil.delimitedTokensToStrings(abcMapping[0], '=');
+		String[] tripletString = StringUtil.delimitedTokensToStrings(cells[TRIPLET], ',');
+		boolean Bmoves = cells[DIS1TOP].charAt(0)=='B';
+		boolean firstInTripletIsA = Avalue[1].equals(tripletString[0]);
 		Taxon_A = getTaxonNumber(tripletString[0]);
 		Taxon_B = getTaxonNumber(tripletString[1]);
+		if (firstInTripletIsA == Bmoves){
+			int temp = Taxon_A;
+			Taxon_A = Taxon_B;
+			Taxon_B = temp;
+		}
+		
 		Taxon_C = getTaxonNumber(tripletString[2]);
-		DCT_statistic = MesquiteDouble.fromString(row[9]);
-		DCT_p_value = new MesquiteBigDecimal(row[10]);
-		Test_conclusion = row[18];
-		//Debugg.errln("##########TEST CONCLUSION ###: " + Test_conclusion);
+		DCT_statistic = MesquiteDouble.fromString(cells[DCTSTAT]);
+		DCT_p_value = new MesquiteBigDecimal(cells[DCTP]);
+		Test_conclusion = cells[CLASSIFICATION];
+		inference = cells[INFERENCE];
+
 		if (Test_conclusion.indexOf("no_introgression")>=0)
 			conclusion = ArcQuartetRecord.noEvidenceConclusion;
 		else if (Test_conclusion.indexOf("outflow_introgression")>=0){
@@ -110,7 +134,7 @@ public class GhostParserResult {
 			s += " (Between an unsampled taxon and " + Taxon_B + " [versus " + Taxon_A + "])";
 		else if (conclusion == ArcQuartetRecord.noEvidenceConclusion)
 			s += " (Between " + Taxon_C + " and either " + Taxon_B + " or " + Taxon_A + ")";
-		s += " DCT p-value " + DCT_p_value + ", THT p-value " + THT_p_value;
+		s += " DCT p-value " + DCT_p_value;
 		return s;
 	}
 }

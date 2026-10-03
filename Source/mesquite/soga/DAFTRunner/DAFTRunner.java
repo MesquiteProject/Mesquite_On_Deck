@@ -474,7 +474,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				i++;
 			}
 			//  =============================== Done DIRECTION, UNCORRECTED
-
+/*
 			// DIRECTION, CORRECTED ===============================
 			daftDirectionResults = MesquiteFile.getFileContentsAsStrings(directionCorrectedFilePath, false);
 			i = 0;
@@ -530,7 +530,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				i++;
 			}
 			//  =============================== Done DIRECTION, UNCORRECTED
-
+*/
 			// STORING THE CONFIRMED RESULTS ===============================
 			int numConfirmed = 0;
 			for (int k = 0; k< tempResults.length; k++){
