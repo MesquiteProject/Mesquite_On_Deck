@@ -181,6 +181,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		boolean useCSVtree = false;
 		if (useCSVtree)
 			outputBuffer.append("gt" + StringUtil.lineEnding());
+		boolean unuseableFound = false;
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
 			MesquiteTree geneTreeClone = geneTree.cloneTree();
@@ -189,6 +190,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 					geneTreeClone.deleteClade(geneTreeClone.nodeOfTaxonNumber(kt), false);
 				}
 			}
+			geneTreeClone.deassignAllBranchLengths(false);
 			//now see if rooting is consistent with species tree. 
 			boolean useGeneTree = false;
 			//get smaller daughter of species tree
@@ -199,29 +201,35 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				outgroup = secondDaughter;
 			Bits outgroupSpecies = speciesTree.getTerminalTaxaAsBits(outgroup);
 			//reroot gene tree via those taxa
-			
+
 			int result = geneTreeClone.rerootWithOutgroups( outgroupSpecies, false);
 			useGeneTree = outgroupSpecies != null && (result == 0 || result == 1);
-			
+
 			if (useGeneTree){
 				useableTrees++;
 				if (useCSVtree)
 					outputBuffer.append("\"");
-				outputBuffer.append(getTreeString(geneTreeClone)+ "#" + itr + ";"); 
+				outputBuffer.append(getTreeString(geneTreeClone)+ ";"); 
 				if (useCSVtree)
 					outputBuffer.append("\"");
 				outputBuffer.append(StringUtil.lineEnding());
 			}
 			else {
+				if (unuseableFound)
+					log("Unuseable trees ");
 				unuseableTrees++;
-				if (outgroupSpecies == null)
+				log(" " + (itr+1));
+				/*if (outgroupSpecies == null)
 					logln("no outgroups found");
 				else {
 					logln("Gene tree " + itr + " " + outgroupSpecies.getListOfBitsOn(0));
 					}
+				 */
 				//logln("Gene tree " + geneTree.getName() + " could not be used because it can't be rerooted in a way consistent enough with the species tree for DAFT's use.");
 			}
 		}
+		if (unuseableFound)
+			logln("");
 		logln("" + useableTrees + " useable gene trees and " + unuseableTrees + " unuseable gene trees.");
 		if (useableTrees == 0){
 			logln("No useable gene trees were found.");
@@ -245,7 +253,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_direction/"));
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_direction_corrected/"));
 
-		
+
 		script += ShellScriptUtil.getChangeDirectoryCommand(daftPath) + "\n";
 		//script += "echo $PATH > path.log\n";
 		//String pythonCommand = "python"; //PythonUtil.python3Path;
