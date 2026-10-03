@@ -15,6 +15,7 @@ package mesquite.soga.GhostParserRunner;
 /*~~  */
 
 
+import java.awt.Checkbox;
 import java.util.Random;
 
 import mesquite.externalCommunication.lib.PythonUtil;
@@ -37,6 +38,7 @@ public class GhostParserRunner extends MesquiteModule {
 	//String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
 	String ghostCommand = "python -m ghostparser.orchestrator";
 	int numThreads = 1;
+	boolean showResultsFolder = false;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
@@ -59,11 +61,12 @@ public class GhostParserRunner extends MesquiteModule {
 		// SingleLineTextField ghostDirF = dialog.addTextField ("Directory of GhostParser", ghostDirectory, 30, true);
 		 SingleLineTextField ghostCommandF = dialog.addTextField ("Ghostparser command", ghostCommand, 30, true);
 		IntegerField thrF = dialog.addIntegerField("Number of threads:", numThreads, 3);
-
+		Checkbox cb = dialog.addCheckBox("Show results folder", showResultsFolder);
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 		//	pathAdditions = pathAddF.getText();
 			ghostCommand = ghostCommandF.getText();
+			showResultsFolder = cb.getState();
 			int temp = thrF.getValue();
 			if (temp >0 && temp < 100)
 				numThreads  = temp;
@@ -83,6 +86,7 @@ public class GhostParserRunner extends MesquiteModule {
 		StringUtil.appendXMLTag(buffer, 2, "ghostCommand", StringUtil.tokenize(ghostCommand));  
 		//StringUtil.appendXMLTag(buffer, 2, "pathAdditions", StringUtil.tokenize(pathAdditions));  
 		StringUtil.appendXMLTag(buffer, 2, "numThreads ", numThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "showResultsFolder ", showResultsFolder);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -93,6 +97,8 @@ public class GhostParserRunner extends MesquiteModule {
 			ghostCommand = parser.getFirstToken(content);
 		if ("numThreads".equalsIgnoreCase(tag))
 			numThreads = MesquiteInteger.fromString(content);
+		if ("showResultsFolder".equalsIgnoreCase(tag))
+			showResultsFolder = MesquiteBoolean.fromTrueFalseString(content);
 }
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -169,8 +175,6 @@ public class GhostParserRunner extends MesquiteModule {
 		String spTree = getTreeString(speciesTree) +  ";";
 		MesquiteFile.putFileContents(uniquePath+"species.tre", spTree,false);
 
-		//Writing file with the outgroup
-	//	MesquiteFile.putFileContents(uniquePath+"Out.txt", "t" + outgroup,false);
 
 		//Writing file with the triplets
 		if (triplets != null){
@@ -193,15 +197,6 @@ public class GhostParserRunner extends MesquiteModule {
 		command += " -gt " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"genes.tre");
 		command += " -st " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"species.tre");
 		command += " -og " + "t" + outgroup;
-		/*String tripletString = " Results for all triplets will be requested.";
-		String tripletStringPI = " all triplets.";
-		if (triplets != null){
-			arguments += " --triplets " + argumentFilePath+"triplets.txt";
-			tripletString = " Results for " + triplets.length + " triplets will be requested.";
-			tripletStringPI = " " + triplets.length + " triplets";
-		}
-		*/
-	//	command += " --output_file " + argumentFilePath+"GhostParserOutput.txt";
 		command += " --processes " + numThreads;
 		script += command + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "GhostParser.log") + "\n";
 		String scriptPath = rootDir + "GhostParserScript" + unique + ".bat";
@@ -220,11 +215,11 @@ public class GhostParserRunner extends MesquiteModule {
 
 		logln("Sending gene trees and species tree to GhostParser for analysis.");
 		thread = new GhostThread(this, scriptBashPath);
-		//ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"GhostParser calculating", "", 0, true);
-	//	progIndicator.toFront();
-		//progIndicator.start();
-		//progIndicator.setText("GhostParser examining " + tripletStringPI);
 		thread.start();
+		
+		if (showResultsFolder)
+			showSupportDirectory();
+		
 		return true;
 	}
 	public GhostParserResult[] getGhostParserResults(){
@@ -237,33 +232,27 @@ public class GhostParserRunner extends MesquiteModule {
 			logln("GhostParser calculations failed.");
 		}
 		String outputFilePath = uniquePath+"results/orchestrator_triplet_results.tsv";
-		if (MesquiteFile.fileExists(outputFilePath)){
+		if (thread.status >=0 && MesquiteFile.fileExists(outputFilePath)){
 			logln("GhostParser done; harvesting results.");
 			String[][] gpResults = MesquiteFile.getTabDelimitedTextFile(outputFilePath, false);
 			if (gpResults != null){
-				if (false){
+				/* *if (true){
 					for (int i = 1; i<gpResults.length; i++){
 						for (int column = 0; column<gpResults[i].length; column++){
 							System.err.print("\t" + gpResults[i][column]);
 						}
 						System.err.println("");
 					}
-				}
-				//Columns 0-3 taxonCdonating, taxonA, taxonB, taxonOut;
-				// Column 4-5 DCT_statistic, DCT_p_value
-				//Columns 6-8 AB_count, BC_count, AC_coount
-				// Columns 9-10 THT_statistic	THT_p_value
-				// Columns 11-12 AB_median, BC_median
-				// Column 13 Test_conclusion
-
+				} /**/
 				results = new GhostParserResult[gpResults.length-1];
 				for (int i = 1; i<gpResults.length; i++){
 					results[i-1] = new GhostParserResult(gpResults[i]);
-					//Debugg.errln("result  " + results[i-1]);
 				}
 			}
 			returnedCommand.doItMainThread("success", null, this);
-		//	showSupportDirectory();
+			if (!showResultsFolder)
+				deleteSupportDirectory();
+			//	showSupportDirectory();
 		}
 		else {
 			logln("GhostParser problems. Output file not found: " + outputFilePath);

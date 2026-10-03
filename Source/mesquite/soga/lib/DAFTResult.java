@@ -28,7 +28,7 @@ public class DAFTResult {
 	public double zUncle, zSibling;
 	public double zUncleCorrected, zSiblingCorrected;
 	public boolean directional = false;
-	public boolean directionalCorrected = false;
+//	public boolean directionalCorrected = false;
 	public boolean confirmed = false;
 	public boolean confirmedCorrected = false;
 	static MesquiteInteger pos = new MesquiteInteger(0);
