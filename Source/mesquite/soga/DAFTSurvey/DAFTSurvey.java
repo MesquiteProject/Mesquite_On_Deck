@@ -355,7 +355,7 @@ class DAFTOperator extends ArcOperator   {
 			donatingNode = result.donorNode;
 			if (receivingNode <0 || donatingNode<0)
 				Debugg.errln("NEG " + StringArray.toString(origRow));
-			if (result.directional){
+			/*if (result.directional){
 				arcOverflow = Color.red;
 				arcBaseColor = Color.red;
 			}
@@ -363,7 +363,7 @@ class DAFTOperator extends ArcOperator   {
 				arcOverflow = Color.blue;
 				arcBaseColor = ColorDistribution.aquamarine;
 			}
-
+*/
 			//	sittingNode = nodeOfTaxon(result.Taxon_A);
 			//	outgroupNode = nodeOfTaxon(result.);
 			//	donatingNode = nodeOfTaxon(result.Taxon_C);

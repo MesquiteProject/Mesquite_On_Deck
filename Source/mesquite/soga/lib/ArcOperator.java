@@ -648,7 +648,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 						aD= alarm/specifiedScale;
 					Color cc = g.getColor();
 					if (tree.nodeExists(qR.sittingNode)){
-						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, qR.arcBaseColor, g, 0.7);
+						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, qR.getColor(), g, 0.7);
 						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					}
 					if (tree.nodeExists(qR.outgroupNode)){
@@ -659,27 +659,27 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 						for (int i = 0; i<qR.focalTaxa.length; i++){
 							int node = nodeOfTaxon(qR.focalTaxa[i]);
 							if (tree.nodeExists(node) && node != qR.outgroupNode && node != qR.sittingNode && node != qR.receivingNode && node != qR.donatingNode){
-								ArcUtils.spotAtNode(treeDisplay, node, qR.arcBaseColor, g, 0.7);
-								ArcUtils.spotAtNode(treeDisplay, node, qR.arcBaseColor, g, 0.5);
+								ArcUtils.spotAtNode(treeDisplay, node, qR.getColor(), g, 0.7);
+								ArcUtils.spotAtNode(treeDisplay, node, qR.getColor(), g, 0.5);
 							}
 						}
 					}
 
 					if (qR.conclusion == ArcQuartetRecord.ghostIntrogression) {
-						ArcUtils.spotAtNode(treeDisplay, qR.receivingNode, qR.ghostColor, g, aD);
-						ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, qR.ghostColor, 1.4*aD, g, true);
+						ArcUtils.spotAtNode(treeDisplay, qR.receivingNode, qR.getColor(), g, aD);
+						ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, qR.getColor(), 1.4*aD, g, true);
 					}
 					else {
 						if (qR.conclusion == ArcQuartetRecord.introgressionPolarized) {
-							ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, qR.arcBaseColor, 1.8*widthContrast(aD), g, true);
-							ArcUtils.triangleAtNode(treeDisplay, qR.donatingNode, qR.arcBaseColor, 1.8*widthContrast(aD), g, false);
+							ArcUtils.triangleAtNode(treeDisplay, qR.receivingNode, qR.getColor(), 1.8*widthContrast(aD), g, true);
+							ArcUtils.triangleAtNode(treeDisplay, qR.donatingNode, qR.getColor(), 1.8*widthContrast(aD), g, false);
 						}
 						if (aD>1) {
-							g.setColor(qR.arcOverflow);
+							g.setColor(qR.getOverflowColor());
 							aD = 1.0;
 						}
 						else
-							g.setColor(qR.arcBaseColor);
+							g.setColor(qR.getColor());
 						ArcUtils.drawArcNodeToNode( g, treeDisplay,qR.donatingNode, qR.receivingNode, edgeWidth*2*widthContrast(aD), 0.3F);
 					}
 					visibleQuartetsMessage = qR.getOrdinalMessage(ordinalShown);
@@ -711,7 +711,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 							//highestToOtherPolarity.zeroArray(); // 0 no polarity; -1 incoming; 1 outgoing; 2 both
 							for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 								ArcQuartetRecord qRecord = (ArcQuartetRecord)alarms.elementAt(k);
-								g.setColor(qRecord.arcBaseColor);
+								g.setColor(qRecord.getColor());
 								if (showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, false, false, true)){
 									/* Counting total signals in context is complex, because a signal could be counted twice
 										if both donating and receiving are within the visible context, but we can't simply divide by 2,
@@ -789,16 +789,16 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 								double aDColor = alarm/maxAlarmContextClade.getDoubleValue();
 								Color useColor = ColorDistribution.aquamarine;
 								if (hQR != null)
-									useColor = hQR.arcBaseColor;
+									useColor = hQR.getColor();
 								g.setColor(useColor);
 								if (scaleToSpecified){
 									aDColor= alarm/specifiedScale;
 									if (aDColor>1){
 										aDColor = 1;
 										if (hQR != null)
-											g.setColor(hQR.arcOverflow);
+											g.setColor(hQR.getOverflowColor());
 										else
-											g.setColor(Color.blue);
+											g.setColor(Color.gray);
 									}
 								}
 								ArcUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
@@ -922,7 +922,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 											double aDColor = alarmMax/maxAlarm;
 											Color colorArc = ColorDistribution.aquamarine;
 											if (hQR != null) {
-												colorArc = hQR.arcBaseColor;
+												colorArc = hQR.getColor();
 												if (tree.nodeIsInternal(node) || tree.nodeIsInternal(k))
 													colorArc = hQR.collapseColor;
 											}

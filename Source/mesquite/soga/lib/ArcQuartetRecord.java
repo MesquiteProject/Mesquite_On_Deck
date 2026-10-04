@@ -34,16 +34,21 @@ public abstract class ArcQuartetRecord {
 	public int[] factors = new int[3];
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 	public int conclusion = -1;
-	public Color arcOverflow = Color.blue;
-	public Color arcBaseColor = ColorDistribution.aquamarine;
-	public Color ghostColor = Color.red;
+	public Color arcUnpolarizedOverflow = Color.blue;
+	public Color arcUnpolarizedColor = ColorDistribution.aquamarine;
+	public Color arcPolarizedOverflow = Color.red;
+	public Color arcPolarizedColor = Color.red;
+	public Color arcBidirectionalOverflow = ColorDistribution.strongGreen;
+	public Color arcBidirectionalColor = ColorDistribution.strongGreen;
+	public Color ghostColor = Color.yellow;
 	public Color collapseColor = ColorDistribution.strongGreen;
-	
+
 	public static int noEvidenceConclusion = 0;
 	public static int introgressionUnpolarized = 1;
 	public static int introgressionPolarized = 2;
-	public static int ghostIntrogression = 3;
-	public static int ABBABABASignal = 4;
+	public static int introgressionBidirectional = 3;
+	public static int ghostIntrogression = 4;
+	public static int ABBABABASignal = 5;
 
 	//MOVE TO ABBABABAQuartetRecord
 
@@ -62,16 +67,53 @@ public abstract class ArcQuartetRecord {
 		return clone;
 		}*/
 
-
+	public boolean isUnpolarized(){
+		return conclusion == introgressionUnpolarized;
+	}
+	public boolean isPolarized(){
+		return conclusion == introgressionPolarized;
+	}
+	public boolean isBidirectional(){
+		return conclusion == introgressionBidirectional;
+	}
+	public boolean isGhostl(){
+		return conclusion == ghostIntrogression;
+	}
+	public Color getColor(){
+		if (conclusion == introgressionUnpolarized)
+			return arcUnpolarizedColor;
+		else if (conclusion == introgressionPolarized)
+			return arcPolarizedColor;
+		else if (conclusion == introgressionBidirectional)
+			return arcBidirectionalColor;
+		else if (conclusion == ghostIntrogression)
+			return arcBidirectionalColor;
+		else if (conclusion == ABBABABASignal)
+			return Color.magenta;
+		return Color.gray;
+	}
+	public Color getOverflowColor(){
+		if (conclusion == introgressionUnpolarized)
+			return arcUnpolarizedOverflow;
+		else if (conclusion == introgressionPolarized)
+			return arcPolarizedOverflow;
+		else if (conclusion == introgressionBidirectional)
+			return arcBidirectionalOverflow;
+		else if (conclusion == ghostIntrogression)
+			return arcBidirectionalOverflow;
+		else if (conclusion == ABBABABASignal)
+			return Color.magenta;
+		return Color.gray;
+	}
 	public abstract double getSignalLevel();
-	
+
 	public abstract String toString(); /*{
 		return "Quartet Record donating " + donatingNode + " receiving " + receivingNode +" storedAt " + storedAtNode + 	" signal " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(0), 4) ;
 
 	}*/
 	public abstract String getOrdinalMessage(int ordinalShown);
 
-/*	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
+	/*	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
 		String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
 		//	ordinalMessage += "Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".";
 		//	ordinalMessage += "\nSignal of introgression is between " + qR.introgressedName()  + " and " + qR.donatingName() + "\n";
