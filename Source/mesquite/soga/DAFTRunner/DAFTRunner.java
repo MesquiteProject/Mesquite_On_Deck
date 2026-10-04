@@ -131,7 +131,7 @@ public class DAFTRunner extends MesquiteModule {
 	MesquiteCommand returnedCommand;
 	String supportPath;
 	MesquiteTree speciesTree;
-
+	long startTime = 0;
 
 	/* returns file path to results of DAFT */
 	public boolean runDAFT(MesquiteTree speciesTree, MesquiteCommand returnedCommand){
@@ -165,7 +165,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		rootDir = daftPath;*/
 		unique = "";
 		//==============*/
-
+		startTime = System.currentTimeMillis();
 		supportPath = rootDir;// + unique;
 
 		MesquiteFile.deleteFile(supportPath + "DAFT.log");
@@ -230,7 +230,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		}
 		if (unuseableFound)
 			logln("");
-		logln("" + useableTrees + " useable gene trees and " + unuseableTrees + " unuseable gene trees.");
+		logln("\n" + useableTrees + " useable gene trees and " + unuseableTrees + " unuseable gene trees.");
 		if (useableTrees == 0){
 			logln("No useable gene trees were found.");
 			return false;
@@ -268,7 +268,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		script += command + " --output \"fromMesquite\" --direction 0 " + " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT-error.log") + "\n";
 		script += command + " --output \"fromMesquite_corrected\" --direction 0 --correct 1 " +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected-error.log") + "\n";
 		script += command + " --output \"fromMesquite_direction\" --direction 1 --correct 0" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection-error.log") + "\n";
-		script += command + " --output \"fromMesquite_direction_corrected\" --direction 1 --correct 1" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected-error.log") + "\n";
+		//script += command + " --output \"fromMesquite_direction_corrected\" --direction 1 --correct 1" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected-error.log") + "\n";
 		script += "tput bel;\n";
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
@@ -362,9 +362,9 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		String testResultsFilePath = MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite/DAFT_Test_fromMesquite.txt");
 		String testResultsCorrectedFilePath = MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_corrected/DAFT_Test_fromMesquite_corrected.txt");
 		String directionFilePath = MesquiteFile.composePath(daftPath,"DAFT_results_fromMesquite_direction/DAFT_Direction_fromMesquite_direction.txt");
-		String directionCorrectedFilePath = MesquiteFile.composePath(daftPath,"DAFT_results_fromMesquite_direction_corrected/DAFT_Direction_fromMesquite_direction_corrected.txt");
+		//String directionCorrectedFilePath = MesquiteFile.composePath(daftPath,"DAFT_results_fromMesquite_direction_corrected/DAFT_Direction_fromMesquite_direction_corrected.txt");
 
-		if (MesquiteFile.fileExists(testResultsFilePath) && MesquiteFile.fileExists(directionFilePath) && MesquiteFile.fileExists(testResultsCorrectedFilePath) && MesquiteFile.fileExists(directionCorrectedFilePath)){
+		if (MesquiteFile.fileExists(testResultsFilePath) && MesquiteFile.fileExists(directionFilePath) && MesquiteFile.fileExists(testResultsCorrectedFilePath)/* && MesquiteFile.fileExists(directionCorrectedFilePath)*/){
 			logln("DAFT done; harvesting results.");
 
 			// BASIC TEST TABLE, UNCORRECTED ===============================
@@ -419,6 +419,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 					if (previousResult != null){
 						previousResult.zUncleCorrected = dR.zUncle;
 						previousResult.zSiblingCorrected = dR.zSibling;
+						previousResult.confirmedCorrected = previousResult.hasSignalOKUnconfirmed();
 						//this will affect confirmation later
 					}
 				}
@@ -474,7 +475,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				i++;
 			}
 			//  =============================== Done DIRECTION, UNCORRECTED
-/*
+			/*
 			// DIRECTION, CORRECTED ===============================
 			daftDirectionResults = MesquiteFile.getFileContentsAsStrings(directionCorrectedFilePath, false);
 			i = 0;
@@ -530,7 +531,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				i++;
 			}
 			//  =============================== Done DIRECTION, UNCORRECTED
-*/
+			 */
 			// STORING THE CONFIRMED RESULTS ===============================
 			int numConfirmed = 0;
 			for (int k = 0; k< tempResults.length; k++){
@@ -554,8 +555,10 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 			logln(testResultsFilePath + "   Found? " + MesquiteFile.fileExists(testResultsFilePath));
 			logln(testResultsCorrectedFilePath + "   Found? " + MesquiteFile.fileExists(testResultsCorrectedFilePath));
 			logln(directionFilePath + "   Found? " + MesquiteFile.fileExists(directionFilePath));
-			logln(directionCorrectedFilePath + "   Found? " + MesquiteFile.fileExists(directionCorrectedFilePath));
+			//logln(directionCorrectedFilePath + "   Found? " + MesquiteFile.fileExists(directionCorrectedFilePath));
 		}
+		if (System.currentTimeMillis() - startTime > 60000)
+			MesquiteMessage.beep();
 	}
 }
 /* ============================================================= */
