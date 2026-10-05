@@ -635,7 +635,8 @@ class GhostParserOperator extends ArcOperator   {
 			insertElementInDescendingOrder((Vector)alarmQtets.getValue(donorNode), tipRecordDonor);
 			insertElementInDescendingOrder((Vector)alarmQtets.getValue(receiverNode), tipRecordRecip);  //recipient
 
-		}	}
+		}	
+	}
 
 	public boolean isReady(){
 		if (myTree == null)
@@ -732,10 +733,11 @@ class GhostParserOperator extends ArcOperator   {
 		module.logln("Processing results");
 		quartetIndex = 0;
 		int numSignals = 0;
-		if (grr == null || grr.length<2){
+		if (grr == null || grr.length==0){
+			MesquiteMessage.errln("No results harvested! " + grr);
 		}
 		else {
-			for (int i = 1; i< grr.length; i++){
+			for (int i = 0; i< grr.length; i++){
 				GhostParserResult result = grr[i];
 				if (result.hasSignal()) {
 					registerSignal(result);
