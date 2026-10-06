@@ -134,6 +134,7 @@ public class GhostParserRunner extends MesquiteModule {
 	GhostThread thread;
 	MesquiteCommand returnedCommand;
 	String uniquePath;
+	int outgroup = -1;
 	/* returns file path to results of GhostParser */
 	public boolean runGhostParser(MesquiteTree speciesTree, int[][] triplets, int outgroup, MesquiteCommand returnedCommand){
 		if (speciesTree == null)
@@ -144,6 +145,7 @@ public class GhostParserRunner extends MesquiteModule {
 		if (!PythonUtil.python3Available())
 			return null;
 		 */
+		 this.outgroup = outgroup;
 		this.returnedCommand = returnedCommand;
 		Taxa taxa = speciesTree.getTaxa();
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
@@ -156,14 +158,10 @@ public class GhostParserRunner extends MesquiteModule {
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
-			MesquiteTree geneTreeClone = null;
+			MesquiteTree geneTreeClone = geneTree.cloneTree();
 			for (int kt = 0; kt < taxa.getNumTaxa(); kt++){
-				if (!speciesTree.taxonInTree(kt) && geneTree.taxonInTree(kt)){
-					if (geneTreeClone == null) {
-						geneTreeClone = geneTree.cloneTree();
-						geneTree = geneTreeClone;
-					}
-					geneTree.deleteClade(geneTree.nodeOfTaxonNumber(kt), false);
+				if (!speciesTree.taxonInTree(kt) && geneTreeClone.taxonInTree(kt)){
+					geneTreeClone.deleteClade(geneTreeClone.nodeOfTaxonNumber(kt), false);
 				}
 			}
 			outputBuffer.append(getTreeString(geneTree)+ ";"); 
@@ -247,6 +245,7 @@ public class GhostParserRunner extends MesquiteModule {
 				results = new GhostParserResult[gpResults.length-1];
 				for (int i = 1; i<gpResults.length; i++){
 					results[i-1] = new GhostParserResult(gpResults[i]);
+					results[i-1].Taxon_out = outgroup;
 				}
 			}
 			returnedCommand.doItMainThread("success", null, this);

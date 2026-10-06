@@ -648,7 +648,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 						aD= alarm/specifiedScale;
 					Color cc = g.getColor();
 					if (tree.nodeExists(qR.sittingNode)){
-						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, qR.getColor(), g, 0.7);
+						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.blue, g, 0.7);
 						ArcUtils.spotAtNode(treeDisplay, qR.sittingNode, Color.white, g, 0.5);
 					}
 					if (tree.nodeExists(qR.outgroupNode)){

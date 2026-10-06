@@ -73,7 +73,8 @@ public class GhostParserResult {
 
 	public static String[] conclusionStrings = new String[]{"No evidence of introgression",
 			"Evidence of introgression, without direction.",
-			"Evidence of introgression, with direction.",
+			"Evidence of introgression, with one direction.",
+			"Evidence of introgression, both directions.",
 	"Evidence of ghost (unsampled) introgression."};
 
 	public GhostParserResult(String[] cells){

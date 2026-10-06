@@ -87,7 +87,7 @@ public abstract class ArcQuartetRecord {
 		else if (conclusion == introgressionBidirectional)
 			return arcBidirectionalColor;
 		else if (conclusion == ghostIntrogression)
-			return arcBidirectionalColor;
+			return ghostColor;
 		else if (conclusion == ABBABABASignal)
 			return Color.magenta;
 		return Color.gray;
@@ -100,7 +100,7 @@ public abstract class ArcQuartetRecord {
 		else if (conclusion == introgressionBidirectional)
 			return arcBidirectionalOverflow;
 		else if (conclusion == ghostIntrogression)
-			return arcBidirectionalOverflow;
+			return ghostColor;
 		else if (conclusion == ABBABABASignal)
 			return Color.magenta;
 		return Color.gray;
