@@ -25,15 +25,20 @@ public abstract class ArcQuartetRecord {
 	public long ID = 0;
 	public static long lastID = 0;
 	public 	int[] focalTaxa = new int[4];  //taxa
-	public 	int receivingNode = -1;
+	public 	int receivingNode = -1;  //may not actually be receiving
 	public 	int donatingNode = -1;  
+	
 	public 	int sittingNode = -1;  
 	public 	int outgroupNode = -1;  
 	public 	int forkNode = -1;
 	public 	int storedAtNode = -1;
-	public int[] factors = new int[3];
+	
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
-	public int conclusion = -1;
+
+	public int[] factors = new int[3]; //concordant and discordant pattern counts
+	
+	
+	//public so that an individual visualization can change them
 	public Color arcUnpolarizedOverflow = Color.blue;
 	public Color arcUnpolarizedColor = ColorDistribution.aquamarine;
 	public Color arcPolarizedOverflow = Color.red;
@@ -43,12 +48,13 @@ public abstract class ArcQuartetRecord {
 	public Color ghostColor = Color.yellow;
 	public Color collapseColor = ColorDistribution.strongGreen;
 
-	public static int noEvidenceConclusion = 0;
-	public static int introgressionUnpolarized = 1;
-	public static int introgressionPolarized = 2;
-	public static int introgressionBidirectional = 3;
-	public static int ghostIntrogression = 4;
-	public static int ABBABABASignal = 5;
+	public int conclusion = -1;
+	public final static int noIntrogressionFound = 0;
+	public final static int introgressionUnpolarized = 1;
+	public final static int introgressionPolarized = 2;
+	public final static int introgressionBidirectional = 3;
+	public final static int ghostIntrogression = 4;
+	public final static int ABBABABASignal = 5;
 
 	//MOVE TO ABBABABAQuartetRecord
 
@@ -59,14 +65,12 @@ public abstract class ArcQuartetRecord {
 		lastID++;
 		ID = lastID;
 	}
-	public abstract ArcQuartetRecord getClone(); /*{
-		ArcQuartetRecord clone = new ArcQuartetRecord(forkNode, tipRecord, storedAtNode);
-		clone.ID = ID; clone.receivingNode = receivingNode; clone.donatingNode = donatingNode; clone.outgroupNode = outgroupNode;
-		for (int i = 0; i<3; i++)
-			clone.factors[i] = factors[i];
-		return clone;
-		}*/
-
+	public abstract ArcQuartetRecord getClone();
+	
+//	public boolean isShowable(){
+	
+//	}
+	
 	public boolean isUnpolarized(){
 		return conclusion == introgressionUnpolarized;
 	}
@@ -105,12 +109,11 @@ public abstract class ArcQuartetRecord {
 			return arcUnpolarizedColor;
 		return Color.gray;
 	}
+	public abstract boolean hasAcceptableSignal();
 	public abstract double getSignalLevel();
 
-	public abstract String toString(); /*{
-		return "Quartet Record donating " + donatingNode + " receiving " + receivingNode +" storedAt " + storedAtNode + 	" signal " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(0), 4) ;
+	public abstract String toString(); 
 
-	}*/
 	public abstract String getOrdinalMessage(int ordinalShown);
 
 	/*	public String getOrdinalMessage(int ordinalShown, int alarmToShow){

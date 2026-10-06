@@ -570,23 +570,23 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			}
 		}		
 		else if (checker.compare(this.getClass(), "Sets focus tip tool as window's current tool", null, commandName, "setFocusTipToolAsCurrent")) {
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTipTool);
+			if (anyUseFocalTip()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTipTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Sets hide tool as window's current tool", null, commandName, "setHideToolAsCurrent")) {
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(hideTool);
+			if (anyUseHidden()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(hideTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Sets focus clade tool as window's current tool", null, commandName, "setFocusToolAsCurrent")) {
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusCladeTool);
+			if (anyUseFocalClade()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusCladeTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Sets outgroup tool as window's current tool", null, commandName, "setOutgroupToolAsCurrent")) {
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(outgroupTool);
+			if (anyUseOutgroups()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(outgroupTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Sets exclude tool as window's current tool", null, commandName, "setExcludeToolAsCurrent")) {
-			((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(excludeTool);
+			if (anyUseExclude()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(excludeTool);
 			return null;
 		}
 

@@ -35,6 +35,8 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.DoubleField;
+import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.soga.DAFTRunner.DAFTRunner;
 import mesquite.soga.lib.ArcOperator;
@@ -53,7 +55,7 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 	DAFTRunner daftRunner;
 	boolean suppressed = true;  //until script is done, or options answered
 	int lastTouched = 0;
-	//OPTIONS
+	double pValueThreshold = 0.05;
 
 	MesquiteMenuItemSpec nextLowerMmis;
 	/* ................................................................................................................. */
@@ -79,6 +81,8 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem( "-", null);
 		addMenuItem( "Close DAFT Survey", makeCommand("close", this));
+		addMenuItem( "-", null);
+		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem( "-", null);
 		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
@@ -127,6 +131,29 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 	}
 	/*.................................................................................................................*/
 
+	boolean queryPValue(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+		
+		DoubleField thresholdField = dialog.addDoubleField("P-value threshold (alpha) to be counted as significant signal", pValueThreshold, 10, 0, 0.5);
+	//	Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
+		//IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
+	//	;
+		dialog.addHorizontalLine(1);
+		//dialog.setHelpURL(null, getPath() + "index.html");
+
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			pValueThreshold = thresholdField.getValue();
+			//	alarmToShow = rb.getValue();
+		//	showOnlyBonferroni = bonferroniCB.getState();
+		//	minimumSampleSizeDiscordance = minSampleSize.getValue();
+			storePreferences();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
 	boolean queryCalculations(){
 		return true; 
 
@@ -174,6 +201,18 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 
 		else if (checker.compare(this.getClass(), "Returns the DAFT runner module", null, commandName, "getRunner")) {
 			return daftRunner;
+		}
+		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
+			double oldPThresh = pValueThreshold;
+			//boolean oldBF = showOnlyBonferroni;;
+			//int oldSampleSize = minimumSampleSizeDiscordance;
+			if (queryPValue()){
+				if (!MesquiteThread.isScripting()){
+					if (oldPThresh != pValueThreshold) // || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
+						//operator.doCalcs();
+						operator.resetReport();
+				}
+			}
 		}
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
@@ -300,8 +339,11 @@ class DAFTOperator extends ArcOperator   {
 	public boolean canDistinguishPolarized(){
 		return true;
 	}
-	public boolean canDistinguishGhost(){
+	public boolean canDistinguishBidirectional() {
 		return true;
+	}
+	public boolean canDistinguishGhost(){
+		return false;
 	}
 
 	public void resetSelectSubmenu(){
@@ -325,6 +367,13 @@ class DAFTOperator extends ArcOperator   {
 			String s= parser.getFirstToken(arguments);
 			if (s.equals("success"))
 				harvestDAFTResults();
+			else {
+				calculationPending = false;
+				calculationsStale = false;
+				resetLegend(null, true, true);
+				calculationsSummaryLegendMessage = "Calculations failed. Please check log for details.";
+			}
+			
 
 		}
 		else
@@ -373,9 +422,21 @@ class DAFTOperator extends ArcOperator   {
 			DAFTFocusRecord clone = new DAFTFocusRecord(result, tipRecord, storedAtNode);
 			return clone;
 		}
+		double pValue(){
+			double z = -negZScore;
+			if (z>0)
+				return 1.0;
+			double p = 2*normal.cumulativeProbability(z);
+			return p;
+		}
+		public boolean hasAcceptableSignal(){
+			double p = pValue();
+		return p < module.pValueThreshold;
+		}
+
 		public String summary(){
 			String s = "";
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
+			s += " Z-score: -" + MesquiteDouble.toString4(negZScore) + "; P-value by Normal distribution: " + MesquiteDouble.toString4(pValue());
 			return s;
 		}
 		NormalDistribution normal = new NormalDistribution();
@@ -419,11 +480,11 @@ class DAFTOperator extends ArcOperator   {
 
 	/* ................................................................................................................. */
 	String metricExplanation(){
-		return "DAFT";
+		return "Z-score";
 	}
 	/* ................................................................................................................. */
 	String metricExplanationVeryShort(){
-		return "DAFT";
+		return "Z-score";
 	}
 	String metricValueToString(double value){
 		return MesquiteDouble.toStringDigitsSpecified(value, 4);
@@ -446,8 +507,8 @@ class DAFTOperator extends ArcOperator   {
 			DAFTFocusRecord  tipRecordRecip = new DAFTFocusRecord(result, true, result.receiverNode);
 			tipRecordRecip.ID = tipRecordDonor.ID;
 
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(result.donorNode), tipRecordDonor);
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(result.receiverNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(result.donorNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(result.receiverNode), tipRecordRecip);  //recipient
 
 		}	}
 
@@ -471,12 +532,12 @@ class DAFTOperator extends ArcOperator   {
 		int num = numTerminals();
 		calculationsInProgress = true;
 
-		alarmQtets.resetSize(myTree.getNumNodeSpaces());
+		signalQtets.resetSize(myTree.getNumNodeSpaces());
 
-		for (int i= 0; i<alarmQtets.getSize();i++){
-			Object v = alarmQtets.getValue(i);
+		for (int i= 0; i<signalQtets.getSize();i++){
+			Object v = signalQtets.getValue(i);
 			if (v == null)
-				alarmQtets.setValue(i, new Vector());
+				signalQtets.setValue(i, new Vector());
 			else
 				((Vector)v).removeAllElements();
 		}
@@ -520,7 +581,7 @@ class DAFTOperator extends ArcOperator   {
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
+			Vector alarms = (Vector)signalQtets.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 					DAFTFocusRecord qRecord = (DAFTFocusRecord)alarms.elementAt(k);
@@ -551,23 +612,28 @@ class DAFTOperator extends ArcOperator   {
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(null, true, true);
+
+		resetReport();
+		//============================================================
+
+		if (System.currentTimeMillis() - startTime > 60000)
+			MesquiteMessage.beep();
+
+	}
+	
+	public void resetReport(){
+		highestOrdinal = getCountAcceptableSignals();
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
-		if (numSignals>0)
-			cSLM += " " + numSignals + " signals found.";
+		if (highestOrdinal>0)
+			cSLM += " " + highestOrdinal + " signals found exceeding the set thresholds.";
 		if (arcsHighestToLowest.size()>0){
 			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
 		calculationsSummaryLegendMessage = cSLM;
-
 		refresh();
-		//============================================================
-
-		if (System.currentTimeMillis() - startTime > 60000)
-			MesquiteMessage.beep();
-
 	}
 
 }

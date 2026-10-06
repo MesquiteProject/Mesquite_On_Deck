@@ -146,6 +146,11 @@ public class GhostParserRunner extends MesquiteModule {
 			return null;
 		 */
 		 this.outgroup = outgroup;
+				if (StringUtil.blank(ghostCommand)){
+					alert("The command to run GhostParser is not set. Please use the GhostParser Settings menu item.");
+					return false;
+				}
+				
 		this.returnedCommand = returnedCommand;
 		Taxa taxa = speciesTree.getTaxa();
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
@@ -184,7 +189,7 @@ public class GhostParserRunner extends MesquiteModule {
 			MesquiteFile.putFileContents(rootDir + unique+"triplets.txt", outputBuffer,false);
 		}
 
-		String script = "";
+		String script = "#!/bin/bash\n";
 		//"conda activate ghostparser_env\n";
 	//	if (!StringUtil.blank(pathAdditions))
 	//		script += "PATH=$PATH:" + pathAdditions + "\n";
@@ -202,7 +207,7 @@ public class GhostParserRunner extends MesquiteModule {
 		String scriptPath = rootDir + "GhostParserScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
-		String scriptBash = "#!/bin/bash\n";
+		/*String scriptBash = "#!/bin/bash\n";
 		scriptBash += "export BASH_ENV=\"$HOME/.bashrc\"\n";
 		scriptBash += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		//scriptBash += "PATH=$PATH:/usr/local/bin\n";
@@ -212,9 +217,9 @@ public class GhostParserRunner extends MesquiteModule {
 		scriptBash += "bash -c 'source ~/.bash_profile && ./GhostParserScript'" + unique + ".bat > batch.log 2> batcherror.log\n";
 		String scriptBashPath = rootDir + "bash" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptBashPath, scriptBash, false);
-
+		*/
 		logln("Sending gene trees and species tree to GhostParser for analysis.");
-		thread = new GhostThread(this, scriptBashPath);
+		thread = new GhostThread(this, scriptPath);
 		thread.start();
 		
 		if (showResultsFolder)
@@ -276,7 +281,7 @@ class GhostThread extends Thread {
 	}
 	
 	public void run(){
-		int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
+		int result = ShellScriptUtil.executeScriptInShell("zsh", scriptBashPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

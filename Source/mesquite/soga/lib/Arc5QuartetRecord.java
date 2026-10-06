@@ -34,7 +34,7 @@ public class Arc5QuartetRecord extends ArcQuartetRecord {
 		return clone;
 	}
 
-	
+
 	//Make abstract
 	public double getSignalLevel(){
 
@@ -50,5 +50,9 @@ public class Arc5QuartetRecord extends ArcQuartetRecord {
 		//	ordinalMessage += "Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".";
 		//	ordinalMessage += "\nSignal of introgression is between " + qR.introgressedName()  + " and " + qR.donatingName() + "\n";
 		return ordinalMessage;
+	}
+
+	public boolean hasAcceptableSignal() {
+		return false;
 	}
 }

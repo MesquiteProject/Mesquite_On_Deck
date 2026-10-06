@@ -17,6 +17,7 @@ package mesquite.soga.GhostParserSurvey;
 import java.applet.*;
 
 
+
 import java.util.*;
 
 
@@ -32,6 +33,8 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.ui.DoubleField;
+import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.soga.GhostParserRunner.GhostParserRunner;
 import mesquite.soga.lib.ArcOperator;
@@ -49,7 +52,7 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 	GhostParserRunner ghostRunner;
 	boolean suppressed = true;  //until script is done, or options answered
 	int lastTouched = 0;
-	//OPTIONS
+	double pValueThreshold = 0.01;
 
 	MesquiteMenuItemSpec nextLowerMmis;
 	/* ................................................................................................................. */
@@ -74,6 +77,8 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem( "-", null);
 		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
+		addMenuItem( "-", null);
+		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem( "-", null);
 		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
@@ -109,6 +114,29 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		return operator;
 	}
 	/*.................................................................................................................*/
+	boolean queryPValue(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		MesquiteInteger mi = new MesquiteInteger(4);
+		
+		DoubleField thresholdField = dialog.addDoubleField("P-value threshold (alpha) to be counted as significant signal", pValueThreshold, 10, 0, 0.5);
+	//	Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
+		//IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
+	//	;
+		dialog.addHorizontalLine(1);
+		//dialog.setHelpURL(null, getPath() + "index.html");
+
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			pValueThreshold = thresholdField.getValue();
+			//	alarmToShow = rb.getValue();
+		//	showOnlyBonferroni = bonferroniCB.getState();
+		//	minimumSampleSizeDiscordance = minSampleSize.getValue();
+			storePreferences();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
 
 	boolean queryCalculations(){
 		return true; 
@@ -182,6 +210,18 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 			operator.refresh();
 		}
 
+		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
+			double oldPThresh = pValueThreshold;
+			//boolean oldBF = showOnlyBonferroni;;
+			//int oldSampleSize = minimumSampleSizeDiscordance;
+			if (queryPValue()){
+				if (!MesquiteThread.isScripting()){
+					if (oldPThresh != pValueThreshold) // || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
+						//operator.doCalcs();
+						operator.resetReport();
+				}
+			}
+		}
 		else if (checker.compare(this.getClass(), "Returns the GhostParser runner module", null, commandName, "getRunner")) {
 			return ghostRunner;
 		}
@@ -315,6 +355,9 @@ class GhostParserOperator extends ArcOperator   {
 	}
 	public boolean canDistinguishPolarized(){
 		return true;
+	}
+	public boolean canDistinguishBidirectional() {
+		return false;
 	}
 	public boolean canDistinguishGhost(){
 		return true;
@@ -458,6 +501,14 @@ class GhostParserOperator extends ArcOperator   {
 			clone.donatingNode = nodeOfTaxon(result.Taxon_C);
 			return clone;
 			}
+			
+		public boolean hasAcceptableSignal(){
+			double alarm = pValueNegLog10;
+			if (!MesquiteDouble.isCombinable(alarm))
+				return false;
+			return Math.pow(10, -pValueNegLog10)<module.pValueThreshold;
+		
+		}
 		public double getSignalLevel(){
 			double alarm = pValueNegLog10;
 			if (!MesquiteDouble.isCombinable(alarm))
@@ -631,9 +682,9 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord  tipRecordRecip = new GPQuartetRecord(result, mrcaCD, true, receiverNode);
 			tipRecordRecip.ID = forkRecord.ID;
 
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(mrcaCD), forkRecord);
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(donorNode), tipRecordDonor);
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(receiverNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(mrcaCD), forkRecord);
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(donorNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(receiverNode), tipRecordRecip);  //recipient
 
 		}	
 	}
@@ -664,19 +715,20 @@ class GhostParserOperator extends ArcOperator   {
 		int num = numTerminals();
 		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
 		if (outgroupNode<0){
-			System.err.println("Outgroup not designated ");
+			module.alert("You need to designated exactly one outgroup using the outgroup tool.");
+			//System.err.println("Outgroup not designated ");
 			return;
 		}
 		calculationsInProgress = true;
 		outgroupTaxonTip = IntegerArray.indexOf(terminalNodes, outgroupNode);
 		outgroupTaxon = taxonOfNode(outgroupNode);
 
-		alarmQtets.resetSize(myTree.getNumNodeSpaces());
+		signalQtets.resetSize(myTree.getNumNodeSpaces());
 
-		for (int i= 0; i<alarmQtets.getSize();i++){
-			Object v = alarmQtets.getValue(i);
+		for (int i= 0; i<signalQtets.getSize();i++){
+			Object v = signalQtets.getValue(i);
 			if (v == null)
-				alarmQtets.setValue(i, new Vector());
+				signalQtets.setValue(i, new Vector());
 			else
 				((Vector)v).removeAllElements();
 		}
@@ -751,7 +803,7 @@ class GhostParserOperator extends ArcOperator   {
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
+			Vector alarms = (Vector)signalQtets.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 					GPQuartetRecord qRecord = (GPQuartetRecord)alarms.elementAt(k);
@@ -784,10 +836,21 @@ class GhostParserOperator extends ArcOperator   {
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(null, true, true);
+		
+		resetReport();
+		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
+		//============================================================
+
+		if (System.currentTimeMillis() - startTime > 60000)
+			MesquiteMessage.beep();
+
+	}
+	public void resetReport(){
+		highestOrdinal = getCountAcceptableSignals();
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
-		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total triplets.";
+		if (highestOrdinal>0)
+			cSLM += "Signal found exceeding set thresholds in " + highestOrdinal + " out of " + totalValidQtets + " total triplets.";
 		if (arcsHighestToLowest.size()>0){
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
@@ -805,14 +868,7 @@ class GhostParserOperator extends ArcOperator   {
 		if (anyDesignatedNodes(excludeNR))
 			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
 		calculationsSummaryLegendMessage = cSLM;
-		
 		refresh();
-		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
-		//============================================================
-
-		if (System.currentTimeMillis() - startTime > 60000)
-			MesquiteMessage.beep();
-
 	}
 
 }

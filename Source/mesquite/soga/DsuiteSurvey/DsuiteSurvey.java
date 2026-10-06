@@ -374,6 +374,9 @@ class DsuiteSearchOperator extends ArcOperator {
 	public boolean canDistinguishPolarized() {
 		return true;
 	}
+	public boolean canDistinguishBidirectional() {
+		return false;
+	}
 
 	public boolean canDistinguishGhost() {
 		return false;
@@ -454,6 +457,9 @@ class DsuiteSearchOperator extends ArcOperator {
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
 		 */
+		public boolean hasAcceptableSignal(){
+		return significantByDsuite;  //choose ourselves!
+		}
 		public double getSignalLevel(){
 			if (!significantByDsuite)
 				return 0;
@@ -552,12 +558,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		ordinalShown = -1;
 
 		int num = numTerminals();
-		alarmQtets.resetSize(myTree.getNumNodeSpaces());
+		signalQtets.resetSize(myTree.getNumNodeSpaces());
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < alarmQtets.getSize(); i++) {
-			Object v = alarmQtets.getValue(i);
+		for (int i = 0; i < signalQtets.getSize(); i++) {
+			Object v = signalQtets.getValue(i);
 			if (v == null)
-				alarmQtets.setValue(i, new Vector());
+				signalQtets.setValue(i, new Vector());
 			else
 				((Vector) v).removeAllElements();
 		}
@@ -593,7 +599,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		return null;
 	}
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
-		Vector alarms = (Vector)alarmQtets.getValue(node); 
+		Vector alarms = (Vector)signalQtets.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 				DsuiteQtetRecord qRecord = (DsuiteQtetRecord)alarms.elementAt(k);
@@ -682,7 +688,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			int fromNode = myTree.nodeOfTaxonNumber(result.p3); //p3 is one of the participants for sure
 			DsuiteQtetRecord  tipRecordDonor = new DsuiteQtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(fromNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(fromNode), tipRecordDonor);
 
 			// that one's focal[2] will nowr ecord the other participating node. Treat it as a recipient
 			int toNode = myTree.nodeOfTaxonNumber(tipRecordDonor.focalTaxa[2]);
@@ -690,7 +696,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			tipRecordRecip.receivingNode = toNode;
 			tipRecordDonor.receivingNode = toNode;
 			tipRecordRecip.donatingNode = fromNode;
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(toNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(toNode), tipRecordRecip);  //recipient
 		}
 
 	}

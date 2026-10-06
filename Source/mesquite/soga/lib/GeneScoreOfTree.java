@@ -27,6 +27,7 @@ public interface GeneScoreOfTree   {
 
  	public static final int TREE = 0;
  	public static final int ALIGNMENT = 1;
+ 	public static final int SITEPARTITION = 2;
 	public int getObjectUsed();
 
  	//gene is either a tree or a matrix

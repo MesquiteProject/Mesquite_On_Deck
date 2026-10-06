@@ -343,7 +343,7 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 	}
 	/* ................................................................................................................. */
 	public boolean requestPrimaryChoice () {
-		return true;
+		return false;
 	}
 
 	/* ................................................................................................................. */
@@ -435,6 +435,9 @@ class DFOILSearchOperator extends ArcOperator {
 		return false;
 	}
 
+	public boolean canDistinguishBidirectional() {
+		return false;
+	}
 
 	protected void resetSelectSubmenu() {
 		DFOILQtetRecord shownQuintet = (DFOILQtetRecord) ordinalQtetShown();
@@ -651,6 +654,9 @@ class DFOILSearchOperator extends ArcOperator {
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
 		*/
+		public boolean hasAcceptableSignal(){
+		return significantByDFOIL;  //choose ourselves instead!
+		}
 		public double getSignalLevel(){
 			if (!significantByDFOIL)
 				return 0;
@@ -966,12 +972,12 @@ class DFOILSearchOperator extends ArcOperator {
 		if (numTerminals() < 4)
 			return;
 		int num = numTerminals();
-		alarmQtets.resetSize(myTree.getNumNodeSpaces());
+		signalQtets.resetSize(myTree.getNumNodeSpaces());
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < alarmQtets.getSize(); i++) {
-			Object v = alarmQtets.getValue(i);
+		for (int i = 0; i < signalQtets.getSize(); i++) {
+			Object v = signalQtets.getValue(i);
 			if (v == null)
-				alarmQtets.setValue(i, new Vector());
+				signalQtets.setValue(i, new Vector());
 			else
 				((Vector) v).removeAllElements();
 		}
@@ -1093,7 +1099,7 @@ class DFOILSearchOperator extends ArcOperator {
 		return null;
 	}
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
-		Vector alarms = (Vector)alarmQtets.getValue(node); 
+		Vector alarms = (Vector)signalQtets.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 				DFOILQtetRecord qRecord = (DFOILQtetRecord)alarms.elementAt(k);
@@ -1204,7 +1210,7 @@ class DFOILSearchOperator extends ArcOperator {
 			tipRecordDonor.donatingNode = fromNode;
 			//tipRecordDonor.ID = result.ID;
 			//tipRecordRecip.ID = result.ID;
-			insertElementInDescendingOrder((Vector)alarmQtets.getValue(fromNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalQtets.getValue(fromNode), tipRecordDonor);
 			if (result.bothWays){
 				int anc = 0;
 				if (result.toP == 12)
@@ -1216,7 +1222,7 @@ class DFOILSearchOperator extends ArcOperator {
 				tipRecordRecip.receivingNode = anc;
 				tipRecordDonor.receivingNode = anc;
 				tipRecordRecip.donatingNode = fromNode;
-				insertElementInDescendingOrder((Vector)alarmQtets.getValue(anc), tipRecordRecip);  //recipient
+				insertElementInDescendingOrder((Vector)signalQtets.getValue(anc), tipRecordRecip);  //recipient
 			}
 			else  {
 				int toNode = nodes[result.toP-1];
@@ -1225,7 +1231,7 @@ class DFOILSearchOperator extends ArcOperator {
 				tipRecordRecip.receivingNode = toNode;
 				tipRecordDonor.receivingNode = toNode;
 				tipRecordRecip.donatingNode = fromNode;
-				insertElementInDescendingOrder((Vector)alarmQtets.getValue(toNode), tipRecordRecip);  //recipient
+				insertElementInDescendingOrder((Vector)signalQtets.getValue(toNode), tipRecordRecip);  //recipient
 			}
 
 		}	}

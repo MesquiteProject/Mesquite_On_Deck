@@ -19,6 +19,7 @@ import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.Parser;
+import mesquite.lib.duties.StringMatcher;
 import mesquite.lib.taxa.Taxa;
 
 /*====================================*/
@@ -54,9 +55,10 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 			}
 			else {
 				Parser parser = new Parser();
-				p1 = taxa.whichTaxonNumber(parser.getFirstToken(row[0]));
-				p2 = taxa.whichTaxonNumber(parser.getFirstToken(row[1]));
-				p3 = taxa.whichTaxonNumber(parser.getFirstToken(row[2]));
+				p1 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[0]), true, false);
+				p2 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[1]), true, false);
+				p3 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[2]), true, false);
+				Debugg.errln(" p1 " + p1 +" p2 " + p2 + " p3 " + p3); 
 			}
 			this.outgroup = outgroup;
 			Dstatistic = MesquiteDouble.fromString(row[3]);
@@ -109,3 +111,4 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 		return s;
 	}
 }
+

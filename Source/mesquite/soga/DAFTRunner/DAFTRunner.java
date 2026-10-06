@@ -15,6 +15,9 @@ package mesquite.soga.DAFTRunner;
 /*~~  */
 
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.Random;
 import java.util.Vector;
 
@@ -43,7 +46,7 @@ public class DAFTRunner extends MesquiteModule {
 			return false;
 		loadPreferences();
 
-		addMenuItem("DAFT Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("DAFT Settings...", new MesquiteCommand("queryCalculations", this));
 		if (StringUtil.blank(daftPath))
 			if (queryCalculations())
 				return false;
@@ -142,7 +145,16 @@ public class DAFTRunner extends MesquiteModule {
 			logln("The species/concatenated tree must be dichotomously branching");
 			return false;
 		}
+		if (MesquiteFile.fileExists(daftPath)){
+			if (StringUtil.blank(daftPath)){
+				alert("The path to DAFT is not set. Please use the DAFT Settings menu item.");
+			}
+			else
+			alert("The path to DAFT appears to be set incorrectly. Please use the DAFT Settings menu item.");
+			return false;
+		}
 		results = null;
+		
 		/*	if (!PythonUtil.python3Available())
 			PythonUtil.pythonSettings(this);
 		if (!PythonUtil.python3Available())
@@ -167,11 +179,12 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		//==============*/
 		startTime = System.currentTimeMillis();
 		supportPath = rootDir;// + unique;
-
-		MesquiteFile.deleteFile(supportPath + "DAFT.log");
-		MesquiteFile.deleteFile(supportPath + "DAFTcorrected.log");
-		MesquiteFile.deleteFile(supportPath + "DAFTdirection.log");
-		MesquiteFile.deleteFile(supportPath + "DAFTdirection_corrected.log");
+		MesquiteFile.clearDirectory(supportPath);
+		
+		//MesquiteFile.deleteFile(supportPath + "DAFT.log");
+		//MesquiteFile.deleteFile(supportPath + "DAFTcorrected.log");
+		//MesquiteFile.deleteFile(supportPath + "DAFTdirection.log");
+		//MesquiteFile.deleteFile(supportPath + "DAFTdirection_corrected.log");
 		int useableTrees = 0;
 		int unuseableTrees = 0;
 		//Writing file of gene trees
@@ -244,7 +257,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		//	MesquiteFile.putFileContents(uniquePath+"Out.txt", "t" + outgroup,false);
 
 
-		String script = "";
+		String script = "#!/bin/bash\n";
 
 		//	String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
 		//	if (!StringUtil.blank(pathAdditions))
@@ -269,31 +282,18 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		script += command + " --output \"fromMesquite_corrected\" --direction 0 --correct 1 " +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected-error.log") + "\n";
 		script += command + " --output \"fromMesquite_direction\" --direction 1 --correct 0" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection-error.log") + "\n";
 		//script += command + " --output \"fromMesquite_direction_corrected\" --direction 1 --correct 1" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected-error.log") + "\n";
-		script += "tput bel;\n";
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
-		String scriptBash = "#!/bin/bash\n";
-		scriptBash += "export BASH_ENV=\"$HOME/.bashrc\"\n";
-		scriptBash += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		//scriptBash += "PATH=$PATH:/usr/local/bin\n";
 
-		//bash -c 'source ~/.bashrc && your_command'
-		scriptBash += "PATH=$PATH:/usr/local/bin\n";
-		scriptBash += "chmod +x DAFTScript" + unique + ".bat\n";
-		scriptBash += "bash -c 'source ~/.bash_profile && ./DAFTScript'" + unique + ".bat > batch.log 2> batcherror.log\n";
-		String scriptBashPath = rootDir + "bash" + unique + ".bat";
-		MesquiteFile.putFileContents(scriptBashPath, scriptBash, false);
-		logln("Sending gene trees and species tree to DAFT for analysis.");
-
+		showSupportDirectory();
 		DAFTinProgress	= true;
-		thread = new DAFTThread(this, scriptBashPath);
+		thread = new DAFTThread(this, scriptPath);
 		thread.start();
 		DAFTLogMonitorThread monitorThread = new DAFTLogMonitorThread(this, supportPath);
 		monitorThread.start();
 
 		//TEMP
-		showSupportDirectory();
 		return true;
 	}
 	/* ============================================================= */
@@ -556,7 +556,8 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 			logln(testResultsFilePath + "   Found? " + MesquiteFile.fileExists(testResultsFilePath));
 			logln(testResultsCorrectedFilePath + "   Found? " + MesquiteFile.fileExists(testResultsCorrectedFilePath));
 			logln(directionFilePath + "   Found? " + MesquiteFile.fileExists(directionFilePath));
-			//logln(directionCorrectedFilePath + "   Found? " + MesquiteFile.fileExists(directionCorrectedFilePath));
+			returnedCommand.doItMainThread("failure", null, this);
+			
 		}
 		if (System.currentTimeMillis() - startTime > 60000)
 			MesquiteMessage.beep();
@@ -575,7 +576,9 @@ class DAFTThread extends Thread {
 	public void run(){
 		if (true){
 			long timeStarted = System.currentTimeMillis();
-			int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
+			//int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
+			
+			int result = ShellScriptUtil.executeScriptInShell("zsh", scriptBashPath);
 			if (result == ShellScriptUtil.shellScriptNoError)
 				status = 0;
 			else
@@ -586,6 +589,7 @@ class DAFTThread extends Thread {
 		}
 		module.resultsReturned();
 	}
+	
 }
 
 /* ============================================================= */

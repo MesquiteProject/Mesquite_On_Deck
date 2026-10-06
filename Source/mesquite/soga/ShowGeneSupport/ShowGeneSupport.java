@@ -53,7 +53,8 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 		extras = new Vector();
 
 		makeMenu("Gene_Support");
-		addMenuItem("Explanation...", new MesquiteCommand("explain", this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+		addMenuSeparator();
 		addMenuItem( "Close Gene Support", makeCommand("closeGeneSupport",  this));
 		addMenuSeparator();
 		supportTask = (GeneSupportEvaluator)hireEmployee(GeneSupportEvaluator.class, "Gene support evaluator");

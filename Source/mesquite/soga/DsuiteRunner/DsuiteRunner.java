@@ -67,7 +67,7 @@ public class DsuiteRunner extends MesquiteModule implements ActionListener {
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Dsuite settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		dsuiteDirF = dialog.addTextField ("Directory of Dsuite", dsuiteDirectory, 60, true);
+		dsuiteDirF = dialog.addTextField ("Folder with Dsuite", dsuiteDirectory, 60, true);
 		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
 		programBrowseButton.setActionCommand("programBrowse");
 
@@ -157,15 +157,20 @@ public class DsuiteRunner extends MesquiteModule implements ActionListener {
 class DsuiteTaxonNamer extends BasicTaxonNamer {
 	int outgroup=-1;
 	boolean useT0 = false;
-	public DsuiteTaxonNamer(int outgroup, boolean useT0){
+	boolean simplifyNames = false;
+	public DsuiteTaxonNamer(int outgroup, boolean useT0, boolean simplifyNames){
 		this.outgroup = outgroup;
 		this.useT0 = useT0;
+		this.simplifyNames = simplifyNames;
 	}
 	public String getNameToUse(Taxon taxon){
 		if (taxon.getIndex() == outgroup)
 			return "Outgroup";
 		if (useT0)
 			return "t" + taxon.getIndex();
+		if (simplifyNames)
+			return StringUtil.simplifyCutBlanksUnderscores(taxon.getName());
+
 			
 		return taxon.getName(); 
 	}
@@ -174,6 +179,8 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 			return "Outgroup";
 		if (useT0)
 			return "t" + it;
+		if (simplifyNames)
+			return StringUtil.simplifyCutBlanksUnderscores(taxa.getTaxonName(it));
 		return taxa.getTaxonName(it);
 	}
 
@@ -191,6 +198,14 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	public boolean runDsuite(DNAData data, MesquiteTree tree, int outgroupTaxon, String pathToFiles, MesquiteCommand returnedCommand){
 		results = null;
+		if (MesquiteFile.fileExists(dsuiteDirectory)){
+			if (StringUtil.blank(dsuiteDirectory)){
+				alert("The path to Dsuite is not set. Please use the Dsuite Settings menu item.");
+			}
+			else
+			alert("The path to Dsuite appears to be set incorrectly. Please use the Dsuite Settings menu item.");
+			return false;
+		}
 		/*	if (!PythonUtil.python3Available())
 			PythonUtil.pythonSettings(this);
 		if (!PythonUtil.python3Available())
@@ -209,13 +224,14 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		takeOutExcluded(simpleTree, simpleTree.getRoot(), includeTaxonOrNot);
 		int outgroupNode = ArcUtils.findOutgroupNode(simpleTree, simpleTree.getRoot());
 		if (outgroupNode<0){
-			System.err.println("Outgroup not designated ");
-			logln("Outgroup not designated ");
+			alert("You need to designated exactly one outgroup using the outgroup tool.");
+			//System.err.println("Outgroup not designated ");
+			//logln("Outgroup not designated ");
 			return false;
 		}		
 		
 		outgroup = simpleTree.taxonNumberOfNode(outgroupNode);
-		DsuiteTaxonNamer namer = new DsuiteTaxonNamer(outgroup, useT0Names);
+		DsuiteTaxonNamer namer = new DsuiteTaxonNamer(outgroup, useT0Names, true);
 		//Save tree file
 		if (includeTaxonOrNot!= null)
 			for (int it = 0; it<includeTaxonOrNot.length; it++)
@@ -224,58 +240,44 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		simpleTree.deassignAllBranchLengths(false);
 		String sTDescription = simpleTree.writeTreeWithNamer(namer, true, false);
 		MesquiteFile.putFileContents(rootDir+"tree.txt", sTDescription,false, false);
+		
+		
 			
 		//Save VCF file
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(data.getNumTaxa()*(20));
 		int[] taxaToIncludeInVCF = simpleTree.getTerminalTaxa(simpleTree.getRoot());
-		exporter.composeMatrix((DNAData)data, outputBuffer, taxaToIncludeInVCF, useT0Names, true, true);  //Write only for taxa in tree and non-excluded!
+		exporter.composeMatrix((DNAData)data, outputBuffer, taxaToIncludeInVCF, namer, true);  //Write only for taxa in tree and non-excluded!
 		MesquiteFile.putFileContents(rootDir+"data.vcf", outputBuffer,false, false);
 		
 		//Save SETS file
 		StringBuffer setsB = new StringBuffer(taxa.getNumTaxa());
 		for (int it = 0; it<taxa.getNumTaxa(); it++){ 
 			if (includeTaxonOrNot[it]){// trim taxa excluded or not in tree
-				String tName = "t" + it;
-				if (!useT0Names)
-					tName = ParseUtil.tokenize(taxa.getTaxonName(it));
-				if (it == outgroupTaxon)
-					setsB.append(tName + "\tOutgroup\n");
-				else 
-					setsB.append(tName + "\t" + tName + "\n");
+				setsB.append(namer.getNameToUse(taxa, it) + "\t" + namer.getNameToUse(taxa, it) + "\n");
 			}
 		}
 		MesquiteFile.putFileContents(rootDir+"sets.txt", setsB.toString(),false, false);
 
-
-		//	String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
-		//	uniquePath = rootDir + unique;
-
 		String script = "";
 
 		script += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		//script += "echo $PATH > path.log\n";
 		if (!dsuiteDirectory.endsWith(MesquiteFile.fileSeparator))
 			dsuiteDirectory += MesquiteFile.fileSeparator;
 		String arguments = StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "Dsuite");
 		arguments += " Dtrios --tree=tree.txt data.vcf sets.txt";
 
-		script += arguments + " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "Dtrios.log") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "DtriosERROR.log") + "\n";
+		script += arguments + " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "DtriosStdOut.txt") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "Dtrios.log") + "\n";
 		script += StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "Dsuite") + " Fbranch tree.txt sets_tree.txt > Fbranch.txt"  
-				+ " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "Fbranch.log") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "FbranchERROR.log") + "\n";
-		script += "/opt/anaconda3/bin/python3 " + StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "utils/dtools.py") + " Fbranch.txt tree.txt "
+				+ " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "Fbranch.log") + "\n";
+		script += "which python3 > whichPythonIsBeingUsed.txt\n";
+		script += "python3 " + StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "utils/dtools.py") + " Fbranch.txt tree.txt "
+		
 				+ " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "Plot.log") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "PlotERROR.log") + "\n";
-		String scriptPath = rootDir + "script.bat";
+		script += "open " + StringUtil.protectFilePathForCommandLine(rootDir + "fbranch.png");
+		String scriptPath = rootDir + "script.txt";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
-	/*	String scriptBash = "#!/bin/bash\n";
-		scriptBash += "export BASH_ENV=\"$HOME/.bashrc\"\n";
-		scriptBash += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		scriptBash += "chmod +x script.bat\n";
-		scriptBash += "bash -c 'source ~/.bash_profile && ./script.bat' > batch.log 2> batcherror.log\n";
-		String scriptBashPath = rootDir + "bash.bat";
-		MesquiteFile.putFileContents(scriptBashPath, scriptBash, false);
-		logln("Sending gene trees and species tree to DAFT for analysis.");
-*/
+
 		logln("Sending gene trees and species tree to Dsuite for analysis.");
 		showSupportDirectory();
 		thread = new DsuiteThread(this, scriptPath);
@@ -330,7 +332,7 @@ class DsuiteThread extends Thread {
 	}
 
 	public void run(){
-		int result = ShellScriptUtil.executeAndWaitForShell(scriptPath);
+		int result = ShellScriptUtil.executeScriptInShell("zsh", scriptPath);
 		//Debugg.errln("@@@@ RAN " + result);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;

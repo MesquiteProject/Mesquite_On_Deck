@@ -88,7 +88,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", new MesquiteCommand("recalculate", this)); 
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
-		addMenuItem("Explanation...", new MesquiteCommand("explain", this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 		addMenuSeparator();
 		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
 		addMenuSeparator();

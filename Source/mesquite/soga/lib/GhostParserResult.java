@@ -100,7 +100,7 @@ public class GhostParserResult {
 		inference = cells[INFERENCE];
 
 		if (Test_conclusion.indexOf("no_introgression")>=0)
-			conclusion = ArcQuartetRecord.noEvidenceConclusion;
+			conclusion = ArcQuartetRecord.noIntrogressionFound;
 		else if (Test_conclusion.indexOf("outflow_introgression")>=0){
 			conclusion =ArcQuartetRecord.introgressionPolarized; //B to C
 			outflow = true;
@@ -118,7 +118,7 @@ public class GhostParserResult {
 			System.err.println("GhostParser result conclusion not parsed properly: " + Test_conclusion);
 	}
 	public boolean hasSignal(){
-		return conclusion != ArcQuartetRecord.noEvidenceConclusion;
+		return conclusion != ArcQuartetRecord.noIntrogressionFound;
 	}
 	int getTaxonNumber(String s){
 		s = s.substring(1, s.length());
@@ -134,7 +134,7 @@ public class GhostParserResult {
 			s += " (Between " + Taxon_C + " and " + Taxon_B + " [versus " + Taxon_A + "])";
 		else if (conclusion == ArcQuartetRecord.ghostIntrogression)
 			s += " (Between an unsampled taxon and " + Taxon_B + " [versus " + Taxon_A + "])";
-		else if (conclusion == ArcQuartetRecord.noEvidenceConclusion)
+		else if (conclusion == ArcQuartetRecord.noIntrogressionFound)
 			s += " (Between " + Taxon_C + " and either " + Taxon_B + " or " + Taxon_A + ")";
 		s += " DCT p-value " + DCT_p_value;
 		return s;

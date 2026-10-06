@@ -37,6 +37,7 @@ import mesquite.lib.duties.FileInterpreterI;
 import mesquite.lib.duties.TaxaManager;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.taxa.Taxon;
+import mesquite.lib.taxa.TaxonNamer;
 import mesquite.lib.ui.ProgressIndicator;
 
 
@@ -116,8 +117,8 @@ public class ExportVCF extends FileInterpreterI {
 			line = file.readNextDarkLine();// #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	t0	t1	t2	t3	t4	t5	t6	t7	t8	t9
 			while (!StringUtil.blank(line) && !line.startsWith("#CHROM")){
 				line = file.readNextDarkLine();// #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	t0	t1	t2	t3	t4	t5	t6	t7	t8	t9
-Debugg.errln(line);
-}
+			Debugg.errln(line);
+			}
 			if (!line.contains("#CHROM")){
 				finishImport(progIndicator, file, abort);
 				return;
@@ -154,6 +155,7 @@ Debugg.errln(line);
 			int numTaxa = 0;
 
 			String token;
+			data.incrementNotifySuppress();
 
 			//boolean firstLineAreCharacterNames = MesquiteBoolean.yesNoQuery(containerOfModule(), "Does the first line of the file contain character names?");  //post-1.03
 
@@ -181,7 +183,7 @@ Debugg.errln(line);
 				int it = 0;
 				while (st.hasMoreTokens()) {
 					word = st.nextToken(); //state of taxon
-					long state = stateFromCode(word, referenceSymbol, altSymbols);
+					long state = statesFromCode(word, referenceSymbol, altSymbols);
 					data.setState(ic, it, state);
 					it++;
 				}
@@ -190,6 +192,8 @@ Debugg.errln(line);
 					abort = true;
 				}
 			}
+			data.decrementNotifySuppress();
+
 			data.saveChangeHistory = wassave;
 			data.resetCellMetadata();
 			finishImport(progIndicator, file, abort);
@@ -197,8 +201,37 @@ Debugg.errln(line);
 		decrementMenuResetSuppression();	
 	}
 	
+	long statesFromCode(String code, String ref, String[] alt){
+		//break by "/"!
+		if (StringUtil.blank(code))
+			return CategoricalState.impossible;
+		if (code.indexOf("/")>=0){
+		StringTokenizer st = new StringTokenizer(code, "/", false);
+			long states = 0L;
+			while (st.hasMoreTokens()) {
+				String word = st.nextToken(); //state of taxon
+				states = states | stateFromCode(word, ref, alt);
+			}
+			return states;
+		}
+		else if (code.indexOf("|")>=0){
+		StringTokenizer st = new StringTokenizer(code, "|", false);
+			long states = 0L;
+			while (st.hasMoreTokens()) {
+				String word = st.nextToken(); //state of taxon
+				states = states | stateFromCode(word, ref, alt);
+			}
+			return states;
+		}
+		else
+		return stateFromCode(code, ref, alt);
+	}
 	long stateFromCode(String code, String ref, String[] alt){
 		//break by "/"!
+		if (StringUtil.blank(code))
+			return CategoricalState.impossible;
+		if (code.charAt(0) == '.')
+			return CategoricalState.unassigned;
 		int codeValue = MesquiteInteger.fromString(code);
 		if (MesquiteInteger.isCombinable(codeValue)){
 			char symbol = '-';
@@ -209,7 +242,10 @@ Debugg.errln(line);
 			else
 				return CategoricalState.impossible;
 			if (symbol == '*')
-				symbol = '-';
+				return DNAState.inapplicable;
+			else if (symbol == '-')
+				return DNAState.inapplicable;
+			
 			return DNAState.fromCharStatic(symbol);
 		}
 		return CategoricalState.impossible;
@@ -289,7 +325,7 @@ Debugg.errln(line);
 	}
 	
 	/*.................................................................................................................*/
-	public void composeMatrix (DNAData data, MesquiteStringBuffer outputBuffer, int[] taxaToInclude, boolean useT0Names, boolean tokenizeNames, boolean verbose) { 
+	public void composeMatrix (DNAData data, MesquiteStringBuffer outputBuffer, int[] taxaToInclude, TaxonNamer namer, boolean verbose) { 
 		Taxa taxa = data.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		int numChars = data.getNumChars();
@@ -308,10 +344,8 @@ Debugg.errln(line);
 		StringBuffer symbols = new StringBuffer(0);
 		for (int it = 0; it<numTaxa; it++)
 			if (goodTaxa[it]){
-				if (useT0Names)
-					outputBuffer.append("\tt" + it);
-				else if (tokenizeNames)
-					outputBuffer.append("\t" + ParseUtil.tokenize(taxa.getTaxonName(it)));
+				if (namer != null)
+					outputBuffer.append("\t" + namer.getNameToUse(taxa, it));
 				else
 					outputBuffer.append("\t" + taxa.getTaxonName(it));
 			}
@@ -363,7 +397,7 @@ Debugg.errln(line);
 			return false;
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(data.getNumTaxa()*(20));
 		if (data instanceof DNAData)
-			composeMatrix((DNAData)data, outputBuffer, null, false, false, true);
+			composeMatrix((DNAData)data, outputBuffer, null, null, true);
 
 		saveExportedFileWithExtension(outputBuffer, arguments, "vcf", false);
 
