@@ -45,6 +45,7 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 			 * p1 = Taxa.taxonNumberFromT0(row[0]);
 			p2 = Taxa.taxonNumberFromT0(row[1]);
 			p3 = Taxa.taxonNumberFromT0(row[2]);*/
+			
 			//according to what gives the right results
 			if (useT0Names){
 				p1 = Taxa.taxonNumberFromT0(row[0]);
