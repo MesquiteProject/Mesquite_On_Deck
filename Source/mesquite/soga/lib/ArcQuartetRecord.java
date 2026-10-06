@@ -89,7 +89,7 @@ public abstract class ArcQuartetRecord {
 		else if (conclusion == ghostIntrogression)
 			return ghostColor;
 		else if (conclusion == ABBABABASignal)
-			return Color.magenta;
+			return arcUnpolarizedColor;
 		return Color.gray;
 	}
 	public Color getOverflowColor(){
@@ -102,7 +102,7 @@ public abstract class ArcQuartetRecord {
 		else if (conclusion == ghostIntrogression)
 			return ghostColor;
 		else if (conclusion == ABBABABASignal)
-			return Color.magenta;
+			return arcUnpolarizedColor;
 		return Color.gray;
 	}
 	public abstract double getSignalLevel();

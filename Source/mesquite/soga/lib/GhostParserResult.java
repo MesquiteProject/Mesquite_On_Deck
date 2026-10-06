@@ -113,6 +113,7 @@ public class GhostParserResult {
 			conclusion = ArcQuartetRecord.ghostIntrogression;
 		else if (Test_conclusion.indexOf("classification")>=0)
 			conclusion = headerRow;
+		Debugg.errln("Test_conclusion " + Test_conclusion + " conclusion " + conclusion + " DCT_p_value " + DCT_p_value);
 		if (conclusion == -1)
 			System.err.println("GhostParser result conclusion not parsed properly: " + Test_conclusion);
 	}

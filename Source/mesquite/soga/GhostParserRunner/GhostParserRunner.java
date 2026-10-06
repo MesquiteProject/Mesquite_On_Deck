@@ -151,6 +151,7 @@ public class GhostParserRunner extends MesquiteModule {
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 		unique = "";
+		showSupportDirectory();
 		uniquePath = rootDir + unique;
 		//Writing file of gene trees
 		treeSourceTask.setPreferredTaxa(taxa);
@@ -182,7 +183,7 @@ public class GhostParserRunner extends MesquiteModule {
 			}
 			MesquiteFile.putFileContents(rootDir + unique+"triplets.txt", outputBuffer,false);
 		}
-		
+
 		String script = "";
 		//"conda activate ghostparser_env\n";
 	//	if (!StringUtil.blank(pathAdditions))
@@ -192,6 +193,7 @@ public class GhostParserRunner extends MesquiteModule {
 		//String pythonCommand = "python"; //PythonUtil.python3Path;
 		String command = ghostCommand;
 		String argumentFilePath = uniquePath;
+		MesquiteFile.deleteDirectory(argumentFilePath+"results");
 		command += " -gt " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"genes.tre");
 		command += " -st " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"species.tre");
 		command += " -og " + "t" + outgroup;
@@ -234,7 +236,7 @@ public class GhostParserRunner extends MesquiteModule {
 			logln("GhostParser done; harvesting results.");
 			String[][] gpResults = MesquiteFile.getTabDelimitedTextFile(outputFilePath, false);
 			if (gpResults != null){
-				/* *if (true){
+				/* */if (true){
 					for (int i = 1; i<gpResults.length; i++){
 						for (int column = 0; column<gpResults[i].length; column++){
 							System.err.print("\t" + gpResults[i][column]);
@@ -247,11 +249,15 @@ public class GhostParserRunner extends MesquiteModule {
 					results[i-1] = new GhostParserResult(gpResults[i]);
 					results[i-1].Taxon_out = outgroup;
 				}
+				returnedCommand.doItMainThread("success", null, this);
+				if (!showResultsFolder)
+					deleteSupportDirectory();
 			}
-			returnedCommand.doItMainThread("success", null, this);
-			if (!showResultsFolder)
-				deleteSupportDirectory();
-			//	showSupportDirectory();
+			else {
+				logln("GhostParser results not harvested successfully.");
+				returnedCommand.doItMainThread("failure", null, this);
+				showSupportDirectory();
+			}
 		}
 		else {
 			logln("GhostParser problems. Output file not found: " + outputFilePath);

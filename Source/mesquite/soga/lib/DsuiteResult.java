@@ -18,10 +18,11 @@ import java.util.StringTokenizer;
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.Parser;
 import mesquite.lib.taxa.Taxa;
 
 /*====================================*/
-public class DSuiteResult {
+public class DsuiteResult {
 	/*Columns 
 p1 p1 p3 Z p f4 BBAA ABBA BABA
 
@@ -36,18 +37,26 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 	public int p1, p2, p3;
 	public int outgroup;
 	String components = "unprocessed";
-	String DSuiteConclusion = "";
-	boolean significantByDSuite = false;
-	public DSuiteResult(String[] row, Taxa taxa, int outgroup){
+	String DsuiteConclusion = "";
+	boolean significantByDsuite = false;
+	public DsuiteResult(String[] row, Taxa taxa, int outgroup, boolean useT0Names){
 		if (row != null && row.length>9 && !row[0].startsWith("#")){
 			/*according to the note from Malinski:
 			 * p1 = Taxa.taxonNumberFromT0(row[0]);
 			p2 = Taxa.taxonNumberFromT0(row[1]);
 			p3 = Taxa.taxonNumberFromT0(row[2]);*/
 			//according to what gives the right results
-			p1 = Taxa.taxonNumberFromT0(row[0]);
-			p2 = Taxa.taxonNumberFromT0(row[1]);
-			p3 = Taxa.taxonNumberFromT0(row[2]);
+			if (useT0Names){
+				p1 = Taxa.taxonNumberFromT0(row[0]);
+				p2 = Taxa.taxonNumberFromT0(row[1]);
+				p3 = Taxa.taxonNumberFromT0(row[2]);
+			}
+			else {
+				Parser parser = new Parser();
+				p1 = taxa.whichTaxonNumber(parser.getFirstToken(row[0]));
+				p2 = taxa.whichTaxonNumber(parser.getFirstToken(row[1]));
+				p3 = taxa.whichTaxonNumber(parser.getFirstToken(row[2]));
+			}
 			this.outgroup = outgroup;
 			Dstatistic = MesquiteDouble.fromString(row[3]);
 			ZScore = MesquiteDouble.fromString(row[4]);
@@ -58,8 +67,8 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 			BABA = MesquiteInteger.fromString(row[9]);
 		}
 	}
-	
-	
+
+
 	char sig(double stat, double pValue){
 		if (pValue<basicThreshold){
 			if (stat < 0)
@@ -69,18 +78,18 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 		}
 		return '0';
 	}
-	
-	
-	public boolean hasSignalByDSuite(){
+
+
+	public boolean hasSignalByDsuite(){
 		return hasSignalBySetAlpha();
 	}
 	public boolean hasSignalBySetAlpha(){
 		return pValue < basicThreshold; 
 	}
-	
+
 
 	public String toString(){
-		String s = "DSuite ";
+		String s = "Dsuite ";
 		String txStr = "";
 		if (p1<0 || p2<0 || p3<0)
 			txStr += " taxa not properly recovered";
