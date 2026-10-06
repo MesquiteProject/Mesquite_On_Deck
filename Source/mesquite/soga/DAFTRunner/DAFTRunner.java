@@ -279,6 +279,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		//scriptBash += "PATH=$PATH:/usr/local/bin\n";
 
 		//bash -c 'source ~/.bashrc && your_command'
+		scriptBash += "PATH=$PATH:/usr/local/bin\n";
 		scriptBash += "chmod +x DAFTScript" + unique + ".bat\n";
 		scriptBash += "bash -c 'source ~/.bash_profile && ./DAFTScript'" + unique + ".bat > batch.log 2> batcherror.log\n";
 		String scriptBashPath = rootDir + "bash" + unique + ".bat";

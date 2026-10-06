@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.DSuiteSurvey;
+package mesquite.soga.DsuiteSurvey;
 /*~~  */
 
 import java.awt.event.KeyEvent;
@@ -51,19 +51,19 @@ import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
-import mesquite.soga.DSuiteRunner.DSuiteRunner;
+import mesquite.soga.DsuiteRunner.DsuiteRunner;
 import mesquite.soga.lib.AB5Calculator;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.ArcUtils;
-import mesquite.soga.lib.DSuiteResult;
+import mesquite.soga.lib.DsuiteResult;
 
 /*======================================================================== */
 
-public class DSuiteSurvey extends TreeWindowAssistantISGA {
+public class DsuiteSurvey extends TreeWindowAssistantISGA {
 
-	DSuiteSearchOperator operator = null;
-	DSuiteRunner dsuiteRunner;
+	DsuiteSearchOperator operator = null;
+	DsuiteRunner dsuiteRunner;
 	boolean suppressed = true; // until script is done, or options answered
 	MesquiteCommand ctC;
 	MesquiteString calcTaskName;
@@ -84,12 +84,12 @@ public class DSuiteSurvey extends TreeWindowAssistantISGA {
 		loadPreferences();
 		makeMenu("Dsuite_Survey");
 		if (dsuiteRunner == null)
-			dsuiteRunner = (DSuiteRunner)hireNamedEmployee(DSuiteRunner.class, "#DSuiteRunner");
+			dsuiteRunner = (DsuiteRunner)hireNamedEmployee(DsuiteRunner.class, "#DsuiteRunner");
 		if (dsuiteRunner == null) {
-			return sorry(getName() + " couldn't start because DSuiteRunner not successfully started.");
+			return sorry(getName() + " couldn't start because DsuiteRunner not successfully started.");
 		}
 		//SEE AB5BySNPs for managing character source
-		characterSourceTask = (MatrixSourceCoord) hireCompatibleEmployee(MatrixSourceCoord.class, DNAState.class, "Source of characters (for DSuite)");
+		characterSourceTask = (MatrixSourceCoord) hireCompatibleEmployee(MatrixSourceCoord.class, DNAState.class, "Source of characters (for Dsuite)");
 		if (characterSourceTask == null) {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
@@ -98,7 +98,7 @@ public class DSuiteSurvey extends TreeWindowAssistantISGA {
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem("-", null);
-		addMenuItem("Close DSuite Survey", makeCommand("close", this));
+		addMenuItem("Close Dsuite Survey", makeCommand("close", this));
 
 
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
@@ -125,7 +125,7 @@ public class DSuiteSurvey extends TreeWindowAssistantISGA {
 
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) { // ONE ONLY
-		operator = new DSuiteSearchOperator(this, treeDisplay, numThreads);
+		operator = new DsuiteSearchOperator(this, treeDisplay, numThreads);
 		return operator;
 	}
 	/* ................................................................................................................. *
@@ -279,7 +279,7 @@ public class DSuiteSurvey extends TreeWindowAssistantISGA {
 				}
 			}
 		}
-		else if (checker.compare(this.getClass(), "Turns off the DSuite survey", null, commandName, "close")) {
+		else if (checker.compare(this.getClass(), "Turns off the Dsuite survey", null, commandName, "close")) {
 			operator.turnOff();
 			iQuit();
 			resetContainingMenuBar();
@@ -340,11 +340,11 @@ public class DSuiteSurvey extends TreeWindowAssistantISGA {
 }
 
 /* ======================================================================== */
-class DSuiteSearchOperator extends ArcOperator {
+class DsuiteSearchOperator extends ArcOperator {
 
-	DSuiteSurvey module;
+	DsuiteSurvey module;
 
-	public DSuiteSearchOperator(DSuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
+	public DsuiteSearchOperator(DsuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 		okToCollapse = false;
@@ -381,7 +381,7 @@ class DSuiteSearchOperator extends ArcOperator {
 
 
 	protected void resetSelectSubmenu() {
-		DSuiteQtetRecord shownQuartet = (DSuiteQtetRecord) ordinalQtetShown();
+		DsuiteQtetRecord shownQuartet = (DsuiteQtetRecord) ordinalQtetShown();
 		if ((ordinalShown < 0 || myTree == null || shownQuartet == null)) {
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.resetContainingMenuBar();
@@ -402,18 +402,18 @@ class DSuiteSearchOperator extends ArcOperator {
 
 
 	/* ................................................................................................................. */
-	class DSuiteQtetRecord extends ArcQuartetRecord {
+	class DsuiteQtetRecord extends ArcQuartetRecord {
 		//boolean passesGlobalBonferroni = false;
 		public double Dstatistic, ZScore, pValue, f4Ratio;
 		int BBAA, ABBA, BABA;
 		public int p1, p2, p3;
-		boolean significantByDSuite = false;
-		DSuiteResult result;
+		boolean significantByDsuite = false;
+		DsuiteResult result;
 		/*from Malinski et al.: "The
 		site patterns are ordered such that the pattern BBAA refers to P1
 		and P2 sharing the derived allele, ABBA to P2 and P3 sharing the
 		derived allele, and BABA to P1 and P3 sharing the derived allele."*/
-		public DSuiteQtetRecord(DSuiteResult result, boolean tipRecord, int storedAtNode) {
+		public DsuiteQtetRecord(DsuiteResult result, boolean tipRecord, int storedAtNode) {
 			super(0, tipRecord, storedAtNode);
 			this.result = result;
 			Dstatistic = result.Dstatistic;
@@ -441,11 +441,11 @@ class DSuiteSearchOperator extends ArcOperator {
 			this.storedAtNode = storedAtNode;
 			if (result.pValue<module.pThreshold)
 				conclusion = ArcQuartetRecord.introgressionUnpolarized;
-			significantByDSuite = result.hasSignalByDSuite();
+			significantByDsuite = result.hasSignalByDsuite();
 		}
 
 		public ArcQuartetRecord getClone(){
-			DSuiteQtetRecord clone = new DSuiteQtetRecord(result, tipRecord, storedAtNode);
+			DsuiteQtetRecord clone = new DsuiteQtetRecord(result, tipRecord, storedAtNode);
 			return clone;
 		}
 		/*	void setOtherStuff(int outgroupNode, int donatingNode, boolean passesGlobalBonferroni) {
@@ -455,9 +455,10 @@ class DSuiteSearchOperator extends ArcOperator {
 		}
 		 */
 		public double getSignalLevel(){
-			if (!significantByDSuite)
+			if (!significantByDsuite)
 				return 0;
-			return -Math.log10(pValue);
+		//	return -Math.log10(pValue);
+			return f4Ratio;
 		}
 
 		/*	void setFocalTaxa(int[] ft) {
@@ -475,11 +476,13 @@ class DSuiteSearchOperator extends ArcOperator {
 		 */
 		public String summary() {
 			String s = "";
-			if (conclusion == ArcQuartetRecord.introgressionUnpolarized)
-				s += " unpolarized";
 
-			s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
+		//	s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
+			s += "\nP-value: " + MesquiteDouble.toString4(pValue) + " (-log10 P = " + MesquiteDouble.toString4(-Math.log10(pValue)) + ")";
+			s += "\nf4 ratio: " + MesquiteDouble.toString4(f4Ratio);
 			s += "\nDiscordance imbalance: " + ABBA +" vs " + BABA + " (vs. " + BBAA + ")";
+			if (conclusion == ArcQuartetRecord.introgressionUnpolarized)
+				s += "(unpolarized)";
 			//	if (factors != null)
 			//		s += " Discordance imbalance: " + factors[0] + " vs " + factors[1] + " (vs. " + factors[2] + ")";
 			return s;
@@ -568,14 +571,14 @@ class DSuiteSearchOperator extends ArcOperator {
 		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
 		int outgroupTaxon = myTree.taxonNumberOfNode(outgroupNode);
 		//Save VCF file
-		module.dsuiteRunner.runDSuite((DNAData)matrix.getParentData(), myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this));
+		module.dsuiteRunner.runDsuite((DNAData)matrix.getParentData(), myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this));
 	}
 	long startTime = 0;
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Results returned", "[success or failure]", commandName, "resultsReturned")) {
 			String s= parser.getFirstToken(arguments);
 			if (s.equals("success"))
-				harvestDSuiteResults();
+				harvestDsuiteResults();
 			else {
 				calculationsSummaryLegendMessage = "Calculations failed.";
 
@@ -593,7 +596,7 @@ class DSuiteSearchOperator extends ArcOperator {
 		Vector alarms = (Vector)alarmQtets.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-				DSuiteQtetRecord qRecord = (DSuiteQtetRecord)alarms.elementAt(k);
+				DsuiteQtetRecord qRecord = (DsuiteQtetRecord)alarms.elementAt(k);
 				if (qRecord.receivingNode == node){
 					insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
 				}
@@ -604,19 +607,19 @@ class DSuiteSearchOperator extends ArcOperator {
 		}
 	}
 
-	void harvestDSuiteResults(){
-		DSuiteResult[] grr = module.dsuiteRunner.getDSuiteResults();
+	void harvestDsuiteResults(){
+		DsuiteResult[] grr = module.dsuiteRunner.getDsuiteResults();
 		module.logln("Time used by Dsuite " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
-		totalValidQtets = grr.length;
 		module.logln("Processing results");
 		int numSignals = 0;
 		if (grr == null || grr.length<1){
 			module.logln("No results obtained");
 		}
 		else {
+			totalValidQtets = grr.length;
 			for (int i = 1; i< grr.length; i++){
-				DSuiteResult result = grr[i];
-				if (result.hasSignalByDSuite()) {
+				DsuiteResult result = grr[i];
+				if (result.hasSignalByDsuite()) {
 					registerSignal(result);
 					numSignals++;
 				}
@@ -628,33 +631,15 @@ class DSuiteSearchOperator extends ArcOperator {
 		arcsHighestToLowest.removeAllElements();
 		harvestSignals(myTree, myTree.getRoot());
 
-		/*for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)alarmQtets.getValue(terminalNodes[i]); 
-			if (alarms != null) {
-				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-					DFOILQtetRecord qRecord = (DFOILQtetRecord)alarms.elementAt(k);
-					if (qRecord.receivingNode == terminalNodes[i]){
-						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
-					}
-				}
-			}
-		}
-		 */
-		double[]xPos = treeDisplay.getTreeDrawing().x;
-		double[]yPos = treeDisplay.getTreeDrawing().y;
+		
 
 		longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
-			DSuiteQtetRecord qR = (DSuiteQtetRecord)arcsHighestToLowest.elementAt(i);
+			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(i);
 			if (qR != null && qR.getSignalLevel()>0){
 				highestOrdinal++;
-				/*if (qR.result.conclusion != ArcQuartetRecord.unsampledIntrConclusion){
-					if (treeDisplay.isUp() || treeDisplay.isDown())
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
-					else
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
-				}*/
+				
 			}
 		}
 		calculationPending = false;
@@ -667,7 +652,7 @@ class DSuiteSearchOperator extends ArcOperator {
 		else
 			cSLM += "No signals found in the " + totalValidQtets + " total quartets.";
 		if (arcsHighestToLowest.size()>0){
-			DSuiteQtetRecord qR = (DSuiteQtetRecord)arcsHighestToLowest.elementAt(0);
+			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
@@ -692,17 +677,17 @@ class DSuiteSearchOperator extends ArcOperator {
 	}
 
 	/* ................................................................................................................. */
-	public void registerSignal(DSuiteResult result){  
-		if (result.hasSignalByDSuite()){
+	public void registerSignal(DsuiteResult result){  
+		if (result.hasSignalByDsuite()){
 
 			int fromNode = myTree.nodeOfTaxonNumber(result.p3); //p3 is one of the participants for sure
-			DSuiteQtetRecord  tipRecordDonor = new DSuiteQtetRecord(result, true, fromNode);
+			DsuiteQtetRecord  tipRecordDonor = new DsuiteQtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;
 			insertElementInDescendingOrder((Vector)alarmQtets.getValue(fromNode), tipRecordDonor);
 
 			// that one's focal[2] will nowr ecord the other participating node. Treat it as a recipient
 			int toNode = myTree.nodeOfTaxonNumber(tipRecordDonor.focalTaxa[2]);
-			DSuiteQtetRecord  tipRecordRecip = new DSuiteQtetRecord(result, true, toNode);
+			DsuiteQtetRecord  tipRecordRecip = new DsuiteQtetRecord(result, true, toNode);
 			tipRecordRecip.receivingNode = toNode;
 			tipRecordDonor.receivingNode = toNode;
 			tipRecordRecip.donatingNode = fromNode;
@@ -712,8 +697,6 @@ class DSuiteSearchOperator extends ArcOperator {
 	}
 
 	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
-		//	if (module.showOnlyBonferroni && !((DFOILQtetRecord) qRecord).passesGlobalBonferroni)
-		//		return false; // already figured out in calculations
 		return super.showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
 	}
 

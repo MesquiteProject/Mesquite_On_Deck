@@ -28,6 +28,7 @@ import mesquite.lib.MesquiteProject;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteStringBuffer;
 import mesquite.lib.MesquiteTrunk;
+import mesquite.lib.ParseUtil;
 import mesquite.lib.Parser;
 import mesquite.lib.StringUtil;
 import mesquite.lib.characters.CharacterData;
@@ -100,7 +101,7 @@ public class ExportVCF extends FileInterpreterI {
 				finishImport(progIndicator, file, abort);
 				return;
 			}
-			line = file.readNextDarkLine();// ##contig=<ID=1,length=49999>
+		/*	line = file.readNextDarkLine();// ##contig=<ID=1,length=49999>
 			if (StringUtil.blank(line) || !line.contains("length")){
 				finishImport(progIndicator, file, abort);
 				return;
@@ -111,9 +112,13 @@ public class ExportVCF extends FileInterpreterI {
 			if (StringUtil.blank(line) || !line.contains("FORMAT")){
 				finishImport(progIndicator, file, abort);
 				return;
-			}
+			}*/
 			line = file.readNextDarkLine();// #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	t0	t1	t2	t3	t4	t5	t6	t7	t8	t9
-			if (StringUtil.blank(line) || !line.contains("CHROM")){
+			while (!StringUtil.blank(line) && !line.startsWith("#CHROM")){
+				line = file.readNextDarkLine();// #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	t0	t1	t2	t3	t4	t5	t6	t7	t8	t9
+Debugg.errln(line);
+}
+			if (!line.contains("#CHROM")){
 				finishImport(progIndicator, file, abort);
 				return;
 			}
@@ -193,6 +198,7 @@ public class ExportVCF extends FileInterpreterI {
 	}
 	
 	long stateFromCode(String code, String ref, String[] alt){
+		//break by "/"!
 		int codeValue = MesquiteInteger.fromString(code);
 		if (MesquiteInteger.isCombinable(codeValue)){
 			char symbol = '-';
@@ -283,7 +289,7 @@ public class ExportVCF extends FileInterpreterI {
 	}
 	
 	/*.................................................................................................................*/
-	public void composeMatrix (DNAData data, MesquiteStringBuffer outputBuffer, int[] taxaToInclude, boolean useT0Names, boolean verbose) { 
+	public void composeMatrix (DNAData data, MesquiteStringBuffer outputBuffer, int[] taxaToInclude, boolean useT0Names, boolean tokenizeNames, boolean verbose) { 
 		Taxa taxa = data.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 		int numChars = data.getNumChars();
@@ -304,6 +310,8 @@ public class ExportVCF extends FileInterpreterI {
 			if (goodTaxa[it]){
 				if (useT0Names)
 					outputBuffer.append("\tt" + it);
+				else if (tokenizeNames)
+					outputBuffer.append("\t" + ParseUtil.tokenize(taxa.getTaxonName(it)));
 				else
 					outputBuffer.append("\t" + taxa.getTaxonName(it));
 			}
@@ -355,7 +363,7 @@ public class ExportVCF extends FileInterpreterI {
 			return false;
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(data.getNumTaxa()*(20));
 		if (data instanceof DNAData)
-			composeMatrix((DNAData)data, outputBuffer, null, false, true);
+			composeMatrix((DNAData)data, outputBuffer, null, false, false, true);
 
 		saveExportedFileWithExtension(outputBuffer, arguments, "vcf", false);
 
