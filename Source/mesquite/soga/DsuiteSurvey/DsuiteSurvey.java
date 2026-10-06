@@ -627,7 +627,6 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
-
 		arcsHighestToLowest.removeAllElements();
 		harvestSignals(myTree, myTree.getRoot());
 
