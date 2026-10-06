@@ -19,7 +19,6 @@ import java.awt.Button;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Random;
-
 import mesquite.categ.lib.DNAData;
 import mesquite.externalCommunication.lib.PythonUtil;
 import mesquite.lib.*;
