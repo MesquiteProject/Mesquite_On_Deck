@@ -21,10 +21,13 @@ import org.apache.commons.math3.stat.inference.ChiSquareTest;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 
+import mesquite.categ.lib.DNAState;
 import mesquite.categ.lib.MolecularData;
 import mesquite.lib.*;
 import mesquite.lib.characters.MCharactersDistribution;
 import mesquite.lib.characters.CharacterData;
+import mesquite.lib.characters.CharacterPartition;
+import mesquite.lib.characters.CharactersGroup;
 import mesquite.lib.duties.*;
 import mesquite.lib.parallel.ParallelParams;
 import mesquite.lib.parallel.Parallelizable;
@@ -49,17 +52,21 @@ import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenu;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteWindow;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 import mesquite.soga.lib.ArcLegend;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.GeneScoreOfTree;
+import mesquite.soga.lib.MatrixAndBits;
 
 
 /* ======================================================================== */
 public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //SHOULD BE ONE TREE DISPLAY ONLY
 	TreeSource geneTreeSource;
+	MatrixSourceCoord matrixGroupSource;
+
 	GeneScoreOfTree scoreTask;
 	GenePrefBranchMoveMapExtra qSExtra;
 	boolean ready = true;
@@ -95,12 +102,15 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of gene's fit to species tree");
+			matrixGroupSource = (MatrixSourceCoord)hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
+			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of each gene's fit to species tree");
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
 			if (scoreTask.getObjectUsed() != GeneScoreOfTree.TREE)
 				((MesquiteModule)geneTreeSource).setUseMenubar(false);
+			if (scoreTask.getObjectUsed() != GeneScoreOfTree.SITEPARTITION)
+				((MesquiteModule)matrixGroupSource).setUseMenubar(false);
 			((MesquiteModule)scoreTask).setHiringCommand(ctC);
 			scoreTaskName.setValue(scoreTask.getName());
 		}
@@ -138,15 +148,84 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		return getProject().getNumberCharMatrices(null, taxa, MolecularData.class, true);
 
 	}
+	int getNumberOfMatricesAndGroups(Taxa taxa){
+		resetIfNeeded(taxa);
 
+		return groupBits.size();
+
+	}
+
+	CharacterData dataForSites = null;
+	Vector groupBits = new Vector();
+
+	CharacterData resetIfNeeded(Taxa taxa){
+		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
+		mesquite.lib.characters.CharacterData data = matrix.getParentData();
+		if (data != dataForSites){
+			if (dataForSites != null)
+				dataForSites.removeListener(this);
+			data.addListener(this);
+			dataForSites = data;
+			groupBits.removeAllElements();
+		}
+		if (groupBits.size() == 0){  //if reset was needed, all elements would have been removed
+			//Record Bits for each group in partition
+			//set listener to update as needed
+			Debugg.errln("resetting partition bits in MDGP");
+			Vector groupsFound = new Vector();
+			CharacterPartition cPart = (CharacterPartition)data.getCurrentSpecsSet(CharacterPartition.class);
+			for (int ic = 0; ic<data.getNumChars(); ic++){
+				CharactersGroup icG = (CharactersGroup)cPart.getProperty(ic);
+				int whichGroup = groupsFound.indexOf(icG);
+				if (whichGroup<0){
+					groupsFound.addElement(icG);
+					Bits gBits = new Bits(data.getNumChars());
+					gBits.setName(icG.getName());
+					gBits.setBit(ic, true);
+					groupBits.addElement(gBits);
+				}
+				else {
+					Bits gBits = (Bits)groupBits.elementAt(whichGroup);
+					gBits.setBit(ic, true);
+				}
+			}
+			for (int ig = 0; ig<groupBits.size(); ig++){
+
+				Bits gBits = (Bits)groupBits.elementAt(ig);
+				gBits.recordStartAndEnd();
+			}
+			Debugg.errln(" partition bits reset");
+		}
+		return data;
+	}
+
+	MatrixAndBits getMatrixAndBits(Taxa taxa, int im){
+		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
+		mesquite.lib.characters.CharacterData data = resetIfNeeded(taxa);
+
+		return new MatrixAndBits(data, (Bits)groupBits.elementAt(im));
+	}
+	/** passes which object changed, along with optional Notification object with details (e.g., code number (type of change) and integers (e.g. which character))*/
+	public void changed(Object caller, Object obj, Notification notification){
+		if (obj == dataForSites && !Notification.appearsCosmeticOrSelection(notification)){
+			groupBits.removeAllElements();
+		}
+	}
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (MesquiteThread.isScripting() || qSExtra == null)
 			return;
 		if (employee == geneTreeSource && scoreTask.getObjectUsed() == GeneScoreOfTree.TREE){
 			if (!Notification.appearsCosmeticOrSelection(notification)){
-			qSExtra.calculationsStale = true;
-			qSExtra.resetForTree();
+				qSExtra.calculationsStale = true;
+				qSExtra.resetForTree();
+			}
+		}
+		else if (employee == matrixGroupSource && scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION){
+			if (!Notification.appearsCosmeticOrSelection(notification)){
+				groupBits.removeAllElements();
+				qSExtra.calculationsStale = true;
+				qSExtra.resetForTree();
 			}
 		}
 	}
@@ -264,7 +343,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},qSExtra.widthContrast);
 		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High", "Extremely High", "11"},qSExtra.colorContrast);
 
-		
+
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
@@ -329,6 +408,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
 		temp.addLine("setGeneTreeSource ", geneTreeSource); 
+		temp.addLine("setMatrixAndGroupsSource ", matrixGroupSource); 
 		temp.addLine("setDistance ", (MesquiteModule)scoreTask); 
 		temp.addLine("chosenDonates " + chosenDonates); 
 		temp.addLine("prohibitMoveToAunt " + prohibitMoveToFromAunt); 
@@ -396,7 +476,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		}
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
 			showWebPage(getPath() + "index.html", false);
-			}
+		}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpAttractions")) {
 			logln("Attractions of branches:");
 			logln(Integer2DArray.toString(qSExtra.branchPreferenceForMoved));
@@ -436,6 +516,15 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			}
 		}
 
+		else if (checker.compare(this.getClass(), "Sets source of a matrix and its partition", "[module]", commandName, "setMatrixAndGroupsSource")) {
+			MatrixSourceCoord temp = (MatrixSourceCoord)replaceEmployee(MatrixSourceCoord.class, arguments, "Source of matrices", matrixGroupSource);
+			if (temp !=null){
+				matrixGroupSource = temp;
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+				return matrixGroupSource;
+			}
+		}
 		else if (checker.compare(this.getClass(), "Sets tree distance calculator", "[module]", commandName, "setDistance")) {
 			GeneScoreOfTree temp = (GeneScoreOfTree)replaceEmployee(GeneScoreOfTree.class, arguments, "Gene score of tree", (MesquiteModule)scoreTask);
 
@@ -444,9 +533,10 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				((MesquiteModule)scoreTask).setHiringCommand(ctC);
 				((MesquiteModule)scoreTask).setUseMenubar(false);
 				((MesquiteModule)geneTreeSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.TREE);
-				qSExtra.refreshThreads = true;
+				((MesquiteModule)matrixGroupSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION);
 				scoreTaskName.setValue(scoreTask.getName());
 				if (!MesquiteThread.isScripting()){
+					qSExtra.refreshThreads = true;
 					qSExtra.parallelizer.reset();
 					qSExtra.calculationsStale = true;
 					qSExtra.resetForTree();
@@ -844,9 +934,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 								double darkness =  numGenesPreferring/(maxValue*1.0);
 								darkness = Math.pow(darkness, colorContrast*colorContrast);
 								double width = Math.pow(numGenesPreferring/(maxValue*1.0), widthContrast*widthContrast);
-								g.setColor(Color.red);
+								g.setColor(ColorDistribution.aquamarine);
 								ArcUtils.drawArcNodeToNode( g, treeDisplay,chosenBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-								ArcUtils.triangleAtNode(treeDisplay, node, Color.red, 2*(width), g, module.chosenDonates);
+								ArcUtils.triangleAtNode(treeDisplay, node, ColorDistribution.aquamarine, 2*(width), g, module.chosenDonates);
 
 							}
 						}
@@ -862,7 +952,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 										double darkness =  numGenesPreferring/(maxValue*1.0);
 										darkness = Math.pow(darkness, colorContrast*colorContrast);
 										double width = Math.pow(numGenesPreferring/(maxValue*1.0), widthContrast*widthContrast);
-										g.setColor(Color.red);
+										g.setColor(ColorDistribution.aquamarine);
 										ArcUtils.drawArcNodeToNode( g, treeDisplay,targetBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
 									}
 									//	else 
@@ -877,15 +967,18 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 							int numGenesAgainst = branchPreferenceAgainstMoved[chosenBranch][node];
 							double logChi2 = logChiSqAllConcord(numGenesPreferring, numGenesAgainst);
 
+							double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][chosenBranch], branchPreferenceAgainstMoved[node][chosenBranch]);
+
 							if (logChi2 > 0){
 								double maxValue = getMaxChi2(chosenBranch);
 								double minNonZero = getMinNonZeroChi2(chosenBranch);
 								double darkness =  (logChi2-minNonZero)/((maxValue-minNonZero)*1.0);
 								darkness = Math.pow(darkness, colorContrast*colorContrast);
 								double width = Math.pow((logChi2-minNonZero)/((maxValue-minNonZero)*1.0), widthContrast*widthContrast);
-								g.setColor(Color.red);
+
+								g.setColor(getArcColor(chi2PValue));
 								ArcUtils.drawArcNodeToNode( g, treeDisplay,chosenBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-								ArcUtils.triangleAtNode(treeDisplay, node, Color.red, 2*(width), g, module.chosenDonates);
+								ArcUtils.triangleAtNode(treeDisplay, node, ColorDistribution.aquamarine, 2*(width), g, module.chosenDonates);
 
 							}
 						}
@@ -900,11 +993,12 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 									int numGenesPreferring = branchPreferenceForMoved[targetBranch][node];
 									int numGenesAgainst = branchPreferenceAgainstMoved[targetBranch][node];
 									double logChi2 = logChiSqAllConcord(numGenesPreferring, numGenesAgainst);
+									double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][targetBranch], branchPreferenceAgainstMoved[node][targetBranch]);
 									if (logChi2>0){
 										double darkness =  (logChi2-minNonZero)/((maxValue-minNonZero)*1.0);
 										darkness = Math.pow(darkness, colorContrast*colorContrast);
 										double width = Math.pow((logChi2-minNonZero)/((maxValue-minNonZero)*1.0), widthContrast*widthContrast);
-										g.setColor(Color.red);
+										g.setColor(getArcColor(chi2PValue));
 										ArcUtils.drawArcNodeToNode( g, treeDisplay,targetBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
 									}
 									//	else 
@@ -922,6 +1016,25 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 				}			
 			}
 		}
+	}
+	Color getArcColor(double chi2PValue){
+		//42 seems like a good number. This isn't a statistical inference, just a visualization.
+		//	double distanceFromHalf = 42*Math.abs(0.5 - (Math.abs(logChi2Forward)/(Math.abs(logChi2Forward)+Math.abs(logChi2Reverse))));
+		//	if (distanceFromHalf>1)
+		//	distanceFromHalf = 1;
+		int multiplier = 1;
+		int power = 8;
+		double slider = 0.2;
+
+		double mP = chi2PValue * multiplier;
+		if(mP>1)
+			mP = 1;
+		double unslid = 1.0 - Math.pow((1-mP), power);
+
+		double adjusted = unslid+slider;
+		if (adjusted>1)
+			adjusted = 1;
+		return new Color((int)((1-adjusted)*255), 0, (int)((adjusted)*255));
 	}
 
 	int focalNode = 0;
@@ -1027,6 +1140,10 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			resetLegend("Not ready -- no source of matrices");
 			return false;
 		}
+		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION && module.getNumberOfMatricesAndGroups(myTree.getTaxa()) == 0){
+			resetLegend("Not ready -- no source of matrices");
+			return false;
+		}
 		if (!okToDoFullSearch){
 			chosenBranch = ArcUtils.findDesignatedNode(myTree, focalBranchNR);
 			if (chosenBranch <0){
@@ -1046,7 +1163,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	boolean calculationsPending = true;
 	int totalAlternatives;
 	int myCountOfCalculated;
-
+	ProgressIndicator progIndicator;
 	void doCalcs(){
 		if (!ready())
 			return;
@@ -1056,6 +1173,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			myRecordOfCalculations.resetSize(myTree.getNumNodeSpaces());
 			myRecordOfCalculations.clearAllBits();
 		}
+		calculationsPending = true;
 		treeDisplay.repaint();
 
 		parallelizer.setPingbackInterval(400);
@@ -1076,15 +1194,30 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			pInt = 5000;
 
 		parallelizer.setPingbackInterval(pInt);
-		calculationsPending = true;
-		calculationsStale = false;
 		myCountOfCalculated = 0;
 		long startTime = System.currentTimeMillis();
+		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Assessing gene support for " + totalAlternatives + " alternative branch moves", "", totalAlternatives, true);
+		progIndicator.toFront();
+
+		progIndicator.start();
+		progIndicator.setText("Examining " + totalAlternatives + " branch moves", true, true);
+		parallelizer.setProgressIndicator(progIndicator);
+		calculationsStale = false;
+
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		calculationsPending = false;
-		module.logln("Survey of MapDiscordantGenePrefs completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
+		if (progIndicator.isAborted()){
+			calculationsStale = true;
+			refreshThreads = true;  //this is reset to true whenever critical options change
+		}
+		else
+			refreshThreads = false;  //this is reset to true whenever critical options change
+		if (progIndicator.isAborted())
+			module.logln("Survey of MapDiscordantGenePrefs stopped before completion");
+		else 
+			module.logln("Survey of MapDiscordantGenePrefs completed in "  + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		//areAllAttractableDone(myTree, myTree.getRoot(), chosenBranch);
 		s = "Done " + parallelizer.getTotalCalculated();
 		if (totalAlternatives != 0)
@@ -1094,8 +1227,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (System.currentTimeMillis()- startTime>30000)
 			MesquiteMessage.beep();
 
-		refreshThreads = false;  //this is reset to true whenever critical options change
-
+		progIndicator.goAway();
+		progIndicator = null;
 	}
 
 	/* ................................................................................................................. */
@@ -1111,15 +1244,15 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			Object gene = null;
 			if (scoreTask.getObjectUsed() == GeneScoreOfTree.TREE){
 				gene = module.geneTreeSource.getTree(taxa, iG);
-				//	resetLegend("Calculating for gene tree " + ((Listable)gene).getName());
 				if (verbose)
 					System.err.println(" genetree " + ((MesquiteTree)gene).writeTreeSimpleByNames( ((MesquiteTree)gene).getRoot(), false));
 			}
 			else if (scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT){
 				gene= module.getMatrix(taxa, iG);
-				//	resetLegend("Calculating for gene matrix " + ((Listable)gene).getName());
-				//	if (gene instanceof MCharactersDistribution)
-				//		gene = ((MCharactersDistribution)gene).getParentData();
+			}
+			else if (scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION){
+
+				gene= module.getMatrixAndBits(taxa, iG);
 			}
 			scoreTask.calculateNumberForGene(concatTree, gene, focalNode, result, null);
 			if (verbose)
@@ -1344,6 +1477,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			numGenes = module.geneTreeSource.getNumberOfTrees(myTree.getTaxa());		
 		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT)
 			numGenes = module.getNumberOfMatrices(myTree.getTaxa());		
+		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION)
+			numGenes = module.getNumberOfMatricesAndGroups(myTree.getTaxa());		
 		else
 			numGenes = 0;
 		if (geneHappinessWithCurrent == null)
@@ -1368,7 +1503,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 				for (int k = 0; k< numGenes; k++)
 					genesPreferringBranchMoved[m][i][k] = false;
 
-
+		module.logln("Setting up calculations");
 		//	repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 2");
 		//calculating happiness with current tree
@@ -1388,10 +1523,12 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		findTargetAndNode(firstItem, (MesquiteInteger)pp.threadObjects[2], (MesquiteInteger)pp.threadObjects[3]);
 
 		if (verbose) System.err.println("@ doFirstParallelCalculation 3");
+		module.logln("Starting first assessment of a possible branch move.");
 		//now calculating happiness with first alternative tree
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
 		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
 		resultCode.setValue(result);
+		module.logln("About to do parallel assessments of alternative branch moves.");
 		repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 4");
 
@@ -1424,6 +1561,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	}
 	boolean refreshThreads = false;
 	public boolean pleaseReuseParallelThreads(){
+
 		return !refreshThreads;
 	}
 
@@ -1431,6 +1569,9 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public int doItemCalculation_Parallel(int item, ParallelParams params, Parallelizer parallelizer){ //returns success result when finished
+		if (progIndicator != null && progIndicator.isAborted()){
+			return ResultCodes.USER_STOPPED;
+		}
 		if (verbose) System.err.println("doParallelCalculation 1 ITEM " + item);
 		//	repaintTree();
 		MesquiteTree alternativeTree = (MesquiteTree)params.threadObjects[0];
@@ -1492,7 +1633,12 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (totalAlternatives != 0)
 			s += " of " + totalAlternatives;
 		resetLegend(s);
-		return ResultCodes.NO_ERROR;
+		if (progIndicator != null){
+			progIndicator.setCurrentValue(soFar);
+			if (soFar != totalAlternatives)
+				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(100.0*soFar/totalAlternatives, 1) + "% of " + totalAlternatives + " branch moves examined");
+
+		}		return ResultCodes.NO_ERROR;
 	}
 
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -1502,6 +1648,24 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	long[] obs = new long[2];
 	ChiSquareTest chi2 = new ChiSquareTest();
 
+	double chiSqPolarity(long genesFor, long genesAgainst, long genesForReverse, long genesAgainstReverse){
+		try {
+			obs[0] = genesFor; obs[1] = genesAgainst;
+			double propFor = (genesFor + genesForReverse)*1.0/(genesFor + genesForReverse + genesAgainst + genesAgainstReverse);
+			exp[0] = propFor; exp[1] = 1-propFor;
+			return chi2.chiSquareTest(exp, obs);
+		}
+		catch (Throwable t){
+			return 1;
+		}
+	}
+	double pValueChiSquare(long genesFor, long genesAgainst, long genesForReverse, long genesAgainstReverse){
+		double chi2 = chiSqPolarity(genesFor, genesAgainst, genesForReverse, genesAgainstReverse);
+		double logChi2 = 0;
+		if (chi2>0)
+			logChi2 = Math.log10(chi2);
+		return logChi2;
+	}
 	double chiSqAllConcord(long genesFor, long genesAgainst){
 		try {
 			obs[0] = genesFor; obs[1] = genesAgainst;
@@ -1719,6 +1883,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			name = "gene trees";		
 		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT)
 			name = "gene matrices";		
+		else if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION)
+			name = "gene partitions";		//WAYNECHECK make this work
 		popup.addItem("MapDiscordantGenePrefs", ownerModule, null);
 		MesquiteSubmenu ms = popup.addSubmenu("List " + name + " hinting introgression", ownerModule);
 		MesquiteMenuItem m = new MesquiteMenuItem("INTO this, from other node", ownerModule, new MesquiteCommand("listGenesReceived", this), Integer.toString(branch));
@@ -1787,7 +1953,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			int toNode = MesquiteInteger.unassigned;
 			String oops1 = "No results, because calculations were done only for the Sun-highlighed branch ";
 			String oops2 = " possible introgressed genes (see Calculations Options)";
-			
+
 			if (touchedNode == chosenBranch) {
 				//The touched node is chosen, so the request can be fulfilled only if touchedDonating == module.chosenDonating
 				if (touchedDonating == module.chosenDonates)
@@ -1868,7 +2034,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		}
 		return preferring;
 	}
-	
+
 	/*  ====================*/
 	void select(boolean[] genesPreferred){
 		Selectionable selectionable = null;
@@ -1882,7 +2048,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 					selectionable.setSelected(i, true);
 				}
 			}
-		selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+			selectionable.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 		}
 	}
 	/*.................................................................................................................*/

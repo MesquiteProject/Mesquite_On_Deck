@@ -1195,7 +1195,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			cSLM = "\n---\nINCOMPLETE SURVEY. " + numCompleted + " of " +  totalValidQtets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
 		else
 			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show minimal signal of introgression, out of " + totalValidQtets + " total quartets.";
-		cSLM += "\nSignals requried to have P < " + MesquiteDouble.toString4(module.binomialThreshold);
+		cSLM += "\nSignals required to have P < " + MesquiteDouble.toString4(module.binomialThreshold);
 		if (module.showOnlyBonferroni)
 			cSLM += ", pass the Bonferroni correction,";
 		cSLM += " and have a sample size at least " + module.minimumSampleSizeDiscordance + " total discordant gene patterns.\n";

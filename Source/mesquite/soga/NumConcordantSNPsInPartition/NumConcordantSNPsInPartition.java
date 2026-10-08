@@ -15,6 +15,7 @@ package mesquite.soga.NumConcordantSNPsInPartition;
 
 import mesquite.categ.lib.RequiresAnyMolecularData;
 import mesquite.lib.CompatibilityTest;
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.characters.MCharactersDistribution;
 import mesquite.lib.MesquiteNumber;
@@ -22,7 +23,7 @@ import mesquite.lib.MesquiteString;
 import mesquite.lib.tree.Tree;
 import mesquite.parsimony.NumCharsInformativeConcordant.NumCharsInformativeConcordant;
 import mesquite.soga.lib.GeneScoreOfTree;
-import mesquite.soga.lib.MatrixAndGroup;
+import mesquite.soga.lib.MatrixAndBits;
 
 
 
@@ -33,18 +34,19 @@ import mesquite.soga.lib.MatrixAndGroup;
 public class NumConcordantSNPsInPartition extends NumCharsInformativeConcordant implements GeneScoreOfTree {
 
 	public int getObjectUsed(){
-		return ALIGNMENT;
+		return SITEPARTITION;
 	}
 
 	/*.................................................................................................................*/
 	/** Returns CompatibilityTest so other modules know if this is compatible with some object. */
 	public CompatibilityTest getCompatibilityTest(){return new RequiresAnyMolecularData();}
 
-
+int count = 0;
 	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
-		MatrixAndGroup mg = (MatrixAndGroup)gene;
-		calculateNumber(t1, (MCharactersDistribution)mg.data.getMCharactersDistribution(), mg.group, result, resultString);
+		MatrixAndBits mg = (MatrixAndBits)gene;
+		calculateNumber(t1, (MCharactersDistribution)mg.data.getMCharactersDistribution(), mg.charsToInclude, result, resultString);
+		count++;
 	}
 
 	public boolean largerIsBetter(){
@@ -62,7 +64,7 @@ public class NumConcordantSNPsInPartition extends NumCharsInformativeConcordant 
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Number of Concordant SNPs in a Partition in a Concatenated Matrix";
+		return "Num. SNPs in Gene (Partitions) Concordant with Tree";
 	}
 
 	/*.................................................................................................................*/

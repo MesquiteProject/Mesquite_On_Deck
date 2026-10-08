@@ -18,23 +18,24 @@ package mesquite.soga.DsuiteRunner;
 import java.awt.Button;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.Random;
+
 import mesquite.categ.lib.DNAData;
-import mesquite.externalCommunication.lib.PythonUtil;
-import mesquite.lib.*;
-import mesquite.lib.duties.TreeSource;
+import mesquite.lib.CommandChecker;
+import mesquite.lib.ExternalProcessManager;
+import mesquite.lib.MesquiteCommand;
+import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteModule;
+import mesquite.lib.MesquiteStringBuffer;
+import mesquite.lib.NameReference;
+import mesquite.lib.ShellScriptUtil;
+import mesquite.lib.Snapshot;
+import mesquite.lib.StringUtil;
 import mesquite.lib.taxa.BasicTaxonNamer;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.taxa.Taxon;
-import mesquite.lib.taxa.TaxonNamer;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.TranslationTable;
-import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeVector;
-import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.lib.ui.MesquiteWindow;
-import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 import mesquite.molec.ExportVCF.ExportVCF;
 import mesquite.soga.lib.ArcUtils;
@@ -213,7 +214,6 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		 */
 		taxa = tree.getTaxa();
 
-		//Debugg.errln("@@@@ Starting Dsuite");
 		this.returnedCommand = returnedCommand;
 		
 
@@ -223,7 +223,7 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		MesquiteTree simpleTree = tree.cloneTree(); 
 		takeOutExcluded(simpleTree, simpleTree.getRoot(), includeTaxonOrNot);
 		int outgroupNode = ArcUtils.findOutgroupNode(simpleTree, simpleTree.getRoot());
-		if (outgroupNode<0){
+		if (outgroupNode<0 || simpleTree.getAssociatedBit(ArcUtils.excludeNR, outgroupNode)){
 			alert("You need to designated exactly one outgroup using the outgroup tool.");
 			//System.err.println("Outgroup not designated ");
 			//logln("Outgroup not designated ");
@@ -278,7 +278,7 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
 
-		logln("Sending gene trees and species tree to Dsuite for analysis.");
+		logln("Sending VCF file and species tree to Dsuite for analysis.");
 		showSupportDirectory();
 		thread = new DsuiteThread(this, scriptPath);
 		thread.start(); 
@@ -333,7 +333,6 @@ class DsuiteThread extends Thread {
 
 	public void run(){
 		int result = ShellScriptUtil.executeScriptInShell("zsh", scriptPath);
-		//Debugg.errln("@@@@ RAN " + result);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

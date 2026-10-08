@@ -21,6 +21,7 @@ public class TreeNodeMatcher {
 
 	double[] bestCorrespondence;
 	int[] nodeCorrespondences;
+	double[][] nodeCorrespondencesScaled;
 	boolean[][] seekingCladeMembership;
 	boolean[][] targetCladeMembership;
 	int[][] nodeCorrespondenceCandidates;
@@ -34,6 +35,15 @@ public class TreeNodeMatcher {
 		resettargetTreeStorage( targetTree.getNumNodeSpaces(), targetTree.getTaxa().getNumTaxa());
 		countTargetCladeMembership((MesquiteTree)targetTree, drawnRoot);
 	}
+	
+	public double[][] getNodeCorrespondencesToTargetTree(MesquiteTree seekingTree, int drawnRoot){
+		Taxa taxa = seekingTree.getTaxa();
+		resetSeekingTreeStorage( seekingTree.getNumNodeSpaces(), taxa.getNumTaxa());
+		findCandidateCorrespondingNodes( seekingTree, seekingTree.getRoot(), (MesquiteTree)targetTree, drawnRoot);
+		findCorrespondingNodes( seekingTree, seekingTree.getRoot(), (MesquiteTree)targetTree, drawnRoot);
+		return nodeCorrespondencesScaled;
+	}
+	
 	
 	public int[] getNodesCorrespondingToTargetTree(MesquiteTree seekingTree, int drawnRoot){
 		Taxa taxa = seekingTree.getTaxa();

@@ -13,15 +13,21 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
 package mesquite.soga.lib;
 
+import mesquite.lib.Bits;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.characters.CharactersGroup;
 
 
 /* ======================================================================== */
-/** This class contains a matrix and a group of characters, initially for use in gene support */
-public class MatrixAndGroup  {
+/** This class contains a matrix and a Bits representing list of characters, initially for use in gene support */
+public class MatrixAndBits  {
 	public CharacterData data;
-	public CharactersGroup group;
+	public Bits charsToInclude;
+	
+	public MatrixAndBits(CharacterData data, Bits charsToInclude){
+	this.data = data;
+	this.charsToInclude = charsToInclude;
+	}
 
 }
 

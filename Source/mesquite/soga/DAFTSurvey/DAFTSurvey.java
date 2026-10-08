@@ -79,6 +79,8 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+
 		addMenuItem( "-", null);
 		addMenuItem( "Close DAFT Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
@@ -199,6 +201,9 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 			operator.refresh();
 		}
 
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
+		}
 		else if (checker.compare(this.getClass(), "Returns the DAFT runner module", null, commandName, "getRunner")) {
 			return daftRunner;
 		}

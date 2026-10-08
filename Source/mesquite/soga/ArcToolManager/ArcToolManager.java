@@ -155,11 +155,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	public ArcToolOperator(ArcToolManager ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		outgroupNR = NameReference.getNameReference("IntrTestOutgr");
-		excludeNR = NameReference.getNameReference("IntrTestExcl");
-		hiddenNR = NameReference.getNameReference("IntrTestHid");
-		focalCladeNR = NameReference.getNameReference("IntrTestFocClade");
-		focalTipNR = NameReference.getNameReference("IntrTestFocTip");
+		outgroupNR = ArcUtils.outgroupNR; excludeNR = ArcUtils.excludeNR; hiddenNR = ArcUtils.hiddenNR; focalCladeNR = ArcUtils.focalCladeNR; focalTipNR = ArcUtils.focalTipNR;
 		focusCladeTool = new TreeTool(this, "Introgression Survey: Focus on Clade", ownerModule.getPath(), "focalClade.gif", 1,1,"Focus on clade in introgression signal survey", "This tool sets the focal clade of introgression signal survey.");
 		focusCladeTool.setTouchedCommand(new MesquiteCommand("toggleFocusClade",  this));
 		focusCladeTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffClade",  this));

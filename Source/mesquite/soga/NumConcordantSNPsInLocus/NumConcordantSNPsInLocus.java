@@ -60,7 +60,7 @@ public class NumConcordantSNPsInLocus extends NumCharsInformativeConcordant impl
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Number of Concordant SNPs in a Gene";
+		return "Num. SNPs in Gene (Matrices) Concordant with Tree";
 	}
 
 	/*.................................................................................................................*/

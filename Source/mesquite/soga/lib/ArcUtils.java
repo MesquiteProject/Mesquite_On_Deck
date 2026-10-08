@@ -138,7 +138,11 @@ public class ArcUtils {
 	}
 
 	/*.................................................................................................................*/
-	static NameReference outgroupNR = NameReference.getNameReference("IntrTestOutgr");
+	public static NameReference outgroupNR = NameReference.getNameReference("IntrTestOutgr");
+	public static NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
+	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
+	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
+	public static NameReference focalTipNR= NameReference.getNameReference("IntrTestFocTip");
 
 	public static int findOutgroupNode(MesquiteTree tree, int node) {
 		if (tree.nodeIsTerminal(node) && isDesignatedNode(tree, node, outgroupNR))

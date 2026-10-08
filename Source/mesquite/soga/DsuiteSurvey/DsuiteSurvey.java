@@ -97,6 +97,8 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", makeCommand("recalculate", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+
 		addMenuItem("-", null);
 		addMenuItem("Close Dsuite Survey", makeCommand("close", this));
 
@@ -198,6 +200,9 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 			suppressed = false;
 			operator.doCalcs();
 			operator.refresh();
+		}
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
 		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "getOperator")) {
 			return operator;

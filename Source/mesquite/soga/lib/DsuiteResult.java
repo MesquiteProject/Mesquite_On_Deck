@@ -58,7 +58,6 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 				p1 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[0]), true, false);
 				p2 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[1]), true, false);
 				p3 = taxa.whichTaxonNumber(StringMatcher.simplificationMatcher, parser.getFirstToken(row[2]), true, false);
-				Debugg.errln(" p1 " + p1 +" p2 " + p2 + " p3 " + p3); 
 			}
 			this.outgroup = outgroup;
 			Dstatistic = MesquiteDouble.fromString(row[3]);
