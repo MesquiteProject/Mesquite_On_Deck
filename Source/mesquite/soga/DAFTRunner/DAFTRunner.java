@@ -26,6 +26,7 @@ import mesquite.lib.duties.TreeSource;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
+import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
@@ -305,7 +306,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 
 	NameReference labelNR = NameReference.getNameReference("label");
 	int findNodeWithLabel(MesquiteTree tree, int node, long label){
-		long labelHere = 	tree.getAssociatedLong(labelNR, node);
+		long labelHere =  tree.getAssociatedLong(labelNR, node);
 		if (labelHere == label)
 			return node;
 
@@ -322,27 +323,41 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		for (int i = 0; i<tempResults.length && result == null; i++){
 			DAFTResult iResult = tempResults[i];
 			if (!directional){
-				if ((iResult.focalL == focalLineage && iResult.testL == testLineage) || (iResult.focalL == testLineage && iResult.testL == focalLineage))
+				if ((iResult.focalLDAFT == focalLineage && iResult.testLDAFT == testLineage) || (iResult.focalLDAFT == testLineage && iResult.testLDAFT == focalLineage))
 					result = iResult;
 			}
-			if (iResult.focalL == focalLineage && iResult.testL == testLineage)
+			if (iResult.focalLDAFT == focalLineage && iResult.testLDAFT == testLineage)
 				result = iResult;
 		}
 		return result;
 	}
+	
+
 	/* ============================================================= */
-	boolean recordTreeAndDirections(MesquiteTree spT, MesquiteTree spTWL, int testLineage, int focalLineage, int receiver, int donor, boolean directional, DAFTResult[] tempResults, int whereFrom){
+	boolean recordTreeAndDirections(MesquiteTree spT, MesquiteTree spTWL, int[] mapDAFTSpTreeToSpeciesTree, int testLineage, int focalLineage, int receiver, int donor, boolean directional, DAFTResult[] tempResults, int whereFrom){
 		DAFTResult result = findResult(testLineage, focalLineage, directional, tempResults);
 		if (result == null){
 			Debugg.errln("NOT FOUND: test " + testLineage + " focal " + focalLineage + " (" + whereFrom + ")");
 			return false;
 		}
-		result.focal = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), focalLineage)));
-		result.test = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), testLineage)));
-		result.uncle = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), result.uncleL)));
-		result.sibling = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), result.siblingL)));
-		result.receiverNode = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), receiver)));
-		result.donorNode = spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), donor)));
+		result.focalLDAFT = focalLineage; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), focalLineage)));
+		result.testLDAFT = testLineage; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), testLineage)));
+	
+		int focalLineageNode = findNodeWithLabel(spTWL, spTWL.getRoot(), focalLineage);
+		int testLineageNode = findNodeWithLabel(spTWL, spTWL.getRoot(), testLineage);
+		int uncleLDAFTNode = findNodeWithLabel(spTWL, spTWL.getRoot(), result.uncleLDAFT);
+		int siblingLDAFTNode = findNodeWithLabel(spTWL, spTWL.getRoot(), result.siblingLDAFT);
+		int receiverNode = findNodeWithLabel(spTWL, spTWL.getRoot(), receiver);
+		int donorNode = findNodeWithLabel(spTWL, spTWL.getRoot(), donor);
+		result.focal = mapDAFTSpTreeToSpeciesTree[focalLineageNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), focalLineage)));
+		result.test = mapDAFTSpTreeToSpeciesTree[testLineageNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), testLineage)));
+		Debugg.err("focalLineage " + focalLineage + " testLineage " + testLineage);
+		Debugg.err(" ## focalLineageNode " + focalLineageNode + " testLineageNode " + testLineage);
+		Debugg.errln("##  result.focal " + result.focal + " result.test " + result.test);
+		result.uncle = mapDAFTSpTreeToSpeciesTree[uncleLDAFTNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), result.uncleL)));
+		result.sibling = mapDAFTSpTreeToSpeciesTree[siblingLDAFTNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), result.siblingL)));
+		result.receiverNode = mapDAFTSpTreeToSpeciesTree[receiverNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), receiver)));
+		result.donorNode = mapDAFTSpTreeToSpeciesTree[donorNode]; //spT.findCladeWithTaxa(spT.getRoot(), spTWL.getTerminalTaxa(findNodeWithLabel(spTWL, spTWL.getRoot(), donor)));
 		if (result.receiverNode<0 || result.donorNode<0)
 			Debugg.errln("rec  result.receiverNode " + result.receiverNode + " result.donorNode " + result.donorNode + " === " + StringArray.toString(result.originalRow));
 		result.whereFrom = whereFrom;
@@ -382,13 +397,18 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 			MesquiteTree speciesTreeWithLabels = new MesquiteTree(taxa, spTDescr, true);
 			Vector resultsVector = new Vector();
 
+	//		int[] mapSpTreeToDAFTSpeciesTree = TreeUtil.getNodeCorrespondenceWithOther (speciesTree, speciesTreeWithLabels);
+			int[] mapDAFTSpTreeToSpeciesTree = TreeUtil.getNodeCorrespondenceWithOther (speciesTreeWithLabels, speciesTree);
+			Debugg.errln("map " + IntegerArray.toString(mapDAFTSpTreeToSpeciesTree));
 			int currentFocal = -1;
 			for (int i = 1; i<daftSigResults.length; i++){
 				int result = DAFTResult.checkLine(daftSigResults[i]);	//-3 blank -2 interstitial -1 result line; otherwise focal lineage line and return focal lineage label
 				if (result == -1){// a result line!
 					DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
-					if (dR.hasSignalOKUnconfirmed())
+					if (dR.hasSignalOKUnconfirmed()) {
+						Debugg.errln("result " + dR);
 						resultsVector.addElement(dR);
+					}
 				}
 				else if (result >=0)// a focal lineage line!
 					currentFocal = result;
@@ -416,7 +436,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 				if (result == -1){// a result line!
 					DAFTResult dR = new DAFTResult(daftSigResults[i], currentFocal);
 					//Instead of adding this to a vector as done with the uncorrected, find the comparable result and add the Z score
-					DAFTResult previousResult = findResult(dR.testL, dR.focalL, false, tempResults);
+					DAFTResult previousResult = findResult(dR.testLDAFT, dR.focalLDAFT, false, tempResults);
 					if (previousResult != null){
 						previousResult.zUncleCorrected = dR.zUncle;
 						previousResult.zSiblingCorrected = dR.zSibling;
@@ -448,7 +468,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 						int focalLineage = MesquiteInteger.fromString(parser);
 						int numNNI = MesquiteInteger.fromString(parser);
 						if (numNNI == 1 && MesquiteInteger.isCombinable(testLineage) && MesquiteInteger.isCombinable(focalLineage)) //Here do only the NNI = 1; others done in Inferred relations
-							recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, testLineage, focalLineage, false, tempResults, 0);
+							recordTreeAndDirections(speciesTree, speciesTreeWithLabels, mapDAFTSpTreeToSpeciesTree, testLineage, focalLineage, testLineage, focalLineage, false, tempResults, 0);
 						i++;
 						if (i<daftDirectionResults.length)
 							line = daftDirectionResults[i];
@@ -466,7 +486,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 						int donor = MesquiteInteger.fromString(tokens[9]);
 						boolean directional = !(tokens.length>10 && !StringUtil.blank(tokens[10]) && tokens[10].startsWith("("));
 						if (MesquiteInteger.isCombinable(testLineage) && MesquiteInteger.isCombinable(focalLineage))
-							recordTreeAndDirections(speciesTree, speciesTreeWithLabels, testLineage, focalLineage, receiver, donor, directional, tempResults, 1);
+							recordTreeAndDirections(speciesTree, speciesTreeWithLabels, mapDAFTSpTreeToSpeciesTree, testLineage, focalLineage, receiver, donor, directional, tempResults, 1);
 						i++;
 						if (i<daftDirectionResults.length)
 							line = daftDirectionResults[i];

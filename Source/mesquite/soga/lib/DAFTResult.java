@@ -13,18 +13,19 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
-import mesquite.lib.Debugg;
-import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
-import mesquite.lib.StringArray;
-import mesquite.lib.StringUtil;
 
 /*====================================*/
 public class DAFTResult {
+	//These have suffix DAFT to indicate they are in DAFT's numbering scheme
+//	public int focalDAFT, testDAFT, uncleDAFT, siblingDAFT;
+	public int focalLDAFT, testLDAFT, uncleLDAFT, siblingLDAFT;
+	
+	//In Mesquite's node and taxon numbering
 	public int focal, test, uncle, sibling;
-	public int focalL, testL, uncleL, siblingL;
 	public int donorNode, receiverNode;
+	
 	public double zUncle, zSibling;
 	public double zUncleCorrected, zSiblingCorrected;
 	public boolean directional = false;
@@ -41,16 +42,16 @@ public class DAFTResult {
 	"Evidence of unsampled introgression."};
 
 	public DAFTResult(String[] row, int focal){
-		this.focalL = focal;
+		this.focalLDAFT = focal;
 		originalRow = row;
 		String testPart = row[0];
 		int NNI_Sp = MesquiteInteger.fromFirstToken(testPart, pos);
-		testL = MesquiteInteger.fromString(testPart, pos);
+		testLDAFT = MesquiteInteger.fromString(testPart, pos);
 		int Test_count = MesquiteInteger.fromString(testPart, pos);
 		String unclePart = row[5];
 		int comparison_uncle = MesquiteInteger.fromFirstToken(unclePart, pos);
 		if (MesquiteInteger.isCombinable(comparison_uncle)){
-			uncleL = comparison_uncle;
+			uncleLDAFT = comparison_uncle;
 			int uncle_count = MesquiteInteger.fromString(unclePart, pos);
 			double zU = MesquiteDouble.fromString(unclePart, pos);
 			if (MesquiteDouble.isCombinable(zU ))
@@ -59,7 +60,7 @@ public class DAFTResult {
 		String siblingPart = row[10];
 		int comparison_sibling = MesquiteInteger.fromFirstToken(siblingPart, pos);
 		if (MesquiteInteger.isCombinable(comparison_sibling)){
-			siblingL = comparison_sibling;
+			siblingLDAFT = comparison_sibling;
 			int sibling_count = MesquiteInteger.fromString(siblingPart, pos);
 			double zS = MesquiteDouble.fromString(siblingPart, pos);
 			if (MesquiteDouble.isCombinable(zS ))
@@ -103,10 +104,11 @@ public class DAFTResult {
 	}
 	public String toString(){
 		String s = "DAFT result ";
-		s += "\tfocal\t" + focal+ "\ttest\t" + test+ "\tunc\t" + uncle+ "\tsib\t" + sibling;
-		s += "\tdonor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tdirectional\t" + directional;
+		s += "\t[Mesquite taxa:] focal\t" + focal+ "\ttest\t" + test+ "\tunc\t" + uncle+ "\tsib\t" + sibling;
+		s += "\t[Mesquite node numbers:] donor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tdirectional\t" + directional;
 		s += "\tzUncle\t" + zUncle+ "\tzSibling\t" + zSibling;
-		s += "\tfocalL\t" + focalL+ "\ttestL\t" + testL+ "\tuncL\t" + uncleL+ "\tsibL\t" + siblingL;
+	//	s += "\t[DAFT taxa:] focal\t" + focalDAFT+ "\ttest\t" + testDAFT+ "\tunc\t" + uncleDAFT+ "\tsib\t" + siblingDAFT;
+		s += "\t[DAFT node labels]focalL\t" + focalLDAFT+ "\ttestL\t" + testLDAFT+ "\tuncL\t" + uncleLDAFT+ "\tsibL\t" + siblingLDAFT;
 		return s;
 	}
 }
