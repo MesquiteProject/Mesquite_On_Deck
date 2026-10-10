@@ -13,28 +13,29 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.StringArray;
 
 /*====================================*/
 public class DAFTResult {
 	//These have suffix DAFT to indicate they are in DAFT's numbering scheme
-//	public int focalDAFT, testDAFT, uncleDAFT, siblingDAFT;
-	public int focalLDAFT, testLDAFT, uncleLDAFT, siblingLDAFT;
-	
+	public int focalLDAFT=-1, testLDAFT = -1, uncleLDAFT = -1, siblingLDAFT = -1;
+
 	//In Mesquite's node and taxon numbering
 	public int focal, test, uncle, sibling;
 	public int donorNode, receiverNode;
-	
+
 	public double zUncle, zSibling;
 	public double zUncleCorrected, zSiblingCorrected;
-	public boolean directional = false;
-//	public boolean directionalCorrected = false;
+	public int conclusion = -1;
+
 	public boolean confirmed = false;
 	public boolean confirmedCorrected = false;
 	static MesquiteInteger pos = new MesquiteInteger(0);
 	public String[] originalRow;
-	public int whereFrom = -1;
+	public int numNNI = -1;
 
 	public static String[] conclusionStrings = new String[]{"No evidence of introgression",
 			"Evidence of sampled introgression, possibly involving inflow.",
@@ -43,16 +44,18 @@ public class DAFTResult {
 
 	public DAFTResult(String[] row, int focal){
 		this.focalLDAFT = focal;
+		//	Debugg.errln("FOCAL " + focal + StringArray.toString(row));
 		originalRow = row;
+		id = idCount++;
 		String testPart = row[0];
-		int NNI_Sp = MesquiteInteger.fromFirstToken(testPart, pos);
+		MesquiteInteger.fromFirstToken(testPart, pos); //NNI sp
 		testLDAFT = MesquiteInteger.fromString(testPart, pos);
-		int Test_count = MesquiteInteger.fromString(testPart, pos);
+		MesquiteInteger.fromString(testPart, pos); //test count
 		String unclePart = row[5];
 		int comparison_uncle = MesquiteInteger.fromFirstToken(unclePart, pos);
 		if (MesquiteInteger.isCombinable(comparison_uncle)){
 			uncleLDAFT = comparison_uncle;
-			int uncle_count = MesquiteInteger.fromString(unclePart, pos);
+			MesquiteInteger.fromString(unclePart, pos); //uncle count
 			double zU = MesquiteDouble.fromString(unclePart, pos);
 			if (MesquiteDouble.isCombinable(zU ))
 				zUncle = zU;
@@ -61,7 +64,7 @@ public class DAFTResult {
 		int comparison_sibling = MesquiteInteger.fromFirstToken(siblingPart, pos);
 		if (MesquiteInteger.isCombinable(comparison_sibling)){
 			siblingLDAFT = comparison_sibling;
-			int sibling_count = MesquiteInteger.fromString(siblingPart, pos);
+			MesquiteInteger.fromString(siblingPart, pos); //sibling count
 			double zS = MesquiteDouble.fromString(siblingPart, pos);
 			if (MesquiteDouble.isCombinable(zS ))
 				zSibling = zS;
@@ -69,7 +72,12 @@ public class DAFTResult {
 		zUncleCorrected = MesquiteDouble.unassigned;  //to be set later
 		zSiblingCorrected = MesquiteDouble.unassigned;
 	}
-	
+
+	static int idCount = 0;
+	int id = -1;
+	public int getID(){
+		return id;
+	}
 	//-3 blank -2 interstitial -1 result line; otherwise focal lineage line and return focal lineage label
 	public static int checkLine(String[] row){
 		if (row.length == 0)
@@ -96,6 +104,7 @@ public class DAFTResult {
 		return (MesquiteDouble.isCombinable(minZuncle)&& minZuncle< Zcutoff) || (MesquiteDouble.isCombinable(minZsibling)&& minZsibling< Zcutoff);
 	}
 	public boolean hasSignal(){
+		if (confirmed != confirmedCorrected) Debugg.errln("ccc " + focalLDAFT + " " + testLDAFT + " " + getID());
 		return confirmed && confirmedCorrected && (hasSignalOKUnconfirmed());
 	}
 	int getTaxonNumber(String s){
@@ -105,9 +114,9 @@ public class DAFTResult {
 	public String toString(){
 		String s = "DAFT result ";
 		s += "\t[Mesquite taxa:] focal\t" + focal+ "\ttest\t" + test+ "\tunc\t" + uncle+ "\tsib\t" + sibling;
-		s += "\t[Mesquite node numbers:] donor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tdirectional\t" + directional;
+		s += "\t[Mesquite node numbers:] donor\t" + donorNode+ "\treceiver\t" + receiverNode + "\tconclusion\t" + conclusion;
 		s += "\tzUncle\t" + zUncle+ "\tzSibling\t" + zSibling;
-	//	s += "\t[DAFT taxa:] focal\t" + focalDAFT+ "\ttest\t" + testDAFT+ "\tunc\t" + uncleDAFT+ "\tsib\t" + siblingDAFT;
+		//	s += "\t[DAFT taxa:] focal\t" + focalDAFT+ "\ttest\t" + testDAFT+ "\tunc\t" + uncleDAFT+ "\tsib\t" + siblingDAFT;
 		s += "\t[DAFT node labels]focalL\t" + focalLDAFT+ "\ttestL\t" + testLDAFT+ "\tuncL\t" + uncleLDAFT+ "\tsibL\t" + siblingLDAFT;
 		return s;
 	}
