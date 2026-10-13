@@ -47,15 +47,15 @@ import mesquite.lists.lib.CharMatricesListUtilityPrimary;
 public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary {
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Tree Inference from Matrix Bootstrapping";
+		return "Locus Bootstrapping Tree Inference";
 	}
 	/*.................................................................................................................*/
 	public String getNameForMenuItem() {
-		return "Tree Inference from Matrix Bootstrapping...";
+		return "Locus Bootstrapping Tree Inference...";
 	}
 
 	public String getExplanation() {
-		return "Infers trees for a single matrix representing the concatenation of selected matrices." ;
+		return "Does bootstrapping at the locus level, i.e. assuming that each matrix is a locus, then in each replicate, loci are resampled to produce a concatenated from which a tree is inferred." ;
 	}
 	TreeSearcherFromMatrix inferenceTask;
 	MatrixSourceCoord matrixSourceTask;
@@ -140,6 +140,7 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 			}
 		}
 		inferenceTask.initialize(taxa);
+		inferenceTask.setMultipleMatrixMode(true);
 		TreeInferer inferer = inferenceTask.getTreeInferer();
 		if (inferer!= null){
 			inferer.setAlwaysPrepareForAnyMatrices(true);
@@ -150,19 +151,30 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 		Vector v = pauseAllPausables();
 
 		long startTime = System.currentTimeMillis();
-		int count = 0;
+		int replicatesDone = 0;
 		int numFailed =0;
 		String stringFailed = "";
 		RandomBetween rnd = new RandomBetween(System.currentTimeMillis());
-		int replicates = 10;
+		int replicates = MesquiteInteger.queryInteger(containerOfModule(), "Number of bootstrap replicates", "Number of bootstrap replicates", 100, 1, 10000, true);
+		if (!MesquiteInteger.isCombinable(replicates))
+			return false;
+			
+		ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"Locus bootstrapping", "", replicates, true);
+		progIndicator.start();
+		boolean stopped = false;
+		progIndicator.toFront();
+		
+		
+		//===DONG THE REPLICATES =============================================
 		boolean success = true;
-		for (int replicate = 0; replicate<replicates && success; replicate++){
-			Debugg.errln("rep " + replicate);
+		for (int replicate = 0; replicate<replicates && success && !stopped; replicate++){
 			CharacterData concatenation = null;
-			for (int im = 0; im < datas.size() && success; im++){
+			//DOES DATA NEED TO BE RELEASED FROM FILE?
+			progIndicator.setText("Resampling loci (matrices) to produce concatenated matrix for replicate " + (replicatesDone+1));
+			for (int im = 0; im < datas.size() && success && !stopped; im++){
 				int gumball = rnd.randomIntBetween(0, datas.size()-1);
 				CharacterData data = (CharacterData)datas.elementAt(gumball);
-				Debugg.err(" " + gumball);
+				progIndicator.setSecondaryMessage("Adding resampled matrix # " + (im+1));
 				if (concatenation == null){
 					concatenation = data.cloneData();
 					concatenation.setProject(getProject());
@@ -170,10 +182,11 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 				else
 					success = concatenation.concatenate(data, false, true, false); 
 			}
-			Debugg.errln(" ");
-			if (success){
+			progIndicator.setSecondaryMessage("");
+			if (success && !stopped){
 				currentMatrix = concatenation.getMCharactersDistribution();
 				logln("Inferring trees from matrix concatenated from  " + datas.size() + " matrices (total number of characters: " + currentMatrix.getNumChars() + ")"); 
+				progIndicator.setText("Inferring tree for replicate " + (replicatesDone+1));
 				MesquiteThread.setHintToSuppressProgressIndicatorCurrentThread(true);
 				TreeInferer inf2 = inferenceTask.getTreeInferer();
 				int result = inferenceTask.fillTreeBlock(bootstrapTrees);
@@ -186,14 +199,25 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 					logln("Error in tree inference! Tree inference will be stopped."); 
 					success = false;
 				}
+				else {
+					replicatesDone++;
+					progIndicator.setText("Completed " + replicatesDone + " of " + replicates + " locus bootstrapping replicates");
+					progIndicator.setCurrentValue(replicatesDone);
+				}
 			}
-			Debugg.errln("trees so far " + bootstrapTrees.size());
-	}
-		Debugg.errln("$$$$$$$SUCCESS? " + success);
+			if (progIndicator.isAborted())
+				stopped=true;
+			concatenation.dispose();
+		}
+		//===============================================================
+		
+		if (stopped){
+			logln("Matrix bootstrapping stopped after " + replicatesDone + " replicates."); 
+		}
 		if (success) {
 			if (System.currentTimeMillis()- startTime>100000)
 				MesquiteMessage.beep();
-			bootstrapTrees.setName("Trees from matrix concatenated (" + inferenceTask.getName() + ")");
+			bootstrapTrees.setName("Trees from matrix bootstrapping (" + inferenceTask.getName() + ")");
 			String annot = bootstrapTrees.getAnnotation();
 			bootstrapTrees.setAnnotation(annot, false);
 			bootstrapTrees.addToFile(getProject().getHomeFile(), getProject(), findElementManager(Tree.class));
