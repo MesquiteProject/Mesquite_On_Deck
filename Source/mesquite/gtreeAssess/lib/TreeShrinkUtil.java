@@ -97,6 +97,12 @@ public class TreeShrinkUtil {
 			StringBuffer shellScript = new StringBuffer(1000);
 			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
 			//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
+			
+			/* Report from Wayne: (1) treeShrinkPath confusion. 
+			 * (2) when I changed the below to just run_treeshrink.py, it couldnt' seem to find the output files
+			 * (3) suggestion: before harvesting the results, check if the expected output exists and tell user if not (currently pumps stack trace of exception
+			 * 
+			*/
 			shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
 

@@ -211,6 +211,8 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 		}
 		//===============================================================
 		
+		progIndicator.goAway();
+		progIndicator = null;
 		if (stopped){
 			logln("Matrix bootstrapping stopped after " + replicatesDone + " replicates."); 
 		}
