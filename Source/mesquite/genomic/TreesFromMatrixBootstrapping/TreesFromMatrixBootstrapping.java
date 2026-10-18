@@ -164,7 +164,8 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 		boolean stopped = false;
 		progIndicator.toFront();
 		
-		
+		MesquiteThread.setThreadMaxLogLevel(MesquiteMessage.HIGH_PRIORITY);
+
 		//===DONG THE REPLICATES =============================================
 		boolean success = true;
 		for (int replicate = 0; replicate<replicates && success && !stopped; replicate++){
@@ -209,6 +210,7 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 				stopped=true;
 			concatenation.dispose();
 		}
+		MesquiteThread.releaseThreadMaxLogLevel();
 		//===============================================================
 		
 		progIndicator.goAway();
