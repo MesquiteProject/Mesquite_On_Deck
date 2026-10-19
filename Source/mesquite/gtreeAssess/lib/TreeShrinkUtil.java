@@ -103,7 +103,8 @@ public class TreeShrinkUtil {
 			 * (3) suggestion: before harvesting the results, check if the expected output exists and tell user if not (currently pumps stack trace of exception
 			 * 
 			*/
-			shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+			//shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+			shellScript.append("run_treeshrink.py "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
 			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
 
 			String scriptPath = directoryPath +MesquiteFile.fileSeparator +"treeShrinkScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
@@ -114,7 +115,7 @@ public class TreeShrinkUtil {
 			if (ownerModule instanceof ProcessWatcher)
 				pw=(ProcessWatcher)ownerModule;
 			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "Tree Shrink", outputFilePaths, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
-			success = scriptRunner.executeInShell();
+			success = scriptRunner.executeInShell(true);
 			if (success)
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 		} else {
@@ -125,6 +126,7 @@ public class TreeShrinkUtil {
 				treeShrinkOptions +=  " -s  \'" + kScaling+"\'";
 
 			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, treeShrinkPath, treeShrinkOptions,"Tree Shrink", null, null, null, true, true, true, false);
+//			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, treeShrinkPath, treeShrinkOptions,"Tree Shrink", null, null, null, true, true, true, false);
 			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
 			success = externalProcessManager.executeInShell();
 			if (success) {
