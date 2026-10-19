@@ -118,6 +118,7 @@ public class TreeShrinkUtil {
 			success = scriptRunner.executeInShell(true);
 			if (success)
 				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
+			
 		} else {
 			String treeShrinkOptions = "-t "+ treeFileName + " -O " + outputFilePrefix + " -q " + MesquiteDouble.toString(alpha);
 			if (kValue>0)
@@ -140,7 +141,9 @@ public class TreeShrinkUtil {
 		if (success) {
 			String output = MesquiteFile.getFileContentsAsString(outputFilePath);
 			if (progressIndicator.isAborted())
-				ownerModule.logln("Stopped by user\n");
+				ownerModule.logln("TreeShrink analysis stopped by user\n");
+			else 
+				ownerModule.logln("TreeShrink analysis completed");
 			progressIndicator.goAway();
 			return output;
 		}
