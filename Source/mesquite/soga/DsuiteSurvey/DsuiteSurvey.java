@@ -89,7 +89,7 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 			return sorry(getName() + " couldn't start because DsuiteRunner not successfully started.");
 		}
 		//SEE AB5BySNPs for managing character source
-		characterSourceTask = (MatrixSourceCoord) hireCompatibleEmployee(MatrixSourceCoord.class, DNAState.class, "Source of characters (for Dsuite)");
+		characterSourceTask = (MatrixSourceCoord) hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
 		if (characterSourceTask == null) {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
@@ -177,6 +177,7 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
+		temp.addLine("getMatrixSource", characterSourceTask);
 		temp.addLine("pThreshold " + pThreshold);
 		temp.addLine("alarmToCalculate " + alarmToShow);
 		if (operator != null) {
@@ -206,6 +207,9 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "getOperator")) {
 			return operator;
+		}
+		else if (checker.compare(this.getClass(), "Gets the matrix source task", null, commandName, "getMatrixSource")) {
+			return characterSourceTask;
 		}
 
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {

@@ -16,7 +16,10 @@ package mesquite.soga.IQTREEConcordanceAnalysis;
 
 
 import java.awt.Button;
+
 import java.awt.Checkbox;
+import java.awt.Color;
+import java.awt.Graphics;
 import java.awt.Label;
 import java.awt.Panel;
 import java.awt.event.ActionEvent;
@@ -25,29 +28,57 @@ import java.util.Random;
 
 import javax.swing.JLabel;
 
+import org.apache.commons.math3.stat.inference.ChiSquareTest;
+
 import mesquite.categ.lib.DNAData;
-import mesquite.externalCommunication.lib.AppChooser;
 import mesquite.lib.*;
-import mesquite.lib.duties.TreeWindowAssistantA;
-import mesquite.lib.duties.TreeWindowAssistantSGA;
-import mesquite.lib.duties.TreesManager;
+import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeUtil;
+import mesquite.lib.tree.TreeDisplay;
+import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.soga.lib.IQTREEUtils;
-import mesquite.zephyr.lib.ZephyrUtil;
+import mesquite.lib.ui.GraphicsUtil;
+import mesquite.lib.ui.MesquiteColorTable;
+import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
+import mesquite.soga.ShowConcordanceFactorsIQTREE.ShowConcordanceFactorsIQTREE;
+import mesquite.soga.lib.IQTConcordanceResult;
 
 /* ======================================================================== */
-public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA implements ActionListener {  
+public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA {  
+	IQTREEConcordanceRunner concordanceRunner;
+	// OPTIONS OF WHAT TO SHOW
+	static int SHOWsCF = 0;
+	static int SHOWgCF = 1;
+	static int SHOWgDF = 2;
+	StringArray showOptions;
+	int whatToShow = 0;
+	MesquiteString optionShown = new MesquiteString();
+
+	double contrastPower = 2.0;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		loadPreferences();
 
+		if (concordanceRunner == null)
+			concordanceRunner = (IQTREEConcordanceRunner)hireNamedEmployee(IQTREEConcordanceRunner.class, "#IQTREEConcordanceRunner");
+
+		if (concordanceRunner == null) {
+			return sorry(getName() + " couldn't start.");
+		}
+		makeMenu("IQ-TREE_Concordance");
+		addMenuItem( "Calculate", makeCommand("calculate",  this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+
+		addMenuItem( "-", null);
+		addMenuItem( "Close IQ-TREE Concordance", makeCommand("close", this));
+		addMenuItem( "-", null);
 		return true;
 	}
-
 
 	/*.................................................................................................................*/
 	public String getName() {
@@ -58,232 +89,264 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA implements
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Uses the current tree in the tree window, a block of gene trees, and a concatenated matrix to do an IQ-TREE concordance analysis";
+		return "Does an IQ-TREE concordance analysis and displays the results";
+	}
+	/* ................................................................................................................. */
+	public void endJob() {
+		if (operator != null) operator.turnOff();
+		super.endJob();
+	}
+
+	ConcordanceExtra operator;
+	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
+		operator = new ConcordanceExtra(this, treeDisplay);
+		return operator;
 	}
 	/*.................................................................................................................*/
-	TreeVector geneTrees = null;
-	DNAData data = null;
 	Taxa taxa = null;
 	Tree speciesTree = null;
-	boolean singleGeneTreeBlock = false;
 	boolean singleMatrix = false;
-
+	IQTConcordanceResult[] results;
 	public void setTree(Tree tree) {
+		Debugg.errln("setTree module " + tree.numberOfTerminalsInClade(tree.getRoot()));
+		
+		/*if (results != null)
+			for (int i = 0; i<results.length; i++){
+				if (results[i] != null)
+					Debugg.errln("node " + i + " " + results[i]);
+			}
+*/
+	}
+	
+	void doCalcs(Tree tree){
 		speciesTree = tree;
 		taxa = speciesTree.getTaxa();
-		if (getProject().getNumberTreeVectors(taxa) == 0){
-			alert("Sorry, there is no block of trees to use as gene trees.");
-		}
-		else if (getProject().getNumberCharMatricesVisible(taxa, DNAData.class) == 0){
-			alert("Sorry, there is no concatenated matrix available.");
-		}
-		else {
-			if (getProject().getNumberTreeVectors(taxa) == 1){
-				geneTrees = getProject().getTreesByNumber(taxa, 0);
-				singleGeneTreeBlock = true;
-			}
-			if (getProject().getNumberCharMatricesVisible(taxa, DNAData.class) == 1){
-				data = (DNAData)getProject().getCharacterMatrixVisible(taxa, 0, DNAData.class);
-				singleMatrix = true;
-			}
-			boolean success = queryOptions();
-			if (success)
-					doIQTCA(taxa, speciesTree, geneTrees, data, iqTreePath);
-		}
-		iQuit();
+		results = concordanceRunner.doIQTCA(speciesTree);
 	}
-
-	boolean useBuiltInIfAvailable = true;
-	String builtinVersion;
-	String iqTreePath = ""; 
-	String alternativeManualPath ="";
-	JLabel gtLabel, cmLabel;
-	public boolean queryOptions() {
-		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Options for IQ-TREE Concordance Analysis",buttonPressed); 
-		dialog.addLargeOrSmallTextLabel("This calls IQ-TREE to do a concordance analysis of gene trees with the current concatenated (\"species\") tree in the tree window.\n\n"
-				+"Gene trees and the concatenated matrix are indicated or can be chosen below.");
-
-		AppChooser appChooser = new AppChooser("IQ-TREE", "IQ-TREE", useBuiltInIfAvailable, alternativeManualPath);
-		appChooser.addToDialog(dialog);
-		dialog.addHorizontalLine(1);
-		dialog.addBlankLine();
-		dialog.addLabel("Concatenated tree: Current tree in the tree window", Label.LEFT);
-		dialog.addBlankLine();
-		String gtS = "Please hit button to select";
-		if (geneTrees != null)
-			gtS = "From tree block \"" + geneTrees.getName() +"\"";
-		gtLabel = dialog.addLabel("Gene Trees: " + gtS, Label.LEFT);
-		dialog.addBlankLine();
-		
-		String cmS = "Please hit button to select";
-		if (data != null)
-			cmS = data.getName();
-		cmLabel = dialog.addLabel("Concatenated matrix: " + cmS, Label.LEFT);
-		dialog.addBlankLine();
-		if (!singleGeneTreeBlock && !singleMatrix){
-			Button[] stylesButtons;
-			stylesButtons = dialog.addButtonRow("Gene Trees...", "Concat. Matrix...", null, this);
-			stylesButtons[0].addActionListener(this);
-			stylesButtons[0].setActionCommand("geneTrees");
-			stylesButtons[1].addActionListener(this);
-			stylesButtons[1].setActionCommand("matrix");
-		}
-		else if (!singleGeneTreeBlock){
-			Button styleButton = dialog.addButton("Gene Trees...");
-			styleButton.addActionListener(this);
-			styleButton.setActionCommand("geneTrees");
-		}
-		else if (!singleMatrix){
-			Button styleButton = dialog.addButton("Concat. Matrix...");
-			styleButton.addActionListener(this);
-			styleButton.setActionCommand("matrix");
-		}
-
-		dialog.addBlankLine();
-
-		dialog.completeAndShowDialog(true);
-		if (buttonPressed.getValue()==0)  {
-			iqTreePath = StringUtil.protectFilePath(appChooser.getPathToUse());
-			alternativeManualPath = appChooser.getManualPath(); //for preference writing
-			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
-			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
-			storePreferences();
-		}
-		dialog.dispose();
-		if (buttonPressed.getValue() == 0 && (geneTrees == null || data == null)) {
-			alert("You must select the block of gene trees and the matrix to be used");
-			return false;
-		}
-		return (buttonPressed.getValue()==0);
+	/* ................................................................................................................. */
+	public Snapshot getSnapshot(MesquiteFile file) {
+		Snapshot temp = new Snapshot();
+		temp.addLine("getRunner", concordanceRunner);
+		/*if (operator != null){
+			temp.addLine("getOperator");
+			temp.addLine("tell It");
+			Snapshot opSnap = operator.getSnapshot(file);
+			temp.incorporate(opSnap, true);
+			temp.addLine("endTell");
+		}*/
+		return temp;
 	}
-	
-	void resetLabels(){
-		String gtS = "Please hit button to select";
-		if (geneTrees != null)
-			gtS = "From tree block \"" + geneTrees.getName() +"\"";
-		gtLabel.setText("Gene Trees: " + gtS);
-		
-		String cmS = "Please hit button to select";
-		if (data != null)
-			cmS = data.getName();
-		cmLabel.setText("Concatenated matrix: " + cmS);
-	}
-	
-	public void actionPerformed(ActionEvent e) {
-		if (e.getActionCommand().equalsIgnoreCase("geneTrees"))
-			geneTrees = getProject().chooseTrees(containerOfModule(), taxa,"Choose gene trees for IQ-TREE concordance analysis");
-		else if (e.getActionCommand().equalsIgnoreCase("matrix"))
-			data = (DNAData)getProject().chooseData(containerOfModule(), taxa, DNAData.class, "Choose concatenated matrix for IQ-TREE concordance analysis");
-		resetLabels();
-	}
-
-	/*.................................................................................................................*/
-	public void doIQTCA(Taxa taxa, Tree speciesTree, TreeVector geneTrees, DNAData data, String iqTreePath){
-		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
-		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
-
-		//getting gene trees
-		int numGTrees = geneTrees.size();
-		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
-		for (int itr = 0; itr<numGTrees; itr++) {
-			MesquiteTree geneTree = (MesquiteTree)geneTrees.getTree(itr);
-			outputBuffer.append(geneTree.writeTreeByT0Names(true));
-			outputBuffer.append(";");
-			outputBuffer.append(StringUtil.lineEnding());
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
 		}
-		//write gene trees to file
-		String geneTreeFileName = unique+"genes.tre";
-		MesquiteFile.putFileContents(rootDir + geneTreeFileName, outputBuffer,false);
-
-		//write species tree to file
-		outputBuffer.setLength(0);
-		String speciesTreeFileName = unique+"species.tre";
-		outputBuffer.append(speciesTree.writeTreeByT0Names(true));
-		outputBuffer.append(";");
-		MesquiteFile.putFileContents(rootDir + speciesTreeFileName, outputBuffer,false);
-
-		//write matrix to file
-		String matrixFileName = unique+"matrix.nex";
-		ZephyrUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, data, true, true, false, false, false, false, false);
-
-		//building script
-		String scriptPath = rootDir + "iqtreeScript" + unique + ".bat";
-		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		script += iqTreePath + " -t " + rootDir + speciesTreeFileName +" --gcf " + geneTreeFileName + " -s " + matrixFileName +" --scf 100 --prefix out"+ unique;
-		script +=  " 2> " +unique + "IQTree.log" + "\n";
-		MesquiteFile.putFileContents(scriptPath, script, false);
-		//running script
-		logln("Sending information to IQ-TREE for concordance analysis.");
-		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
-		boolean success2 = false;
-		if (success){
-			logln("IQ-Tree finished; harvesting results.");
-			String outputPath = rootDir + "out" + unique + ".cf.branch";
-			if (!MesquiteFile.fileExists(outputPath) && !MesquiteTrunk.developmentMode) {
-				deleteSupportDirectory();
-			}
-			MesquiteFile outputFile = new MesquiteFile();
-			outputFile.setPath(outputPath);
-			success2 = false;
-			if (outputFile.openReading()) {
-				SimpleNamesTaxonNamer taxonNamer = new SimpleNamesTaxonNamer();
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, taxonNamer, "@newickDialect.IQTREE", "IQTREE");
-				outputFile.closeReading();
-				if (trees != null) {
-					MesquiteFile file = getProject().getHomeFile();
-					trees.addToFile(file,getProject(),(TreesManager)findElementManager(TreeVector.class));
-					String statsFileName = "out" + unique + ".cf.stat";
-					if (MesquiteFile.fileExists(rootDir + statsFileName)) {
-						MesquiteTree tree = (MesquiteTree)trees.getTree(0);
-						String[][] table = MesquiteFile.getTabDelimitedTextFile(rootDir + statsFileName, false, true);
-						if (table != null && table.length > 0){
-
-							IQTREEUtils.applyStats(tree, tree.getRoot(), table);
-
-							success2 = true;
-						}
-					}
-					if (!success2)
-						alert("The .stat file was not found. In order to read the IQ-TREE concordance analysis output properly, please read in the .branch file, and make sure the corresponding .stat file is in the same directory with it.");
-				}
-			}
-			logln("IQ-TREE results harvested.");
-			if (success2){
-				MesquiteModule mbb = (MesquiteModule)findElementManager(TreeVector.class);
-				if (mbb != null) {
-					Object obj = mbb.doCommand("showTreesInWindow", "" + (getProject().getNumberTreeVectors()-1) + " \'autoShowPropertiesList;\'", CommandChecker.defaultChecker);
-					if (obj != null && obj instanceof MesquiteModule)
-						((MesquiteModule)obj).doCommand("newWindowAssistant", "#ShowConcordanceFactorsIQTREE", CommandChecker.defaultChecker);
-				}
-			}
-			else 
-				MesquiteFile.showDirectory(rootDir);
+		else if (checker.compare(this.getClass(), "Closes", null, commandName, "close")) {
+			iQuit();
 		}
-		if (success2 && !MesquiteTrunk.developmentMode)
-			deleteSupportDirectory(); 
-		//MesquiteFile.showDirectory(rootDir);
+		else if (checker.compare(this.getClass(), "Calculate", null, commandName, "calculate")) {
+			doCalcs(speciesTree);
+			operator.update();
+		}
+		else if (checker.compare(this.getClass(), "Returns the module that runs the IQ-TREE concordance analysis", null, commandName, "getRunner")) {
+			return concordanceRunner;
+		}
 
+		else
+			return super.doCommand(commandName, arguments, checker);
+		return null;
 	}
-
-	public void processSingleXMLPreference (String tag, String content) {
-		if ("alternativeManualPath".equalsIgnoreCase(tag)) 
-			alternativeManualPath = content;
-		else if ("useBuiltInIfAvailable".equalsIgnoreCase(tag)) 
-			useBuiltInIfAvailable = MesquiteBoolean.fromTrueFalseString(content);
-	}
-	/*.................................................................................................................*/
-	public String preparePreferencesForXML () {
-		StringBuffer buffer = new StringBuffer(200);
-		if (!StringUtil.blank(alternativeManualPath))
-			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
-		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
-		return buffer.toString();
-	}
-
+	/* ................................................................................................................. */
 
 
 
 }
 
 
+/* ======================================================================== */
+class ConcordanceExtra extends TreeDisplayExtra   {
+	IQTREEConcordanceAnalysis module;
+	ColorDistribution colorYes = new ColorDistribution(Color.green);
+	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
+	ColorDistribution colorWhite = new ColorDistribution(Color.white);
+
+	MesquiteTree myTree;
+	public ConcordanceExtra (IQTREEConcordanceAnalysis ownerModule, TreeDisplay treeDisplay) {
+		super(ownerModule, treeDisplay);
+		module = ownerModule;
+
+	}
+	public void update(){
+		treeDisplay.repaint();
+	}
+	double[] expEqual = new double[]{0.5, 0.5};
+	ChiSquareTest chi2 = new ChiSquareTest();
+
+	double chiSqEqualFreq(long[] obs){
+		return chi2.chiSquareTest(expEqual, obs);
+	}
+	public boolean requestTraceMode(){
+		return true;
+	}
+
+	ColorDistribution getPie(int node){
+	//	Debugg.errln("node " + node + " module.results " + module.results);
+		if (module.results == null ||  node>= module.results.length ||  module.results[node] == null)
+			return null;
+		double concordant, left, right;
+		if (module.whatToShow == module.SHOWsCF){
+			concordant = module.results[node].sCF;
+			left = module.results[node].sDF1;
+			right = module.results[node].sDF2;
+		}
+		else if (module.whatToShow == module.SHOWgCF){
+			concordant = module.results[node].gCF;
+			left = module.results[node].gDF1;
+			right = module.results[node].gDF2;
+		}
+		else {
+			left = module.results[node].gDF1_N;
+			right = module.results[node].gDF2_N;
+			concordant = module.results[node].gN - (left + right);
+		}
+		ColorDistribution pie = new ColorDistribution();
+		pie.setColor(1, Color.black);
+		pie.setWeight(1, concordant);
+		pie.setColor(0, new Color(0.7F, 1.0F, 0.0F));
+		pie.setWeight(0, left);
+		pie.setColor(2, new Color(0.1F, 0.8F, 1.0F));
+		pie.setWeight(2, right);
+		return pie;
+	}
+
+	/* Possible highlights
+	 * If concordant is in minority, colour by how bad it is, i.e. how unequal compared to highest of two discordant
+	 * If concordant is in majority
+	 *  -- add spot to show how strongly in majority, i.e. how unequal compared to highest of two discordant, as long as p<0.1, e.g.
+	 *  -- colour to show how unequal are two discordant
+	 * 
+	 * */
+	ColorDistribution getColor(Tree tree, int node){
+		if (module.results == null ||  node>= module.results.length ||  module.results[node] == null)
+			return null;
+		if (module.whatToShow == module.SHOWsCF){
+			double sCF = module.results[node].sCF;
+			if (MesquiteDouble.isCombinable(sCF)){
+
+				double scCFF = 1.5*((sCF/100.0)-0.33);
+				Color color = MesquiteColorTable.getBlueScale(scCFF, 0, 1, false, module.contrastPower);
+				return new ColorDistribution(color);  //blue
+
+				/*else {
+					float scCFF = (float)(1.0 -Math.pow((sCF/100.0)-0.33, power));
+				if (scCFF < 0F)
+					scCFF = 0F;
+				else if (scCFF > 1F)
+					scCFF = 1F;
+				//Debugg.errln("scCFF " + scCFF);
+			return new ColorDistribution(new Color(scCFF, scCFF, 1.0F));  //blue
+				}*/
+			}
+
+		}
+		else if (module.whatToShow == module.SHOWgCF){
+
+			double gCF = module.results[node].gCF;
+			if (MesquiteDouble.isCombinable(gCF)){
+				double gcCFF = gCF/100.0;
+				Color color = MesquiteColorTable.getBlueScale(gcCFF, 0, 1, false, module.contrastPower);
+				return new ColorDistribution(color);  //blue
+			}
+
+		}
+		else {
+			long gLeft = module.results[node].gDF1_N; //left
+			long gRight = module.results[node].gDF2_N; //right
+			long gN = module.results[node].gN; //decisive count
+			//System.err.println("@n " + node + " gLeft " + gLeft + " gRight " + gRight + " gTotal " + gN);
+			if (!MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gN)){
+				return colorNeutral;
+			}
+
+			float ch2pDiscordantUnequal = 1.0F;  //highlight these if unequal (suggests introgression)
+			if (gLeft>0 || gRight>0){
+				if (gLeft == gRight)
+					return colorWhite;
+				ch2pDiscordantUnequal = (float)chiSqEqualFreq(new long[]{gLeft, gRight});
+				//System.err.println("@n " + node + " p " + ch2pDiscordantUnequal +  " gLeft " + gLeft + " gRight " + gRight);
+				double whiteCutoff = 0.3;
+				if (ch2pDiscordantUnequal>whiteCutoff)
+					return colorWhite;
+
+				float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
+				if (gRight>gLeft){  //
+					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " bscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
+					//return new ColorDistribution(new Color(0.86F, 0.86F, 1.0F));  //blue
+					return new ColorDistribution(MesquiteColorTable.getBlueScale(scaled, 0, 1, false, module.contrastPower));  //blue
+				}
+				else {
+					float greenBrightness = 0.9F*(1-scaled) + scaled; 
+					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " gscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
+					//return new ColorDistribution(new Color(scaled, greenBrightness, scaled)); //green
+					return new ColorDistribution(MesquiteColorTable.getGreenScale(scaled, 0, 1, false, module.contrastPower, greenBrightness)); //green
+				}
+			}
+		}
+		return colorNeutral;
+	}
+
+	/*.................................................................................................................*/
+	public void drawOnTree(Tree tree, int node, Graphics g) {
+
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			drawOnTree(tree, d, g);
+		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
+			return;
+
+		TreeDrawing drawing = treeDisplay.getTreeDrawing();
+		//support inapplicable
+		if (tree.getRoot() == node || tree.nodeIsTerminal(node) || 
+				(tree.getRoot() == tree.motherOfNode(node) && 
+				!tree.nodeIsPolytomous(tree.getRoot()) && 
+				(tree.nodeIsTerminal(tree.previousSisterOfNode(node))||tree.nodeIsTerminal(tree.nextSisterOfNode(node))))){
+			drawing.fillBranchWithColors(tree,  node, colorNeutral, g);
+
+			return;
+		}
+
+		drawing.fillBranchWithColors(tree,  node, getColor(tree, node), g);			
+		
+		ColorDistribution pie = getPie(node);
+
+		if (pie != null){
+			double x = drawing.x[node];
+			double y = drawing.y[node];
+			double dia = 40;
+			double edgeComp = drawing.useEdgeWidth()/2.0;
+			GraphicsUtil.drawPie( g, pie, x-dia/2+edgeComp, y-dia/2+edgeComp, dia, true, false);
+		}
+
+	}
+	/*.................................................................................................................*/
+	public void printOnTree(Tree tree, int node, Graphics g) {
+		drawOnTree(tree, node, g);
+	}
+
+	/**return a text version of information at node*/
+	public String textAtNode(Tree tree, int node){
+		return null;
+	}
+	/**return a text version of any legends or other explanatory information*/
+	public String textForLegend(){
+		return null;
+	}
+
+	public void turnOff() {
+		super.turnOff();
+	}
+
+
+	public void setTree(Tree tree) {
+		Debugg.errln("setTree operator");
+		module.doCalcs(tree);
+	}
+}

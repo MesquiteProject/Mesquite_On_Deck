@@ -408,7 +408,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 
 	/* ................................................................................................................. */
 	public boolean isPrerelease() {
-		return true;
+		return true; //make development branch
 	}
 	/* ................................................................................................................. */
 	/** returns current parameters, for logging etc.. */
