@@ -332,7 +332,7 @@ class DsuiteThread extends Thread {
 	}
 
 	public void run(){
-		int result = ShellScriptUtil.executeScriptInShell("zsh", scriptPath);
+		int result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

@@ -569,7 +569,7 @@ class DAFTThread extends Thread {
 			long timeStarted = System.currentTimeMillis();
 			//int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
 
-			int result = ShellScriptUtil.executeScriptInShell("zsh", scriptBashPath);
+			int result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptBashPath);
 			if (result == ShellScriptUtil.shellScriptNoError)
 				status = 0;
 			else
