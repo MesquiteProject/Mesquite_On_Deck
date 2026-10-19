@@ -63,7 +63,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (StringUtil.blank(iqTreePath) && !queryOptions())
 			return false;
 			
-		addMenuItem("Choose IQ-TREE...", new MesquiteCommand("chooseIQTree", this));
+		addMenuItem("IQ-TREE...", new MesquiteCommand("chooseIQTree", this));
 		return true;
 	}
 

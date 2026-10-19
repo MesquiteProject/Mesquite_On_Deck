@@ -56,10 +56,10 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Attach IQ-TREE Concordance Factors";
+		return "(!) Attach IQ-TREE Concordance Factors";
 	}
 	public String getNameForMenuItem() {
-		return "Attach IQ-TREE Concordance Factors...";
+		return "(!) Attach IQ-TREE Concordance Factors...";
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
@@ -204,9 +204,11 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 			MesquiteTree geneTree = (MesquiteTree)geneTrees.getTree(itr);
 			clone.setToClone(geneTree);
 			clone.pruneTaxaNotInCommon((MesquiteTree)speciesTree, false);
+			if (clone.numberOfTerminalsInClade(clone.getRoot())>3){
 			outputBuffer.append(clone.writeTreeByT0Names(true));
 			outputBuffer.append(";");
 			outputBuffer.append(StringUtil.lineEnding());
+			}
 		}
 		//write gene trees to file
 		String geneTreeFileName = unique+"genes.tre";
@@ -245,7 +247,7 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		//running script
 		logln("Sending information to IQ-TREE for concordance analysis.");
-		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
+		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		boolean success2 = false;
 		if (success){
 			logln("IQ-Tree finished; harvesting results.");

@@ -87,7 +87,7 @@ public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Gene Trees Cloudogram";
+		return "(!) Gene Trees Cloudogram";
 	}
 
 

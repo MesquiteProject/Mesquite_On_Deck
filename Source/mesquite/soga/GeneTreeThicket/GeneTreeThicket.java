@@ -88,7 +88,7 @@ public class GeneTreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Gene Trees Thicket";
+		return "(!) Gene Trees Thicket";
 	}
 
 

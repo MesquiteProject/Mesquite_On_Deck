@@ -160,7 +160,7 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Show Gene Support";
+		return "(!) Show Gene Support";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/

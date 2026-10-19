@@ -51,7 +51,7 @@ public class TreeShrinkUtil {
 	}
 
 	/*.................................................................................................................*/
-	protected static String getPHYLIPTreeFileToExport(TreeVector treeVector) { 
+	static String getPHYLIPTreeFileToExport(TreeVector treeVector) { 
 		Tree tree;
 		StringBuffer outputBuffer = new StringBuffer();
 		if (treeVector !=null && treeVector.size()>0) {
@@ -135,7 +135,7 @@ public class TreeShrinkUtil {
 
 
 	/*.................................................................................................................*/
-	public static Bits[] storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
+	static Bits[] storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
 		if (output==null || output.length()<=1)
 			return null;
 		Bits[] flaggedTerminals = new Bits[numTrees];
