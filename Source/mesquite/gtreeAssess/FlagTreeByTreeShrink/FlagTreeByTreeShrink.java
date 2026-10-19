@@ -227,14 +227,19 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
+//DAVIDCHECK: is this supposed to be here?
 		if (!programViabilityChecked)
 			if (!checkViabilityOfTreeShrink(null)) {
 				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");
 				return flags;
 			} 
 		programViabilityChecked = true;
+// until here
 		
-		if (tree == null) {
+		if (tree == null)
+			return flags;
+		else if (!tree.hasBranchLengths()) {
+			logln("TreeShrink cannot do calculations on tree as the tree has not branch lengths.");
 			return flags;
 		}
 		else if ( context == null) {
@@ -244,6 +249,12 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			flags = new TreeFlags(tree);
 		else 
 			flags.reset(tree);
+		if (!programViabilityChecked)
+			if (!TreeShrinkUtil.checkViabilityOfTreeShrink(this, null)) {
+				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");
+				return flags;
+			} 
+		programViabilityChecked = true;
 		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 		long currentChecksum = 0;
 		if (!recalc && checkChecksum){
