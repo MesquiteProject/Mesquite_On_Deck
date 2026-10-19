@@ -38,6 +38,7 @@ import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteMessage;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
@@ -57,12 +58,12 @@ import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {
+public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher, TreeFlaggerTips {
 	double alpha = 0.05;
 	int kValue = 0;
 	String kScaling=null;
 
-	String treeShrinkPath = "";
+//	String treeShrinkPath = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
@@ -90,7 +91,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "treeShrinkPath", StringUtil.tokenize(treeShrinkPath));  
+//		StringUtil.appendXMLTag(buffer, 2, "treeShrinkPath", StringUtil.tokenize(treeShrinkPath));  
 		StringUtil.appendXMLTag(buffer, 2, "alpha", alpha);  
 		StringUtil.appendXMLTag(buffer, 2, "kValue", kValue);  
 		StringUtil.appendXMLTag(buffer, 2, "kScaling", kScaling);  
@@ -98,9 +99,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
-		if ("treeShrinkPath".equalsIgnoreCase(tag)){
-			treeShrinkPath = parser.getFirstToken(content);
-		}
+//		if ("treeShrinkPath".equalsIgnoreCase(tag)){
+//			treeShrinkPath = parser.getFirstToken(content);
+//		}
 		if ("alpha".equalsIgnoreCase(tag)){
 			alpha = MesquiteDouble.fromString(content);
 		}
@@ -126,9 +127,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 				+ "kScaling: If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'  <br>");
 
 		dialog.addLabel("Tree Shrink Options");
-		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
-		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
-		programBrowseButton.setActionCommand("programBrowse");
+//		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
+//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+//		programBrowseButton.setActionCommand("programBrowse");
 
 		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
 		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
@@ -136,7 +137,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			treeShrinkPath = treeShrinkPathField.getText();
+//			treeShrinkPath = treeShrinkPathField.getText();
 			double alphaTemp = alphaField.getValue();
 			if (MesquiteDouble.isCombinable(alphaTemp))
 				alpha=alphaTemp;
@@ -151,7 +152,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public void actionPerformed(ActionEvent e) {
 		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
 			String pathTemp = MesquiteFile.openFileDialog("Choose path to run_treeshrink.py: ", null, null);
@@ -234,12 +235,24 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	boolean recalculationNeeded = true;
 	boolean checkChecksum = true;
 	long previousChecksum = 0;
+	
+	boolean programViabilityChecked = false;
+	
+	
+	
 	public void deassignCalculations(){
 		recalculationNeeded = true;
 	}
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
+		if (!programViabilityChecked)
+			if (!TreeShrinkUtil.checkViabilityOfTreeShrink(this, null)) {
+				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");
+				return flags;
+			} 
+		programViabilityChecked = true;
+		
 		if (tree == null) {
 			return flags;
 		}
@@ -270,7 +283,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 				context.getVersionsChecksum(crc32);
 				previousChecksum = crc32.getValue();
 			}
-			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  treeShrinkPath,  alpha, kValue, kScaling, userAborted);
+			flaggedTerminals = TreeShrinkUtil.getSequencesToRemoveFromTreeShrinkRun(this,  context,  null,  alpha, kValue, kScaling, userAborted);
 			if (userAborted.getValue())
 				return null;
 		}

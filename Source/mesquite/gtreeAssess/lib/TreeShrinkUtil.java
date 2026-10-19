@@ -64,7 +64,6 @@ public class TreeShrinkUtil {
 		return outputBuffer.toString();
 	}
 	final static String treeFileName="trees.phy";
-	static boolean scriptBased = true;
 	/*.................................................................................................................*/
 	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling, MesquiteBoolean userAborted) {
 
@@ -80,60 +79,43 @@ public class TreeShrinkUtil {
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(ownerModule.getProject(), "Python script in progress");
 		progressIndicator.start();
-		if (scriptBased) {
-			//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
-			String treeShrinkOptions = "-t "+ treeFileName + " -O \"" + outputFilePrefix +  "\" -q \"" + MesquiteDouble.toString(alpha)+"\"";
-			if (kValue>0)
-				treeShrinkOptions +=  " -k  \"" + kValue+"\"";
-			if (StringUtil.notEmpty(kScaling))
-				treeShrinkOptions +=  " -s  \"" + kScaling+"\"";
-			ownerModule.logln("Running TreeShrink with the following command:  run_treeshrink.py " + treeShrinkOptions);
+		//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
+		String treeShrinkOptions = "-t "+ treeFileName + " -O \"" + outputFilePrefix +  "\" -q \"" + MesquiteDouble.toString(alpha)+"\"";
+		if (kValue>0)
+			treeShrinkOptions +=  " -k  \"" + kValue+"\"";
+		if (StringUtil.notEmpty(kScaling))
+			treeShrinkOptions +=  " -s  \"" + kScaling+"\"";
+		ownerModule.logln("Running TreeShrink with the following command:  run_treeshrink.py " + treeShrinkOptions);
 
-			String[] outputFilePaths = new String[1];
-			outputFilePaths[0] = outputFilePath;
-			ShellScriptRunner scriptRunner;
-			String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
-			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
-			StringBuffer shellScript = new StringBuffer(1000);
-			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
-			//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
-			
-			/* Report from Wayne: (1) treeShrinkPath confusion. 
-			 * (2) when I changed the below to just run_treeshrink.py, it couldnt' seem to find the output files
-			 * (3) suggestion: before harvesting the results, check if the expected output exists and tell user if not (currently pumps stack trace of exception
-			 * 
-			*/
-			//shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
-			shellScript.append("run_treeshrink.py "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
-			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
+		String[] outputFilePaths = new String[1];
+		outputFilePaths[0] = outputFilePath;
+		ShellScriptRunner scriptRunner;
+		String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+		String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
+		StringBuffer shellScript = new StringBuffer(1000);
+		shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
+		//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
 
-			String scriptPath = directoryPath +MesquiteFile.fileSeparator +"treeShrinkScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
-			MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
-			//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
+		/* Report from Wayne: (1) treeShrinkPath confusion. 
+		 * (2) when I changed the below to just run_treeshrink.py, it couldnt' seem to find the output files
+		 * (3) suggestion: before harvesting the results, check if the expected output exists and tell user if not (currently pumps stack trace of exception
+		 * 
+		 */
+		//shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+		shellScript.append("run_treeshrink.py "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+		shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
 
-			ProcessWatcher pw= null;
-			if (ownerModule instanceof ProcessWatcher)
-				pw=(ProcessWatcher)ownerModule;
-			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "Tree Shrink", outputFilePaths, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
-			success = scriptRunner.executeInShell(true);
-			if (success)
-				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
-			
-		} else {
-			String treeShrinkOptions = "-t "+ treeFileName + " -O " + outputFilePrefix + " -q " + MesquiteDouble.toString(alpha);
-			if (kValue>0)
-				treeShrinkOptions +=  " -k  " + kValue;
-			if (StringUtil.notEmpty(kScaling))
-				treeShrinkOptions +=  " -s  \'" + kScaling+"\'";
+		String scriptPath = directoryPath +MesquiteFile.fileSeparator +"treeShrinkScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
+		MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
+		//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
 
-			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, treeShrinkPath, treeShrinkOptions,"Tree Shrink", null, null, null, true, true, true, false);
-//			ExternalProcessManager externalProcessManager = new ExternalProcessManager(ownerModule, directoryPath, treeShrinkPath, treeShrinkOptions,"Tree Shrink", null, null, null, true, true, true, false);
-			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
-			success = externalProcessManager.executeInShell();
-			if (success) {
-				success = externalProcessManager.monitorAndCleanUpShell(progressIndicator);
-			} 
-		}
+		ProcessWatcher pw= null;
+		if (ownerModule instanceof ProcessWatcher)
+			pw=(ProcessWatcher)ownerModule;
+		scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "Tree Shrink", outputFilePaths, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+		success = scriptRunner.executeInShell(true);
+		if (success)
+			success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 
 		if (progressIndicator.isAborted())
 			userAborted.setValue(true);
@@ -179,5 +161,45 @@ public class TreeShrinkUtil {
 			return null;
 		return storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa);
 	}
+	
+	
+	/*.................................................................................................................*/
+	public static boolean checkViabilityOfTreeShrink(MesquiteModule ownerModule, String treeShrinkPath){
+
+		String directoryPath = ownerModule.createSupportDirectory();
+		String outputFilePath = directoryPath + MesquiteFile.fileSeparator +"version.txt";
+
+		boolean success = false;
+		String treeShrinkOptions = "-v ";
+
+		String[] outputFilePaths = new String[1];
+		outputFilePaths[0] = outputFilePath;
+		ShellScriptRunner scriptRunner;
+		StringBuffer shellScript = new StringBuffer(1000);
+		shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
+		shellScript.append("run_treeshrink.py "+treeShrinkOptions+" > version.txt"+StringUtil.lineEnding());
+
+		Random rng  = new Random(System.currentTimeMillis());
+		String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+		String scriptPath = directoryPath +MesquiteFile.fileSeparator +"treeShrinkVersionScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
+		MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
+
+		ProcessWatcher pw= null;
+		if (ownerModule instanceof ProcessWatcher)
+			pw=(ProcessWatcher)ownerModule;
+		scriptRunner = new ShellScriptRunner(scriptPath, null, null, true, "Tree Shrink", outputFilePaths, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+		success = scriptRunner.executeInShell(true);
+		if (success) {
+			String output = MesquiteFile.getFileContentsAsString(outputFilePath);
+			if (StringUtil.notEmpty(output)) {
+				Parser parser = new Parser(output);
+				ownerModule.logln("TreeShrink version " + parser.getRawNextDarkLine() + " ready to be run");
+				return true;
+			}
+		}
+		return false;
+
+	}
+
 
 }
