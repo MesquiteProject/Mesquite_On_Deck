@@ -134,6 +134,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		DoubleField alphaField = dialog.addDoubleField("alpha: ", alpha, 8, 0.0, 1.0);
 		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 8, 0,  MesquiteInteger.infinite);
 		SingleLineTextField kScalingField = dialog.addTextField("kScaling (\"a, b\"): ", kScaling, 12);
+		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {

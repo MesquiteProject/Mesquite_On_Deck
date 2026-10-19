@@ -281,7 +281,7 @@ class GhostThread extends Thread {
 	}
 	
 	public void run(){
-		int result = ShellScriptUtil.executeScriptInShell("zsh", scriptBashPath);
+		int result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptBashPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

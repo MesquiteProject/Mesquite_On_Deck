@@ -204,7 +204,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		//running script
 		log("Sending information to IQ-TREE for concordance analysis");
-		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeScriptInShell("zsh", scriptPath);
+		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		logln(".");
 		boolean success2 = false;
 		if (success){
