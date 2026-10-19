@@ -23,12 +23,7 @@ import mesquite.lib.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.tree.TreeDisplayLegendSimpleText;
-import mesquite.lib.tree.TreeDrawing;
-import mesquite.lib.tree.TreeUtil;
+import mesquite.lib.tree.*;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
@@ -43,7 +38,7 @@ import mesquite.soga.lib.StretchTreeToMatchTree;
 import mesquite.soga.lib.TreeNodeMatcher;
 
 /* ======================================================================== */
-public class GenesCloudogram extends TreeWindowAssistantISGA { //SHOULD BE ONE TREE ONLY
+public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	CloudogramExtra cloudExtra;
 	AdjustTreeToMatchTree rerootTask, rotateTask, stretchTask;
 	TreeSourceDefinite extraTreeSource;

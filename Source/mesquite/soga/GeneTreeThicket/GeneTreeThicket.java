@@ -14,23 +14,22 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.GeneTreeThicket;
 /*~~  */
 
-import java.util.*;
-
-import java.awt.*;
+import java.awt.Checkbox;
+import java.awt.Color;
+import java.awt.Composite;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
+import java.util.Random;
+import java.util.Vector;
 
 import mesquite.lib.*;
-import mesquite.lib.duties.*;
+import mesquite.lib.duties.TreeSourceDefinite;
+import mesquite.lib.duties.TreeWindowAssistantSGA;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.tree.TreeDisplayLegendSimpleText;
-import mesquite.lib.tree.TreeDrawing;
-import mesquite.lib.tree.TreeUtil;
+import mesquite.lib.tree.*;
 import mesquite.lib.ui.ColorDistribution;
-import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
@@ -39,11 +38,9 @@ import mesquite.soga.lib.AdjustTreeToMatchTree;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.RerootTreeToMatchTree;
-import mesquite.soga.lib.StretchTreeToMatchTree;
-import mesquite.soga.lib.TreeNodeMatcher;
 
 /* ======================================================================== */
-public class GeneTreeThicket extends TreeWindowAssistantISGA { //SHOULD BE ONE TREE ONLY
+public class GeneTreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	ThicketExtra thicketExtra;
 	AdjustTreeToMatchTree rerootTask, rotateTask;
 	TreeSourceDefinite extraTreeSource;

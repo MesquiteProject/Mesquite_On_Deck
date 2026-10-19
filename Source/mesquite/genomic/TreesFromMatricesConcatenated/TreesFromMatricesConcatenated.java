@@ -40,10 +40,10 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
-import mesquite.lists.lib.CharMatricesListUtilityPrimary;
+import mesquite.lists.lib.CharMatricesListUtilitySecondary;
 
 /* ======================================================================== */
-public class TreesFromMatricesConcatenated extends CharMatricesListUtilityPrimary {
+public class TreesFromMatricesConcatenated extends CharMatricesListUtilitySecondary {
 	/*.................................................................................................................*/
 	public String getName() {
 		return "Tree Inference from Matrices Concatenated";
@@ -154,8 +154,16 @@ public class TreesFromMatricesConcatenated extends CharMatricesListUtilityPrimar
 		String stringFailed = "";
 		CharacterData concatenation = null;
 		boolean success = true;
-		for (int im = 0; im < datas.size() && success; im++){
+		ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"Tree inference from concatenated", "", datas.size(), true);
+		progIndicator.start();
+		boolean stopped = false;
+		progIndicator.toFront();
+		for (int im = 0; im < datas.size() && success && !stopped; im++){
 			CharacterData data = (CharacterData)datas.elementAt(im);
+			progIndicator.setText("Concatenating matrix " + (im+1));
+			progIndicator.setCurrentValue(im);
+			if (progIndicator.isAborted())
+				stopped=true;
 			if (concatenation == null){
 				concatenation = data.cloneData();
 				concatenation.setProject(getProject());
@@ -163,7 +171,10 @@ public class TreesFromMatricesConcatenated extends CharMatricesListUtilityPrimar
 			else
 				success = concatenation.concatenate(data, false, true, false); 
 		}
+		if (progIndicator.isAborted())
+			success = false;
 		if (success){
+			progIndicator.setText("Inferring trees ");
 			currentMatrix = concatenation.getMCharactersDistribution();
 			logln("Inferring trees from matrix concatenated from  " + datas.size() + " matrices (total number of characters: " + currentMatrix.getNumChars() + ")"); 
 			MesquiteThread.setHintToSuppressProgressIndicatorCurrentThread(true);
@@ -179,6 +190,8 @@ public class TreesFromMatricesConcatenated extends CharMatricesListUtilityPrimar
 				success = false;
 			}
 		}
+		progIndicator.goAway();
+		progIndicator = null;
 		Debugg.errln("$$$$$$$SUCCESS? " + success);
 		if (success) {
 			if (System.currentTimeMillis()- startTime>100000)

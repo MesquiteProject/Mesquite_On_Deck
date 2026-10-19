@@ -134,7 +134,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			return ResultCodes.INPUT_NULL;
 		Taxa speciesTaxa = treeList.getTaxa();
 		Taxa geneTaxa = getGeneTaxa(speciesTaxa);
-		
+		Debugg.errln("&&&&&&&&&& ASTRAL ");
 		treeSourceTask.setPreferredTaxa(geneTaxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(geneTaxa);
 		if (numGTrees==0)
@@ -167,7 +167,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		if (success){
 			logln("ASTRAL finished; harvesting results.");
 			if (!MesquiteFile.fileExists(outputPath) && !MesquiteTrunk.developmentMode) {
-				deleteSupportDirectory();
+				showSupportDirectory();
 				return ResultCodes.NOTHING_RETURNED;
 			}
 			MesquiteFile outputFile = new MesquiteFile();
@@ -192,12 +192,12 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			
 			logln("ASTRAL results harvested.");
 
+			if (!MesquiteTrunk.developmentMode)
+				deleteSupportDirectory(); 
 		}
 		else
 			showSupportDirectory();
 	//	showSupportDirectory();
-		if (!MesquiteTrunk.developmentMode)
-			deleteSupportDirectory(); 
 
 		treeList.setName("Trees from " + getProgramNameForDisplay());
 		treeList.setAnnotation ("Parameters:  ", false);

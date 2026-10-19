@@ -41,10 +41,10 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
-import mesquite.lists.lib.CharMatricesListUtilityPrimary;
+import mesquite.lists.lib.CharMatricesListUtilitySecondary;
 
 /* ======================================================================== */
-public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary {
+public class TreesFromMatrixBootstrapping extends CharMatricesListUtilitySecondary {
 	/*.................................................................................................................*/
 	public String getName() {
 		return "Locus Bootstrapping Tree Inference";
@@ -184,6 +184,9 @@ public class TreesFromMatrixBootstrapping extends CharMatricesListUtilityPrimary
 					success = concatenation.concatenate(data, false, true, false); 
 			}
 			progIndicator.setSecondaryMessage("");
+			if (replicate%10 == 0)
+				progIndicator.toFront();
+
 			if (success && !stopped){
 				currentMatrix = concatenation.getMCharactersDistribution();
 				logln("Inferring trees from matrix concatenated from  " + datas.size() + " matrices (total number of characters: " + currentMatrix.getNumChars() + ")"); 
