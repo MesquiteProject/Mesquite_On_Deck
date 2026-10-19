@@ -164,9 +164,11 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
 			clone.setToClone(geneTree);
 			clone.pruneTaxaNotInCommon((MesquiteTree)speciesTree, false);
+			if (clone.numberOfTerminalsInClade(clone.getRoot())>3){
 			outputBuffer.append(clone.writeTreeByT0Names(true));
 			outputBuffer.append(";");
 			outputBuffer.append(StringUtil.lineEnding());
+			}
 		}
 		//write gene trees to file
 		String geneTreeFileName = unique+"genes.tre";
