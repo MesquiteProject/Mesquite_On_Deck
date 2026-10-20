@@ -56,6 +56,7 @@ import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.GeneScoreOfTree;
@@ -656,6 +657,7 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 			parallelizer.setNumThreads(numThreads);
 		}
 	}
+	public TreeDisplayExtra getOperator(){ return this;}
 
 	public boolean requestTraceMode(){
 		return true;
@@ -1077,6 +1079,8 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	long lastVersion = -1;
 	Tree rememberedTree = null;
 	public void setTree(Tree tree) {
+		if (ignoreSetTree)
+		return;
 		if (!module.ready){
 			rememberedTree = tree;
 			return;
@@ -2148,6 +2152,14 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 		if (whatChangedNR.equals(excludeNR))
 			calculationsStale = true;
 		treeDisplay.repaint();
+		ignoreSetTree = false;
+	}
+	boolean ignoreSetTree = false;
+	public void aboutToChange(NameReference whatChangedNR) {
+		if (whatChangedNR.equals(excludeNR))
+			return;
+		ignoreSetTree = true;
+
 	}
 
 	public boolean usesOutgroups(){ return false; }

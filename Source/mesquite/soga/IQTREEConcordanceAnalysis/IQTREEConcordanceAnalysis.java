@@ -360,7 +360,7 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			GraphicsUtil.drawPie( g, pie, x-dia/2+edgeComp, y-dia/2+edgeComp, dia, true, false);
 			Color c = g.getColor();
 			g.setColor(Color.black);
-			GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+1, x+edgeComp, y-dia/2, 0.2);
+			GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+1, x+edgeComp, y-dia/2+1, 0.2);
 			g.setColor(c);
 			
 		}

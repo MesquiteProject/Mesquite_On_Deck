@@ -440,7 +440,7 @@ class DFOILSearchOperator extends ArcOperator {
 	}
 
 	protected void resetSelectSubmenu() {
-		DFOILQtetRecord shownQuintet = (DFOILQtetRecord) ordinalQtetShown();
+		DFOILQtetRecord shownQuintet = (DFOILQtetRecord) ordinalArcShown();
 		if (selectMenuItemsActive && (ordinalShown < 0 || myTree == null || shownQuintet == null)) {
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.mmSelectSignal.setEnabled(false);
@@ -488,7 +488,7 @@ class DFOILSearchOperator extends ArcOperator {
 			choice = 1;
 		else if (choice == 1)
 			choice = 0;
-		DFOILQtetRecord qR = (DFOILQtetRecord) ordinalQtetShown();
+		DFOILQtetRecord qR = (DFOILQtetRecord) ordinalArcShown();
 		if (qR == null) {
 			return;
 		}
@@ -537,10 +537,10 @@ class DFOILSearchOperator extends ArcOperator {
 										pFocals[3] = focal3;
 										pFocals[4] = focal4;
 										if (countQuintets) {
-											numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[0])]++;
-											numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[1])]++;
-											numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[2])]++;
-											numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[3])]++;
+											numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[0])]++;
+											numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[1])]++;
+											numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[2])]++;
+											numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[3])]++;
 											// numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
 											// numQuartetsAsFork[pqt.pairNode12]++;
 										}
@@ -605,10 +605,10 @@ class DFOILSearchOperator extends ArcOperator {
 					pFocals[3] = focal3;
 					pFocals[4] = focal4;
 					if (countQuintets) {
-						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[0])]++;
-						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[1])]++;
-						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[2])]++;
-						numQuartetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[3])]++;
+						numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[0])]++;
+						numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[1])]++;
+						numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[2])]++;
+						numSetsAsExchangeable[nodeOfTaxon(pqt.focalTaxa[3])]++;
 						// numQuartetsAsPlayer[nodeOfTaxon(pqt.focalCTaxon_inOut)]++;
 						// numQuartetsAsFork[pqt.pairNode12]++;
 					}
@@ -972,12 +972,12 @@ class DFOILSearchOperator extends ArcOperator {
 		if (numTerminals() < 4)
 			return;
 		int num = numTerminals();
-		signalQtets.resetSize(myTree.getNumNodeSpaces());
+		signalArcs.resetSize(myTree.getNumNodeSpaces());
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < signalQtets.getSize(); i++) {
-			Object v = signalQtets.getValue(i);
+		for (int i = 0; i < signalArcs.getSize(); i++) {
+			Object v = signalArcs.getValue(i);
 			if (v == null)
-				signalQtets.setValue(i, new Vector());
+				signalArcs.setValue(i, new Vector());
 			else
 				((Vector) v).removeAllElements();
 		}
@@ -986,11 +986,11 @@ class DFOILSearchOperator extends ArcOperator {
 		pqtCount.ID = 1;
 		pqtCount.quintetTips = new boolean[num];
 
-		if (numQuartetsAsExchangeable == null || numQuartetsAsExchangeable.length != myTree.getNumNodeSpaces()) 
-			numQuartetsAsExchangeable = new int[myTree.getNumNodeSpaces()];
+		if (numSetsAsExchangeable == null || numSetsAsExchangeable.length != myTree.getNumNodeSpaces()) 
+			numSetsAsExchangeable = new int[myTree.getNumNodeSpaces()];
 		else
 			for (int i = 0; i < myTree.getNumNodeSpaces(); i++) 
-				numQuartetsAsExchangeable[i] = 0;
+				numSetsAsExchangeable[i] = 0;
 
 		startTime = System.currentTimeMillis();
 		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", 0, true);
@@ -1002,13 +1002,13 @@ class DFOILSearchOperator extends ArcOperator {
 		module.logln("First phase: calculating total number of appropriate quintets. There may be a delay toward the end as the last few quintets are sought.");
 
 		//=========== COUNTING QUINTETS ===========
-		totalValidQtets = 0;
+		totalValidSets = 0;
 		allQtetsOfIncluded = 0;
 		int[] focals = null;
 		while ((focals = getNextFocalTipNodes(focals, pqtCount, true)) != null && !progIndicator.isAborted()) {
-			totalValidQtets++;
-			if (totalValidQtets %100 == 0)
-				progIndicator.setText("Calculating total number of appropriate quintets: " + totalValidQtets);
+			totalValidSets++;
+			if (totalValidSets %100 == 0)
+				progIndicator.setText("Calculating total number of appropriate quintets: " + totalValidSets);
 		}
 		stopped = progIndicator.isAborted();
 		if (stopped){
@@ -1020,10 +1020,10 @@ class DFOILSearchOperator extends ArcOperator {
 		}
 
 
-		progIndicator.setTotalValue(totalValidQtets);
-		progIndicator.setText("2 — Assessing patterns for the " + totalValidQtets + " quintets.");
-		module.logln("Second phase: assessing patterns for the " + totalValidQtets + " quintets.");
-		calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidQtets + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
+		progIndicator.setTotalValue(totalValidSets);
+		progIndicator.setText("2 — Assessing patterns for the " + totalValidSets + " quintets.");
+		module.logln("Second phase: assessing patterns for the " + totalValidSets + " quintets.");
+		calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidSets + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
 		resetLegend(null, true, true);
 
 
@@ -1040,9 +1040,9 @@ class DFOILSearchOperator extends ArcOperator {
 		while ((focals = getNextFocalTipNodes(focals, pqt, false)) != null && !progIndicator.isAborted()) {
 			quintetsDone++;
 			if (quintetsDone % 100 == 0) {
-				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(quintetsDone*100.0/totalValidQtets, 1) + "% assessed of " + totalValidQtets + " quintets");
+				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(quintetsDone*100.0/totalValidSets, 1) + "% assessed of " + totalValidSets + " quintets");
 				progIndicator.setCurrentValue(quintetsDone);
-				calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidQtets + " quintets. Patterns assessed for " + quintetsDone + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
+				calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidSets + " quintets. Patterns assessed for " + quintetsDone + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
 				resetLegend(null, true, true);
 			}
 			pqt.factors = module.calculatorTask.getAB5Counts(myTree.getTaxa(),  pqt.focalTaxa,  null);
@@ -1065,14 +1065,14 @@ class DFOILSearchOperator extends ArcOperator {
 			return;
 		}
 		//=========== SENDING to DFOIL ===========
-		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", totalValidQtets, false);
+		progIndicator = new ProgressIndicator(ownerModule.getProject(), "Survey for D-FOIL signals", "", totalValidSets, false);
 		progIndicator.setText("3 — Sending patterns to D-FOIL for calculations");
 		module.logln("Third phase: sending patterns to D-FOIL for calculations");
 		progIndicator.toFront();
 		progIndicator.start();
 		calculationsUnderwayLegendMessage = "Quintet patterns assessed. Now sending to D-FOIL for calculations. Results will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
 		resetLegend(null, true, true);
-		ownerModule.logln("Total number of quintets that are valid for D-FOIL calculations: " + totalValidQtets + ".");
+		ownerModule.logln("Total number of quintets that are valid for D-FOIL calculations: " + totalValidSets + ".");
 
 		currentFocals = null;
 		stopped = false;
@@ -1099,7 +1099,7 @@ class DFOILSearchOperator extends ArcOperator {
 		return null;
 	}
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
-		Vector alarms = (Vector)signalQtets.getValue(node); 
+		Vector alarms = (Vector)signalArcs.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 				DFOILQtetRecord qRecord = (DFOILQtetRecord)alarms.elementAt(k);
@@ -1170,9 +1170,9 @@ class DFOILSearchOperator extends ArcOperator {
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total quintets.";
+			cSLM += "Signal found in " + numSignals + " out of " + totalValidSets + " total quintets.";
 		else
-			cSLM += "No signals found in the " + totalValidQtets + " total quintets.";
+			cSLM += "No signals found in the " + totalValidSets + " total quintets.";
 		if (arcsHighestToLowest.size()>0){
 			DFOILQtetRecord qR = (DFOILQtetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
@@ -1210,7 +1210,7 @@ class DFOILSearchOperator extends ArcOperator {
 			tipRecordDonor.donatingNode = fromNode;
 			//tipRecordDonor.ID = result.ID;
 			//tipRecordRecip.ID = result.ID;
-			insertElementInDescendingOrder((Vector)signalQtets.getValue(fromNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalArcs.getValue(fromNode), tipRecordDonor);
 			if (result.bothWays){
 				int anc = 0;
 				if (result.toP == 12)
@@ -1222,7 +1222,7 @@ class DFOILSearchOperator extends ArcOperator {
 				tipRecordRecip.receivingNode = anc;
 				tipRecordDonor.receivingNode = anc;
 				tipRecordRecip.donatingNode = fromNode;
-				insertElementInDescendingOrder((Vector)signalQtets.getValue(anc), tipRecordRecip);  //recipient
+				insertElementInDescendingOrder((Vector)signalArcs.getValue(anc), tipRecordRecip);  //recipient
 			}
 			else  {
 				int toNode = nodes[result.toP-1];
@@ -1231,15 +1231,15 @@ class DFOILSearchOperator extends ArcOperator {
 				tipRecordRecip.receivingNode = toNode;
 				tipRecordDonor.receivingNode = toNode;
 				tipRecordRecip.donatingNode = fromNode;
-				insertElementInDescendingOrder((Vector)signalQtets.getValue(toNode), tipRecordRecip);  //recipient
+				insertElementInDescendingOrder((Vector)signalArcs.getValue(toNode), tipRecordRecip);  //recipient
 			}
 
 		}	}
 
-	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
+	protected boolean showableArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
 	//	if (module.showOnlyBonferroni && !((DFOILQtetRecord) qRecord).passesGlobalBonferroni)
 	//		return false; // already figured out in calculations
-		return super.showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
+		return super.showableArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
 	}
 
 	/*-----------------------------------------*/

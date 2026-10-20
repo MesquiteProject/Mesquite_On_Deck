@@ -365,10 +365,10 @@ class DsuiteSearchOperator extends ArcOperator {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalTip(){ return false; }
-	public boolean usesFocalClade(){ return false; }
+	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
-	public boolean usesHidden(){ return false; }
+	public boolean usesHidden(){ return true; }
 
 	public String getLegendHeading() {
 		if (module == null)
@@ -393,7 +393,7 @@ class DsuiteSearchOperator extends ArcOperator {
 
 
 	protected void resetSelectSubmenu() {
-		DsuiteQtetRecord shownQuartet = (DsuiteQtetRecord) ordinalQtetShown();
+		DsuiteQtetRecord shownQuartet = (DsuiteQtetRecord) ordinalArcShown();
 		if ((ordinalShown < 0 || myTree == null || shownQuartet == null)) {
 			module.nextLowerMmis.setName("Show Quartet of Highest Signal");
 			module.resetContainingMenuBar();
@@ -556,7 +556,7 @@ class DsuiteSearchOperator extends ArcOperator {
 	boolean stopped = false;
 
 	public void doCalcs() {
-		totalValidQtets = 0;
+		totalValidSets = 0;
 		if (module.suppressed)
 			return;
 		if (firstShow) {
@@ -567,12 +567,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		ordinalShown = -1;
 
 		int num = numTerminals();
-		signalQtets.resetSize(myTree.getNumNodeSpaces());
+		signalArcs.resetSize(myTree.getNumNodeSpaces());
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < signalQtets.getSize(); i++) {
-			Object v = signalQtets.getValue(i);
+		for (int i = 0; i < signalArcs.getSize(); i++) {
+			Object v = signalArcs.getValue(i);
 			if (v == null)
-				signalQtets.setValue(i, new Vector());
+				signalArcs.setValue(i, new Vector());
 			else
 				((Vector) v).removeAllElements();
 		}
@@ -608,7 +608,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		return null;
 	}
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
-		Vector alarms = (Vector)signalQtets.getValue(node); 
+		Vector alarms = (Vector)signalArcs.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 				DsuiteQtetRecord qRecord = (DsuiteQtetRecord)alarms.elementAt(k);
@@ -631,7 +631,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			module.logln("No results obtained");
 		}
 		else {
-			totalValidQtets = grr.length;
+			totalValidSets = grr.length;
 			for (int i = 1; i< grr.length; i++){
 				DsuiteResult result = grr[i];
 				if (result.hasSignalByDsuite()) {
@@ -662,9 +662,9 @@ class DsuiteSearchOperator extends ArcOperator {
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidQtets + " total quartets.";
+			cSLM += "Signal found in " + numSignals + " out of " + totalValidSets + " total quartets.";
 		else
-			cSLM += "No signals found in the " + totalValidQtets + " total quartets.";
+			cSLM += "No signals found in the " + totalValidSets + " total quartets.";
 		if (arcsHighestToLowest.size()>0){
 			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
@@ -697,7 +697,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			int fromNode = myTree.nodeOfTaxonNumber(result.p3); //p3 is one of the participants for sure
 			DsuiteQtetRecord  tipRecordDonor = new DsuiteQtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;
-			insertElementInDescendingOrder((Vector)signalQtets.getValue(fromNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalArcs.getValue(fromNode), tipRecordDonor);
 
 			// that one's focal[2] will nowr ecord the other participating node. Treat it as a recipient
 			int toNode = myTree.nodeOfTaxonNumber(tipRecordDonor.focalTaxa[2]);
@@ -705,13 +705,13 @@ class DsuiteSearchOperator extends ArcOperator {
 			tipRecordRecip.receivingNode = toNode;
 			tipRecordDonor.receivingNode = toNode;
 			tipRecordRecip.donatingNode = fromNode;
-			insertElementInDescendingOrder((Vector)signalQtets.getValue(toNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)signalArcs.getValue(toNode), tipRecordRecip);  //recipient
 		}
 
 	}
 
-	protected boolean showableQuartetArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
-		return super.showableQuartetArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
+	protected boolean showableArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
+		return super.showableArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
 	}
 
 	/*-----------------------------------------*/

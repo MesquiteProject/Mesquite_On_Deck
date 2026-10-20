@@ -14,6 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.lib;
 
 import mesquite.lib.NameReference;
+import mesquite.lib.tree.TreeDisplayExtra;
 
 /* ======================================================================== */
 /** An interface so that modules using arc tools know when there was a touch or other change **/
@@ -21,12 +22,17 @@ public interface ArcToolsClient {
 	
 	/** passes which kind of associate information changed*/
 	public void changed(NameReference nr); 
+	public void aboutToChange(NameReference nr); 
+	
+	
 	public boolean usesOutgroups();
 	public boolean usesExcluded();
 	public boolean usesFocalTip();
 	public boolean usesFocalClade();
 	public boolean permitFocalCladeAsTip();
 	public boolean usesHidden();
+	
+	public TreeDisplayExtra getOperator();
 
 }
 

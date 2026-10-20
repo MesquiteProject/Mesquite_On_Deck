@@ -27,7 +27,6 @@ import mesquite.lib.*;
 import mesquite.lib.duties.TreeSourceDefinite;
 import mesquite.lib.duties.TreeWindowAssistantSGA;
 import mesquite.lib.taxa.Taxa;
-import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.*;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ExtensibleDialog;
@@ -222,6 +221,14 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(focalCladeNR))
 			calculationsStale = true;
 		refresh();
+		ignoreSetTree = false;
+	}
+	boolean ignoreSetTree = false;
+	public void aboutToChange(NameReference whatChangedNR) {
+		if (whatChangedNR.equals(excludeNR))
+			return;
+		ignoreSetTree = true;
+
 	}
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return true; }
@@ -229,6 +236,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
+	public TreeDisplayExtra getOperator(){ return this;}
 
 	/* ................................................................................................................. */
 	void resetLegend(){
@@ -697,6 +705,8 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		return true;
 	}
 	public void setTree(Tree tree) {
+		if (ignoreSetTree)
+			return;
 		myTree = (MesquiteTree)tree;
 		calculationsStale = true;
 		refresh();

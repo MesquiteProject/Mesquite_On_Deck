@@ -22,7 +22,6 @@ import java.awt.event.KeyEvent;
 import mesquite.lib.*;
 import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
-import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.*;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
@@ -221,13 +220,22 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, ArcToolsC
 			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(focalCladeNR))
 				calculationsStale = true;
 			refresh();
-	}
+			ignoreSetTree = false;
+		}
+		boolean ignoreSetTree = false;
+		public void aboutToChange(NameReference whatChangedNR) {
+			if (whatChangedNR.equals(excludeNR))
+				return;
+			ignoreSetTree = true;
+
+		}
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalTip(){ return false; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
+	public TreeDisplayExtra getOperator(){ return this;}
 
 	/* ................................................................................................................. */
 	void resetLegend(){
@@ -720,6 +728,8 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, ArcToolsC
 		return true;
 	}
 	public void setTree(Tree tree) {
+	if (ignoreSetTree)
+	return;
 		myTree = (MesquiteTree)tree;
 		calculationsStale = true;
 		refresh();

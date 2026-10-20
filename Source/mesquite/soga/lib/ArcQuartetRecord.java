@@ -21,105 +21,27 @@ import mesquite.lib.MesquiteInteger;
 import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
-public abstract class ArcQuartetRecord {
-	public long ID = 0;
-	public static long lastID = 0;
+public abstract class ArcQuartetRecord extends ArcRecord {
 	public 	int[] focalTaxa = new int[4];  //taxa
-	public 	int receivingNode = -1;  //may not actually be receiving
-	public 	int donatingNode = -1;  
 	
 	public 	int sittingNode = -1;  
 	public 	int outgroupNode = -1;  
-	public 	int forkNode = -1;
-	public 	int storedAtNode = -1;
 	
 	public 	boolean tipRecord = false; //is it for a donor/introgressed tip, or for an internal focalC/focalD fork?
 
 	public int[] factors = new int[3]; //concordant and discordant pattern counts
 	
 	
-	//public so that an individual visualization can change them
-	public Color arcUnpolarizedOverflow = Color.blue;
-	public Color arcUnpolarizedColor = ColorDistribution.aquamarine;
-	public Color arcPolarizedOverflow = Color.red;
-	public Color arcPolarizedColor = Color.red;
-	public Color arcBidirectionalOverflow = ColorDistribution.strongGreen;
-	public Color arcBidirectionalColor = ColorDistribution.strongGreen;
-	public Color ghostColor = Color.yellow;
-	public Color collapseColor = ColorDistribution.strongGreen;
-
-	public int conclusion = -1;
-	public final static int noIntrogressionFound = 0;
-	public final static int introgressionUnpolarized = 1;
-	public final static int introgressionPolarized = 2;
-	public final static int introgressionBidirectional = 3;
-	public final static int ghostIntrogression = 4;
-	public final static int ABBABABASignal = 5;
 
 	//MOVE TO ABBABABAQuartetRecord
 
 	public ArcQuartetRecord(int mrcaCD, boolean tipRecord, int storedAtNode){
+		super(mrcaCD, tipRecord, storedAtNode);
 		this.forkNode = mrcaCD;
 		this.tipRecord = true;
 		this.storedAtNode = storedAtNode;
 		lastID++;
 		ID = lastID;
 	}
-	public abstract ArcQuartetRecord getClone();
 	
-//	public boolean isShowable(){
-	
-//	}
-	
-	public boolean isUnpolarized(){
-		return conclusion == introgressionUnpolarized;
-	}
-	public boolean isPolarized(){
-		return conclusion == introgressionPolarized;
-	}
-	public boolean isBidirectional(){
-		return conclusion == introgressionBidirectional;
-	}
-	public boolean isGhostl(){
-		return conclusion == ghostIntrogression;
-	}
-	public Color getColor(){
-		if (conclusion == introgressionUnpolarized)
-			return arcUnpolarizedColor;
-		else if (conclusion == introgressionPolarized)
-			return arcPolarizedColor;
-		else if (conclusion == introgressionBidirectional)
-			return arcBidirectionalColor;
-		else if (conclusion == ghostIntrogression)
-			return ghostColor;
-		else if (conclusion == ABBABABASignal)
-			return arcUnpolarizedColor;
-		return Color.gray;
-	}
-	public Color getOverflowColor(){
-		if (conclusion == introgressionUnpolarized)
-			return arcUnpolarizedOverflow;
-		else if (conclusion == introgressionPolarized)
-			return arcPolarizedOverflow;
-		else if (conclusion == introgressionBidirectional)
-			return arcBidirectionalOverflow;
-		else if (conclusion == ghostIntrogression)
-			return ghostColor;
-		else if (conclusion == ABBABABASignal)
-			return arcUnpolarizedColor;
-		return Color.gray;
-	}
-	public abstract boolean hasAcceptableSignal();
-	public abstract double getSignalLevel();
-
-	public abstract String toString(); 
-
-	public abstract String getOrdinalMessage(int ordinalShown);
-
-	/*	public String getOrdinalMessage(int ordinalShown, int alarmToShow){
-		String ordinalMessage = "Quartet shown has a signal of " + MesquiteDouble.toStringDigitsSpecified(getSignalLevel(), 4) +", which is the " + MesquiteInteger.toStringOrdinal(ordinalShown+1, true) + " highest.";
-		//	ordinalMessage += "Discordance imbalance: " + qR.factors[0] +" vs " + qR.factors[1] + ".";
-		//	ordinalMessage += "\nSignal of introgression is between " + qR.introgressedName()  + " and " + qR.donatingName() + "\n";
-		return ordinalMessage;
-	}*/
 }

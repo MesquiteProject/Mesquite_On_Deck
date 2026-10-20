@@ -248,6 +248,10 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 	}
 	public void notifyDesignationChange(NameReference nr){
+		for (int i= 0; i< module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			client.aboutToChange(nr); 
+		}
 		displayTree().notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		for (int i= 0; i< module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);

@@ -324,9 +324,9 @@ class DAFTOperator extends ArcOperator   {
 
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return false; }
-	public boolean usesFocalTip(){ return false; }
-	public boolean usesFocalClade(){ return false; }
-	public boolean usesHidden(){ return false; }
+	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalClade(){ return true; }
+	public boolean usesHidden(){ return true; }
 
 	public  String getNameForCommands() {
 		return "DAFT";
@@ -352,7 +352,7 @@ class DAFTOperator extends ArcOperator   {
 	}
 
 	public void resetSelectSubmenu(){
-		DAFTFocusRecord shownQuartet = (DAFTFocusRecord)ordinalQtetShown();
+		DAFTFocusRecord shownQuartet = (DAFTFocusRecord)ordinalArcShown();
 		if (ordinalShown<0 || cladeFocussedDisplay || myTree == null || shownQuartet == null){
 			module.nextLowerMmis.setName("Show Highest Signal");
 			selectMenuItemsActive = false;
@@ -509,8 +509,8 @@ class DAFTOperator extends ArcOperator   {
 			DAFTFocusRecord  tipRecordRecip = new DAFTFocusRecord(result, true, result.receiverNode);
 			tipRecordRecip.ID = tipRecordDonor.ID;
 
-			insertElementInDescendingOrder((Vector)signalQtets.getValue(result.donorNode), tipRecordDonor);
-			insertElementInDescendingOrder((Vector)signalQtets.getValue(result.receiverNode), tipRecordRecip);  //recipient
+			insertElementInDescendingOrder((Vector)signalArcs.getValue(result.donorNode), tipRecordDonor);
+			insertElementInDescendingOrder((Vector)signalArcs.getValue(result.receiverNode), tipRecordRecip);  //recipient
 
 		}	}
 
@@ -534,12 +534,12 @@ class DAFTOperator extends ArcOperator   {
 		int num = numTerminals();
 		calculationsInProgress = true;
 
-		signalQtets.resetSize(myTree.getNumNodeSpaces());
+		signalArcs.resetSize(myTree.getNumNodeSpaces());
 
-		for (int i= 0; i<signalQtets.getSize();i++){
-			Object v = signalQtets.getValue(i);
+		for (int i= 0; i<signalArcs.getSize();i++){
+			Object v = signalArcs.getValue(i);
 			if (v == null)
-				signalQtets.setValue(i, new Vector());
+				signalArcs.setValue(i, new Vector());
 			else
 				((Vector)v).removeAllElements();
 		}
@@ -583,7 +583,7 @@ class DAFTOperator extends ArcOperator   {
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)signalQtets.getValue(terminalNodes[i]); 
+			Vector alarms = (Vector)signalArcs.getValue(terminalNodes[i]); 
 			if (alarms != null) {
 				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 					DAFTFocusRecord qRecord = (DAFTFocusRecord)alarms.elementAt(k);

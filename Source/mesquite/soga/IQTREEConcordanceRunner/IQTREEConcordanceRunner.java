@@ -183,18 +183,16 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 
 		//write matrix to file
 		CategoricalData useData = data;
+		boolean dataIsCloned = false;
 		if (!treeIsComplete(speciesTree)){
-			Debugg.errln("tree is incomplete ");
 			useData = (CategoricalData)data.cloneData();
+			dataIsCloned = true;
 			for (int kt = 0; kt < taxa.getNumTaxa(); kt++){
 				if (!speciesTree.taxonInTree(kt)){
 					useData.setToInapplicable(kt);
-					Debugg.errln("set to inapplicable " + kt);
 				}
 			}
 		}
-		else
-		Debugg.errln("tree is complete");
 		String matrixFileName = unique+"matrix.nex";
 		ZephyrUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
 
@@ -246,6 +244,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 			if (success2){
 				if (!MesquiteTrunk.developmentMode)
 					deleteSupportDirectory(); 
+				if (dataIsCloned)
+					useData.dispose();
 				return results;
 			}
 			else {
@@ -257,6 +257,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		alert("Something went wrong with running IQ-TREE");
 		MesquiteFile.showDirectory(rootDir);
 		}
+		if (dataIsCloned)
+			useData.dispose();
 
 		return null;
 	}
