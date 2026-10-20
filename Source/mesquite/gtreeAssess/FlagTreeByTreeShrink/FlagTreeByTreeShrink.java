@@ -227,15 +227,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
-//DAVIDCHECK: is this supposed to be here?
-		if (!programViabilityChecked)
-			if (!checkViabilityOfTreeShrink(null)) {
-				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");
-				return flags;
-			} 
-		programViabilityChecked = true;
-// until here
-		
 		if (tree == null)
 			return flags;
 		else if (!tree.hasBranchLengths()) {

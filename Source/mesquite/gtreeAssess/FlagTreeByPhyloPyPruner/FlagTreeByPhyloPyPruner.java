@@ -71,7 +71,7 @@ import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {
+public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatcher, TreeFlaggerTips {
 	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(false);
 	String otherOptions = "";
 	boolean maskingMonophylyByPDist= true;
@@ -107,7 +107,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 
 
 
-	String phyloPyPrunerPath = "";
+//	String phyloPyPrunerPath = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
@@ -130,7 +130,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
+	//	StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
 		StringUtil.appendXMLTag(buffer, 2, "specifyThreads", specifyThreads);  
 		StringUtil.appendXMLTag(buffer, 2, "threads", threads);  
@@ -143,9 +143,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
-		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
-			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
-		}
+//		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
+//			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
+//		}
 		if ("otherOptions".equalsIgnoreCase(tag)){
 			otherOptions = StringUtil.cleanXMLEscapeCharacters(content);
 		}
@@ -172,7 +172,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		}
 	}
 	/*.................................................................................................................*/
-	SingleLineTextField phyloPyPrunerPathField;
+//	SingleLineTextField phyloPyPrunerPathField;
 
 	/*.................................................................................................................*/
 	boolean queryOptions(){
@@ -186,9 +186,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				+ "kScaling: If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'  <br>");
 		 */
 		dialog.addLabel("PhyloPyPruner Options");
-		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
-		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
-		programBrowseButton.setActionCommand("programBrowse");
+//		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
+//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+//		programBrowseButton.setActionCommand("programBrowse");
 
 		Checkbox specifyThreadsBox = dialog.addCheckBox("Specify number of threads.",specifyThreads);
 		dialog.suppressNewPanel();
@@ -213,7 +213,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
+//			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
 			specifyThreads = specifyThreadsBox.getState();
 			int temp = threadsField.getValue();
 			if (MesquiteInteger.isCombinable(temp))
@@ -248,7 +248,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public void actionPerformed(ActionEvent e) {
 		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
 			String pathTemp = MesquiteFile.openFileDialog("Choose path to phyloPyPruner: ", null, null);
@@ -371,7 +371,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 				arguments += " "+otherOptions;
 			arguments+=" --min-taxa 3  --no-plot ";
 			arguments += " 1> standardOut.txt 2> standardErr.txt";
-			flaggedTerminals = getSequencesToRemoveFromRun(context,  phyloPyPrunerPath,  useSelectedTaxaAsOutgroups.getValue(), arguments, userAborted);
+			flaggedTerminals = getSequencesToRemoveFromRun(context,  null,  useSelectedTaxaAsOutgroups.getValue(), arguments, userAborted);
 			if (flaggedTerminals==null) {
 				MesquiteMessage.discreetNotifyUser("Problem with PhyloPyPruner run:  no output files found");  //TODO: abort
 				// pull standard error? Present it to user? 
@@ -501,7 +501,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		if (progIndicator!=null) progIndicator.goAway();
 		return exportedSome;
 	}
-	static boolean scriptBased = true;
+//	static boolean scriptBased = true;
 	/*.................................................................................................................*/
 	String getSelectedTaxaList(TreeVector treeVector) {
 		if (treeVector !=null && treeVector.size()>0) {
@@ -545,53 +545,40 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements ActionListen
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(getProject(), "PhyloPyPruner in progress");
 		progressIndicator.start();
-		if (scriptBased) {
-			//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
-			String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
-			if (StringUtil.notEmpty(outgroupList))
-				phyloPyPrunerOptions += " --outgroup " + outgroupList;
-			phyloPyPrunerOptions += " " + arguments;
 
-			logln("Running PhyloPyPruner with the following command:  phylopypruner " + phyloPyPrunerOptions);
+		String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
+		if (StringUtil.notEmpty(outgroupList))
+			phyloPyPrunerOptions += " --outgroup " + outgroupList;
+		phyloPyPrunerOptions += " " + arguments;
 
-			String[] outputFilePaths = new String[1];
-			outputFilePaths[0] = outputFilePath;
-			ShellScriptRunner scriptRunner;
-			String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
-			String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
-			StringBuffer shellScript = new StringBuffer(1000);
-			shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
-			shellScript.append("set -e"+StringUtil.lineEnding());
+		logln("Running PhyloPyPruner with the following command:  phylopypruner " + phyloPyPrunerOptions);
 
-			//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
-			shellScript.append(ShellScriptUtil.protectForShellScript(phyloPyPrunerPath) + " "+phyloPyPrunerOptions+StringUtil.lineEnding());
-			shellScript.append("echo \"after PhyloPyPruner\" > afterPhyloPyPruner.txt "+StringUtil.lineEnding());
-			shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
-			shellScript.append("echo \"after Remove Command\" > afterRemove.txt "+StringUtil.lineEnding());
+		String[] outputFilePaths = new String[1];
+		outputFilePaths[0] = outputFilePath;
+		ShellScriptRunner scriptRunner;
+		String unique = MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
+		String runningFilePath = directoryPath+ MesquiteFile.fileSeparator + "running" + MesquiteFile.massageStringToFilePathSafe(unique);
+		StringBuffer shellScript = new StringBuffer(1000);
+		shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
+		shellScript.append("set -e"+StringUtil.lineEnding());
 
-			String scriptPath = directoryPath +MesquiteFile.fileSeparator +"phyloPyPrunerScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
-			MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
-			//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
+		//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
+		shellScript.append("phyloPyPruner "+phyloPyPrunerOptions+StringUtil.lineEnding());
+		shellScript.append("echo \"after PhyloPyPruner\" > afterPhyloPyPruner.txt "+StringUtil.lineEnding());
+		shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
+		shellScript.append("echo \"after Remove Command\" > afterRemove.txt "+StringUtil.lineEnding());
 
-			ProcessWatcher pw= null;
-			if (this instanceof ProcessWatcher)
-				pw=(ProcessWatcher)this;
-			scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "PhyloPyPruner", null, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
-			success = scriptRunner.executeInShell();
-			if (success)
-				success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
-		} else {
-			String phyloPyPrunerOptions = "--dir "+analysisFolderName + " --output " + outputFolderName  ;
-			if (StringUtil.notEmpty(outgroupList))
-				phyloPyPrunerOptions += " --outgroup " + outgroupList;
+		String scriptPath = directoryPath +MesquiteFile.fileSeparator +"phyloPyPrunerScript" + MesquiteFile.massageStringToFilePathSafe(unique) + ".bat";
+		MesquiteFile.putFileContents(scriptPath, shellScript.toString(), false);
+		//	public ShellScriptRunner(String scriptPath, String runningFilePath, String runningFileMessage, boolean appendRemoveCommand, String name, String[] outputFilePaths, OutputFileProcessor outputFileProcessor, ProcessWatcher watcher, boolean visibleTerminal){
 
-			ExternalProcessManager externalProcessManager = new ExternalProcessManager(this, directoryPath, phyloPyPrunerPath, phyloPyPrunerOptions,"PhyloPyPruner", null, null, null, true, true, true, false);
-			externalProcessManager.setStdOutFileName(ShellScriptRunner.stOutFileName);
-			success = externalProcessManager.executeInShell();
-			if (success) {
-				success = externalProcessManager.monitorAndCleanUpShell(progressIndicator);
-			} 
-		}
+		ProcessWatcher pw= null;
+		if (this instanceof ProcessWatcher)
+			pw=(ProcessWatcher)this;
+		scriptRunner = new ShellScriptRunner(scriptPath, runningFilePath, null, true, "PhyloPyPruner", null, null, pw, false);  //scriptPath, runningFilePath, null, true, name, outputFilePaths, outputFileProcessor, watcher, true
+		success = scriptRunner.executeInShell(true);
+		if (success)
+			success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
 
 
 		if (success) {
