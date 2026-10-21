@@ -44,7 +44,7 @@ public class GeneTreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 	AdjustTreeToMatchTree rerootTask, rotateTask;
 	TreeSourceDefinite extraTreeSource;
 	MesquiteMenuItemSpec nextGeneTreeMMS;
-	boolean useCurvedLines = true;
+	boolean useCurvedLines = false;
 	/* TO DO:
 	 * CALCULATIONS
 	 * calculations option dialog
@@ -275,21 +275,21 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	}
 	/*.................................................................................................................*/
 	void compareMembership(MesquiteTree geneTree,int node, boolean[][] geneMembers, boolean[][] speciesMembers, Double2DArray proximities) {
-	//should do something quicker for terminals!
+		//should do something quicker for terminals!
 		for (int speciesClade = 0; speciesClade<speciesMembers.length; speciesClade++){
 			int nonOverlapping = 0;
 			int overlapping = 0;
 			for (int it = 0; it<geneMembers[node].length; it++){
 				if (geneMembers[node][it] != speciesMembers[speciesClade][it]) //taxon in one but not other
-				nonOverlapping++;
+					nonOverlapping++;
 				else if (geneMembers[node][it])  //same, and gene node has it, so overlapping
-				overlapping++;
+					overlapping++;
 			}
 			double proximity = 0.0;
 			if (nonOverlapping + overlapping > 0)
-			proximity = ( overlapping)*1.0/(nonOverlapping +overlapping);
+				proximity = ( overlapping)*1.0/(nonOverlapping +overlapping);
 			proximities.setValue(node, speciesClade, proximity);
-					}
+		}
 		for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
 			compareMembership(geneTree,d, geneMembers, speciesMembers, proximities);
 		}	
@@ -437,24 +437,43 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		for (int d = geneTree.firstDaughterOfNode(geneNode); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
 			nodeLocsGeneTreeWithoutLengths(geneTree, d, drawnSpeciesRoot, proximities, treeDrawing);
 		}
-		double xNode = 0;
-		double yNode = 0;
-		double totalWeight = 0;
-		for (int otherNode = 0; otherNode<proximities.getSizeC(); otherNode++){
-			double prox = proximities.getValue(geneNode, otherNode);
-			if (prox>0){
-				xNode += prox* treeDrawing.x[otherNode];
-				yNode += prox* treeDrawing.y[otherNode];
-				totalWeight += prox;
-			}
-		}
-		if (totalWeight >0){
-			gx[geneNode] = xNode/totalWeight;
-			gy[geneNode] = yNode/totalWeight;
+		if (geneNode == geneTree.getRoot()){
+			gx[geneNode] = treeDrawing.x[drawnSpeciesRoot];
+			gy[geneNode] = treeDrawing.y[drawnSpeciesRoot];
 		}
 		else {
-			gx[geneNode] = MesquiteDouble.unassigned;
-			gy[geneNode] = MesquiteDouble.unassigned;
+			double xNode = 0;
+			double yNode = 0;
+			double totalWeight = 0;
+			boolean exactFound = false;
+			for (int otherNode = 0; otherNode<proximities.getSizeC() && !exactFound; otherNode++){
+				double prox = proximities.getValue(geneNode, otherNode);
+				if (prox > 0.999999){
+					xNode = treeDrawing.x[otherNode];
+					yNode = treeDrawing.y[otherNode];
+					exactFound = true;
+				}
+				else if (prox>0){
+					prox = prox*prox; //to emphasize closer
+					xNode += prox* treeDrawing.x[otherNode];
+					yNode += prox* treeDrawing.y[otherNode];
+					totalWeight += prox;
+				}
+			}
+			if (exactFound){
+				gx[geneNode] = xNode + randomJiggle(true, geneTree.nodeIsTerminal(geneNode));
+				gy[geneNode] = yNode + randomJiggle(false, geneTree.nodeIsTerminal(geneNode));
+			}
+			else if (totalWeight >0){
+				gx[geneNode] = xNode/totalWeight;
+				gy[geneNode] = yNode/totalWeight;
+			}
+			else {
+				gx[geneNode] = MesquiteDouble.unassigned;
+				gy[geneNode] = MesquiteDouble.unassigned;
+			}
+			if (false && !exactFound)
+				Debugg.errln(" nLGTWL " + exactFound + " gene node " + geneNode + " " + gx[geneNode] + " " + gy[geneNode]);
 		}
 
 	}
@@ -529,13 +548,13 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		resetNodeLocStorage(geneTree.getNumNodeSpaces());
 		Double2DArray proximities = (Double2DArray)geneTree.getAttachment("Proximities");
 		if (proximities == null){
-		Debugg.errln("NO PROXIMITIES #################");
-		//Debugg.errln("attachments: " + geneTree.listAttachments());
+			Debugg.errln("NO PROXIMITIES #################");
+			//Debugg.errln("attachments: " + geneTree.listAttachments());
 		}
 		else {
 			Debugg.err(".");
-		nodeLocsGeneTreeWithoutLengths(geneTree, geneTree.getRoot(), drawnRoot, proximities, treeDisplay.getTreeDrawing());
-		drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, drawnRoot);
+			nodeLocsGeneTreeWithoutLengths(geneTree, geneTree.getRoot(), drawnRoot, proximities, treeDisplay.getTreeDrawing());
+			drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, drawnRoot);
 		}
 
 	}
@@ -586,9 +605,9 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			outerThickness = minMax((float)(50.0/numTrees), 0.1f, 1f);
 			if (printing)
 				focalThickness = 1;
-				focalThickness = 1;
-				rootDaughterThickness = 1;
-				outerThickness = 1;
+			focalThickness = 1;
+			rootDaughterThickness = 1;
+			outerThickness = 1;
 		}
 		Color c = g.getColor();
 		g.setColor(ColorDistribution.strongGreen);

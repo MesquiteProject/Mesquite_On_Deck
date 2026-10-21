@@ -514,7 +514,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (cladeFocussedDisplay) {
 			boolean introgressedInClade = myTree.isAncestor(cladeFocusNode, arcR.receivingNode);
 			boolean donatingInClade = myTree.isAncestor(cladeFocusNode, arcR.donatingNode);
-		//	Debugg.errln("cFD " + introgressedInClade + " " + donatingInClade);
 			if (!introgressedInClade && !donatingInClade)
 				return false;
 			if (restrictArcsWithinFocalClade){
@@ -850,7 +849,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					node = tree.nextInPreorder(node);
 			}
 
-				//Debugg.errln("###DRAWING NOW###");
 				// @@@@@@@@@@@@@@@@@@@@@@@@@ NOW DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 				//******************* DRAW THE ARCS TIP TO TIP *********************\
 				//use int node = tree.getRoot(); node = tree.nextInPreorder(node)
@@ -1346,7 +1344,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Emphasis of signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		dialog.addLabel("Emphasis of stronger versus weaker signals:");
-		Debugg.errln("wC before " + widthContrast);
 		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
 		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 
@@ -1362,7 +1359,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			widthContrast = widthChoice.getSelectedIndex();
-			Debugg.errln("wC " + widthContrast);
 			colorContrast = colorChoice.getSelectedIndex();
 			scaleToSpecified = scaleToSpecifiedCB.getState();
 			scaleToGlobal = scaleToGlobalCB.getState();

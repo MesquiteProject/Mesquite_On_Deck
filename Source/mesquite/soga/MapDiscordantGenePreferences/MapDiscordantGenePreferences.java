@@ -616,7 +616,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	Parallelizer parallelizer;
 	/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 	public TreeTool sunBranchTool;
-	int chosenBranch = -1;
+	int sunNode = -1;
 	NumberArray geneHappinessWithCurrent; 
 	int[][] branchPreferenceForMoved;
 	int[][] branchPreferenceAgainstMoved;
@@ -716,7 +716,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		else if (module.signalStrengthMeasure == module.SHOW_CHI2){
 			s += " the log of the Chi squared statistic (for/against).";
 		}
-		s += "\nFor interpretation, choose Documentation menu item.";
+		s += "\nFor interpretation, see Documentation menu item.";
 		
 		return s;
 	}
@@ -879,7 +879,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			return;
 
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
-		if (node == chosenBranch) {
+		if (node == sunNode) {
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);
 			double spotSize = treeDisplay.getTaxonSpacing()*1.5; 
 			if (spotSize>32)
@@ -909,7 +909,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 				}
 			}
 		}
-		/*else  {
+		else  if (calculationPending) {
 			//if (focalNode <=0 || focalNode == node)
 			boolean nodeIsCurrentTargetBranch = false;
 			boolean nodeIsCurrentMoveBranch = false;
@@ -921,7 +921,11 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 							nodeIsCurrentTargetBranch = true;
 							break;
 						}
-						else	if (node == ((MesquiteInteger)ps[i].threadObjects[3]).getValue()) {
+					}
+				}
+				for (int i= 0; i<ps.length; i++){
+					if (ps[i] != null) {
+						if (node == ((MesquiteInteger)ps[i].threadObjects[3]).getValue()) {
 							nodeIsCurrentMoveBranch = true;
 							break;
 						}
@@ -939,90 +943,6 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			else {
 				if (calculationsStale || ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR))
 					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
-				else if (!calculationsPending && branchPreferenceForMoved != null) {
-					if (module.signalStrengthMeasure == module.SHOW_GENECOUNT){ //showing arcs by number of genes preferring move
-						if (chosenBranch>=0){
-							int numGenesPreferring = branchPreferenceForMoved[chosenBranch][node];
-							int numGenesAgainst = branchPreferenceAgainstMoved[chosenBranch][node];
-							if (numGenesPreferring > 0 && numGenesPreferring>numGenesAgainst*forAgainstThreshold){
-								int maxValue = IntegerArray.maximum(branchPreferenceForMoved[chosenBranch]);
-								double darkness =  numGenesPreferring/(maxValue*1.0);
-								darkness = Math.pow(darkness, colorContrast*colorContrast);
-								double width = Math.pow(numGenesPreferring/(maxValue*1.0), widthContrast*widthContrast);
-								g.setColor(ColorDistribution.aquamarine);
-								ArcUtils.drawArcNodeToNode( g, treeDisplay,chosenBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-								ArcUtils.triangleAtNode(treeDisplay, node, ColorDistribution.aquamarine, 2*(width), g, module.chosenDonates);
-
-							}
-						}
-						else {
-							treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);	
-
-							int maxValue = Integer2DArray.maximum(branchPreferenceForMoved);
-							for (int targetBranch = 0; targetBranch< tree.getNumNodeSpaces(); targetBranch++){
-								if (availableBranch(tree, targetBranch)){
-									int numGenesPreferring = branchPreferenceForMoved[targetBranch][node];
-									int numGenesAgainst = branchPreferenceAgainstMoved[targetBranch][node];
-									if (numGenesPreferring > 0 && numGenesPreferring>numGenesAgainst*forAgainstThreshold){
-										double darkness =  numGenesPreferring/(maxValue*1.0);
-										darkness = Math.pow(darkness, colorContrast*colorContrast);
-										double width = Math.pow(numGenesPreferring/(maxValue*1.0), widthContrast*widthContrast);
-										g.setColor(ColorDistribution.aquamarine);
-										ArcUtils.drawArcNodeToNode( g, treeDisplay,targetBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-									}
-									//	else 
-									//		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);			
-								}
-							}
-						}
-					}
-					else if (module.signalStrengthMeasure == module.SHOW_CHI2) {//showing arcs by number of genes preferring move
-						if (chosenBranch>=0){
-							int numGenesPreferring = branchPreferenceForMoved[chosenBranch][node];
-							int numGenesAgainst = branchPreferenceAgainstMoved[chosenBranch][node];
-							double logChi2 = logChiSqAllConcord(numGenesPreferring, numGenesAgainst);
-
-							double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][chosenBranch], branchPreferenceAgainstMoved[node][chosenBranch]);
-
-							if (logChi2 > 0){
-								double maxValue = getMaxChi2(chosenBranch);
-								double minNonZero = getMinNonZeroChi2(chosenBranch);
-								double darkness =  (logChi2-minNonZero)/((maxValue-minNonZero)*1.0);
-								darkness = Math.pow(darkness, colorContrast*colorContrast);
-								double width = Math.pow((logChi2-minNonZero)/((maxValue-minNonZero)*1.0), widthContrast*widthContrast);
-
-								g.setColor(getArcColor(chi2PValue));
-								ArcUtils.drawArcNodeToNode( g, treeDisplay,chosenBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-								ArcUtils.triangleAtNode(treeDisplay, node, ColorDistribution.aquamarine, 2*(width), g, module.chosenDonates);
-
-							}
-						}
-						else {
-							treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);	
-
-							double maxValue = getMaxChi2();
-							double minNonZero = getMinNonZeroChi2();
-
-							for (int targetBranch = 0; targetBranch< tree.getNumNodeSpaces(); targetBranch++){
-								if (availableBranch(tree, targetBranch)){
-									int numGenesPreferring = branchPreferenceForMoved[targetBranch][node];
-									int numGenesAgainst = branchPreferenceAgainstMoved[targetBranch][node];
-									double logChi2 = logChiSqAllConcord(numGenesPreferring, numGenesAgainst);
-									double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][targetBranch], branchPreferenceAgainstMoved[node][targetBranch]);
-									if (logChi2>0){
-										double darkness =  (logChi2-minNonZero)/((maxValue-minNonZero)*1.0);
-										darkness = Math.pow(darkness, colorContrast*colorContrast);
-										double width = Math.pow((logChi2-minNonZero)/((maxValue-minNonZero)*1.0), widthContrast*widthContrast);
-										g.setColor(getArcColor(chi2PValue));
-										ArcUtils.drawArcNodeToNode( g, treeDisplay,targetBranch, node, (edgeWidth*4*(width)), (float)(0.6*(darkness)));
-									}
-									//	else 
-									//		treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorWhite, g);			
-								}
-							}
-						}
-					}
-				}
 				else if (!parallelizer.itemUncalculated(node)){
 					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorDone, g);
 				}			
@@ -1030,7 +950,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);
 				}			
 			}
-		}*/
+		}
 	}
 	Color getArcColor(double chi2PValue){
 		//42 seems like a good number. This isn't a statistical inference, just a visualization.
@@ -1052,15 +972,12 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		return new Color((int)((1-adjusted)*255), 0, (int)((adjusted)*255));
 	}
 
-	int sunNode = 0;
 	double showThreshold = 0.0;
 	/*.................................................................................................................*/
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
-	super.drawOnTree(tree, drawnRoot, g);
+		super.drawOnTree(tree, drawnRoot, g);
 		sunNode = ArcUtils.findDesignatedNode((MesquiteTree)tree, sunBranchNR);
-
-		if (sunNode>0)
-			drawOnTreeRec(tree, drawnRoot, g);
+		drawOnTreeRec(tree, drawnRoot, g);
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
@@ -1101,10 +1018,10 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			rememberedTree = tree;
 			return;
 		}
-		if (myTree == tree && lastTopologyVersion == ((MesquiteTree)tree).getTopologyVersion() && lastBranchLengthsVersion == ((MesquiteTree)tree).getBranchLengthsVersion() &&  chosenBranch == ArcUtils.findDesignatedNode((MesquiteTree)tree, sunBranchNR))
+		if (myTree == tree && lastTopologyVersion == ((MesquiteTree)tree).getTopologyVersion() && lastBranchLengthsVersion == ((MesquiteTree)tree).getBranchLengthsVersion() &&  sunNode == ArcUtils.findDesignatedNode((MesquiteTree)tree, sunBranchNR))
 			return;
 		myTree = (MesquiteTree)tree;
-		chosenBranch = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
 		lastVersion = myTree.getVersionNumber();
 		lastTopologyVersion = myTree.getTopologyVersion();
 		lastBranchLengthsVersion = myTree.getBranchLengthsVersion();
@@ -1165,8 +1082,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			return false;
 		}
 		if (!okToDoFullSearch){
-			chosenBranch = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
-			if (chosenBranch <0){
+			sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+			if (sunNode <0){
 				resetLegend("You must select exactly one branch using the branch attraction tool (sunshine).");
 				return false;
 			}
@@ -1222,29 +1139,29 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	}
 	/* ................................................................................................................. */
 	public void gatherSignals(Tree tree, int node) {
-		if (calculationsStale || calculationsPending || branchPreferenceForMoved==null)
+		if (calculationsStale || calculationPending || branchPreferenceForMoved==null)
 			return;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			gatherSignals(tree, d);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (node != chosenBranch && ! ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR)){
+		if (node != sunNode && ! ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR)){
 			Vector signalsHere = (Vector)signalArcs.getValue(node);
 			if (module.signalStrengthMeasure == module.SHOW_GENECOUNT){ //showing arcs by number of genes preferring move
-				if (chosenBranch>=0){
-					int numGenesPreferring = branchPreferenceForMoved[chosenBranch][node];
-					int numGenesAgainst = branchPreferenceAgainstMoved[chosenBranch][node];
+				if (sunNode>=0){
+					int numGenesPreferring = branchPreferenceForMoved[sunNode][node];
+					int numGenesAgainst = branchPreferenceAgainstMoved[sunNode][node];
 					if (numGenesPreferring > 0 && numGenesPreferring>numGenesAgainst*forAgainstThreshold){
-						int maxValue = IntegerArray.maximum(branchPreferenceForMoved[chosenBranch]);
+						int maxValue = IntegerArray.maximum(branchPreferenceForMoved[sunNode]);
 						double signal =  numGenesPreferring/(maxValue*1.0);
-						PrefRecord prefR = new PrefRecord(tree.mrca(chosenBranch, node), false, node);
+						PrefRecord prefR = new PrefRecord(tree.mrca(sunNode, node), false, node);
 						prefR.signal = signal;
 						if (module.chosenDonates){
 							prefR.receivingNode = node;
-							prefR.donatingNode = chosenBranch;
+							prefR.donatingNode = sunNode;
 						}
 						else {
-							prefR.receivingNode = chosenBranch;
+							prefR.receivingNode = sunNode;
 							prefR.donatingNode = node;
 						}
 						signalsHere.addElement(prefR);
@@ -1271,26 +1188,26 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 				}
 			}
 			else if (module.signalStrengthMeasure == module.SHOW_CHI2) {//showing arcs by number of genes preferring move
-				if (chosenBranch>=0){
-					int numGenesPreferring = branchPreferenceForMoved[chosenBranch][node];
-					int numGenesAgainst = branchPreferenceAgainstMoved[chosenBranch][node];
+				if (sunNode>=0){
+					int numGenesPreferring = branchPreferenceForMoved[sunNode][node];
+					int numGenesAgainst = branchPreferenceAgainstMoved[sunNode][node];
 					double logChi2 = logChiSqAllConcord(numGenesPreferring, numGenesAgainst);
 
-					double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][chosenBranch], branchPreferenceAgainstMoved[node][chosenBranch]);
+					double chi2PValue = chiSqPolarity(numGenesPreferring, numGenesAgainst, branchPreferenceForMoved[node][sunNode], branchPreferenceAgainstMoved[node][sunNode]);
 
 					if (logChi2 > 0){
-						double maxValue = getMaxChi2(chosenBranch);
-						double minNonZero = getMinNonZeroChi2(chosenBranch);
+						double maxValue = getMaxChi2(sunNode);
+						double minNonZero = getMinNonZeroChi2(sunNode);
 						double signal =  (logChi2-minNonZero)/((maxValue-minNonZero)*1.0);
-						PrefRecord prefR = new PrefRecord(tree.mrca(chosenBranch, node), false, node);
+						PrefRecord prefR = new PrefRecord(tree.mrca(sunNode, node), false, node);
 						prefR.signal = signal;
 						prefR.color = getArcColor(chi2PValue);
 						if (module.chosenDonates){
 							prefR.receivingNode = node;
-							prefR.donatingNode = chosenBranch;
+							prefR.donatingNode = sunNode;
 						}
 						else {
-							prefR.receivingNode = chosenBranch;
+							prefR.receivingNode = sunNode;
 							prefR.donatingNode = node;
 						}
 						signalsHere.addElement(prefR);
@@ -1325,7 +1242,6 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 	}
 	/* ................................................................................................................. */
-	boolean calculationsPending = true;
 	int totalAlternatives;
 	int myCountOfCalculated;
 	ProgressIndicator progIndicator;
@@ -1338,7 +1254,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			myRecordOfCalculations.resetSize(myTree.getNumNodeSpaces());
 			myRecordOfCalculations.clearAllBits();
 		}
-		calculationsPending = true;
+		calculationPending = true;
 		treeDisplay.repaint();
 
 		parallelizer.setPingbackInterval(400);
@@ -1363,9 +1279,9 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		myCountOfCalculated = 0;
 		long startTime = System.currentTimeMillis();
 		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Assessing gene support for " + totalAlternatives + " alternative branch moves", "", totalAlternatives, true);
-		progIndicator.toFront();
 
 		progIndicator.start();
+		progIndicator.toFront();
 		progIndicator.setText("Examining " + totalAlternatives + " branch moves", true, true);
 		parallelizer.setProgressIndicator(progIndicator);
 		calculationsStale = false;
@@ -1373,7 +1289,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
-		calculationsPending = false;
+		calculationPending = false;
 		calculationsStale = false;
 		if (progIndicator.isAborted()){
 			calculationsStale = true;
@@ -1509,7 +1425,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		int item = 0;
 		//if chosenBranch is a real branch, then it's the only focus. Otherwise, it goes through all target branches
 		while (targetBranch< myTree.getNumNodeSpaces()){
-			if ((chosenBranch<0 || chosenBranch == targetBranch) && availableBranch(myTree, targetBranch)) {
+			if ((sunNode<0 || sunNode == targetBranch) && availableBranch(myTree, targetBranch)) {
 				int iN = 0;
 				while (iN< myTree.getNumNodeSpaces()){
 					if (availableBranch(myTree, iN) && legalBranchMove(iN, targetBranch)) {
@@ -1536,7 +1452,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		int count = 0;
 		//if chosenBranch is a real branch, then it's the only focus. Otherwise, it goes through all target branches
 		while (targetBranch< myTree.getNumNodeSpaces()){
-			if ((chosenBranch<0 || chosenBranch == targetBranch) && availableBranch(myTree, targetBranch)) {
+			if ((sunNode<0 || sunNode == targetBranch) && availableBranch(myTree, targetBranch)) {
 				int iN = 0;
 				while (iN< myTree.getNumNodeSpaces()){
 					if (availableBranch(myTree, iN) && legalBranchMove(iN, targetBranch)) 
@@ -1559,7 +1475,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		int item = 0;
 		//if chosenBranch is a real branch, then it's the only focus. Otherwise, it goes through all target branches
 		while (targetBranch< myTree.getNumNodeSpaces()){
-			if ((chosenBranch<0 || chosenBranch == targetBranch) && availableBranch(myTree, targetBranch)) {
+			if ((sunNode<0 || sunNode == targetBranch) && availableBranch(myTree, targetBranch)) {
 				int iN = 0;
 				while (iN< myTree.getNumNodeSpaces()){
 					if (availableBranch(myTree, iN) && legalBranchMove(iN, targetBranch) && parallelizer.itemUncalculated(item)) {
@@ -1597,7 +1513,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		int item = 0;
 		int totalFoundApplicable = 0;
 		while (targetBranch< myTree.getNumNodeSpaces()){
-			if ((chosenBranch<0 || chosenBranch == targetBranch) && availableBranch(myTree, targetBranch)) {
+			if ((sunNode<0 || sunNode == targetBranch) && availableBranch(myTree, targetBranch)) {
 				int iN = 0;
 				while (iN< myTree.getNumNodeSpaces()){
 					if (!availableBranch(myTree, iN) || !legalBranchMove(iN, targetBranch)) 
@@ -1641,8 +1557,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
 		resetLegend("Calculations underway.");
 
-		calculationsPending = true;
-		chosenBranch = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		calculationPending = true;
+		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
 		if (!ready()){
 			return null;
 		}
@@ -1704,7 +1620,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		module.logln("About to do parallel assessments of alternative branch moves.");
 		repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 4");
-
+		progIndicator.toFront();
 		return pp;
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -1808,6 +1724,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		resetLegend(s);
 		if (progIndicator != null){
 			progIndicator.setCurrentValue(soFar);
+			if ((myCountOfCalculated +1) % 100 == 0  && myCountOfCalculated < 150)  //one bump to front
+				progIndicator.toFront();
 			if (soFar != totalAlternatives)
 				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(100.0*soFar/totalAlternatives, 1) + "% of " + totalAlternatives + " branch moves examined");
 
@@ -2031,9 +1949,9 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		}
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.length)
 			return;
-		if (N == chosenBranch)
+		if (N == sunNode)
 			return;
-		String report = getReportOnBranch(tree, chosenBranch, N);
+		String report = getReportOnBranch(tree, sunNode, N);
 		if (!StringUtil.blank(report)){
 			module.logln(report);
 			legend.setDetail(report);
@@ -2122,15 +2040,15 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 	boolean[] getGenesPreferringMove(int touchedNode, boolean touchedDonating, MesquiteString report){
 		boolean[] preferring = new boolean[numGenes];
-		if (chosenBranch >=0){ //there is a branch chosen with the Sun tool
+		if (sunNode >=0){ //there is a branch chosen with the Sun tool
 			int toNode = MesquiteInteger.unassigned;
 			String oops1 = "No results, because calculations were done only for the Sun-highlighed branch ";
 			String oops2 = " possible introgressed genes (see Calculations Options)";
 
-			if (touchedNode == chosenBranch) {
+			if (touchedNode == sunNode) {
 				//The touched node is chosen, so the request can be fulfilled only if touchedDonating == module.chosenDonating
 				if (touchedDonating == module.chosenDonates)
-					toNode = choosePartnerBranchForChosen(chosenBranch);
+					toNode = choosePartnerBranchForChosen(sunNode);
 				else {
 					if (module.chosenDonates)
 						report.setValue(oops1 + "donating (not receiving)" + oops2);
@@ -2155,8 +2073,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			if (MesquiteInteger.isCombinable(toNode)){
 				String s="";
 				int count = 0;
-				for (int i = 0; i<genesPreferringBranchMoved[chosenBranch][toNode].length; i++){
-					if (genesPreferringBranchMoved[chosenBranch][toNode][i]){
+				for (int i = 0; i<genesPreferringBranchMoved[sunNode][toNode].length; i++){
+					if (genesPreferringBranchMoved[sunNode][toNode][i]){
 						preferring[i] = true;
 						s += " " + i;
 						count++;
@@ -2165,9 +2083,9 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 				if (StringUtil.notEmpty(s)) {
 					String reportString = "";
 					if (module.chosenDonates)
-						reportString = "" + count + " genes hint that node " + chosenBranch + " donated genes to node " + toNode + ". List of genes: " + s + "\n";
+						reportString = "" + count + " genes hint that node " + sunNode + " donated genes to node " + toNode + ". List of genes: " + s + "\n";
 					else 
-						reportString = "" + count + " genes hint that node " + chosenBranch + " received genes from node " + toNode + ". List of genes: " + s + "\n";
+						reportString = "" + count + " genes hint that node " + sunNode + " received genes from node " + toNode + ". List of genes: " + s + "\n";
 					report.setValue(reportString);
 				}
 			}
@@ -2280,7 +2198,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			}
 		}
 		else if (checker.compare(this.getClass(), "Focus for survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleSunBranch")) {
-			int sunNode =getSunClade();
+			sunNode =getSunClade();
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
@@ -2304,7 +2222,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 	public void notifyDesignationChange(){
 		myTree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
-		chosenBranch = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
 		calculationsStale = true;
 		refresh();
 	}

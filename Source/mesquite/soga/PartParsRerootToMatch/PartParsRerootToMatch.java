@@ -21,6 +21,7 @@ import mesquite.lib.MesquiteString;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.soga.lib.RerootTreeToMatchTree;
+import mesquite.soga.lib.SogaUtil;
 
 /* ======================================================================== */
 public class PartParsRerootToMatch extends RerootTreeToMatchTree {  
@@ -42,7 +43,7 @@ public class PartParsRerootToMatch extends RerootTreeToMatchTree {
 
 	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
 		String name = toBeAdjusted.getName();
-		TreeUtil.rerootToMatch(toBeAdjusted, baseTree, false, false);
+		SogaUtil.rerootToMatch(toBeAdjusted, baseTree, false, false);
 		toBeAdjusted.setName(name + " [rerooted to match " + baseTree.getName() + "]");
 		return true;
 	}
