@@ -503,7 +503,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (cladeFocussedDisplay) {
 			boolean introgressedInClade = myTree.isAncestor(cladeFocusNode, arcR.receivingNode);
 			boolean donatingInClade = myTree.isAncestor(cladeFocusNode, arcR.donatingNode);
-			Debugg.errln("cFD " + introgressedInClade + " " + donatingInClade);
+		//	Debugg.errln("cFD " + introgressedInClade + " " + donatingInClade);
 			if (!introgressedInClade && !donatingInClade)
 				return false;
 			if (restrictArcsWithinFocalClade){

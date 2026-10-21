@@ -645,10 +645,10 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		if (tree.withinCollapsedClade(node))
 			return;
 		if (showCladeFocus && node == cladeFocusNode)
-			ArcUtils.spotAtNode(treeDisplay, cladeFocusNode, Color.orange, g, 0.7);
+			ArcUtils.spotAtNode(treeDisplay, cladeFocusNode, Color.orange, g, 0.7, 0, Color.red);
 
 		if (showNodeFocus && node == nodeFocusNode)
-			ArcUtils.spotAtNode(treeDisplay, nodeFocusNode, Color.cyan, g, 0.7);
+			ArcUtils.spotAtNode(treeDisplay, nodeFocusNode, Color.cyan, g, 0.7, 0, Color.blue);
 
 		if (tree.nodeIsTerminal(node)){
 			if (showOutgroups && ArcUtils.isDesignatedNode(tree, node, outgroupNR)) 
@@ -694,44 +694,72 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 	}
 
-	boolean usingTempFocusNode = false;
-	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+	void cursorEnter(Tree tree, int N){
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
-		if (currentTool != focusNodeTool)
-		return;
-		if (!usingTempFocusNode && getFocalNode((MesquiteTree)tree)>0)
-			return;
-		if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalNodeAsInternal() && !tree.nodeIsTerminal(N)))
-			return;
+		if (currentTool == focusNodeTool){
+			if (!usingTempFocusNode && getFocalNode((MesquiteTree)tree)>0)
+				return;
+			if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalNodeAsInternal() && !tree.nodeIsTerminal(N)))
+				return;
 
-		ArcUtils.deDesignateAll((MesquiteTree)tree, focalNodeNR);
-		ArcUtils.designateNode((MesquiteTree)tree, N, true, focalNodeNR);
-		usingTempFocusNode = true;
-		notifyDesignationChange(focalNodeNR);	
+			ArcUtils.deDesignateAll((MesquiteTree)tree, focalNodeNR);
+			ArcUtils.designateNode((MesquiteTree)tree, N, true, focalNodeNR);
+			usingTempFocusNode = true;
+			notifyDesignationChange(focalNodeNR);	
+		}
+		else if (currentTool == focusCladeTool){
+			if (!usingTempFocusClade && getFocalClade((MesquiteTree)tree)>0)
+				return;
+			if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalCladeAsTip() && tree.nodeIsTerminal(N)))
+				return;
+
+			ArcUtils.deDesignateAll((MesquiteTree)tree, focalCladeNR);
+			ArcUtils.designateNode((MesquiteTree)tree, N, true, focalCladeNR);
+			usingTempFocusClade = true;
+			notifyDesignationChange(focalCladeNR);	
+		}
+	}
+	void cursorExit(Tree tree){
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool == focusNodeTool){
+			if (!usingTempFocusNode)
+				return;
+
+			ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+			usingTempFocusNode = false;
+			notifyDesignationChange(focalNodeNR);
+		}
+		else if (currentTool == focusCladeTool){
+			if (!usingTempFocusClade)
+				return;
+
+			ArcUtils.deDesignateAll(displayTree(), focalCladeNR);
+			usingTempFocusClade = false;
+			notifyDesignationChange(focalCladeNR);
+		}
+	}
+	
+	boolean usingTempFocusNode = false;
+	boolean usingTempFocusClade = false;
+	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		cursorEnter(tree, N);
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
-		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
-		if (currentTool != focusNodeTool)
-		return;
-		if (!usingTempFocusNode)
-			return;
-
-		ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
-		usingTempFocusNode = false;
-		notifyDesignationChange(focalNodeNR);
+		cursorExit(tree);
 	}
 	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
-		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
-		if (currentTool != focusNodeTool)
-		return;
-		if (!usingTempFocusNode)
-			return;
-		
-		ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
-		usingTempFocusNode = false;
-		notifyDesignationChange(focalNodeNR);
+		cursorExit(tree);
 	}
+	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
+	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
+		cursorEnter(tree, tree.nodeOfTaxonNumber(M));
+	}
+	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
+	public void cursorExitTaxon(Tree tree, int M, Graphics g){
+		cursorExit(tree);
+	}
+
 	/*-----------------------------------------*/
 	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
 	public boolean pleaseDontNullClip(){
