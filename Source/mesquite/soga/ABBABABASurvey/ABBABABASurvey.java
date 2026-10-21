@@ -446,7 +446,6 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		this.numThreads = numThreads;
 		if (numThreads < 0)
 			this.numThreads = 1;
-		okToCollapse = false;
 		parallelizer = new Parallelizer(this, numThreads);
 		resetLegend(null, true, false);
 	}
@@ -472,6 +471,13 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	public boolean canDistinguishGhost(){
 		return false;
 	}
+	public boolean usesOutgroups(){ return true; }
+	public boolean usesExcluded(){ return true; }
+	public boolean usesFocalNode(){ return true; }
+	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalCladeAsTip(){ return false; }
+	public boolean usesHidden(){ return true; }
+	public boolean permitFocalNodeAsInternal(){return false;}
 
 	void setNumThreads(int n){
 		numThreads =n;
@@ -656,7 +662,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			return clone;
 		}
 
-		public boolean hasAcceptableSignal(){
+		public boolean showable(){
 			if (factors[0]+factors[1] < module.minimumSampleSizeDiscordance)
 				return false;
 			if (module.showOnlyBonferroni && !(passesGlobalBonferroni))
@@ -1068,17 +1074,12 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		if (numTerminals()<4)
 			return;
 		int num = numTerminals();
-		signalArcs.resetSize(myTree.getNumNodeSpaces());
 		allQtets.removeAllElements();
-
-		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i= 0; i<signalArcs.getSize();i++){
-			Object v = signalArcs.getValue(i);
-			if (v == null)
-				signalArcs.setValue(i, new Vector());
-			else
-				((Vector)v).removeAllElements();
-		}
+		
+		
+		prepareSignalArcs(myTree);
+		
+		
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 		progIndicator = new ProgressIndicator(ownerModule.getProject(),"Searching for ABBA-BABA signals", "", 0, true);
@@ -1146,35 +1147,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 		progIndicator.setText("Sorting quartets with minimal signal", true, true);
 
-		arcsHighestToLowest.removeAllElements();
-		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)signalArcs.getValue(terminalNodes[i]); 
-			if (alarms != null) {
-				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-					ABBABABAQuartetRecord qRecord = (ABBABABAQuartetRecord)alarms.elementAt(k);
-					if (qRecord.receivingNode == terminalNodes[i]){
-						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
-					}
-				}
-			}
-		}
-
-		double[]xPos = treeDisplay.getTreeDrawing().x;
-		double[]yPos = treeDisplay.getTreeDrawing().y;
-
-		longestArc = 0;
-		highestOrdinal = 0;
-		for (int i=0; i<arcsHighestToLowest.size(); i++) {
-			ABBABABAQuartetRecord qR = (ABBABABAQuartetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.hasAcceptableSignal()){
-				highestOrdinal++;
-				if (treeDisplay.isUp() || treeDisplay.isDown())
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
-				else
-					longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
-
-			}
-		}
+		
 		progIndicator.goAway();
 		calculationPending = false;
 		calculationsStale = false;

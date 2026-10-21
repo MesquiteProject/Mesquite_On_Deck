@@ -202,11 +202,14 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	/** to ask a Pausable to unpause (i.e. to resume regular activity)*/
 	public void unpause() {
 		paused = false;
-		doCalcs(false);
+		if (calcOnUnpause)
+			doCalcs(false);
+		calcOnUnpause = false;
 		parametersChanged(null);
 	}
 	/*.................................................................................................................*/
 	boolean paused = false;
+	boolean calcOnUnpause = false;
 	boolean okToCalc() {
 		return !suppressedByScript && !paused;
 	}
@@ -239,6 +242,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			outputInvalid();
 			doCalcs(false);
 			parametersChanged(notification);
+			Debugg.errln("notification " + notification);
 		}
 	}
 	/** Gets background color for cell for row ic.  Override it if you want to change the color from the default. *
@@ -274,6 +278,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 
 	/*.................................................................................................................*/
 	public void doCalcs(boolean markTrees){
+		if (paused)
+			calcOnUnpause = false; //not used.
 		if (!okToCalc() || flaggerTask==null || treesBlock == null)
 			return;
 		outputInvalid();

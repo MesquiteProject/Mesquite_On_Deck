@@ -335,10 +335,11 @@ class GhostParserOperator extends ArcOperator   {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return false; }
-	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalNode(){ return true; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return true; }
+	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public  String getNameForCommands() {
 		return "GhostParser";
@@ -502,7 +503,7 @@ class GhostParserOperator extends ArcOperator   {
 			return clone;
 			}
 			
-		public boolean hasAcceptableSignal(){
+		public boolean showable(){
 			double alarm = pValueNegLog10;
 			if (!MesquiteDouble.isCombinable(alarm))
 				return false;
@@ -723,15 +724,7 @@ class GhostParserOperator extends ArcOperator   {
 		outgroupTaxonTip = IntegerArray.indexOf(terminalNodes, outgroupNode);
 		outgroupTaxon = taxonOfNode(outgroupNode);
 
-		signalArcs.resetSize(myTree.getNumNodeSpaces());
-
-		for (int i= 0; i<signalArcs.getSize();i++){
-			Object v = signalArcs.getValue(i);
-			if (v == null)
-				signalArcs.setValue(i, new Vector());
-			else
-				((Vector)v).removeAllElements();
-		}
+		prepareSignalArcs(myTree);
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
 
 
@@ -800,6 +793,8 @@ class GhostParserOperator extends ArcOperator   {
 		module.logln("" + numSignals + " signals registered");
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
+		processSignalArcs(myTree);
+/*
 
 		arcsHighestToLowest.removeAllElements();
 		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
@@ -832,6 +827,7 @@ class GhostParserOperator extends ArcOperator   {
 				}
 			}
 		}
+		*/
 		module.logln("Calculations done.");
 		calculationPending = false;
 		calculationsStale = false;

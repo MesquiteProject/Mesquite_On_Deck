@@ -27,9 +27,10 @@ public interface ArcToolsClient {
 	
 	public boolean usesOutgroups();
 	public boolean usesExcluded();
-	public boolean usesFocalTip();
+	public boolean usesFocalNode();
 	public boolean usesFocalClade();
 	public boolean permitFocalCladeAsTip();
+	public boolean permitFocalNodeAsInternal();
 	public boolean usesHidden();
 	
 	public TreeDisplayExtra getOperator();

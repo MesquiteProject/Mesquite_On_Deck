@@ -15,9 +15,6 @@ package mesquite.soga.lib;
 
 import java.awt.Color;
 
-import mesquite.lib.MesquiteBigDecimal;
-import mesquite.lib.MesquiteDouble;
-import mesquite.lib.MesquiteInteger;
 import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
@@ -107,7 +104,7 @@ public abstract class ArcRecord {
 			return arcUnpolarizedColor;
 		return Color.gray;
 	}
-	public abstract boolean hasAcceptableSignal();
+	public abstract boolean showable();
 	public abstract double getSignalLevel();
 
 	public abstract String toString(); 

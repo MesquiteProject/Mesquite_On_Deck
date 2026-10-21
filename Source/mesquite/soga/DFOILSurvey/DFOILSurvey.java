@@ -401,7 +401,6 @@ class DFOILSearchOperator extends ArcOperator {
 	public DFOILSearchOperator(DFOILSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		okToCollapse = false;
 		resetLegend(null, true, false);
 	}
 
@@ -410,10 +409,11 @@ class DFOILSearchOperator extends ArcOperator {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalNode(){ return false; }
 	public boolean usesFocalClade(){ return false; }
 	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return false; }
+	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public String getLegendHeading() {
 		if (module == null)
@@ -654,7 +654,7 @@ class DFOILSearchOperator extends ArcOperator {
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
 		*/
-		public boolean hasAcceptableSignal(){
+		public boolean showable(){
 		return significantByDFOIL;  //choose ourselves instead!
 		}
 		public double getSignalLevel(){
@@ -972,15 +972,7 @@ class DFOILSearchOperator extends ArcOperator {
 		if (numTerminals() < 4)
 			return;
 		int num = numTerminals();
-		signalArcs.resetSize(myTree.getNumNodeSpaces());
-		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < signalArcs.getSize(); i++) {
-			Object v = signalArcs.getValue(i);
-			if (v == null)
-				signalArcs.setValue(i, new Vector());
-			else
-				((Vector) v).removeAllElements();
-		}
+		prepareSignalArcs(myTree);
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
 		PQ5T pqtCount = new PQ5T(); // Object to store details of quartet
 		pqtCount.ID = 1;
@@ -1132,7 +1124,8 @@ class DFOILSearchOperator extends ArcOperator {
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
 
-		arcsHighestToLowest.removeAllElements();
+		processSignalArcs(myTree);
+		/*arcsHighestToLowest.removeAllElements();
 		harvestSignals(myTree, myTree.getRoot());
 		
 		/*for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
@@ -1150,7 +1143,7 @@ class DFOILSearchOperator extends ArcOperator {
 		double[]xPos = treeDisplay.getTreeDrawing().x;
 		double[]yPos = treeDisplay.getTreeDrawing().y;
 
-		longestArc = 0;
+		/*longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			DFOILQtetRecord qR = (DFOILQtetRecord)arcsHighestToLowest.elementAt(i);
@@ -1161,9 +1154,9 @@ class DFOILSearchOperator extends ArcOperator {
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
 					else
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
-				}*/
+				}*
 			}
-		}
+		}*/
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(null, true, true);

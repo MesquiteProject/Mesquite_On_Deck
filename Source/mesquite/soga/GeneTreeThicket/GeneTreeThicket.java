@@ -206,8 +206,8 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	public ThicketExtra (GeneTreeThicket ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		excludeNR = NameReference.getNameReference("IntrTestExcl");
-		focalCladeNR = NameReference.getNameReference("IntrTestFocClade");
+		excludeNR = ArcUtils.excludeNR;
+		focalCladeNR = ArcUtils.focalCladeNR;
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
 		if (atManager != null)
 			atManager.registerToListen(this);
@@ -232,9 +232,11 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	}
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalTip(){ return false; }
+	public boolean usesFocalNode(){ return false; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
+	public boolean permitFocalNodeAsInternal(){return false;}
+
 	public boolean usesHidden(){ return false; }
 	public TreeDisplayExtra getOperator(){ return this;}
 

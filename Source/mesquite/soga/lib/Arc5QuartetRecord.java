@@ -52,7 +52,7 @@ public class Arc5QuartetRecord extends ArcQuartetRecord {
 		return ordinalMessage;
 	}
 
-	public boolean hasAcceptableSignal() {
+	public boolean showable() {
 		return false;
 	}
 }

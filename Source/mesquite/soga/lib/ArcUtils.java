@@ -37,6 +37,14 @@ import mesquite.lib.ui.GraphicsUtil;
 /*====================================*/
 public class ArcUtils {
 
+	/*.................................................................................................................*/
+	public static NameReference outgroupNR = NameReference.getNameReference("IntrTestOutgr");
+	public static NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
+	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
+	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
+	public static NameReference focalNodeNR= NameReference.getNameReference("IntrTestFocNode");
+	/*.................................................................................................................*/
+
 	public static void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
 		tree.setAssociatedBit(nr, node, designate);
 	}
@@ -64,6 +72,11 @@ public class ArcUtils {
 	}
 
 	/*-----------------------------------------*/
+	public static void flipDesignationNode(MesquiteTree tree, int node, NameReference nr){
+
+		boolean emphasized = isDesignatedNode(tree, node, nr);
+		designateNode(tree, node, !emphasized, nr);
+	}
 
 	public static boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
 		if (isDesignatedNode(tree, node, nr))
@@ -92,7 +105,41 @@ public class ArcUtils {
 		}
 		return true;
 	}
-
+	/*-----------------------------------------*/
+	/** Designates or dedesignates all nodes in the clade */
+	public static void designateClade(MesquiteTree tree, int node, boolean select, NameReference nr) {
+		if (tree.nodeIsTerminal(node)){
+			ArcUtils.designateNode(tree, node, select, nr);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			designateClade(tree, d, select, nr);
+		}
+	}
+	/*-----------------------------------------*/
+	/** Selects or deselects all nodes outside the clade */
+	public static void designateUnClade(MesquiteTree tree, int node, int targetNode, boolean select, NameReference nr) {
+		if (tree.nodeIsTerminal(node)){
+			ArcUtils.designateNode(tree, node, select, nr);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			if (d != targetNode)
+				designateUnClade(tree, d, targetNode, select, nr);
+		}
+	}
+	/*-----------------------------------------*/
+	/** Returns whether all nodes in clade selected */
+	public static boolean allDesignatedBelow(MesquiteTree tree, int node, int targetNode, NameReference nr) {
+		if (tree.nodeIsTerminal(node)){
+			return (ArcUtils.isDesignatedNode(tree, node, nr));
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			if (d != targetNode){
+				if (!allDesignatedBelow(tree, d, targetNode, nr))
+					return false;
+			}
+		}
+		return true;
+	}
 	/*-----------------------------------------*/
 
 	public static int findDesignatedRec(MesquiteTree tree, int node, NameReference nr){
@@ -136,13 +183,16 @@ public class ArcUtils {
 		if (b != null)
 			b.clearAllBits();
 	}
+	/*.................................................................................................................*/
+	public static boolean okToShowFocus(MesquiteTree tree, int node){
+		if (isDesignatedNode(tree, node, outgroupNR) || isDesignatedNode(tree, node, excludeNR))
+			return false;
+		else if (allDesignated((MesquiteTree)tree, node, outgroupNR) || allDesignated((MesquiteTree)tree, node, excludeNR))
+			return false;
+		return true;
+	}
 
 	/*.................................................................................................................*/
-	public static NameReference outgroupNR = NameReference.getNameReference("IntrTestOutgr");
-	public static NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
-	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
-	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
-	public static NameReference focalTipNR= NameReference.getNameReference("IntrTestFocTip");
 
 	public static int findOutgroupNode(MesquiteTree tree, int node) {
 		if (tree.nodeIsTerminal(node) && isDesignatedNode(tree, node, outgroupNR))

@@ -78,7 +78,7 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 	public boolean isSubstantive(){
 		return false;
 	}
-	
+
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
@@ -112,7 +112,7 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 		int numBefore = clients.size();
 		clients.addElement(listener);
 		operator.resetTools();
-		}
+	}
 	public void deregisterToListen(ArcToolsClient listener){
 		clients.removeElement(listener);
 		operator.resetTools();
@@ -149,20 +149,20 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable   {
 	ArcToolManager module;
 
-	public TreeTool focusCladeTool, focusTipTool, outgroupTool, excludeTool, hideTool;
-	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalTipNR;
+	public TreeTool focusCladeTool, focusNodeTool, outgroupTool, excludeTool, hideTool;
+	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR;
 
 	public ArcToolOperator(ArcToolManager ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		outgroupNR = ArcUtils.outgroupNR; excludeNR = ArcUtils.excludeNR; hiddenNR = ArcUtils.hiddenNR; focalCladeNR = ArcUtils.focalCladeNR; focalTipNR = ArcUtils.focalTipNR;
+		outgroupNR = ArcUtils.outgroupNR; excludeNR = ArcUtils.excludeNR; hiddenNR = ArcUtils.hiddenNR; focalCladeNR = ArcUtils.focalCladeNR; focalNodeNR = ArcUtils.focalNodeNR;
 		focusCladeTool = new TreeTool(this, "Introgression Survey: Focus on Clade", ownerModule.getPath(), "focalClade.gif", 1,1,"Focus on clade in introgression signal survey", "This tool sets the focal clade of introgression signal survey.");
 		focusCladeTool.setTouchedCommand(new MesquiteCommand("toggleFocusClade",  this));
 		focusCladeTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffClade",  this));
-		focusTipTool = new TreeTool(this, "Introgression Survey: Focus on Tip", ownerModule.getPath(), "focalTip.gif", 1,1,"Focus on tip in introgression signal survey", "This tool sets the focal tip of introgression signal survey.");
-		focusTipTool.setTouchedCommand(new MesquiteCommand("toggleFocusTip",  this));
-		focusTipTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocusTaxonTip",  this));
-		focusTipTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffTip",  this));
+		focusNodeTool = new TreeTool(this, "Introgression Survey: Focus on Node", ownerModule.getPath(), "focalNode.gif", 1,1,"Focus on node in introgression signal survey", "This tool sets the focal node of introgression signal survey.");
+		focusNodeTool.setTouchedCommand(new MesquiteCommand("toggleFocusNode",  this));
+		focusNodeTool.setTouchedTaxonCommand(new MesquiteCommand("toggleFocusNodeViaTaxonName",  this));
+		focusNodeTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffNode",  this));
 		outgroupTool = new TreeTool(this, "Introgression Survey: Designate outgroup", ownerModule.getPath(), "outgroup.gif", 1,1,"Designate outgroups for introgression signal survey", "This tool designates taxa available as outgroups for introgression signal survey. ");
 		outgroupTool.setTouchedTaxonCommand(new MesquiteCommand("touchOutgroupTaxon",  this));
 		outgroupTool.setTouchedCommand(new MesquiteCommand("touchOutgroupNode",  this));
@@ -198,10 +198,18 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return false;
 	}
-	boolean anyUseFocalTip(){
+	boolean anyPermitFocalNodeAsInternal(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
-			if (client.usesFocalTip())
+			if (client.permitFocalNodeAsInternal())
+				return true;
+		}
+		return false;
+	}
+	boolean anyUseFocalNode(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesFocalNode())
 				return true;
 		}
 		return false;
@@ -230,8 +238,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
 			if (anyUseFocalClade()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusCladeTool);
 			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusCladeTool);
-			if (anyUseFocalTip()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusTipTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusTipTool);
+			if (anyUseFocalNode()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusNodeTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusNodeTool);
 			if (anyUseOutgroups()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
 			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(outgroupTool);
 			if (anyUseExclude()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(excludeTool);
@@ -242,7 +250,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 		if (module.clients.size() == 0) {
 			MesquiteTool tool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
-			if (tool == focusCladeTool || tool ==  focusTipTool || tool ==  hideTool || tool ==   outgroupTool || tool ==   excludeTool)
+			if (tool == focusCladeTool || tool ==  focusNodeTool || tool ==  hideTool || tool ==   outgroupTool || tool ==   excludeTool)
 				((MesquiteWindow)ownerModule.containerOfModule()).setGraphicsDefaultCursor();
 		}
 
@@ -264,21 +272,21 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		return (MesquiteTree)treeDisplay.getTree();
 	}
 
-	protected boolean okToShowFocus(Tree tree, int node){
-		if (isDesignatedNode(node, outgroupNR) || isDesignatedNode(node, excludeNR))
+	boolean okToShowFocus(MesquiteTree tree, int node){
+		if (ArcUtils.isDesignatedNode(tree, node, outgroupNR) || ArcUtils.isDesignatedNode(tree, node, excludeNR))
 			return false;
-		else if (allDesignated((MesquiteTree)tree, node, outgroupNR) || allDesignated((MesquiteTree)tree, node, excludeNR))
+		else if (ArcUtils.allDesignated((MesquiteTree)tree, node, outgroupNR) || ArcUtils.allDesignated((MesquiteTree)tree, node, excludeNR))
 			return false;
-		return false;
+		return true;
 	}
-	protected int getOutgroupNode(){
-		return findDesignatedNode(outgroupNR);
+	protected int getOutgroupNode(MesquiteTree tree){
+		return ArcUtils.findDesignatedNode(tree, outgroupNR);
 	}
-	protected int getFocalClade(){
-		return findDesignatedNode(focalCladeNR);
+	protected int getFocalClade(MesquiteTree tree){
+		return ArcUtils.findDesignatedNode(tree, focalCladeNR);
 	}
-	protected int getFocalTip(){
-		return findDesignatedNode(focalTipNR);
+	protected int getFocalNode(MesquiteTree tree){
+		return ArcUtils.findDesignatedNode(tree, focalNodeNR);
 	}
 	protected int taxonOfNode(int node){
 		return treeDisplay.getTree().taxonNumberOfNode(node);
@@ -290,19 +298,23 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	MesquiteInteger pos = new MesquiteInteger();
 	protected Parser parser = new Parser();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		int cladeFocusNode =getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int cladeFocusNode =getFocalClade(displayTree());
+		int nodeFocusNode = getFocalNode(displayTree());
 		if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusClade")) {
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-			if (okToShowFocus(displayTree(), nodeFound) || (!anyPermitFocalCladeAsTip()&& displayTree().nodeIsTerminal(nodeFound)))
+			if (!okToShowFocus(displayTree(), nodeFound) || (!anyPermitFocalCladeAsTip()&& displayTree().nodeIsTerminal(nodeFound)))
 				return null;
-			if (nodeFound == cladeFocusNode) //find cladeFocusNode myself
-				deDesignateAll(focalCladeNR);
+			if (nodeFound == cladeFocusNode){ //find cladeFocusNode myself
+				if (usingTempFocusNode)
+					usingTempFocusNode = false;
+				else
+					ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+			}
 			else {
-				deDesignateAll(focalCladeNR);
-				designateNode(nodeFound, true, focalCladeNR);
+				ArcUtils.deDesignateAll(displayTree(), focalCladeNR);
+				ArcUtils.designateNode(displayTree(), nodeFound, true, focalCladeNR);
 			}
 			notifyDesignationChange(focalCladeNR);
 
@@ -310,49 +322,55 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 		}
 		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffClade")) {
-			deDesignateAll(focalCladeNR);
+			ArcUtils.deDesignateAll(displayTree(), focalCladeNR);
 			notifyDesignationChange(focalCladeNR);
 		}
-		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusTip")) {
+		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusNode")) {
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
 				return null;
-			if (okToShowFocus(displayTree(), nodeFound) || !treeDisplay.getTree().nodeIsTerminal(nodeFound))
+			if (!okToShowFocus(displayTree(), nodeFound) || (!anyPermitFocalNodeAsInternal() && !treeDisplay.getTree().nodeIsTerminal(nodeFound)))
 				return null;
-			if (nodeFound == tipFocusNode)
-				deDesignateAll(focalTipNR);
-			else {
-				deDesignateAll(focalTipNR);
-				designateNode(nodeFound, true, focalTipNR);
+			if (nodeFound == nodeFocusNode){
+				if (usingTempFocusNode)
+					usingTempFocusNode = false;
+				else
+					ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
 			}
-			notifyDesignationChange(focalTipNR);
+			else {
+				ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+				ArcUtils.designateNode(displayTree(), nodeFound, true, focalNodeNR);
+				usingTempFocusNode = false;
+			}
+			notifyDesignationChange(focalNodeNR);
 			return null;
 
 		}
-		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusTaxonTip")) {
+		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusNodeViaTaxonName")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(taxonFound))
 				return null;
 			int nodeFound = nodeOfTaxon(taxonFound);
-			if (okToShowFocus(displayTree(), nodeFound) || !treeDisplay.getTree().nodeIsTerminal(nodeFound))
+			if (!okToShowFocus(displayTree(), nodeFound) || !treeDisplay.getTree().nodeIsTerminal(nodeFound))
 				return null;
-			if (nodeFound == tipFocusNode)
-				deDesignateAll(focalTipNR);
+			if (nodeFound == nodeFocusNode)
+				ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
 			else {
-				deDesignateAll(focalTipNR);
-				designateNode(nodeFound, true, focalTipNR);
+				ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+				ArcUtils.designateNode(displayTree(), nodeFound, true, focalNodeNR);
+				usingTempFocusNode = false;
 			}
-			notifyDesignationChange(focalTipNR);
+			notifyDesignationChange(focalNodeNR);
 			return null;		
 		}
-		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffTip")) {
-			deDesignateAll(focalTipNR);
-			notifyDesignationChange(focalTipNR);
+		else if (checker.compare(this.getClass(), "Focus for introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleFocusOffNode")) {
+			ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+			notifyDesignationChange(focalNodeNR);
 		}
 		else if (checker.compare(this.getClass(), "Available outgroups for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchOutgroupTaxon")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(taxonFound)){
-				flipDesignationNode(nodeOfTaxon(taxonFound), outgroupNR);
+				ArcUtils.flipDesignationNode(displayTree(), nodeOfTaxon(taxonFound), outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
@@ -361,7 +379,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
 			int y= MesquiteInteger.fromString(arguments, pos);
 			if (displayTree().nodeIsTerminal(branchFound)){
-				designateNode(branchFound, !isDesignatedNode(branchFound, outgroupNR), outgroupNR); //toggle outgroup
+				ArcUtils.designateNode(displayTree(), branchFound, !ArcUtils.isDesignatedNode(displayTree(), branchFound, outgroupNR), outgroupNR); //toggle outgroup
 				notifyDesignationChange(outgroupNR);
 			}
 			else {
@@ -381,44 +399,44 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Includes taxa in clade among available outgroups", "[node number]", commandName, "addCladeToOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, true, outgroupNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa in clade to be the available outgroups", "[node number]", commandName, "setCladeAsOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(outgroupNR);
-				designateClade(displayTree(), branchFound, true, outgroupNR);
+				ArcUtils.deDesignateAll(displayTree(), outgroupNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from available outgroups", "[node number]", commandName, "removeCladeAsOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, false, outgroupNR);
+				ArcUtils.designateClade(displayTree(), branchFound, false, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Includes taxa outside of clade to be among available outgroups", "[node number]", commandName, "addUnCladeToOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, outgroupNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa outside of clade to be the available outgroups. ", "[node number]", commandName, "setUnCladeAsOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(outgroupNR);
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, outgroupNR);
+				ArcUtils.deDesignateAll(displayTree(), outgroupNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa outside of clade from available outgroups", "[node number]", commandName, "removeUnCladeAsOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, outgroupNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
 		}
@@ -426,7 +444,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Excluded from for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchExcludeTaxon")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(taxonFound)){
-				flipDesignationNode(displayTree().nodeOfTaxonNumber(taxonFound), excludeNR);
+				ArcUtils.flipDesignationNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
@@ -435,7 +453,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
 			int y= MesquiteInteger.fromString(arguments, pos);
 			if (displayTree().nodeIsTerminal(branchFound)){
-				designateNode(branchFound, !isDesignatedNode(branchFound, excludeNR), excludeNR); //toggle outgroup
+				ArcUtils.designateNode(displayTree(), branchFound, !ArcUtils.isDesignatedNode(displayTree(), branchFound, excludeNR), excludeNR); //toggle outgroup
 				notifyDesignationChange(excludeNR);
 			}
 			else {
@@ -455,51 +473,51 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Adds taxa in clade among those excluded", "[node number]", commandName, "addCladeToExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, true, excludeNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa in clade to be those excluded", "[node number]", commandName, "setCladeAsExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(excludeNR);
-				designateClade(displayTree(), branchFound, true, excludeNR);
+				ArcUtils.deDesignateAll(displayTree(), excludeNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from those excluded", "[node number]", commandName, "removeCladeAsExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, false, excludeNR);
+				ArcUtils.designateClade(displayTree(), branchFound, false, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Adds taxa outside of clade among those excluded", "[node number]", commandName, "addUnCladeToExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, excludeNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa outside of clade to be those excluded. ", "[node number]", commandName, "setUnCladeAsExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(excludeNR);
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, excludeNR);
+				ArcUtils.deDesignateAll(displayTree(), excludeNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa outside of clade from those excluded", "[node number]", commandName, "removeUnCladeAsExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, excludeNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Hidden from for introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchHideTaxon")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(taxonFound)){
-				flipDesignationNode(nodeOfTaxon(taxonFound), hiddenNR);
+				ArcUtils.flipDesignationNode(displayTree(), nodeOfTaxon(taxonFound), hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
@@ -508,7 +526,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
 			int y= MesquiteInteger.fromString(arguments, pos);
 			if (displayTree().nodeIsTerminal(branchFound)){
-				designateNode(branchFound, !isDesignatedNode(branchFound, hiddenNR), hiddenNR); //toggle outgroup
+				ArcUtils.designateNode(displayTree(), branchFound, !ArcUtils.isDesignatedNode(displayTree(), branchFound, hiddenNR), hiddenNR); //toggle outgroup
 				notifyDesignationChange(hiddenNR);
 			}
 			else {
@@ -528,49 +546,49 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Adds taxa in clade among those hidden", "[node number]", commandName, "addCladeToHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, true, hiddenNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa in clade to be those hidden", "[node number]", commandName, "setCladeAsHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(hiddenNR);
-				designateClade(displayTree(), branchFound, true, hiddenNR);
+				ArcUtils.deDesignateAll(displayTree(), hiddenNR);
+				ArcUtils.designateClade(displayTree(), branchFound, true, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from those hidden", "[node number]", commandName, "removeCladeAsHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateClade(displayTree(), branchFound, false, hiddenNR);
+				ArcUtils.designateClade(displayTree(), branchFound, false, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Adds taxa outside of clade among those hidden", "[node number]", commandName, "addUnCladeToHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, hiddenNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Sets taxa outside of clade to be those hidden. ", "[node number]", commandName, "setUnCladeAsHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				deDesignateAll(hiddenNR);
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, hiddenNR);
+				ArcUtils.deDesignateAll(displayTree(), hiddenNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, true, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa outside of clade from those hidden", "[node number]", commandName, "removeUnCladeAsHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
-				designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, hiddenNR);
+				ArcUtils.designateUnClade(displayTree(), displayTree().getRoot(), branchFound, false, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
 		}		
-		else if (checker.compare(this.getClass(), "Sets focus tip tool as window's current tool", null, commandName, "setFocusTipToolAsCurrent")) {
-			if (anyUseFocalTip()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusTipTool);
+		else if (checker.compare(this.getClass(), "Sets focus node tool as window's current tool", null, commandName, "setFocusNodeToolAsCurrent")) {
+			if (anyUseFocalNode()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusNodeTool);
 			return null;
 		}
 		else if (checker.compare(this.getClass(), "Sets hide tool as window's current tool", null, commandName, "setHideToolAsCurrent")) {
@@ -599,8 +617,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		Snapshot temp = new Snapshot();
 		if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == focusCladeTool)
 			temp.addLine("setFocusToolAsCurrent");
-		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == focusTipTool)
-			temp.addLine("setFocusTipToolAsCurrent");
+		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == focusNodeTool)
+			temp.addLine("setFocusNodeToolAsCurrent");
 		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == hideTool)
 			temp.addLine("setHideToolAsCurrent");
 		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == outgroupTool)
@@ -610,111 +628,6 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 		return temp;
 	}
-
-	protected boolean isDesignatedNode(int node, NameReference nr){
-		if (node<=0)
-			return false;
-		if (displayTree().getAssociatedBits(nr) == null)
-			return false;
-		return displayTree().getAssociatedBit(nr, node);
-	}
-
-	protected boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(node, nr))
-			return true;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			if (anyDesignatedRec(tree, d, nr))
-				return true;
-		}
-		return false;
-	}
-	protected boolean anyDesignatedNodes(NameReference nr){
-		if (displayTree() == null)
-			return false;
-		if (displayTree().getAssociatedBits(nr) == null)
-			return false;
-		return anyDesignatedRec(displayTree(), displayTree().getRoot(), nr);
-	}
-
-
-	protected int findDesignatedRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(node, nr))
-			return node;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			int des = findDesignatedRec(tree, d, nr);
-			if (des>=0)
-				return des;
-		}
-		return -1;
-	}
-	protected int findDesignatedNode(NameReference nr){
-		if (displayTree() == null)
-			return -1;
-		if (displayTree().getAssociatedBits(nr) == null)
-			return -1;
-		return findDesignatedRec(displayTree(), displayTree().getRoot(), nr);
-	}
-	protected void flipDesignationNode(int node, NameReference nr){
-
-		boolean emphasized = isDesignatedNode(node, nr);
-		designateNode(node, !emphasized, nr);
-	}
-	protected void designateNode(int node, boolean designate, NameReference nr){
-		displayTree().setAssociatedBit(nr, node, designate);
-	}
-	protected void deDesignateAll(NameReference nr){
-		Bits b = displayTree().getAssociatedBits(nr);
-		if (b != null)
-			b.clearAllBits();
-	}
-	/*-----------------------------------------*/
-	/** Designates or dedesignates all nodes in the clade */
-	protected  void designateClade(MesquiteTree tree, int node, boolean select, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
-			designateNode(node, select, nr);
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			designateClade(tree, d, select, nr);
-		}
-	}
-	/*-----------------------------------------*/
-	/** Selects or deselects all nodes outside the clade */
-	protected  void designateUnClade(MesquiteTree tree, int node, int targetNode, boolean select, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
-			designateNode(node, select, nr);
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (d != targetNode)
-				designateUnClade(tree, d, targetNode, select, nr);
-		}
-	}
-	/*-----------------------------------------*/
-	/** Returns whether all nodes in clade selected */
-	protected  boolean allDesignated(MesquiteTree tree, int node, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
-			return (isDesignatedNode(node, nr));
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (!allDesignated(tree, d, nr))
-				return false;
-		}
-		return true;
-	}
-	/*-----------------------------------------*/
-	/** Returns whether all nodes in clade selected */
-	protected  boolean allDesignatedBelow(MesquiteTree tree, int node, int targetNode, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
-			return (isDesignatedNode(node, nr));
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (d != targetNode){
-				if (!allDesignatedBelow(tree, d, targetNode, nr))
-					return false;
-			}
-		}
-		return true;
-	}
-
 
 
 	/*-----------------------------------------*/
@@ -728,45 +641,45 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 
 	/*.................................................................................................................*/
 	protected Color colorViolet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
-	public   void drawUnderTreeRec(Tree tree, int node, Graphics g, int cladeFocusNode, int tipFocusNode) {
+	public   void drawUnderTreeRec(MesquiteTree tree, int node, Graphics g, int cladeFocusNode, int nodeFocusNode) {
 		if (tree.withinCollapsedClade(node))
 			return;
 		if (showCladeFocus && node == cladeFocusNode)
 			ArcUtils.spotAtNode(treeDisplay, cladeFocusNode, Color.orange, g, 0.7);
 
-		if (showTipFocus && node == tipFocusNode)
-			ArcUtils.spotAtNode(treeDisplay, tipFocusNode, Color.cyan, g, 0.7);
+		if (showNodeFocus && node == nodeFocusNode)
+			ArcUtils.spotAtNode(treeDisplay, nodeFocusNode, Color.cyan, g, 0.7);
 
 		if (tree.nodeIsTerminal(node)){
-			if (showOutgroups && isDesignatedNode(node, outgroupNR)) 
+			if (showOutgroups && ArcUtils.isDesignatedNode(tree, node, outgroupNR)) 
 				ArcUtils.spotAtNode(treeDisplay, node, colorViolet, g, 0.9, 0.677);
-			if (showExcluded && isDesignatedNode(node, excludeNR)) 
+			if (showExcluded && ArcUtils.isDesignatedNode(tree, node, excludeNR)) 
 				ArcUtils.XAtNode(treeDisplay, node, Color.black, g);
-			if (showHidden && isDesignatedNode(node, hiddenNR)) 
+			if (showHidden && ArcUtils.isDesignatedNode(tree, node, hiddenNR)) 
 				ArcUtils.spotAtNode(treeDisplay, node, Color.black, g, 0.6, 0.5);
 
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) 
-			drawUnderTreeRec(tree, d, g, cladeFocusNode, tipFocusNode);
+			drawUnderTreeRec(tree, d, g, cladeFocusNode, nodeFocusNode);
 
 	}
 	boolean showOutgroups = false;
 	boolean showExcluded = false;
 	boolean showHidden = false;
 	boolean showCladeFocus = false;
-	boolean showTipFocus = false;
+	boolean showNodeFocus = false;
 	/*.................................................................................................................*/
 	public   void drawUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		if (module.clients.size()<=0)
 			return;
-		int focalClade = getFocalClade();
-		int focalTip = getFocalTip();
+		int focalClade = getFocalClade((MesquiteTree)tree);
+		int focalNode = getFocalNode((MesquiteTree)tree);
 		showOutgroups = anyUseOutgroups();
 		showExcluded = anyUseExclude();
 		showHidden = anyUseHidden();
 		showCladeFocus = anyUseFocalClade();
-		showTipFocus = anyUseFocalTip();
-		drawUnderTreeRec(tree, drawnRoot, g, focalClade, focalTip);
+		showNodeFocus = anyUseFocalNode();
+		drawUnderTreeRec((MesquiteTree)tree, drawnRoot, g, focalClade, focalNode);
 	}
 	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		drawUnderTree(tree, drawnRoot, g);
@@ -781,6 +694,44 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	public void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 	}
 
+	boolean usingTempFocusNode = false;
+	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != focusNodeTool)
+		return;
+		if (!usingTempFocusNode && getFocalNode((MesquiteTree)tree)>0)
+			return;
+		if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalNodeAsInternal() && !tree.nodeIsTerminal(N)))
+			return;
+
+		ArcUtils.deDesignateAll((MesquiteTree)tree, focalNodeNR);
+		ArcUtils.designateNode((MesquiteTree)tree, N, true, focalNodeNR);
+		usingTempFocusNode = true;
+		notifyDesignationChange(focalNodeNR);	
+	}
+	public void cursorExitBranch(Tree tree, int N, Graphics g) {
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != focusNodeTool)
+		return;
+		if (!usingTempFocusNode)
+			return;
+
+		ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+		usingTempFocusNode = false;
+		notifyDesignationChange(focalNodeNR);
+	}
+	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != focusNodeTool)
+		return;
+		if (!usingTempFocusNode)
+			return;
+		
+		ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+		usingTempFocusNode = false;
+		notifyDesignationChange(focalNodeNR);
+	}
 	/*-----------------------------------------*/
 	//For some forgotten reason, TreeDisplay sets the clip to null before asking extras to draw on tree. It true is returend, this suppresses that, to leave the clip intact. 
 	public boolean pleaseDontNullClip(){

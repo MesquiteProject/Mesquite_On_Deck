@@ -14,6 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.lib;
 
 import java.awt.Checkbox;
+
 import java.awt.Choice;
 import java.awt.Color;
 import java.awt.Graphics;
@@ -50,6 +51,7 @@ import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 
@@ -57,7 +59,17 @@ import mesquite.soga.ArcToolManager.ArcToolManager;
 
 public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Commandable, ArcToolsClient   {
 	protected MesquiteTree myTree;
-	//TreeTool focusTool;
+
+	protected Vector arcsHighestToLowest = new Vector();
+	protected ObjectArray signalArcs = new ObjectArray(8); //This is called "signal" rather than "significant" because there might or might not be a statistical test. These are the ones strong enough to show
+	protected int[] terminalNodes;
+	protected int[] currentFocals = null;
+	protected int totalValidSets = 0;
+	public boolean calculationsStale = true;
+	protected boolean calculationPending = false;
+	protected int numCompleted = 0;
+	protected boolean ready = false;
+
 
 	protected boolean verbose = false;
 	protected boolean turnedOff = false;
@@ -67,37 +79,32 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	//	public TreeTool focusCladeTool, focusTipTool, outgroupTool, excludeTool, hideTool;
 	protected boolean firstShow = true;
 	protected boolean resultsShown = false;
-	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalTipNR;
-	public boolean calculationsStale = true;
-	protected Vector arcsHighestToLowest = new Vector();
+	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR;
+
 	protected double longestArc = 0; //in pixels, to estimate the extra room needed for the arc on in the tree window
 	protected int ordinalShown = -1;
 	protected int highestOrdinal = -1;
 
-	public int widthContrast = 2;
-	public int colorContrast = 0;
-	public boolean fallToAncestor = false; //if a series of arcs all go from taxon A to all the members of clade B, then draw arc from A to MRCA of B; if all to all, then from MRCA A to MRCA B
-	public boolean rescaleWidthsWithinClade = false;
-	public boolean restrictArcsWithinFocalClade = false;
-	public boolean scaleToSpecified = false;
-	public double specifiedScale = 100;
-	public boolean scaleToGlobal = true;
+	protected int widthContrast = 2;
+	protected int colorContrast = 0;
+	boolean rescaleWidthsWithinClade = false;
+	boolean restrictArcsWithinFocalClade = false;
+	boolean scaleToSpecified = false;
+	double specifiedScale = 100;
+	boolean scaleToGlobal = true;
 	boolean showUnpolarized = true;
 	boolean showPolarized = true;
 	boolean showBidirectional = true;
 	boolean showGhost = true;
 
-	public double ancestorCollapseThreshold = 0;
-	protected boolean okToCollapse= false;
 
 
 	protected boolean cladeFocussedDisplay = false;
-	protected boolean tipFocussedDisplay = false;
+	protected boolean nodeFocussedDisplay = false;
+	
 	ArcToolManager atManager;
 
-	//protected int[] numQuartetsAsPlayer;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
 	protected int[] numSetsAsExchangeable;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
-	//protected int[] numQuartetsAsFork;  //counts number of times a tip appears in a quartet, or a node is at the CD fork
 
 
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay) {
@@ -116,11 +123,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			widthContrast = atManager.getDefaultWidthContrast();
 			colorContrast = atManager.getDefaultColorContrast();
 		}
-		outgroupNR = NameReference.getNameReference("IntrTestOutgr");
-		excludeNR = NameReference.getNameReference("IntrTestExcl");
-		hiddenNR = NameReference.getNameReference("IntrTestHid");
-		focalCladeNR = NameReference.getNameReference("IntrTestFocClade");
-		focalTipNR = NameReference.getNameReference("IntrTestFocTip");
+		outgroupNR = ArcUtils.outgroupNR;
+		excludeNR = ArcUtils.excludeNR;
+		hiddenNR = ArcUtils.hiddenNR;
+		focalCladeNR = ArcUtils.focalCladeNR;
+		focalNodeNR = ArcUtils.focalNodeNR;
 	}
 
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
@@ -143,7 +150,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
 			calculationsStale = true;
 		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
-		tipFocussedDisplay = usesFocalTip() && ArcUtils.anyDesignatedNodes(myTree, focalTipNR);
+		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		resetSelectSubmenu();
 		resetLegend(null, false, false);
 		treeDisplay.repaint();
@@ -151,10 +158,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalNode(){ return true; }
 	public boolean usesFocalClade(){ return true; }
-	public boolean permitFocalCladeAsTip(){ return false; }
+	public boolean permitFocalCladeAsTip(){ return true; }
 	public boolean usesHidden(){ return true; }
+	public boolean permitFocalNodeAsInternal(){return true;}
 	public TreeDisplayExtra getOperator(){ return this;}
 
 	protected boolean anyDesignatedNodes(NameReference nr){
@@ -179,7 +187,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return "No signals";
 		StringBuffer msb = new StringBuffer();
 		int cladeFocusNode =getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int tipFocusNode = getFocalNode();
 		for (int k = 0; k< arcsHighestToLowest.size(); k++){  //listing all quartets in sequence
 			ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(k);
 			//Show only the introgressed node's record to make sure each quartet is represented once each
@@ -208,7 +216,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		int countTotal = 0;
 		ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(0);  //!!! must get ordinal shown among those in clade!
 		int cladeFocusNode =getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int tipFocusNode = getFocalNode();
 
 		while (arcR != null){
 			if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, false, true))
@@ -229,7 +237,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		int countTotal = 0;
 		ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(0);  //!!! must get ordinal shown among those in clade!
 		int cladeFocusNode = getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int tipFocusNode = getFocalNode();
 		while (arcR != null){
 			if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, false, true)){
 				if (countShowable == ordinal) {
@@ -305,27 +313,74 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 		v.addElement(hd);
 	}
+
+	/* .------------------------------------------------ */
+	public void prepareSignalArcs(Tree tree){
+		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
+		signalArcs.resetSize(tree.getNumNodeSpaces());
+		for (int i= 0; i<signalArcs.getSize();i++){
+			Object v = signalArcs.getValue(i);
+			if (v == null)
+				signalArcs.setValue(i, new Vector());
+			else
+				((Vector)v).removeAllElements();
+		}
+
+	}
+
+	/* .------------------------------------------------ */
+	private void harvestSignals(Tree tree, int node) { // returns bits of focal taxa in clade
+		Vector alarms = (Vector)signalArcs.getValue(node); 
+		if (alarms != null) {
+			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
+				ArcRecord qRecord = (ArcRecord)alarms.elementAt(k);
+				if (qRecord.receivingNode == node){
+					insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
+				}
+			}
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
+			harvestSignals(tree, d);
+		}
+	}
+	/* .------------------------------------------------ */
+	public void processSignalArcs(Tree tree){
+		arcsHighestToLowest.removeAllElements();
+		harvestSignals(tree, tree.getRoot());
+
+		double[]xPos = treeDisplay.getTreeDrawing().x;
+		double[]yPos = treeDisplay.getTreeDrawing().y;
+
+		longestArc = 0;
+		highestOrdinal = 0;
+		for (int i=0; i<arcsHighestToLowest.size(); i++) {
+			ArcRecord qR = (ArcRecord)arcsHighestToLowest.elementAt(i);
+			if (qR != null && qR.getSignalLevel()>0){
+				highestOrdinal++;
+				if (qR.conclusion != ArcRecord.ghostIntrogression){
+					if (treeDisplay.isUp() || treeDisplay.isDown())
+						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
+					else
+						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
+				}
+			}
+		}
+	}
 	/* ##################################################################################################################. */
 	/* ................................................................................................................. */
-	protected ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
-	protected ColorDistribution colorWhite = new ColorDistribution(Color.white);
-	protected ColorDistribution colorBlack = new ColorDistribution(Color.black);
-	protected ColorDistribution colorVVLGray = new ColorDistribution(ColorDistribution.veryVeryLightGray);
-	protected Color violet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
-	protected ColorDistribution colorArc = new ColorDistribution(ColorDistribution.colorFromHex("#a090ff"));
-	protected ObjectArray signalArcs = new ObjectArray(8); //This is called "alarm" rather than "significant" because there might or might not be a statistical test. These are the ones strong enough to show
-	protected Object2DArray highestArcToOtherNode = new Object2DArray(8, 8);
-	protected Double2DArray highestToOtherNode = new Double2DArray(8, 8);
-	protected Double2DArray highestToOtherNodeAncMax = new Double2DArray(8, 8);
-	protected Integer2DArray highestToOtherPolarity = new Integer2DArray(8,8);
-	protected boolean ready = false;
+	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
+	ColorDistribution colorWhite = new ColorDistribution(Color.white);
+	ColorDistribution colorBlack = new ColorDistribution(Color.black);
+	ColorDistribution colorVVLGray = new ColorDistribution(ColorDistribution.veryVeryLightGray);
+	Color violet = ColorDistribution.colorFromHex("#a540ff");  //"#8d02f9"
+	ColorDistribution colorArc = new ColorDistribution(ColorDistribution.colorFromHex("#a090ff"));
+
+
+	Object2DArray highestArcToOtherNode = new Object2DArray(8, 8);
+	Double2DArray highestToOtherNode = new Double2DArray(8, 8);
+	Double2DArray highestToOtherNodeAncMax = new Double2DArray(8, 8);
+	Integer2DArray highestToOtherPolarity = new Integer2DArray(8,8);
 	/* ................................................................................................................. */
-	protected int[] terminalNodes;
-	protected boolean calculationPending = false;
-	protected int totalValidSets = 0;
-	protected int numCompleted = 0;
-	protected int allSetsOfIncluded = 0;
-	protected int[] currentFocals = null;
 
 	/* ##################################################################################################################. */
 	void OOOOOOOOOOOOOOO___CALC___OOOOOOOOOOOOOOOOOOOO(){
@@ -333,6 +388,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	/* ##################################################################################################################. */
+	/* Responsibilities of doCalcs:
+	 * -- call prepareSignalArcs early
+	 * -- to generate ArcRecord's, one for each arc signal
+	 * -- to record ArcRecords in a vector at each node, in signalArcs
+	 * -- call processSignalArcs
+	 * */
 	public abstract void doCalcs();
 
 	/* ................................................................................................................. */
@@ -343,9 +404,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		myTree = (MesquiteTree)tree;
 		if (turnedOff)
 			return;
-		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
+		terminalNodes = myTree.getTerminalNodes(myTree.getRoot()); //not all methods use tips, but for those that do, a premade list of tips is provided
 		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
-		tipFocussedDisplay = usesFocalTip() &&  ArcUtils.anyDesignatedNodes(myTree, focalTipNR);
+		nodeFocussedDisplay = usesFocalNode() &&  ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		calculationsStale = true;
 		refresh();
 	}
@@ -409,12 +470,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		updateHighestSignal(node, max, global,  cladeFocusNode,  tipFocusNode);
 	}
 
-	
+
 	protected boolean showableArc(ArcRecord arcR, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext){
 		return showableArc(arcR,cladeFocusNode, tipFocusNode, global, countCladeContext, !scaleToGlobal);
 	}
 	protected boolean showableArc(ArcRecord arcR, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){
-		if (!arcR.hasAcceptableSignal())
+		if (!arcR.showable())
 			return false;
 		//pureDisplayContext disables global and countClade context
 		if (pureDisplayContext){
@@ -435,13 +496,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (global)
 			return true;
 
-		if (tipFocussedDisplay && !countCladeContext){  //if countCladeContext, we don't focus only on quartets involved the focal tip regardless
+		if (nodeFocussedDisplay && !countCladeContext){  //if countCladeContext, we don't focus only on quartets involved the focal tip regardless
 			if (arcR.receivingNode != tipFocusNode && arcR.donatingNode != tipFocusNode)
 				return false;
 		}
 		if (cladeFocussedDisplay) {
 			boolean introgressedInClade = myTree.isAncestor(cladeFocusNode, arcR.receivingNode);
 			boolean donatingInClade = myTree.isAncestor(cladeFocusNode, arcR.donatingNode);
+			Debugg.errln("cFD " + introgressedInClade + " " + donatingInClade);
 			if (!introgressedInClade && !donatingInClade)
 				return false;
 			if (restrictArcsWithinFocalClade){
@@ -596,14 +658,16 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 
 	}	
-
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
+
 		myTree = (MesquiteTree)tree;
 		if (!MesquiteTree.OK(tree)) 
 			return;
+		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		int cladeFocusNode = getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int tipFocusNode = getFocalNode();
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		highestToOtherNodeAncMax.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		highestArcToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
@@ -614,10 +678,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 		boolean drawSomething = !calculationPending && !calculationsStale && signalArcs != null;
 		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!usesOutgroups() || (!ArcUtils.isDesignatedNode(myTree, cladeFocusNode, outgroupNR) && !ArcUtils.allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR))));
-		drawSomething  = drawSomething && (!tipFocussedDisplay || (!usesOutgroups() ||  (!ArcUtils.isDesignatedNode(myTree, tipFocusNode, outgroupNR))));
+		drawSomething  = drawSomething && (!nodeFocussedDisplay || (!usesOutgroups() ||  (!ArcUtils.isDesignatedNode(myTree, tipFocusNode, outgroupNR))));
 
 		if (drawSomething){
-
 			//################################################  ASSESSING MIN MAX  ################################################
 			// Find the minimum and maximum alarm levels
 			MesquiteNumber minAlarmGlobal = new MesquiteNumber();  //Over the whole 
@@ -701,7 +764,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			else {	//>>>>>>>>>>>>>>>>  SHOWING ALL ARCS FOR CONTEXT  <<<<<<<<<<<<<<<<<<<
 				//################################################  COLOUR BRANCHES  ################################################
 				drawSignalOnTreeBranches(tree, contextCladeForDrawing, g, minAlarmGlobal, maxAlarmGlobal, cladeFocusNode, tipFocusNode);
-
 				Color cc = g.getColor();
 				int numAlarmsInContext = 0;
 				Vector passingArcs = new Vector();
@@ -710,10 +772,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				highestArcToOtherNode.zeroArray();
 
 				// @@@@@@@@@@@@@@@@@@@@@@@@  ASSESSING TERMINAL BY TERMINAL NODE @@@@@@@@@@@@@@@@@@@@@
-				for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
-					int thisTerminalNode = terminalNodes[i];
-					if (tree.isAncestor(contextCladeForDrawing, thisTerminalNode)) {
-						Vector alarms = (Vector)signalArcs.getValue(thisTerminalNode); //look only at alarming quartets of terminal node i
+				int node = tree.getRoot();
+				while (node>0){  //show all highest arcs
+					if (tree.isAncestor(contextCladeForDrawing, node)) {
+						Vector alarms = (Vector)signalArcs.getValue(node); //look only at alarming quartets of terminal node i
 						if (alarms != null) {
 
 							//******************* AMONG ARCS SHARING SAME DONATING+RECEIVING, FIND HIGHEST SIGNAL. WILL DRAW ONLY THAT ONE *********************
@@ -739,32 +801,34 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 										ArcUtils.spotAtNode(treeDisplay, arcR.receivingNode, arcR.ghostColor, g, aDWidth);
 										ArcUtils.triangleAtNode(treeDisplay, arcR.receivingNode, arcR.ghostColor, 1.4*aDWidth, g, true);
 									}
-									else if (arcR.receivingNode == thisTerminalNode){
-										double currentHigh = highestToOtherNode.getValue(thisTerminalNode, arcR.donatingNode);
+									else if (arcR.receivingNode == node){
+
+										double currentHigh = highestToOtherNode.getValue(node, arcR.donatingNode);
 										if (currentHigh < arcR.getSignalLevel()){
 
-											highestToOtherNode.setValue(thisTerminalNode, arcR.donatingNode, arcR.getSignalLevel());
-											highestArcToOtherNode.setValue(thisTerminalNode, arcR.donatingNode, arcR.getClone());
-											if (polarized) highestToOtherPolarity.setValue(thisTerminalNode, arcR.donatingNode, -1);  //wrt donating node, it's treated as incoming
+											highestToOtherNode.setValue(node, arcR.donatingNode, arcR.getSignalLevel());
+											highestArcToOtherNode.setValue(node, arcR.donatingNode, arcR.getClone());
+											if (polarized) highestToOtherPolarity.setValue(node, arcR.donatingNode, -1);  //wrt donating node, it's treated as incoming
 
 										} 
 										else if (currentHigh == arcR.getSignalLevel()){
-											int currentPolarity = highestToOtherPolarity.getValue(thisTerminalNode, arcR.donatingNode);
+											int currentPolarity = highestToOtherPolarity.getValue(node, arcR.donatingNode);
 											if (currentPolarity == 1 && polarized)
-												highestToOtherPolarity.setValue(thisTerminalNode, arcR.donatingNode, 2);  //wrt donating node, it's treated as incoming
+												highestToOtherPolarity.setValue(node, arcR.donatingNode, 2);  //wrt donating node, it's treated as incoming
 										}
 									}
-									else if (arcR.donatingNode == thisTerminalNode){
-										double currentHigh = highestToOtherNode.getValue(thisTerminalNode, arcR.receivingNode);
+									else if (arcR.donatingNode == node){
+										double currentHigh = highestToOtherNode.getValue(node, arcR.receivingNode);
 										if (currentHigh < arcR.getSignalLevel()){
-											highestToOtherNode.setValue(thisTerminalNode, arcR.receivingNode, arcR.getSignalLevel());
-											highestArcToOtherNode.setValue(thisTerminalNode, arcR.receivingNode, arcR.getClone());
-											if (polarized) highestToOtherPolarity.setValue(thisTerminalNode, arcR.receivingNode, 1);  //wrt introgressed node, it's treated as outgoing
+											highestToOtherNode.setValue(node, arcR.receivingNode, arcR.getSignalLevel());
+
+											highestArcToOtherNode.setValue(node, arcR.receivingNode, arcR.getClone());
+											if (polarized) highestToOtherPolarity.setValue(node, arcR.receivingNode, 1);  //wrt introgressed node, it's treated as outgoing
 										}
 										else if (currentHigh == arcR.getSignalLevel()){
-											int currentPolarity = highestToOtherPolarity.getValue(thisTerminalNode, arcR.receivingNode);
+											int currentPolarity = highestToOtherPolarity.getValue(node, arcR.receivingNode);
 											if (currentPolarity == 1 && polarized)
-												highestToOtherPolarity.setValue(thisTerminalNode, arcR.receivingNode, 2);  //wrt donating node, it's treated as incoming
+												highestToOtherPolarity.setValue(node, arcR.receivingNode, 2);  //wrt donating node, it's treated as incoming
 										}
 									}
 								}
@@ -772,193 +836,67 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 						}
 					}
-				}
+					node = tree.nextInPreorder(node);
+			}
 
 				//Debugg.errln("###DRAWING NOW###");
 				// @@@@@@@@@@@@@@@@@@@@@@@@@ NOW DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-				if (!fallToAncestor){ //******************* DRAW THE ARCS TIP TO TIP *********************
-					for (int i = 0; i< numTerminals(); i++){  //show all highest arcs
-						int thisTerminalNode = terminalNodes[i];
-
-						for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
-							double alarm = highestToOtherNode.getValue(thisTerminalNode, k);
-							int polarity = highestToOtherPolarity.getValue(thisTerminalNode, k);
-							ArcRecord highestArcR = (ArcRecord)highestArcToOtherNode.getValue(thisTerminalNode, k);
-							if (alarm > 0.0) {
-								double aDWidth = 0;
-								if (scaleToSpecified){
-									aDWidth= alarm/specifiedScale;
-									if (aDWidth >1)
-										aDWidth = 1;
-								}
+				//******************* DRAW THE ARCS TIP TO TIP *********************\
+				//use int node = tree.getRoot(); node = tree.nextInPreorder(node)
+				node = tree.getRoot();
+				while (node>0){  //show all highest arcs
+					for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
+						double alarm = highestToOtherNode.getValue(node, k);
+						int polarity = highestToOtherPolarity.getValue(node, k);
+						ArcRecord highestArcR = (ArcRecord)highestArcToOtherNode.getValue(node, k);
+						if (alarm > 0.0) {
+							double aDWidth = 0;
+							if (scaleToSpecified){
+								aDWidth= alarm/specifiedScale;
+								if (aDWidth >1)
+									aDWidth = 1;
+							}
+							else
+								if (rescaleWidthsWithinClade)
+									aDWidth = alarm/maxAlarmContextClade.getDoubleValue();
 								else
-									if (rescaleWidthsWithinClade)
-										aDWidth = alarm/maxAlarmContextClade.getDoubleValue();
+									aDWidth = alarm/maxAlarmGlobal.getDoubleValue();
+							double aDColor = alarm/maxAlarmContextClade.getDoubleValue();
+							Color useColor = ColorDistribution.aquamarine;
+							if (highestArcR != null)
+								useColor = highestArcR.getColor();
+							g.setColor(useColor);
+							if (scaleToSpecified){
+								aDColor= alarm/specifiedScale;
+								if (aDColor>1){
+									aDColor = 1;
+									if (highestArcR != null)
+										g.setColor(highestArcR.getOverflowColor());
 									else
-										aDWidth = alarm/maxAlarmGlobal.getDoubleValue();
-								double aDColor = alarm/maxAlarmContextClade.getDoubleValue();
-								Color useColor = ColorDistribution.aquamarine;
-								if (highestArcR != null)
-									useColor = highestArcR.getColor();
-								g.setColor(useColor);
-								if (scaleToSpecified){
-									aDColor= alarm/specifiedScale;
-									if (aDColor>1){
-										aDColor = 1;
-										if (highestArcR != null)
-											g.setColor(highestArcR.getOverflowColor());
-										else
-											g.setColor(Color.gray);
-									}
+										g.setColor(Color.gray);
 								}
-								ArcUtils.drawArcNodeToNode( g, treeDisplay, terminalNodes[i], k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
-								if (polarity == -1 || polarity == 2) 
-									ArcUtils.triangleAtNode(treeDisplay,  terminalNodes[i], useColor, 1.6*aDWidth, g, true);  //widthContrast
-								if (polarity ==1 || polarity == 2) {
-									ArcUtils.triangleAtNode(treeDisplay,terminalNodes[i], useColor, 1.6*aDWidth, g, false);
-								}
-
-
-								if (scaleToSpecified)
-									g.setColor(ColorDistribution.aquamarine);
 							}
+							ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidth), (float)(colorContrast(aDColor)*0.3));
+							if (polarity == -1 || polarity == 2) 
+								ArcUtils.triangleAtNode(treeDisplay,  node, useColor, 1.6*aDWidth, g, true);  //widthContrast
+							if (polarity ==1 || polarity == 2) {
+								ArcUtils.triangleAtNode(treeDisplay,node, useColor, 1.6*aDWidth, g, false);
+							}
+
+
+							if (scaleToSpecified)
+								g.setColor(ColorDistribution.aquamarine);
 						}
 					}
+					node = tree.nextInPreorder(node);
 				}
-				else {//******************* DRAW THE ARCS COLLAPSED TO ANCESTORS *********************
-					/* Collapse signals to MRCA of group of signals */
-					highestToOtherNodeAncMax.zeroArray();
-					for (int i = 0; i< numTerminals(); i++)
-						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, terminalNodes[i]);
-					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-						collapseToAncestorsViewed((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
-					for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-						collapseToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestToOtherNode, node);
-					/* The following code is first attempt to collapse only those with non-significant differences in imbalance with highest. 
-					 * This ends up being super conservative; almost no collapses happen. *
-						int vNode = 12;
-						String w;
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("*********\n0—viewing " + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("0—viewed " + w);
-						}
-						for (int i = 0; i< numTerminals(); i++)
-							recordCladeMaxToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, terminalNodes[i]);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("1—rec viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("1—rec viewed" + w);
-						}
-						for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-							recordCladeMaxToAncestorsViewed((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, node);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("2—rec viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("2—rec viewed" + w);
-						}
-						for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-							recordCladeMaxToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, node);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("3—rec viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("3—rec viewed" + w);
-						}
 
-						for (int i = 0; i< numTerminals(); i++)
-							collapseRecordToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, terminalNodes[i]);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("4—col viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("4—col viewed" + w);
-						}
-						for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-							collapseRecordToAncestorsViewed((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, node);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("5—col viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("5—col viewed" + w);
-						}
-						for (int node = 0; node<tree.getNumNodeSpaces(); node++)
-							collapseRecordToAncestorsViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, node);
-						if (verbose){
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, true);
-							Debugg.errln("6—col viewing" + w);
-							w = writeHQTONViewing((MesquiteTree)tree, drawnRoot, highestQuartetToOtherNode, vNode, false);
-							Debugg.errln("6—col viewed" + w);
-						}
 
-						for (int node1 = 0; node1<tree.getNumNodeSpaces(); node1++)
-							for (int node2 = 0; node2<tree.getNumNodeSpaces(); node2++) {
-								ArcRecord aqr = getHighestQuartet(highestQuartetToOtherNode, node1, node2);
-								if (aqr == null)
-									highestToOtherNode.setValue(node1, node2, 0);
-								else
-									highestToOtherNode.setValue(node1, node2, aqr.getPValueNegLog10());
-							}
-					}
-					 */
-					double maxAlarm = highestToOtherNodeAncMax.maximum();
-					if (maxAlarm > 0)
-						for (int node = 0; node<tree.getNumNodeSpaces(); node++){  //show all highest arcs
-							if (tree.isAncestor(drawnRoot, node)){
-								//******************* NOW DRAW THE ARCS *********************
-								for (int k = 0; k < highestToOtherNode.getSizeT(); k++){
-									if (tree.isAncestor(drawnRoot, k)){
-										double alarmMin = highestToOtherNode.getValue(node, k);
-										double alarmMax = highestToOtherNodeAncMax.getValue(node, k);
-										ArcRecord highestArcR = (ArcRecord)highestArcToOtherNode.getValue(node, k);
-										if (alarmMin > 0.0) {
-											double aDWidthMin = 0;
-											double aDWidthMax = 0;
-											if (scaleToSpecified){
-												aDWidthMin= alarmMin/specifiedScale;
-												if (aDWidthMin >1)
-													aDWidthMin = 1;
-												aDWidthMax= alarmMax/specifiedScale;
-												if (aDWidthMax >1)
-													aDWidthMax = 1;
-											}
-											else {
-												aDWidthMin = alarmMin/maxAlarm;
-												aDWidthMax = alarmMax/maxAlarm;
-											}
-											double aDColor = alarmMax/maxAlarm;
-											Color colorArc = ColorDistribution.aquamarine;
-											if (highestArcR != null) {
-												colorArc = highestArcR.getColor();
-												if (tree.nodeIsInternal(node) || tree.nodeIsInternal(k))
-													colorArc = highestArcR.collapseColor;
-											}
-											else
-												colorArc = ColorDistribution.strongGreen;
-
-											if (scaleToSpecified){
-												aDColor= alarmMin/specifiedScale;
-												if (aDColor>1)
-													aDColor = 1;
-											}
-											g.setColor(colorArc);
-											ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidthMax), (float)(colorContrast(aDColor)*0.3));
-											ArcUtils.drawArcNodeToNode( g, treeDisplay, node, k, edgeWidth*2*widthContrast(aDWidthMin), (float)(colorContrast(aDColor)*0.3));
-
-										}
-									}
-								}
-							}
-						}
-				}
 
 
 				// @@@@@@@@@@@@@@@@@@@@@@@@@@@@@ FINISHED DRAWING @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 				//>>>>>>>>>>>>>>>>  PREPARE LEGEND NOTES  <<<<<<<<<<<<<<<<<<<
-				if (passingArcs.size() > 0 && (tipFocussedDisplay || cladeFocussedDisplay)){
+				if (passingArcs.size() > 0 && (nodeFocussedDisplay || cladeFocussedDisplay)){
 					for (int ip = 0; ip<passingArcs.size(); ip++){
 						numAlarmsInContext++; 
 						ArcRecord arcR = (ArcRecord)passingArcs.elementAt(ip);
@@ -971,7 +909,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 						}
 					}
 					visibleArcsMessage = Integer.toString(numAlarmsInContext) + " show a threshold-passing signal in the chosen context (focusing on";
-					if (tipFocussedDisplay){
+					if (nodeFocussedDisplay){
 						visibleArcsMessage += " taxon " + tree.getTaxa().getTaxonName(taxonOfNode(tipFocusNode));
 						if (cladeFocussedDisplay)
 							visibleArcsMessage += " and";
@@ -991,7 +929,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		int count = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(i);
-			if (arcR != null && arcR.hasAcceptableSignal()){
+			if (arcR != null && arcR.showable()){
 				count++;
 			}
 		}
@@ -1000,233 +938,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/* ................................................................................................................. */
 
-	class MinMaxSignal {
-		double min, max;
-		public MinMaxSignal(double mn, double mx){
-			this.min = mn; this.max = mx;
-		}
-	}
-	protected MinMaxSignal collapseToAncestorsViewing(MesquiteTree tree, int node, Double2DArray highestToOtherNode, int viewingNode){
-		double fromViewToHere = highestToOtherNode.getValue(viewingNode, node);
-		if (tree.nodeIsTerminal(node)){
-			highestToOtherNodeAncMax.setValue(viewingNode, node, fromViewToHere);
-			return new MinMaxSignal(fromViewToHere, fromViewToHere);
-		}
-		if (fromViewToHere>ancestorCollapseThreshold)
-			return new MinMaxSignal(fromViewToHere, highestToOtherNodeAncMax.getValue(viewingNode, node));
 
-		double cladeMin = MesquiteDouble.unassigned;
-		double cladeMax = MesquiteDouble.unassigned;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			MinMaxSignal mmD = collapseToAncestorsViewing(tree, d, highestToOtherNode, viewingNode);
-			cladeMin = MesquiteDouble.minimum(mmD.min, cladeMin);
-			cladeMax = MesquiteDouble.maximum(mmD.max, cladeMax);
-		}
-		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
-			//zap daughters since moved to here
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-				highestToOtherNode.setValue(viewingNode, d, 0);
-				highestToOtherNodeAncMax.setValue(viewingNode, d, 0);
-			}
-		}
-		highestToOtherNode.setValue(viewingNode, node, cladeMin);
-		highestToOtherNodeAncMax.setValue(viewingNode, node, cladeMax);
-
-		return new MinMaxSignal(cladeMin, cladeMax);
-	}
-	protected MinMaxSignal collapseToAncestorsViewed(MesquiteTree tree, int node, Double2DArray highestToOtherNode, int viewedNode){
-		double fromViewToHere = highestToOtherNode.getValue(node, viewedNode);
-		if (tree.nodeIsTerminal(node)){
-			highestToOtherNodeAncMax.setValue(node, viewedNode, fromViewToHere);
-			return new MinMaxSignal(fromViewToHere, fromViewToHere);
-		}
-		if (fromViewToHere>ancestorCollapseThreshold)
-			return new MinMaxSignal(fromViewToHere, highestToOtherNodeAncMax.getValue(node, viewedNode));
-
-		double cladeMin = MesquiteDouble.unassigned;
-		double cladeMax = MesquiteDouble.unassigned;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			MinMaxSignal mmD = collapseToAncestorsViewed(tree, d, highestToOtherNode, viewedNode);
-			cladeMin = MesquiteDouble.minimum(mmD.min, cladeMin);
-			cladeMax = MesquiteDouble.maximum(mmD.max, cladeMax);
-		}
-		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
-			//zap daughters since moved to here
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-				highestToOtherNode.setValue(d, viewedNode, 0);
-				highestToOtherNodeAncMax.setValue(d, viewedNode, 0);
-			}
-		}
-		highestToOtherNode.setValue(node, viewedNode, cladeMin);
-		highestToOtherNodeAncMax.setValue(node, viewedNode, cladeMax);
-
-		return new MinMaxSignal(cladeMin, cladeMax);
-	}
-	/*
-
-	protected double collapseToAncestorsViewed(MesquiteTree tree, int node, Double2DArray highestToOtherNode, int viewedNode){
-		double fromHereToView = highestToOtherNode.getValue(node, viewedNode);
-		int reportNode = -1;
-		if (tree.nodeIsTerminal(node) || fromHereToView>ancestorCollapseThreshold){
-			if (viewedNode == reportNode)
-				Debugg.errln("term " + node + ", " + reportNode + " " +  fromHereToView);
-			return fromHereToView;
-		}
-
-		double cladeMin = MesquiteDouble.unassigned;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			double dcladeMin = collapseToAncestorsViewed(tree, d, highestToOtherNode, viewedNode);
-			cladeMin = MesquiteDouble.minimum(dcladeMin, cladeMin);
-		}
-		if (viewedNode == reportNode)
-			Debugg.errln("cladeMin " + node + ", " + reportNode + " " +  cladeMin);
-
-		if (cladeMin>ancestorCollapseThreshold && MesquiteDouble.isCombinable(cladeMin)){
-			//zap daughters since moved to here
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-				highestToOtherNode.setValue(d, viewedNode, 0);
-			}
-		}
-		highestToOtherNode.setValue(node, viewedNode, cladeMin);
-		return cladeMin;
-	}
-	/* ................................................................................................................. */
-
-
-	protected ArcRecord recordCladeMaxToAncestorsViewing(MesquiteTree tree, int node, Object2DArray highestArcToOtherNode, int viewingNode){
-		if (tree.nodeIsTerminal(node)){
-			ArcRecord arcR = getHighestArc(highestArcToOtherNode, viewingNode, node);
-			if (arcR == null)
-				return null;
-			return arcR.getClone();
-		}
-		double max = 0;
-		ArcRecord maxRecord = null;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			ArcRecord arcR = recordCladeMaxToAncestorsViewing(tree, d, highestArcToOtherNode, viewingNode);
-			if (arcR != null && arcR.getSignalLevel() > max){
-				max = arcR.getSignalLevel();
-				maxRecord = arcR; //links to same arc record stored at ancestors
-			}
-		}
-		if (maxRecord != null){
-			maxRecord = maxRecord.getClone();
-			moveArc(maxRecord, node, viewingNode);
-		}
-		highestArcToOtherNode.setValue(viewingNode, node, maxRecord);
-		return maxRecord;
-	}
-	protected ArcRecord recordCladeMaxToAncestorsViewed(MesquiteTree tree, int node, Object2DArray highestArcToOtherNode, int viewedNode){
-		if (tree.nodeIsTerminal(node)){
-			ArcRecord arcR = getHighestArc(highestArcToOtherNode, node, viewedNode);
-			if (arcR == null)
-				return null;
-			return arcR.getClone();
-		}
-		double max = 0;
-		ArcRecord maxRecord = null;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			ArcRecord dArcR = recordCladeMaxToAncestorsViewed(tree, d, highestArcToOtherNode, viewedNode);
-			if (dArcR != null && dArcR.getSignalLevel() > max){
-				max = dArcR.getSignalLevel();
-				maxRecord = dArcR;//links to same arc record stored at ancestors
-			}
-		}
-		if (maxRecord != null){
-			maxRecord = maxRecord.getClone();
-			moveArc(maxRecord, node, viewedNode);
-		}
-		highestArcToOtherNode.setValue(node, viewedNode, maxRecord);
-		return maxRecord;
-	}
-
-
-
-	/*We know the most extreme quartet record in each clade. Can be collapsed to this clade if all tips close enough.
-	 * For such clades, move highestQuartetToOtherNode down to those nodes.
-	 * Returns true if collapsed*/
-	protected void collapseRecordToAncestorsViewing(MesquiteTree tree, int node, Object2DArray highestArcToOtherNode, int viewingNode){
-		if (tree.nodeIsTerminal(node))
-			return;
-		//On way up, see if can collapse clade here.
-		ArcRecord maxAboveNode = getHighestArc(highestArcToOtherNode, viewingNode, node);
-		if (maxAboveNode != null){
-			//Debugg.errln(">>>>crtavg " +node + " " + viewingNode + " maxAbove " + maxAboveNode);
-			if (collapsible(tree, node, viewingNode, true, maxAboveNode)){
-				maxAboveNode = maxAboveNode.getClone();
-				//Debugg.errln("    ===>>collapsible " +node + " " + viewingNode);
-				//viewing node doesn't change. Find which of receiving, donating is NOT the viewingNode, and move it here to node
-				moveArc(maxAboveNode, node, viewingNode);
-				//Debugg.errln("    >collapsed " +node + " " + maxAboveNode);
-				cleanRecords(tree, node, node, viewingNode, true);
-				return;
-			}
-			else {  //not collapsible, so this should be null
-				highestArcToOtherNode.setValue(viewingNode, node, null);
-			}
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			collapseRecordToAncestorsViewing(tree, d, highestArcToOtherNode, viewingNode);
-		return;
-	}
-
-	protected void collapseRecordToAncestorsViewed(MesquiteTree tree, int node, Object2DArray highestArcToOtherNode, int viewedNode){
-		if (tree.nodeIsTerminal(node))
-			return;
-		//On way up, see if can collapse clade here.
-		ArcRecord maxAboveNode = getHighestArc(highestArcToOtherNode, node, viewedNode);
-		if (maxAboveNode != null){
-			if (collapsible(tree, node, viewedNode, false, maxAboveNode)){
-				maxAboveNode = maxAboveNode.getClone();
-				//Debugg.errln("    ===>>collapsible " +node + " " + viewedNode);
-				//viewing node doesn't change. Find which of receiving, donating is NOT the viewingNode, and move it here to node
-				moveArc(maxAboveNode, node, viewedNode);
-
-				//	Debugg.errln("    >collapsed " +node + " " + maxAboveNode);
-				cleanRecords(tree, node, node, viewedNode, false);
-				return;
-			}
-			else {  //not collapsible, so this should be null if there's nothing going back the other way
-				ArcRecord reverse = getHighestArc(highestArcToOtherNode, viewedNode, node);
-				if (reverse == null)
-					highestArcToOtherNode.setValue(node, viewedNode, null);
-			}
-		}
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-			collapseRecordToAncestorsViewed(tree, d, highestArcToOtherNode, viewedNode);
-		return;
-	}
-
-	/*
-	protected void xcollapseRecordToAncestorsViewed(MesquiteTree tree, int node, Object2DArray highestQuartetToOtherNode, int viewedNode){
-		if (tree.nodeIsTerminal(node))
-			return;
-		//On way up, see if can collapse clade here.
-		ArcRecord maxAboveNode = getHighestQuartet(highestQuartetToOtherNode, node, viewedNode);
-		if (maxAboveNode != null && collapsible(tree, node, viewedNode, false, maxAboveNode)){
-			//viewed node doesn't change. Find which of receiving, donating is NOT the viewedNode, and move it here to node
-			maxAboveNode = maxAboveNode.getClone();
-			if (maxAboveNode.receivingNode == viewedNode){ //relink to this node
-				if (maxAboveNode.storedAtNode == maxAboveNode.donatingNode)
-					maxAboveNode.storedAtNode = node;
-				maxAboveNode.donatingNode = node;
-			}
-			else if (maxAboveNode.donatingNode == viewedNode){
-				if (maxAboveNode.storedAtNode == maxAboveNode.receivingNode)
-					maxAboveNode.storedAtNode = node;
-				maxAboveNode.receivingNode = node;
-			}
-			else
-				Debugg.errln("oops at " + node + " " + maxAboveNode + " (viewed)");
-			cleanRecords(tree, node, node, viewedNode, false);
-			return;
-		}
-		else //not collapsible, so continue up
-			for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
-				collapseRecordToAncestorsViewed(tree, d, highestQuartetToOtherNode, viewedNode);
-		return;
-	}
-	 */
 	int countErr = 0;
 	ArcRecord getHighestArc(Object2DArray highestArcToOtherNode, int nodeViewing, int nodeViewed){
 		ArcRecord arcR = (ArcRecord)highestArcToOtherNode.getValue(nodeViewing,  nodeViewed);
@@ -1240,24 +952,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 		return arcR;
 	}
-	boolean collapsible(MesquiteTree tree, int node, int vNode, boolean viewing, ArcRecord cladeMax){
-		if (tree.nodeIsTerminal(node)){
-			ArcRecord arcHere = null;
-			if (viewing)
-				arcHere = getHighestArc(highestArcToOtherNode, vNode, node);
-			else
-				arcHere = getHighestArc(highestArcToOtherNode, node, vNode);
 
-			boolean closeEnough = closeEnoughToMax(cladeMax, arcHere);
-			return closeEnough;
-		}
-		boolean cladeCollapsible = true;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			boolean dcladeCollapsible = collapsible(tree, d, vNode, viewing, cladeMax);
-			cladeCollapsible = cladeCollapsible && dcladeCollapsible;
-		}
-		return cladeCollapsible;
-	}
 	void cleanRecords(MesquiteTree tree, int node, int startNode, int vNode, boolean viewing){
 		if (node != startNode){
 			if (viewing)
@@ -1344,11 +1039,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return false;
 		System.err.println("@ closeEnoughToMax " + assessing + "\n       " + max);
 		//For debugging: To bypass test and mimic "any signal", just ask whether assessing not null and negLog >0
-		if (false) {
-			//	Debugg.errln(">>>>max " +max);
-			//	Debugg.errln("   vs assessing " +assessing);
-			return assessing != null && assessing.getSignalLevel()>0;
-		}
 		//if neither donating nor receiving the same, no! (reality check)
 		if (max.receivingNode != assessing.receivingNode && max.donatingNode != assessing.donatingNode)
 			return false;
@@ -1413,7 +1103,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			legend.setBackground(ColorDistribution.veryVeryLightGray);
 		}
 		else {
-			introString += getSignalExplanation(); 
+			String signalExplanation = getSignalExplanation();
+			if (signalExplanation != null)
+				introString += signalExplanation; 
 			if (!StringUtil.blank(specialMessage)) 
 				scrollString += specialMessage;
 
@@ -1465,7 +1157,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return;
 		}
 		int cladeFocusNode =getFocalClade();
-		int tipFocusNode = getFocalTip();
+		int tipFocusNode = getFocalNode();
 		if (numCompleted < totalValidSets)
 			legendMessage += "INCOMPLETE SEARCH. Not all appropriate sets or quartets examined. Sets or quartets using tips toward the right side of the tree will be underrepresented.\n---\n";
 
@@ -1539,15 +1231,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			if (temp != rescaleWidthsWithinClade){
 				rescaleWidthsWithinClade = temp; 
-				if (!MesquiteThread.isScripting()){
-					refresh();
-				}
-			}
-		}
-		else if (checker.compare(this.getClass(), "Sets whether to collapse signal to MRCAs.", "[true or false]", commandName, "fallToAncestor")) {
-			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
-			if (temp != fallToAncestor){
-				fallToAncestor = temp; 
 				if (!MesquiteThread.isScripting()){
 					refresh();
 				}
@@ -1629,15 +1312,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				}
 			}
 		}		
-		else if (checker.compare(this.getClass(), "Sets minimum common alarm threshold for collapsing to ancestor.", "[decimal]", commandName, "ancestorCollapseThreshold")) {
-			double s = MesquiteDouble.fromString(parser.getFirstToken(arguments));
-			if (MesquiteDouble.isCombinable(s)){
-				ancestorCollapseThreshold = s; 
-				if (!MesquiteThread.isScripting()){
-					refresh();
-				}
-			}
-		}		
 		return null;
 	}
 	/* ................................................................................................................. */
@@ -1650,8 +1324,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		temp.addLine("specifiedScale " + specifiedScale);
 		temp.addLine("scaleToGlobal " + scaleToGlobal);
 		temp.addLine("rescaleWidthsWithinClade " + rescaleWidthsWithinClade);
-		temp.addLine("fallToAncestor " + fallToAncestor);
-		temp.addLine("ancestorCollapseThreshold " + ancestorCollapseThreshold);
 		temp.addLine("restrictArcsWithinFocalClade " + restrictArcsWithinFocalClade);
 
 		return temp;
@@ -1705,12 +1377,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 		Checkbox fallToAncestorCB = null;
 		DoubleField ancestorCollapseThresholdF = null;
-		if (okToCollapse){
-			fallToAncestorCB= dialog.addCheckBox("Draw loop to ancestor if all clade shows signal", fallToAncestor);
-			ancestorCollapseThresholdF = dialog.addDoubleField("Loop to ancestor threshold:", ancestorCollapseThreshold, 5);
-			dialog.addHorizontalLine(1);
-			somethingToDo = true;
-		}
 		boolean polarityChoices = (canDistinguishPolarized() || canDistinguishBidirectional() || canDistinguishGhost());
 
 		Checkbox[] row = null;
@@ -1735,10 +1401,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				restrictArcsWithinFocalClade = restrictArcsCB.getState();
 				rescaleWidthsWithinClade = rescaleWidthsCB.getState();
 			}
-			if (okToCollapse){
-				fallToAncestor = fallToAncestorCB.getState();
-				ancestorCollapseThreshold = ancestorCollapseThresholdF.getValue();
-			}
 			if (polarityChoices){
 				showUnpolarized = row[0].getState();
 				showPolarized = row[1].getState();
@@ -1754,13 +1416,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	/* ................................................................................................................. */
 	protected int getOutgroupNode(){
-		return ArcUtils.findDesignatedNode(myTree, outgroupNR);
+		return ArcUtils.findDesignatedNode(myTree, ArcUtils.outgroupNR);
 	}
 	protected int getFocalClade(){
-		return ArcUtils.findDesignatedNode(myTree, focalCladeNR);
+		return ArcUtils.findDesignatedNode(myTree, ArcUtils.focalCladeNR);
+
 	}
-	protected int getFocalTip(){
-		return ArcUtils.findDesignatedNode(myTree, focalTipNR);
+	protected int getFocalNode(){
+		return ArcUtils.findDesignatedNode(myTree, ArcUtils.focalNodeNR);
 	}
 
 	protected void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){

@@ -146,7 +146,7 @@ public class DsuiteRunner extends MesquiteModule implements ActionListener {
 			takeOutExcluded(tree, d, includeTaxaOrNot);
 		}
 		if (tree.nodeIsTerminal(node)){
-			if (tree.getAssociatedBit(excludeNR, node)){
+			if (tree.getAssociatedBit(ArcUtils.excludeNR, node)){
 				includeTaxaOrNot[tree.taxonNumberOfNode(node)] = false;
 			}
 
@@ -188,7 +188,7 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 }
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-	NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
+//	NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
 
 	ExternalProcessManager externalProcessManager;
 	DsuiteThread thread;

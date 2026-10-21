@@ -25,6 +25,7 @@ import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
 import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
+import mesquite.lib.Debugg;
 import mesquite.lib.Listable;
 import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteCommand;
@@ -148,7 +149,6 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger implements TreeF
 			flags.reset(tree);
 		flags.clear();
 		if (longestBranches == null) longestBranches = new Bits(tree.getNumNodeSpaces());
-
     	MesquiteDouble longest = new MesquiteDouble();
     	MesquiteDouble secondLongest = new MesquiteDouble();
     	TreeUtil.getLongestBranches(tree, tree.getRoot(), longestBranches, longest, secondLongest, unrooted, ignoreRootDaughters);

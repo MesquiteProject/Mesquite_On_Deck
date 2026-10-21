@@ -356,7 +356,6 @@ class DsuiteSearchOperator extends ArcOperator {
 	public DsuiteSearchOperator(DsuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		okToCollapse = false;
 		resetLegend(null, true, false);
 	}
 
@@ -365,10 +364,11 @@ class DsuiteSearchOperator extends ArcOperator {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalTip(){ return true; }
+	public boolean usesFocalNode(){ return true; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
 	public boolean usesHidden(){ return true; }
+	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public String getLegendHeading() {
 		if (module == null)
@@ -466,7 +466,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
 		 */
-		public boolean hasAcceptableSignal(){
+		public boolean showable(){
 		return significantByDsuite;  //choose ourselves!
 		}
 		public double getSignalLevel(){
@@ -567,15 +567,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		ordinalShown = -1;
 
 		int num = numTerminals();
-		signalArcs.resetSize(myTree.getNumNodeSpaces());
-		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
-		for (int i = 0; i < signalArcs.getSize(); i++) {
-			Object v = signalArcs.getValue(i);
-			if (v == null)
-				signalArcs.setValue(i, new Vector());
-			else
-				((Vector) v).removeAllElements();
-		}
+		prepareSignalArcs(myTree);
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
 
 		startTime = System.currentTimeMillis();
@@ -642,11 +634,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
-		arcsHighestToLowest.removeAllElements();
-		harvestSignals(myTree, myTree.getRoot());
+		processSignalArcs(myTree);
+		//arcsHighestToLowest.removeAllElements();
+		//harvestSignals(myTree, myTree.getRoot());
 
 		
-
+/*
 		longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
@@ -655,7 +648,7 @@ class DsuiteSearchOperator extends ArcOperator {
 				highestOrdinal++;
 				
 			}
-		}
+		}*/
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(null, true, true);
