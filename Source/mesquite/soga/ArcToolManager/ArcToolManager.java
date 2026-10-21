@@ -149,13 +149,13 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable   {
 	ArcToolManager module;
 
-	public TreeTool focusCladeTool, focusNodeTool, outgroupTool, excludeTool, hideTool;
-	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR;
+	public TreeTool focusCladeTool, focusNodeTool, outgroupTool, excludeTool, hideTool, lockTool;
+	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR, lockedNR;
 
 	public ArcToolOperator(ArcToolManager ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		outgroupNR = ArcUtils.outgroupNR; excludeNR = ArcUtils.excludeNR; hiddenNR = ArcUtils.hiddenNR; focalCladeNR = ArcUtils.focalCladeNR; focalNodeNR = ArcUtils.focalNodeNR;
+		outgroupNR = ArcUtils.outgroupNR; excludeNR = ArcUtils.excludeNR; lockedNR = ArcUtils.lockedNR; hiddenNR = ArcUtils.hiddenNR; focalCladeNR = ArcUtils.focalCladeNR; focalNodeNR = ArcUtils.focalNodeNR;
 		focusCladeTool = new TreeTool(this, "Introgression Survey: Focus on Clade", ownerModule.getPath(), "focalClade.gif", 1,1,"Focus on clade in introgression signal survey", "This tool sets the focal clade of introgression signal survey.");
 		focusCladeTool.setTouchedCommand(new MesquiteCommand("toggleFocusClade",  this));
 		focusCladeTool.setTouchedFieldCommand(new MesquiteCommand("toggleFocusOffClade",  this));
@@ -166,9 +166,12 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		outgroupTool = new TreeTool(this, "Introgression Survey: Designate outgroup", ownerModule.getPath(), "outgroup.gif", 1,1,"Designate outgroups for introgression signal survey", "This tool designates taxa available as outgroups for introgression signal survey. ");
 		outgroupTool.setTouchedTaxonCommand(new MesquiteCommand("touchOutgroupTaxon",  this));
 		outgroupTool.setTouchedCommand(new MesquiteCommand("touchOutgroupNode",  this));
-		excludeTool = new TreeTool(this, "Introgression Survey: Designate excluded", ownerModule.getPath(), "exclude.gif", 1,1,"Set excluded taxa for introgression signal survey", "This tool designates taxa available as excluded for introgression signal survey. ");
+		excludeTool = new TreeTool(this, "Introgression Survey: Designate excluded", ownerModule.getPath(), "exclude.gif", 1,1,"Set excluded taxa for introgression signal survey", "This tool designates taxa or nodes as excluded for introgression signal survey. ");
 		excludeTool.setTouchedTaxonCommand(new MesquiteCommand("touchExcludeTaxon",  this));
 		excludeTool.setTouchedCommand(new MesquiteCommand("touchExcludeNode",  this));
+		lockTool = new TreeTool(this, "Introgression Survey: Designate locked", ownerModule.getPath(), "lock.gif", 1,1,"Set locked notes for introgression signal survey", "This tool designates taxa or nodes as locked for introgression signal survey. ");
+		lockTool.setTouchedTaxonCommand(new MesquiteCommand("touchLockTaxon",  this));
+		lockTool.setTouchedCommand(new MesquiteCommand("touchLockNode",  this));
 		hideTool = new TreeTool(this, "Introgression Survey: Designate hidden", ownerModule.getPath(), "hide.gif", 1,1,"Hide taxon's signals for introgression signal survey", "This tool hides the display of introgression signals. ");
 		hideTool.setTouchedTaxonCommand(new MesquiteCommand("touchHideTaxon",  this));
 		hideTool.setTouchedCommand(new MesquiteCommand("touchHideNode",  this));
@@ -230,6 +233,14 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return false;
 	}
+	boolean anyUseLock(){
+		for (int i = 0; i<module.clients.size(); i++){
+			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
+			if (client.usesLock())
+				return true;
+		}
+		return false;
+	}
 
 	public void resetTools(){
 		if (ownerModule == null){
@@ -246,6 +257,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(excludeTool);
 			if (anyUseHidden()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(hideTool);
 			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(hideTool);
+			if (anyUseLock()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(lockTool);
+			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(lockTool);
 		}
 
 		if (module.clients.size() == 0) {
@@ -448,6 +461,20 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 				notifyDesignationChange(excludeNR);
 			}
 		}
+		else if (checker.compare(this.getClass(), "Locked in introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchLockTaxon")) {
+			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (MesquiteInteger.isCombinable(taxonFound)){
+				ArcUtils.flipDesignationNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), lockedNR);
+				notifyDesignationChange(lockedNR);
+			}
+		}
+		else if (checker.compare(this.getClass(), "Locked in introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchLockNode")) {
+			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (MesquiteInteger.isCombinable(branchFound)){
+				ArcUtils.designateNode(displayTree(), branchFound, !ArcUtils.isDesignatedNode(displayTree(), branchFound, lockedNR), lockedNR); //toggle outgroup
+				notifyDesignationChange(lockedNR);
+			}
+		}
 		else if (checker.compare(this.getClass(), "Excluded from introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchExcludeNode")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
@@ -595,6 +622,10 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			if (anyUseHidden()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(hideTool);
 			return null;
 		}
+		else if (checker.compare(this.getClass(), "Sets lock tool as window's current tool", null, commandName, "setLockToolAsCurrent")) {
+			if (anyUseLock()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(lockTool);
+			return null;
+		}
 		else if (checker.compare(this.getClass(), "Sets focus clade tool as window's current tool", null, commandName, "setFocusToolAsCurrent")) {
 			if (anyUseFocalClade()) ((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(focusCladeTool);
 			return null;
@@ -625,6 +656,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			temp.addLine("setOutgroupToolAsCurrent");
 		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == excludeTool)
 			temp.addLine("setExcludeToolAsCurrent");
+		else if (((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool() == lockTool)
+			temp.addLine("setLockToolAsCurrent");
 
 		return temp;
 	}
@@ -659,6 +692,8 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 				ArcUtils.spotAtNode(treeDisplay, node, Color.black, g, 0.6, 0.5);
 
 		}
+		if (showLocked && ArcUtils.isDesignatedNode(tree, node, lockedNR)) 
+			ArcUtils.lockAtNode(treeDisplay, node, Color.black, g);
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) 
 			drawUnderTreeRec(tree, d, g, cladeFocusNode, nodeFocusNode);
 
@@ -668,6 +703,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	boolean showHidden = false;
 	boolean showCladeFocus = false;
 	boolean showNodeFocus = false;
+	boolean showLocked = false;
 	/*.................................................................................................................*/
 	public   void drawUnderTree(Tree tree, int drawnRoot, Graphics g) {
 		if (module.clients.size()<=0)
@@ -679,6 +715,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		showHidden = anyUseHidden();
 		showCladeFocus = anyUseFocalClade();
 		showNodeFocus = anyUseFocalNode();
+		showLocked = anyUseLock();
 		drawUnderTreeRec((MesquiteTree)tree, drawnRoot, g, focalClade, focalNode);
 	}
 	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {

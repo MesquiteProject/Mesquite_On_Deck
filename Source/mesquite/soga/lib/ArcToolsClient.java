@@ -32,6 +32,7 @@ public interface ArcToolsClient {
 	public boolean permitFocalCladeAsTip();
 	public boolean permitFocalNodeAsInternal();
 	public boolean usesHidden();
+	public boolean usesLock();
 	
 	public TreeDisplayExtra getOperator();
 

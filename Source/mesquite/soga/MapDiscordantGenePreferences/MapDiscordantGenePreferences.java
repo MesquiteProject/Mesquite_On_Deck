@@ -937,7 +937,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 				treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorSelected, g);			
 
 			else {
-				if (calculationsStale || ArcUtils.isDesignatedNode((MesquiteTree)tree, node, excludeNR))
+				if (calculationsStale || ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR))
 					treeDisplay.getTreeDrawing().fillBranchWithColors(tree,  node, colorNeutral, g);			
 				else if (!calculationsPending && branchPreferenceForMoved != null) {
 					if (module.signalStrengthMeasure == module.SHOW_GENECOUNT){ //showing arcs by number of genes preferring move
@@ -1137,7 +1137,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	/* ................................................................................................................. */
 	public void refresh() {
 		if (calculationsStale){
-			resetLegend("The calculations need to be done. After using the Sun and Set Excluded tools if desired, select \"Calculate\" from the menu.");
+			resetLegend("The calculations need to be done. After using the Sun and Set Locked tools if desired, select \"Calculate\" from the menu.");
 		}
 		treeDisplay.redoCalculations(88129);
 		treeDisplay.repaint();
@@ -1228,7 +1228,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			gatherSignals(tree, d);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-		if (node != chosenBranch && ! ArcUtils.isDesignatedNode((MesquiteTree)tree, node, excludeNR)){
+		if (node != chosenBranch && ! ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR)){
 			Vector signalsHere = (Vector)signalArcs.getValue(node);
 			if (module.signalStrengthMeasure == module.SHOW_GENECOUNT){ //showing arcs by number of genes preferring move
 				if (chosenBranch>=0){
@@ -1344,7 +1344,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		parallelizer.setPingbackInterval(400);
 
 		prepareSignalArcs(myTree);
-		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); //mark clades as entirely excluded to speed recursion
+
 		module.logln("MapDiscordantGenePrefs counting permitted branch moves");
 		totalAlternatives = countTotalAlternatives(); //totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch);
 		module.logln("" + totalAlternatives + " permitted branch moves found; now to be assessed.");
@@ -1439,7 +1439,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		}
 	}
 	boolean availableBranch(Tree tree, int node){
-		return tree.nodeInTree(node) && !ArcUtils.isDesignatedNode((MesquiteTree)tree, node, excludeNR);
+		return tree.nodeInTree(node) && !ArcUtils.isDesignatedNode((MesquiteTree)tree, node, lockedNR);
 	}
 	/*-------------------------------------------------------------------------*/
 	int totalAttractableBranches(Tree tree, int node, int targetBranch){
@@ -1467,9 +1467,9 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 		if (justRootReroot(node, targetBranch))
 			return false;
-		if (ArcUtils.isDesignatedNode(myTree, node, excludeNR))
+		if (ArcUtils.isDesignatedNode(myTree, node, lockedNR))
 			return false;
-		if (ArcUtils.isDesignatedNode(myTree, targetBranch, excludeNR))
+		if (ArcUtils.isDesignatedNode(myTree, targetBranch, lockedNR))
 			return false;
 		int donor = (module.chosenDonates) ? targetBranch : node;
 		int receiver = (module.chosenDonates) ? node : targetBranch;
@@ -2316,25 +2316,26 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	}*/
 
 	public void changed(NameReference whatChangedNR) {
-		if (whatChangedNR.equals(excludeNR))
+		if (whatChangedNR.equals(lockedNR))
 			calculationsStale = true;
 		treeDisplay.repaint();
 		ignoreSetTree = false;
 	}
 	boolean ignoreSetTree = false;
 	public void aboutToChange(NameReference whatChangedNR) {
-		if (whatChangedNR.equals(excludeNR))
+		if (whatChangedNR.equals(lockedNR))
 			return;
 		ignoreSetTree = true;
 
 	}
 
 	public boolean usesOutgroups(){ return false; }
-	public boolean usesExcluded(){ return true; }
+	public boolean usesExcluded(){ return false; }
 	public boolean usesFocalNode(){ return true; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return true; }
 	public boolean usesHidden(){ return true; }
+	public boolean usesLock(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return true;}
 
 

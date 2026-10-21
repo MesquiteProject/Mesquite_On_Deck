@@ -43,6 +43,7 @@ public class ArcUtils {
 	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
 	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
 	public static NameReference focalNodeNR= NameReference.getNameReference("IntrTestFocNode");
+	public static NameReference lockedNR= NameReference.getNameReference("IntrTestLocked");
 	/*.................................................................................................................*/
 
 	public static void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
@@ -398,6 +399,31 @@ public class ArcUtils {
 			g.setColor(c);
 		}
 		
+	}
+	public static void lockAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g){
+		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
+			return;
+		int XSize = (int)(treeDisplay.getTaxonSpacing()*0.7);
+		if (XSize>48)
+			XSize = 48;
+		double lineWidth = 12;
+		if (lineWidth > treeDisplay.getTreeDrawing().getEdgeWidth())
+			lineWidth = (int)treeDisplay.getTreeDrawing().getEdgeWidth()-2;
+		if (lineWidth < 6)
+			lineWidth = 6;
+		double offset = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
+		double x = treeDisplay.getTreeDrawing().x[node];
+		double y = treeDisplay.getTreeDrawing().y[node];
+		if (treeDisplay.isUp() || treeDisplay.isDown())
+			x += offset;
+		else if (treeDisplay.isLeft() || treeDisplay.isRight())
+			y += offset;
+		int xLeft = (int)(x-XSize/2);
+		int yTop = (int)(y-XSize/2);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop, xLeft+ XSize, yTop, color, lineWidth);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop+ XSize, xLeft+ XSize, yTop+ XSize, color, lineWidth);
+		GraphicsUtil.drawTransparentLine (g, xLeft, yTop, xLeft, yTop+ XSize, color, lineWidth);
+		GraphicsUtil.drawTransparentLine (g, xLeft+ XSize, yTop, xLeft+ XSize, yTop+ XSize, color, lineWidth);
 	}
 	public static void XAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g){
 		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))

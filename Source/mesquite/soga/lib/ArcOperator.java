@@ -79,7 +79,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	//	public TreeTool focusCladeTool, focusTipTool, outgroupTool, excludeTool, hideTool;
 	protected boolean firstShow = true;
 	protected boolean resultsShown = false;
-	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR;
+	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR, lockedNR;
 
 	protected double longestArc = 0; //in pixels, to estimate the extra room needed for the arc on in the tree window
 	protected int ordinalShown = -1;
@@ -128,6 +128,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		hiddenNR = ArcUtils.hiddenNR;
 		focalCladeNR = ArcUtils.focalCladeNR;
 		focalNodeNR = ArcUtils.focalNodeNR;
+		lockedNR = ArcUtils.lockedNR;
 	}
 
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
@@ -141,13 +142,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	//this is a not very threadsafe way to avoid responding to strongly to change in focal clade, tips, hidden.
 	boolean ignoreSetTree = false;
 	public void aboutToChange(NameReference whatChangedNR) {
-		if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
+		if ((whatChangedNR.equals(excludeNR) && usesExcluded()) || (whatChangedNR.equals(outgroupNR) && usesOutgroups()) || (whatChangedNR.equals(lockedNR) && usesLock()))
 			return;
 		ignoreSetTree = true;
 
 	}
 	public void changed(NameReference whatChangedNR) {
-		if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(outgroupNR))
+		if ((whatChangedNR.equals(excludeNR) && usesExcluded()) || (whatChangedNR.equals(outgroupNR) && usesOutgroups()) || (whatChangedNR.equals(lockedNR) && usesLock()))
 			calculationsStale = true;
 		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
 		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
@@ -162,6 +163,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return true; }
 	public boolean usesHidden(){ return true; }
+	public boolean usesLock(){ return false; }
 	public boolean permitFocalNodeAsInternal(){return true;}
 	public TreeDisplayExtra getOperator(){ return this;}
 
@@ -428,22 +430,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 
-	protected double colorContrast(double strength){
-		if (colorContrast == 0)
-			return 1.0;
-		if (colorContrast == 1)
-			return Math.sqrt(strength);
-		if (colorContrast == 2)
-			return strength;
-		if (colorContrast == 3)
-			return strength*strength;
-		if (colorContrast == 4)
-			return strength*strength*strength;
-		if (colorContrast == 5)
-			return strength*strength*strength*strength*strength;
-		return Math.pow(strength, 20);
-	}
 	protected double widthContrast(double strength){
+		if (strength == 0)
+		return 0;
 		if (widthContrast == 0)
 			return 1.0;
 		else if (widthContrast == 1)
@@ -455,9 +444,31 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		else if (widthContrast == 4)
 			return strength*strength*strength*strength;
 		else if (widthContrast == 5)
-			return strength*strength*strength*strength*strength*strength;
+			return Math.pow(2, (strength-1)*10);
+		else if (widthContrast == 6)
+			return Math.pow(2, (strength-1)*100);
+		return Math.pow(2, (strength-1)*200);
 
-		return Math.pow(strength, 20);
+	//	return Math.pow(strength, 20);
+	}
+	protected double colorContrast(double strength){
+		if (strength == 0)
+		return 0;
+		if (colorContrast == 0) //none
+			return 1.0;
+		if (colorContrast == 1)
+			return Math.sqrt(strength); 
+		if (colorContrast == 2)
+			return strength;
+		if (colorContrast == 3)
+			return strength*strength;
+		if (colorContrast == 4)
+			return strength*strength*strength;
+		if (colorContrast == 5)
+			return strength*strength*strength*strength*strength;
+		if (colorContrast == 6)
+			return Math.pow(2, strength*10)/1024;
+		return Math.pow(2, (strength-1)*100);
 	}
 
 	/*.................................................................................................................*/
@@ -1335,9 +1346,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(ownerModule.containerOfModule(),  "Emphasis of signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		dialog.addLabel("Emphasis of stronger versus weaker signals:");
-		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Low (Proportional)", "Medium", "High", "Very high","Extremely High", "11"},widthContrast);
-		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Low", "Medium", "High", "Very High", "Extremely High", "11"},colorContrast);
+		Debugg.errln("wC before " + widthContrast);
+		Choice widthChoice = dialog.addPopUpMenu("Width contrast", new String[]{"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		Choice colorChoice = dialog.addPopUpMenu("Color contrast", new String[]{"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 
+		
 		dialog.addHorizontalLine(1);
 		Checkbox scaleToGlobalCB = dialog.addCheckBox("Scale signal globally, even if some are hidden", scaleToGlobal);
 		dialog.addHorizontalLine(1);
@@ -1349,6 +1362,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			widthContrast = widthChoice.getSelectedIndex();
+			Debugg.errln("wC " + widthContrast);
 			colorContrast = colorChoice.getSelectedIndex();
 			scaleToSpecified = scaleToSpecifiedCB.getState();
 			scaleToGlobal = scaleToGlobalCB.getState();
