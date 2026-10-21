@@ -169,7 +169,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		excludeTool = new TreeTool(this, "Introgression Survey: Designate excluded", ownerModule.getPath(), "exclude.gif", 1,1,"Set excluded taxa for introgression signal survey", "This tool designates taxa or nodes as excluded for introgression signal survey. ");
 		excludeTool.setTouchedTaxonCommand(new MesquiteCommand("touchExcludeTaxon",  this));
 		excludeTool.setTouchedCommand(new MesquiteCommand("touchExcludeNode",  this));
-		lockTool = new TreeTool(this, "Introgression Survey: Designate locked", ownerModule.getPath(), "lock.gif", 1,1,"Set locked notes for introgression signal survey", "This tool designates taxa or nodes as locked for introgression signal survey. ");
+		lockTool = new TreeTool(this, "Introgression Survey: Designate locked", ownerModule.getPath(), "lock.gif", 1,1,"Set locked nodes for introgression signal survey", "This tool designates taxa or nodes as locked for introgression signal survey. ");
 		lockTool.setTouchedTaxonCommand(new MesquiteCommand("touchLockTaxon",  this));
 		lockTool.setTouchedCommand(new MesquiteCommand("touchLockNode",  this));
 		hideTool = new TreeTool(this, "Introgression Survey: Designate hidden", ownerModule.getPath(), "hide.gif", 1,1,"Hide taxon's signals for introgression signal survey", "This tool hides the display of introgression signals. ");
