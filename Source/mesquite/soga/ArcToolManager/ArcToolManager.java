@@ -426,7 +426,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from available outgroups", "[node number]", commandName, "removeCladeAsOutgroups")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
-			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
+			if (MesquiteInteger.isCombinable(branchFound)){
 				ArcUtils.designateClade(displayTree(), branchFound, false, outgroupNR);
 				notifyDesignationChange(outgroupNR);
 			}
@@ -514,7 +514,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from those excluded", "[node number]", commandName, "removeCladeAsExcluded")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
-			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
+			if (MesquiteInteger.isCombinable(branchFound)){
 				ArcUtils.designateClade(displayTree(), branchFound, false, excludeNR);
 				notifyDesignationChange(excludeNR);
 			}
@@ -572,7 +572,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		else if (checker.compare(this.getClass(), "Adds taxa in clade among those hidden", "[node number]", commandName, "addCladeToHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
-			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
+			if (MesquiteInteger.isCombinable(branchFound)){
 				ArcUtils.designateClade(displayTree(), branchFound, true, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
@@ -587,7 +587,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		else if (checker.compare(this.getClass(), "Removes taxa in clade from those hidden", "[node number]", commandName, "removeCladeAsHidden")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
-			if (MesquiteInteger.isCombinable(branchFound) && displayTree().getRoot() != branchFound){
+			if (MesquiteInteger.isCombinable(branchFound)){
 				ArcUtils.designateClade(displayTree(), branchFound, false, hiddenNR);
 				notifyDesignationChange(hiddenNR);
 			}
