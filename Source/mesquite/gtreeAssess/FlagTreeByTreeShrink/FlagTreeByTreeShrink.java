@@ -49,6 +49,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 	int bOption = 5;
 	boolean centroidReroot = false;
 	boolean useSelectedTaxaAsExceptions = false;
+	String additionalOptions = "";
 	
 	//TODO:  support EXCEPTIONS
 
@@ -71,11 +72,14 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		String params = " -q \"" + MesquiteDouble.toString4(alpha) + "\"";
 		if (kValue>0)
 			params += " -k \"" + kValue + "\"";;
-		params += " -b " + bOption;
+		if (bOption>0)
+			params += " -b " + bOption;
 		params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
 		if (centroidReroot)
 			params +=  " -c";
 		
+		if (StringUtil.notEmpty(additionalOptions))
+			params+=" " + additionalOptions;
 		return "TreeShrink (" + params + ")";
 	}
 
@@ -91,6 +95,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		StringUtil.appendXMLTag(buffer, 2, "bOption", bOption);  
 		StringUtil.appendXMLTag(buffer, 2, "centroidReroot", centroidReroot);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsExceptions", useSelectedTaxaAsExceptions);  
+		StringUtil.appendXMLTag(buffer, 2, "additionalOptions", additionalOptions);  
 		return buffer.toString();
 	}
 	
@@ -105,6 +110,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		temp.addLine("bOption " + bOption);
 		temp.addLine("centroidReroot " + centroidReroot);
 		temp.addLine("useSelectedTaxaAsExceptions " + useSelectedTaxaAsExceptions);
+		temp.addLine("additionalOptions " + additionalOptions);
 		return temp;
 	}
 
@@ -138,6 +144,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		if ("bOption".equalsIgnoreCase(tag)){
 			bOption = MesquiteInteger.fromString(content);
 		}
+		if ("additionalOptions".equalsIgnoreCase(tag)){
+			additionalOptions = parser.getFirstToken(content);
+		}
 	}
 	/*.................................................................................................................*/
 	String getModeOption () {
@@ -164,10 +173,10 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		dialog.appendToHelpString("<b>mode</b>: If set to auto, TreeShrink will select the appropriate mode.<br>"
 				+"<b>alpha</b> (-q option): The quantile to set threshold. Default is 0.05. Mesquite only accepts a single value.<br>\n"
 				+ "<b>k</b>: The maximum number of leaves that can be removed from a tree. Default (which you can choose by entering 0): auto-select based on the data; see also kScaling. <br>\n"
-				+ "<b>kScaling</b> (-s option): If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'.  n is the total number of species in the data set.  <br>"
+				+ "<b>kScaling</b> (-s option): If k is not given (or set to 0), we calculate k using the formula k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'.  n is the total number of species in the data set.  <br>"
 				+"<b>-b option</b>: Do not remove species on the per-species test if their impact on diameter is less than x% where x is the given value. Default: 5.<br>\n"
 				+"<b>-c option</b>: Do centroid reroot in preprocessing. Highly recommended for large trees. Default: NO<br>\n"
-				+"<b>exceptions option</b>: If you choose not to flag any selected taxon, then any selected taxon will be prevented from being flagged.<br>\n");
+				+"<b>exceptions option</b>: If you choose to prevent flagging of any selected taxon, then any selected taxon will not be flagged for any gene tree.<br>\n");
 
 		dialog.addLabel("Tree Shrink Options");
 //		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
@@ -183,18 +192,18 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		dialog.addLabelSmallText("Set k to 0 to use kScaling calculation instead.");
 		dialog.addLabel("kScaling (-s option).");
 		dialog.suppressNewPanel();
-		IntegerField kValueAField = dialog.addIntegerField("a: ", kScalingA, 4, 0,  MesquiteInteger.infinite);
+		IntegerField kValueAField = dialog.addIntegerField("a: ", kScalingA, 4, 1,  MesquiteInteger.infinite);
 		dialog.suppressNewPanel();
-		IntegerField kValueBField = dialog.addIntegerField("b: ", kScalingB, 4, 0,  MesquiteInteger.infinite);
+		IntegerField kValueBField = dialog.addIntegerField("b: ", kScalingB, 4, 1,  MesquiteInteger.infinite);
 		dialog.addLabelSmallText("if k is set to 0, then k=min(n/a,b*sqrt(n)).");
 		dialog.addHorizontalLine(1);
 
 		
 		
-		IntegerField bOptionField = dialog.addIntegerField("-b option (--minImpact): ", bOption, 8, 1,  MesquiteInteger.infinite);
+		IntegerField bOptionField = dialog.addIntegerField("-b option (--minImpact): ", bOption, 8, 0,  MesquiteInteger.infinite);
 		Checkbox centroidRerootBox = dialog.addCheckBox("centroid reroot", centroidReroot);
-		
 		Checkbox useSelectedTaxaAsExceptionsField = dialog.addCheckBox("do not flag any selected taxon (exceptions option)",useSelectedTaxaAsExceptions );
+		SingleLineTextField additionalOptionsField = dialog.addTextField("Additional options: ", additionalOptions, 20);
 
 		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
@@ -220,6 +229,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			centroidReroot = centroidRerootBox.getState();
 			useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsField.getState();
 			recalculationNeeded = true;   // this provokes a recalculation
+			additionalOptions = additionalOptionsField.getText();
 			
 			storePreferences();
 		}
@@ -468,7 +478,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		else 			
 			treeShrinkOptions +=  " -s  \"" + kScalingA + "," + kScalingB+"\"";
 //		treeShrinkOptions +=  " -b  \"" + bOption+"\"";
-		treeShrinkOptions +=  " -b  " + bOption;
+		if (bOption>0)
+			treeShrinkOptions +=  " -b  " + bOption;
 		if (centroidReroot)
 			treeShrinkOptions +=  " -c  ";
 		String exceptionsList = "";
@@ -477,7 +488,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			if (StringUtil.notEmpty(exceptionsList)) 
 				treeShrinkOptions +=  " -x  \"" + exceptionsList + "\"";
 		}
-		return treeShrinkOptions;
+		if (StringUtil.notEmpty(additionalOptions))
+			treeShrinkOptions+=" " + additionalOptions;
+	return treeShrinkOptions;
 	}
 	/*.................................................................................................................*/
 	int getKValue (TreeVector trees) {
