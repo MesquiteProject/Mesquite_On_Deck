@@ -18,6 +18,7 @@ package mesquite.gtreeAssess.FlagTreeByTreeShrink;
 
 
 import java.awt.Button;
+import java.awt.Checkbox;
 import java.awt.Choice;
 
 import java.util.Random;
@@ -46,6 +47,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 	int kScalingB = 2;
 	int mode = 0;
 	int bOption = 5;
+	boolean centroidReroot = false;
+	
+	//TODO:  support EXCEPTIONS
 
 //	String treeShrinkPath = "";
 	/*.................................................................................................................*/
@@ -68,6 +72,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			params += " -k \"" + kValue + "\"";;
 		params += " -b " + bOption;
 		params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
+		if (centroidReroot)
+			params +=  " -c";
 		
 		return "TreeShrink (" + params + ")";
 	}
@@ -82,6 +88,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		StringUtil.appendXMLTag(buffer, 2, "kScalingB", kScalingB);  
 		StringUtil.appendXMLTag(buffer, 2, "mode", mode);  
 		StringUtil.appendXMLTag(buffer, 2, "bOption", bOption);  
+		StringUtil.appendXMLTag(buffer, 2, "centroidReroot", centroidReroot);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -100,6 +107,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		}
 		if ("kScalingB".equalsIgnoreCase(tag)){
 			kScalingB = MesquiteInteger.fromString(content);
+		}
+		if ("centroidReroot".equalsIgnoreCase(tag)){
+			centroidReroot = MesquiteBoolean.fromTrueFalseString(content);
 		}
 		if ("mode".equalsIgnoreCase(tag)){
 			mode = MesquiteInteger.fromString(content);
@@ -134,7 +144,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 				+"<b>alpha</b> (-q option): The quantile to set threshold. Default is 0.05. Mesquite only accepts a single value.<br>\n"
 				+ "<b>k</b>: The maximum number of leaves that can be removed from a tree. Default (which you can choose by entering 0): auto-select based on the data; see also kScaling. <br>\n"
 				+ "<b>kScaling</b> (-s option): If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'.  n is the total number of species in the data set.  <br>"
-				+"<b>-b option</b>: Do not remove species on the per-species test if their impact on diameter is less than x% where x is the given value. Default: 5.<br>\n");
+				+"<b>-b option</b>: Do not remove species on the per-species test if their impact on diameter is less than x% where x is the given value. Default: 5.<br>\n"
+				+"<b>-c option</b>: Do centroid reroot in preprocessing. Highly recommended for large trees. Default: NO<br>\n");
 
 		dialog.addLabel("Tree Shrink Options");
 //		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
@@ -159,6 +170,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		
 		
 		IntegerField bOptionField = dialog.addIntegerField("-b option (--minImpact): ", bOption, 8, 1,  MesquiteInteger.infinite);
+		Checkbox centroidRerootBox = dialog.addCheckBox("centroid reroot", centroidReroot);
 		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
 		dialog.completeAndShowDialog(true);
@@ -180,6 +192,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			if (MesquiteInteger.isCombinable(bTemp))
 				bOption=bTemp;
 			mode = modeChoice.getSelectedIndex();
+			centroidReroot = centroidRerootBox.getState();
 			recalculationNeeded = true;   // this provokes a recalculation
 			
 			storePreferences();
@@ -208,6 +221,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 		temp.addLine("kScalingB " + kScalingB);
 		temp.addLine("kValue " + kValue);
 		temp.addLine("bOption " + bOption);
+		temp.addLine("centroidReroot " + centroidReroot);
 		return temp;
 	}
 
@@ -219,6 +233,13 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
+		}
+		else if (checker.compare(this.getClass(), "Sets centroid reroot boolean.", "[true false]", commandName, "centroidReroot")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
+			centroidReroot = temp;
+				deassignCalculations();
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
 		}
 		else if (checker.compare(this.getClass(), "Sets alpha.", "[decimal number]", commandName, "alpha")) {
 			double temp = MesquiteDouble.fromString(arguments);
@@ -428,6 +449,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			treeShrinkOptions +=  " -s  \"" + kScalingA + "," + kScalingB+"\"";
 //		treeShrinkOptions +=  " -b  \"" + bOption+"\"";
 		treeShrinkOptions +=  " -b  " + bOption;
+		if (centroidReroot)
+			treeShrinkOptions +=  " -c  ";
 		return treeShrinkOptions;
 	}
 	/*.................................................................................................................*/
