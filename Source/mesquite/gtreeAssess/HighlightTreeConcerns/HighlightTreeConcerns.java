@@ -40,6 +40,7 @@ import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteMenuSpec;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.soga.lib.SogaUtil;
 import mesquite.trees.lib.DrawTreeUtil;
 
 /* ======================================================================== */
@@ -227,6 +228,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			for (int i = 0; i< extras.size(); i++) {
 				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.reflag();
+				clouds.treeDisplay.repaint();
 			}
 		}
 	}
@@ -468,6 +470,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			tv = module.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
 		if (treeFlags != null)
 			treeFlags.clear();
+			
 		if (module.flaggerTask != null) {
 			userAborted.setValue(false);
 			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);

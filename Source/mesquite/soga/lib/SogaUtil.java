@@ -17,6 +17,8 @@ import java.awt.Color;
 
 import mesquite.lib.Bits;
 import mesquite.lib.Debugg;
+import mesquite.lib.Integer2DArray;
+import mesquite.lib.IntegerArray;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
@@ -24,6 +26,168 @@ import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
 public class SogaUtil {
+	/*======================================================*/
+	/* This section reroots a base tree to match a target tree so as to minimize the sum of mrca clade sizes of taxon pairs.
+	 * If, in the base rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Bik, and in the target rooted tree it's Tik
+	 * then the STPCS (sum taxon pair clade size) metric is the sum for all pairs i and k of abs(Bik - Tik).
+	 * The node(s) in the base tree that minimize the STPCS, when the base tree is rerooted there, are considered best rootings.
+	 * 
+	 * This also offers an unrooted tree to tree metric that may be less sensitive than shared partitions to a single taxon moving broadly.
+	 * */
+	 
+	static int pairAlreadyFoundDescendants(Tree tree, int node, int[][][] taxonPairCladeSizesDown, int i, int k){
+		for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
+			if (taxonPairCladeSizesDown[daughter][i][k]>0)
+				return taxonPairCladeSizesDown[daughter][i][k];
+		}
+		return 0;
+	}
+	static int pairAlreadyFoundRelatives(Tree tree, int node, int[][][] taxonPairCladeSizesDown, int[][][] taxonPairCladeSizesUp, int i, int k){
+		for (int sister = tree.firstDaughterOfNode(tree.motherOfNode(node)); tree.nodeExists(sister); sister = tree.nextSisterOfNode(sister)) {
+			if (sister != node){
+				if (taxonPairCladeSizesDown[sister][i][k]>0)
+					return taxonPairCladeSizesDown[sister][i][k];
+			}
+		}
+		if (node != tree.getRoot()){ 
+			int mother = tree.motherOfNode(node);
+			if (mother!=tree.getRoot()) {
+				if (taxonPairCladeSizesUp[mother][i][k]>0)
+					return taxonPairCladeSizesDown[mother][i][k];
+			}
+		}
+		return 0;
+	}
+	/*.............................................................................................................*/
+	static void taxonPairsDownPass(Tree tree, int node, int[] cladeSizeDown, boolean[][] taxonPresenceDown, int[][][] taxonPairCladeSizesDown){
+		if (tree.nodeIsTerminal(node)){
+			int taxon = tree.taxonNumberOfNode(node);
+			taxonPresenceDown[node][taxon] = true;
+			taxonPairCladeSizesDown[node][taxon][taxon]=1;
+			cladeSizeDown[node] = 1;
+		}
+		else  {
+			Bits.allFalse(taxonPresenceDown[node]); //just in case somewhat forgot to zero it in advance
+			IntegerArray.zeroArray(taxonPairCladeSizesDown[node]); //just in case somewhat forgot to zero it in advance
+			cladeSizeDown[node] = 0;
+			for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
+				taxonPairsDownPass(tree, daughter, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+				cladeSizeDown[node] +=  cladeSizeDown[daughter];
+				Bits.unionInto(taxonPresenceDown[node], taxonPresenceDown[daughter]);
+			}
+			//taxonPairCladeSizesDown is at each node, the clade size attributed to the mrca of ti and tk in the downpass.
+			//A pair colliding here for the first time will be visible by (1) both pairs being present and (2) taxonPairCladeSizesDown being zero for all of the descendents. 
+			int numTaxa = tree.getTaxa().getNumTaxa();
+			for (int i = 0; i< numTaxa; i++){
+				if (taxonPresenceDown[node][i]) //ti is present
+					for (int k = 0; k < numTaxa; k++){  //USE TRIANGLE INSTEAD
+						if (taxonPresenceDown[node][k]){ //tk is present
+							//both ti and tk are present. 
+							int cS = pairAlreadyFoundDescendants(tree, node, taxonPairCladeSizesDown, i, k);
+							if (cS == 0)
+								cS = cladeSizeDown[node];
+							taxonPairCladeSizesDown[node][i][k] = cS;
+
+						}
+					}
+			}
+		}
+	}
+
+	/*.............................................................................................................*/
+	static void taxonPairsUpPass(Tree tree, int node, int[] cladeSizeUp, boolean[][] taxonPresenceUp, int[][][] taxonPairCladeSizesUp, int[] cladeSizeDown, boolean[][] taxonPresenceDown, int[][][] taxonPairCladeSizesDown){
+		Bits.allFalse(taxonPresenceUp[node]); //just in case somewhat forgot to zero it in advance
+		IntegerArray.zeroArray(taxonPairCladeSizesUp[node]); //just in case somewhat forgot to zero it in advance
+		cladeSizeUp[node] = 0;
+		if (tree.nodeIsInternal(node)){
+			// accumulate down information from sisters
+			for (int sister = tree.firstDaughterOfNode(tree.motherOfNode(node)); tree.nodeExists(sister); sister = tree.nextSisterOfNode(sister)) {
+				if (sister != node){
+					cladeSizeUp[node] += cladeSizeDown[sister];
+					Bits.unionInto(taxonPresenceUp[node], taxonPresenceDown[sister]);
+				}
+			}
+		}
+		//get up information from ancestor
+		if (node != tree.getRoot()){ 
+			int mother = tree.motherOfNode(node);
+			if (mother!=tree.getRoot()) {
+				cladeSizeUp[node] += cladeSizeUp[mother];
+				Bits.unionInto(taxonPresenceUp[node], taxonPresenceUp[mother]);
+			}
+		}
+		//taxonPairCladeSizesUp is at each node, the unclade size attributed to the mrca of ti and tk in the uppass.
+		//A pair colliding here for the first time will be visible by (1) both pairs being present and (2) taxonPairCladeSizesUp being zero for all of the relatives. 
+		int numTaxa = tree.getTaxa().getNumTaxa();
+		for (int i = 0; i< numTaxa; i++){
+			if (taxonPresenceUp[node][i]) //ti is present
+				for (int k = 0; k < numTaxa; k++){  //USE TRIANGLE INSTEAD
+					if (taxonPresenceUp[node][k]){ //tk is present
+						//both ti and tk are present. 
+						int cS = pairAlreadyFoundRelatives(tree, node, taxonPairCladeSizesDown, taxonPairCladeSizesUp, i, k);
+						if (cS == 0)
+							cS = cladeSizeUp[node];
+						taxonPairCladeSizesUp[node][i][k] = cS;
+
+					}
+				}
+		}
+
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			taxonPairsUpPass(tree, d, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+
+	}
+
+	static void findBestRootings(Tree baseTree, int[][][] taxonPairCladeSizesDownBASE, int[][][] taxonPairCladeSizesUpBASE, int[][] taxonPairCladeSizesDownTARGET){
+		//TARGET is just down at root
+		int bestCount = MesquiteInteger.unassigned;
+		boolean[] bestNodes = new boolean[baseTree.getNumNodeSpaces()];
+		int numTaxaInBase = baseTree.numberOfTerminalsInClade(baseTree.getRoot());
+		int numTaxa = baseTree.getTaxa().getNumTaxa();
+		
+		int node = baseTree.getRoot();
+		while (node>0){  
+			
+			for (int i = 0; i< numTaxa; i++){
+					for (int k = 0; k < numTaxa; k++){  //USE TRIANGLE INSTEAD
+						
+					}
+			}
+
+			node = baseTree.nextInPreorder(node);
+		}
+
+
+	}
+
+
+	public static void diagnoseTree(Tree baseTree){
+	int numTaxa = baseTree.getTaxa().getNumTaxa();
+	int numNodes = baseTree.getNumNodeSpaces();
+	int baseRoot = baseTree.getRoot();
+		int[] cladeSizeDown = new int[numNodes];
+		boolean[][] taxonPresenceDown = new boolean[numNodes][numTaxa];
+		int[][][] taxonPairCladeSizesDown = new int[numNodes][numTaxa][numTaxa];
+		taxonPairsDownPass(baseTree, baseTree.getRoot(), cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+		Debugg.errln("============");
+
+		Debugg.errln("total taxa " + cladeSizeDown[baseRoot]);
+		Debugg.errln("Down Taxon presence " + Bits.toString(taxonPresenceDown[baseRoot]));
+		Debugg.errln("taxonPairCladeSizesDown " + Integer2DArray.toString(taxonPairCladeSizesDown[baseRoot]));
+
+		int[] cladeSizeUp = new int[numNodes];
+		boolean[][] taxonPresenceUp = new boolean[numNodes][numTaxa];
+		int[][][] taxonPairCladeSizesUp = new int[numNodes][numTaxa][numTaxa];
+
+		taxonPairsUpPass(baseTree, baseTree.getRoot(), cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp);
+		Debugg.errln("Up Taxon presence 10 " + Bits.toString(taxonPresenceDown[10]));
+		Debugg.errln("taxonPairCladeSizesUp 10 " + Integer2DArray.toString(taxonPairCladeSizesUp[10]));
+	}
+
+
+	/*======================================================*/
+
+
 	/*======================================================*/
 	static int stateHasntBranch = 1<<0;
 	static int stateHasBranch = 1<<1;
