@@ -503,21 +503,6 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 	}
 //	static boolean scriptBased = true;
 	/*.................................................................................................................*/
-	String getSelectedTaxaList(TreeVector treeVector) {
-		if (treeVector !=null && treeVector.size()>0) {
-			Tree tree = (Tree)treeVector.elementAt(0);
-			Taxa taxa = tree.getTaxa();
-			StringBuffer sb = new StringBuffer();
-			for (int it=0; it<taxa.getNumTaxa(); it++) {
-				if (taxa.isSelected(it))
-					sb.append(StringUtil.cleanseStringOfFancyChars(taxa.getTaxonName(it),false,true)+" ");
-			}
-			return sb.toString();
-		}
-
-		return null;
-	}
-	/*.................................................................................................................*/
 	String runPhyloPyPruner(TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups, String arguments, MesquiteBoolean userAborted) {
 		Random rng  = new Random(System.currentTimeMillis());
 
@@ -534,8 +519,8 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 			return null;
 
 		String outgroupList = "";
-		if (useSelectedTaxaAsOutgroups)
-			outgroupList = getSelectedTaxaList(trees);
+		if (useSelectedTaxaAsOutgroups && trees !=null)
+			outgroupList = trees.getSelectedTaxaList(" ");
 
 
 		//	String outputFilePrefix = "output";
