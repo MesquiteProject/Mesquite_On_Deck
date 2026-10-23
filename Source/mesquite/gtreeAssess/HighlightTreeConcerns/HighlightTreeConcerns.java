@@ -408,10 +408,11 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null) {
 			if (treeFlags != null && treeFlags.anyFlagsSet()){
 				popup.addItem(colorShown() + " clouds show concern about " + module.flaggerTask.getVeryShortName(), module, new MesquiteCommand(null, null), null);
-
 			}
 			if (treeFlags.anyTaxonFlagsSet())
 				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
+			if (treeFlags.anyTaxonFlagsSet())
+				popup.addItem("Delete Flagged Tips and Sequences", module, new MesquiteCommand("deleteFlaggedSequence", this), null);
 			if (treeFlags.anyBranchFlagsSet())
 				popup.addItem("Select Taxa in Flagged Clades", module, new MesquiteCommand("selectFlaggedClades", this), null);
 		}
@@ -426,6 +427,28 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 				for (int it = 0; it<taxa.getNumTaxa(); it++)
 					if (treeFlags.isTaxonFlagOn(it))
 						taxa.setSelected(it, true);
+				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+			}
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Delete flagged sequences and tips from tree", null, commandName, "deleteFlaggedSequence")) { 
+			//DAVIDCHECK:  //WAYNECHECK:  Debugg.println: also have option to delete tips from other tree blocks?
+			if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
+				Tree tree = treeDisplay.getTree();
+				Taxa taxa = tree.getTaxa();
+				if (tree instanceof MesquiteTree) {
+					MesquiteTree mTree = (MesquiteTree)tree;
+					CharacterData data = mTree.findLinkedMatrix(module.getProject());
+					for (int it = 0; it<taxa.getNumTaxa(); it++)
+						if (treeFlags.isTaxonFlagOn(it)) {
+							if (data != null){
+								data.setToInapplicable(it);
+							}
+
+							mTree.deleteClade(mTree.nodeOfTaxonNumber(it), true);  
+							// WAYNECHECK:  NOW NEED TO STORE TREE
+						}					
+				}
 				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 			}
 			return null;
