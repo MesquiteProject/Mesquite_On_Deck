@@ -442,7 +442,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 					for (int it = 0; it<taxa.getNumTaxa(); it++)
 						if (treeFlags.isTaxonFlagOn(it)) {
 							if (data != null){
-								data.setToInapplicable(it);
+								data.setToInapplicable(it);  
 							}
 
 							mTree.deleteClade(mTree.nodeOfTaxonNumber(it), true);  
