@@ -86,6 +86,11 @@ public class MapDiscordantGenePreferencesOLD extends TreeWindowAssistantISGA {  
 	static int SHOW_GENECOUNT = 1;
 	int signalStrengthMeasure = 0;
 
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 
 	/* REPORT chi2 in mouseover
 	/*.................................................................................................................*/

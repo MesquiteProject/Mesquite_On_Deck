@@ -45,6 +45,8 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 		if (oneTreeSourceTask == null)
 			return sorry(getName() + " couldn't start because a current tree was not found.");
 		adjustorTask = (AdjustTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Criterion for rerooting to match other tree");
+		if (adjustorTask == null)
+			return sorry(getName() + " couldn't start because an adjustor task was not found.");
 		return true;
   	 }
 	/*.................................................................................................................*/
@@ -63,7 +65,7 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
    	}
 	/*.................................................................................................................*/
 	public  boolean transformTree(AdjustableTree tree, MesquiteString resultString, boolean notify){
-		if (tree==null)
+		if (tree==null || adjustorTask == null || oneTreeSourceTask == null)
 			return false;
 		Taxa taxa = tree.getTaxa();
 		Tree speciesTree = oneTreeSourceTask.getTree(taxa);

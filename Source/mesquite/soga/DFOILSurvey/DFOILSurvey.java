@@ -77,6 +77,11 @@ public class DFOILSurvey extends TreeWindowAssistantISGA {
 	MesquiteString calcTaskName;
 	int lastTouched = 0;
 	boolean okToReuse = true;
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 
 	// OPTIONS
 	int numThreads = 1;

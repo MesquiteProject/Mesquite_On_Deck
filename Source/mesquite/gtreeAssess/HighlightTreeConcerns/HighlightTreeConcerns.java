@@ -97,7 +97,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			fN = flaggerTask.getVeryShortName();
 		mmis = addMenuItem("(" + fN + ")", null);
 		mmis.setEnabled(false);
-		
+
 		return true;
 	}
 	String colorName(String code){
@@ -115,7 +115,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			return "Blue";
 		else
 			return code;
-		}
+	}
 	TreeVectorHolder findVectorHolder(){
 		MesquiteModule employer = getEmployer();
 		while (employer != null){
@@ -150,7 +150,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		return temp;
 	}
 
-	
+
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Closes", null, commandName, "closeConcern")) {
@@ -221,7 +221,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
 	}
-	
+
 	/*.................................................................................................................*/
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (employee == flaggerTask){
@@ -289,7 +289,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		currentColor = ColorDistribution.colorFromHex(t);
 		treeDisplay.repaint();
 	}
-	
+
 	TreeDisplayRequests borderRequests = new TreeDisplayRequests(0, 0, 0, 0, 0, 0); 
 	public TreeDisplayRequests getRequestsOfTreeDisplay(Tree tree, TreeDrawing treeDrawing){
 		borderRequests.bottomBorder = 0;
@@ -346,8 +346,30 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 	}
 	/*.................................................................................................................*/
 	public   void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
+		if (treeFlags == null)
+			return;
 		myTree = (MesquiteTree)tree;
 		drawBranchClouds(treeDisplay, tree, drawnRoot, g);
+		String report =  treeFlags.toShortString();
+		if (!StringUtil.blank(report)){
+			int whichConcernAmI = concernIndex();
+			int startX = treeDisplay.effectiveFieldWidth()+treeDisplay.effectiveFieldLeftMargin()-treeDisplay.getTipsMargin();
+			Color c = g.getColor();
+			if (HighlightTreeConcerns.yellow.equals(currentColorHex))
+				g.setColor(new Color((float)0.9, (float)0.7, (float)0));
+			else
+				g.setColor(currentColor);
+			g.drawString(module.flaggerTask.getVeryShortName() + ": " + treeFlags.toShortString(), startX, treeDisplay.getFieldHeight() - 12*(whichConcernAmI)-8);
+			g.setColor(c);
+		}
+
+	}
+	int concernIndex(){
+		MesquiteModule[] sisters = module.getEmployer().getImmediateEmployeesWithDuty(HighlightTreeConcerns.class);
+		for (int i = 0; i<sisters.length; i++)
+			if (sisters[i] == module)
+				return i;
+		return 0;
 	}
 	public   void printOnTree(Tree tree, int drawnRoot, Graphics g) {
 		myTree = (MesquiteTree)tree;
@@ -470,8 +492,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			tv = module.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
 		if (treeFlags != null)
 			treeFlags.clear();
-			
-		SogaUtil.diagnoseTree(myTree);
+
 		if (module.flaggerTask != null) {
 			userAborted.setValue(false);
 			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);
@@ -480,7 +501,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		}
 	}
 
-	
+
 	public void changed(Object caller, Object obj, Notification notification) {
 		if (obj == taxa)
 			treeDisplay.repaint();

@@ -1,13 +1,14 @@
 package mesquite.gtreeAssess.lib;
 
 import mesquite.lib.Bits;
+import mesquite.lib.StringUtil;
 import mesquite.lib.tree.Tree;
 
 public class TreeFlags {
 	Bits branchFlags;
 	Bits taxonFlags;
 	boolean treeFlag;
-	int numNodeSpaces, numTaxa;
+	int numNodeSpaces, numTaxa, numTaxaInTree;
 
 	public TreeFlags(int numTaxa, int numNodeSpaces) {
 		reset(numNodeSpaces, numTaxa);
@@ -17,6 +18,7 @@ public class TreeFlags {
 	}
 	public void reset(Tree tree) {
 		reset(tree.getNumNodeSpaces(), tree.getTaxa().getNumTaxa());
+		numTaxaInTree = tree.numberOfTerminalsInClade(tree.getRoot());
 	}
 	public int size(){
 		return numNodeSpaces;
@@ -129,6 +131,29 @@ public class TreeFlags {
 	}
 	public String toString() {
 		String s = "Tree Flags: of " + numNodeSpaces + " possible nodes, " + branchFlags.numBitsOn() + " on; of " + numTaxa + " taxa, " + taxonFlags.numBitsOn() + " on; tree on: " + treeFlag;
+		return s;
+	}
+	
+	public String toShortString(){
+		String s = "";
+		if (getTreeFlag())
+			s = StringUtil.appendToList(s, "tree", ", ");
+		if (anyTaxonFlagsSet()){
+			long num = numTaxonFlagsSet();
+			int numT = numTaxa;
+			if (numTaxaInTree>0)
+			numT = numTaxaInTree;
+			s = StringUtil.appendToList(s, num + " of " + numT + " tips", ", ");
+		}
+		if (anyBranchFlagsSet()){
+			long num = numBranchFlagsSet();
+			if (num==1)
+				s = StringUtil.appendToList(s, num + " branch", ", ");
+			else
+				s = StringUtil.appendToList(s, num + " branches", ", ");
+		}
+		if (!StringUtil.blank(s))
+			s += " flagged";
 		return s;
 	}
 	public TreeFlags clone(){

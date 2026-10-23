@@ -43,6 +43,7 @@ public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 	TreeSourceDefinite extraTreeSource;
 	MesquiteMenuItemSpec nextGeneTreeMMS;
 	boolean useCurvedLines = true;
+	//replaced by Thicket
 	/* TO DO:
 	* CALCULATIONS
 	* calculations option dialog
@@ -59,6 +60,11 @@ public class GenesCloudogram extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 	 		* options for tree muting
 	 * adjust floating above branch so as not to leave artifact spur?
 	 * */
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		extraTreeSource = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");

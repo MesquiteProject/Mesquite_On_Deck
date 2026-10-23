@@ -47,6 +47,11 @@ public class GeneSupportConcordanceFactorsASTRAL extends GeneSupportEvaluator {
 	int whatToShow = 0;
 	MesquiteString optionShown = new MesquiteString();
 	
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		showOptions = new StringArray(3);

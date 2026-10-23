@@ -51,7 +51,7 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	public boolean loadModule(){
-		return true;
+		return false;
 	}
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/

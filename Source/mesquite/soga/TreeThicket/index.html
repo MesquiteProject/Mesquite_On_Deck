@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Soga: Tree Thicket</title>
+</head>
+
+<body>
+<h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
+<h3>Tree Thicket</h3>
+This visualization shows the diversity of trees in a tree block by overlaying them on top of one another, in relation to the current tree in the tree window. Its primary purpose is to give you a sense of agreement or disagreement among the trees.  It is not a reconstruction of gene flow, though it might help you see some possibilities.
+<p>
+In the description below, the current tree in the window will be called the "primary tree", and the trees of the tree block the "secondary trees".
+</p>
+
+<p>If the secondary trees were drawn down without care, the visualization could be an uninterpretable tangle, given that the secondary trees might be arbitrarily and differently rooted (especially if they are gene trees) and they might have their branches rotated differently. Generally, we would want two secondary trees that share a matching clade to both place it similarly. If the secondary trees are not exactly alike, and their clade compositions are approximately the same, we would want the clades that almost match to be in almost the same places in the drawing. In other words, the trees must be in some sense adjusted to fit into the primary tree, without changing their unrooted topology. This adjustment involves three steps:
+<ol>
+<li><strong>The secondary trees are rerooted</strong> to approximate the rooting of the primary tree. This is done with a simple algorithm (TPCSS, Taxon Pair Clade Sizes Sum) that reroots the secondary tree to match the primary tree so as to minimize the sum over all pairs of taxa of the clade sizes of the pair's MRCA. If, in the secondary rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Sik, and in the primary rooted tree it's Pik, then the TPCSS (taxon pair clade size sum) metric is the sum for all pairs i and k of abs(Sik - Pik). The node(s) in the secondary tree that minimize the STPCS, when the secondary tree is rerooted there, are considered best rootings. In Tree Thicket, the first such node found is used; their may be ties, but they are not used.</li>
+<li><strong>The clades in each secondary tree are rotated</strong> to approximate the sequence of terminal taxa in the primary tree. This is done with a simple recursive method that clade by clade rotates nodes to improve the match of the sequence of terminal taxa in the clade, repeated until the score no longer improves or 100 attempts have been made (see TreeUtil.rotateToMatch(). </li>
+<li><strong>The clades in the secondary tree are placed according to the placement of similar clades in the primary tree.</strong> The secondary clades are assessed by overlap of taxon composition for their similarity with clades in the primary tree. The drawing's placement of the internal nodes of the secondary tree is chosen as a weighted average of the placement of corresponding clades of the primary tree, weighted by the similarity of clade composition.</li>
+</ol>
+</p>
+</body>
+</html>

@@ -39,6 +39,11 @@ public class ShowGeneSupport extends TreeWindowAssistantSGA { //SHOULD BE ONE TR
 	GeneSupportEvaluator supportTask;
 
 	double contrastPower = 2.0;
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 
 	/* TO DO
 	 * have submenu to choose support task

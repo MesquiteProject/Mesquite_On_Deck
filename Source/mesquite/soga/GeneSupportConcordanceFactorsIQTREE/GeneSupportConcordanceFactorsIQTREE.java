@@ -50,6 +50,11 @@ public class GeneSupportConcordanceFactorsIQTREE extends GeneSupportEvaluator {
 	StringArray showOptions;
 	int whatToShow = 0;
 	MesquiteString optionShown = new MesquiteString();
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
