@@ -582,14 +582,18 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 	Bits[] processOutputFiles(MesquiteProject project, String outputDirectoryPath,TreeVector trees, Taxa taxa, Bits[] flaggedTerminals) {
 		if (flaggedTerminals==null || project==null)
 			return null;
+
 		String alignmentDirectoryPath = outputDirectoryPath+MesquiteFile.fileSeparator+ "output_alignments";
 
 		File directory = new File(alignmentDirectoryPath);
 		boolean foundFiles = false;
 		if (directory.exists() && directory.isDirectory()) {
 			String[] files = directory.list();
+			ProgressIndicator progressIndicator = new ProgressIndicator(getProject(), "Processing PhyloPyPruner output", files.length);
+			progressIndicator.start();
 			for (int i=0; i<files.length; i++) { // going through the folders and finding the ace files
 				if (files[i]!=null ) {
+					
 					String locusName = StringUtil.getFirstItem(files[i], "_pruned");
 					CharacterData data = project.getCharacterMatrixByReference(null, locusName);
 					int treeNumber = data.getNumberOfFirstLinkedTree(project);
@@ -600,6 +604,12 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 						Parser subParser = new Parser();
 						subParser.setWhitespaceString("|");
 						subParser.setPunctuationString(">");
+						if (progressIndicator.isAborted()) {
+							progressIndicator.goAway();
+							logln("Stopped by user\n");
+							return null;
+						}
+						progressIndicator.setCurrentAndText(i, "Processing " + locusName);
 						while (!parser.atEnd()) {
 							String line = parser.getRawNextLine();
 							if (StringUtil.notEmpty(line)) {
@@ -621,7 +631,14 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 
 				}
 			}
+			if (progressIndicator.isAborted()) {
+				progressIndicator.goAway();
+				logln("Stopped by user\n");
+				return null;
+			}
+			progressIndicator.goAway();
 		}
+
 		if (!foundFiles)
 			return null;
 		return flaggedTerminals;
