@@ -26,6 +26,11 @@ import mesquite.soga.lib.TreeNodeMatcher;
 
 /* ======================================================================== */
 public class SimpleTreeStretchToMatch extends StretchTreeToMatchTree {  
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	boolean totalMismatch = true;
 	TreeNodeMatcher nodeMatcher = new TreeNodeMatcher();
 	/*.................................................................................................................*/

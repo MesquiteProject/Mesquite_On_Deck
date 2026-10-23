@@ -104,14 +104,14 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-			matrixGroupSource = (MatrixSourceCoord)hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
+			matrixGroupSource = (MatrixSourceCoord)hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);  //what if not found?
 			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of each gene's fit to species tree");
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
 			if (scoreTask.getObjectUsed() != GeneScoreOfTree.TREE)
 				((MesquiteModule)geneTreeSource).setUseMenubar(false);
-			if (scoreTask.getObjectUsed() != GeneScoreOfTree.SITEPARTITION)
+			if (scoreTask.getObjectUsed() != GeneScoreOfTree.SITEPARTITION && matrixGroupSource != null)
 				((MesquiteModule)matrixGroupSource).setUseMenubar(false);
 			((MesquiteModule)scoreTask).setHiringCommand(ctC);
 			scoreTaskName.setValue(scoreTask.getName());
@@ -161,6 +161,8 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	Vector groupBits = new Vector();
 
 	CharacterData resetIfNeeded(Taxa taxa){
+		if (matrixGroupSource == null)
+		return null;
 		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
 		mesquite.lib.characters.CharacterData data = matrix.getParentData();
 		if (data != dataForSites){
@@ -202,6 +204,8 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	}
 
 	MatrixAndBits getMatrixAndBits(Taxa taxa, int im){
+		if (matrixGroupSource == null)
+		return null;
 		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
 		mesquite.lib.characters.CharacterData data = resetIfNeeded(taxa);
 
@@ -535,7 +539,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				((MesquiteModule)scoreTask).setHiringCommand(ctC);
 				((MesquiteModule)scoreTask).setUseMenubar(false);
 				((MesquiteModule)geneTreeSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.TREE);
-				((MesquiteModule)matrixGroupSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION);
+				if (matrixGroupSource != null) ((MesquiteModule)matrixGroupSource).setUseMenubar(scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION);
 				scoreTaskName.setValue(scoreTask.getName());
 				if (!MesquiteThread.isScripting()){
 					qSExtra.refreshThreads = true;

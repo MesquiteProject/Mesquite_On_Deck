@@ -39,6 +39,11 @@ import mesquite.soga.lib.StretchTreeToMatchTree;
 public class SimpleTreeStretchToMatchAlter extends BranchLengthsAltererMult {
 	OneTreeSource oneTreeSourceTask;
 	AdjustTreeToMatchTree adjustorTask;
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		oneTreeSourceTask = (OneTreeSource)hireEmployee(OneTreeSource.class, "Source of containing tree");

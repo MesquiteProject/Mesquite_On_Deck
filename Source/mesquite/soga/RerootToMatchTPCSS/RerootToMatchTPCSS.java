@@ -13,7 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
 
 
-package mesquite.soga.PartParsRerootToMatch;
+package mesquite.soga.RerootToMatchTPCSS;
 
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteNumber;
@@ -24,7 +24,7 @@ import mesquite.soga.lib.RerootTreeToMatchTree;
 import mesquite.soga.lib.SogaUtil;
 
 /* ======================================================================== */
-public class PartParsRerootToMatch extends RerootTreeToMatchTree {  
+public class RerootToMatchTPCSS extends RerootTreeToMatchTree {  
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		return true;
@@ -33,17 +33,17 @@ public class PartParsRerootToMatch extends RerootTreeToMatchTree {
 	
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Fast (Partition parsimony) Reroot to Match";
+		return "Fast Reroot to Match (Taxon Pair Clade Sizes)";
 	}
 
 	/*.................................................................................................................*/
 	public String getExplanation() {
- 		return "Roots tree to match another tree by an ad-hoc method that involves partitions and parsimony. It is likely to make a slight error near the root." ;
+ 		return "Roots tree to match another tree by an ad-hoc method to maximize matches between proximity of relationship of pairs of taxa, as judged by the size of the clade of their MRCA." ;
 	}
 
 	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
 		String name = toBeAdjusted.getName();
-		SogaUtil.rerootToMatch(toBeAdjusted, baseTree, false, false);
+		SogaUtil.rerootToMatchByTPCSS(toBeAdjusted, baseTree, false, false);
 		toBeAdjusted.setName(name + " [rerooted to match " + baseTree.getName() + "]");
 		return true;
 	}

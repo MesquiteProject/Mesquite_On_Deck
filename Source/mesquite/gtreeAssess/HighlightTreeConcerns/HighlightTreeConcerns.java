@@ -471,6 +471,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null)
 			treeFlags.clear();
 			
+		SogaUtil.diagnoseTree(myTree);
 		if (module.flaggerTask != null) {
 			userAborted.setValue(false);
 			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);

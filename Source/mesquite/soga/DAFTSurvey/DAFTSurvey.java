@@ -529,10 +529,9 @@ class DAFTOperator extends ArcOperator   {
 		}
 		ordinalShown = -1;
 		//First, get terminal nodes in sequence, and initialize first set of 4
-		terminalNodes = myTree.getTerminalNodes(myTree.getRoot());
-		if (numTerminals()<4)
-			return;
-		int num = numTerminals();
+		if (myTree.numberOfTerminalsInClade(myTree.getRoot())<4)
+		return;;
+
 		calculationsInProgress = true;
 
 		prepareSignalArcs(myTree);

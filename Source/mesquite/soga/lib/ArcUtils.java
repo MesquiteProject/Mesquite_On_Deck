@@ -184,6 +184,23 @@ public class ArcUtils {
 		if (b != null)
 			b.clearAllBits();
 	}
+	public static void transferTipDesignations(MesquiteTree fromTree, MesquiteTree toTree, NameReference nr){
+		Bits b = fromTree.getAssociatedBits(nr);
+		
+		int fromNode = fromTree.getRoot();
+		while (fromNode>0){  //show all highest arcs
+			if (fromTree.nodeIsTerminal(fromNode)){
+				if (b.isBitOn(fromNode)){
+					int taxon = fromTree.taxonNumberOfNode(fromNode);
+					int toNode = toTree.nodeOfTaxonNumber(taxon);
+					if (toNode>0)
+						toTree.setAssociatedBit(nr, toNode, true);
+				}
+			}
+			fromNode = fromTree.nextInPreorder(fromNode);
+		}
+
+	}
 	/*.................................................................................................................*/
 	public static boolean okToShowFocus(MesquiteTree tree, int node){
 		if (isDesignatedNode(tree, node, outgroupNR) || isDesignatedNode(tree, node, excludeNR))
