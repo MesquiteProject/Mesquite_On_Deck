@@ -20,7 +20,8 @@ package mesquite.gtreeAssess.FlagTreeByTreeShrink;
 import java.awt.Button;
 import java.awt.Checkbox;
 import java.awt.Choice;
-
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.Random;
 import java.util.zip.CRC32;
 
@@ -40,19 +41,28 @@ import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher, TreeFlaggerTips {
-	double alpha = 0.05;
-	int kValue = 0;
-	int kScalingA =5;
-	int kScalingB = 2;
-	int mode = 0;
-	int bOption = 5;
-	boolean centroidReroot = false;
-	boolean useSelectedTaxaAsExceptions = false;
-	String additionalOptions = "";
+public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {
+	static double alphaDEFAULT = 0.05;
+	static int kValueDEFAULT = 0;
+	static int kScalingADEFAULT =5;
+	static int kScalingBDEFAULT = 2;
+	static int modeDEFAULT = 0;
+	static int bOptionDEFAULT = 5;
+	static boolean centroidRerootDEFAULT = false;
+	static boolean useSelectedTaxaAsExceptionsDEFAULT = false;
+	static String additionalOptionsDEFAULT = "";
 	
-	//TODO:  support EXCEPTIONS
-
+	double alpha = alphaDEFAULT;
+	int kValue = kValueDEFAULT;
+	int kScalingA =kScalingADEFAULT;
+	int kScalingB = kScalingBDEFAULT;
+	int mode = modeDEFAULT;
+	int bOption = bOptionDEFAULT;
+	boolean centroidReroot = centroidRerootDEFAULT;
+	boolean useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsDEFAULT;
+	String additionalOptions = additionalOptionsDEFAULT;
+	
+	
 //	String treeShrinkPath = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -145,7 +155,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			bOption = MesquiteInteger.fromString(content);
 		}
 		if ("additionalOptions".equalsIgnoreCase(tag)){
-			additionalOptions = parser.getFirstToken(content);
+			additionalOptions = StringUtil.cleanXMLEscapeCharacters(content);
 		}
 	}
 	/*.................................................................................................................*/
@@ -163,6 +173,33 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			return "";
 		}
 	}
+	
+	
+	Choice modeChoice = null;
+	DoubleField alphaField = null;
+	IntegerField kValueField = null;
+	IntegerField kValueAField = null;
+	IntegerField kValueBField = null;
+	IntegerField bOptionField = null;
+	Checkbox centroidRerootBox = null;
+	Checkbox useSelectedTaxaAsExceptionsBox = null;
+	SingleLineTextField additionalOptionsField = null;
+
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("setToDefaults")) {
+			modeChoice.select(modeDEFAULT);
+			alphaField.setValue(alphaDEFAULT);
+			kValueField.setValue(kValueDEFAULT);
+			kValueAField.setValue(kScalingADEFAULT);
+			kValueBField.setValue(kScalingBDEFAULT);
+			bOptionField.setValue(bOptionDEFAULT);
+			centroidRerootBox.setState(centroidRerootDEFAULT);
+			useSelectedTaxaAsExceptionsBox.setState(useSelectedTaxaAsExceptionsDEFAULT);
+			additionalOptionsField.setText("");
+		} 
+	}
+
 	/*.................................................................................................................*/
 	boolean queryOptions(){
 		if (!okToInteractWithUser(CAN_PROCEED_ANYWAY, "Querying Options")) 
@@ -179,31 +216,33 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 				+"<b>exceptions option</b>: If you choose to prevent flagging of any selected taxon, then any selected taxon will not be flagged for any gene tree.<br>\n");
 
 		dialog.addLabel("Tree Shrink Options");
-//		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
-//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
-//		programBrowseButton.setActionCommand("programBrowse");
+		//		treeShrinkPathField = dialog.addTextField ("Path to run_treeshrink.py:", treeShrinkPath, 40, true);
+		//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+		//		programBrowseButton.setActionCommand("programBrowse");
 
-		Choice modeChoice = dialog.addPopUpMenu("mode",   new String[] {"auto", "per-species", "all-genes", "per-gene"}, mode);
-		DoubleField alphaField = dialog.addDoubleField("alpha (-q option): ", alpha, 8, 0.0, 1.0);
-		
+		modeChoice = dialog.addPopUpMenu("mode",   new String[] {"auto", "per-species", "all-genes", "per-gene"}, mode);
+		alphaField = dialog.addDoubleField("alpha (-q option): ", alpha, 8, 0.0, 1.0);
+
 		dialog.addHorizontalLine(1);
-		IntegerField kValueField = dialog.addIntegerField("k: ", kValue, 4, 0,  MesquiteInteger.infinite);
+		kValueField = dialog.addIntegerField("k: ", kValue, 4, 0,  MesquiteInteger.infinite);
 		//SingleLineTextField kScalingField = dialog.addTextField("kScaling (-s option) (enter as \"a, b\"): ", kScaling, 12);
 		dialog.addLabelSmallText("Set k to 0 to use kScaling calculation instead.");
 		dialog.addLabel("kScaling (-s option).");
 		dialog.suppressNewPanel();
-		IntegerField kValueAField = dialog.addIntegerField("a: ", kScalingA, 4, 1,  MesquiteInteger.infinite);
+		kValueAField = dialog.addIntegerField("a: ", kScalingA, 4, 1,  MesquiteInteger.infinite);
 		dialog.suppressNewPanel();
-		IntegerField kValueBField = dialog.addIntegerField("b: ", kScalingB, 4, 1,  MesquiteInteger.infinite);
+		kValueBField = dialog.addIntegerField("b: ", kScalingB, 4, 1,  MesquiteInteger.infinite);
 		dialog.addLabelSmallText("if k is set to 0, then k=min(n/a,b*sqrt(n)).");
 		dialog.addHorizontalLine(1);
 
-		
-		
-		IntegerField bOptionField = dialog.addIntegerField("-b option (--minImpact): ", bOption, 8, 0,  MesquiteInteger.infinite);
-		Checkbox centroidRerootBox = dialog.addCheckBox("centroid reroot", centroidReroot);
-		Checkbox useSelectedTaxaAsExceptionsField = dialog.addCheckBox("do not flag any selected taxon (exceptions option)",useSelectedTaxaAsExceptions );
-		SingleLineTextField additionalOptionsField = dialog.addTextField("Additional options: ", additionalOptions, 20);
+		bOptionField = dialog.addIntegerField("-b option (--minImpact): ", bOption, 8, 0,  MesquiteInteger.infinite);
+		centroidRerootBox = dialog.addCheckBox("centroid reroot", centroidReroot);
+		useSelectedTaxaAsExceptionsBox = dialog.addCheckBox("do not flag any selected taxon (exceptions option)",useSelectedTaxaAsExceptions );
+		additionalOptionsField = dialog.addTextField("Additional options: ", additionalOptions, 20);
+		dialog.addNewDialogPanel();
+		Button useDefaultsButton = null;
+		useDefaultsButton = dialog.addAListenedButton("Set to Defaults", null, this);
+		useDefaultsButton.setActionCommand("setToDefaults");
 
 		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
@@ -227,7 +266,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 				bOption=bTemp;
 			mode = modeChoice.getSelectedIndex();
 			centroidReroot = centroidRerootBox.getState();
-			useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsField.getState();
+			useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsBox.getState();
 			recalculationNeeded = true;   // this provokes a recalculation
 			additionalOptions = additionalOptionsField.getText();
 			
@@ -320,6 +359,15 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ProcessWatcher,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != mode){
 				kValue = temp; 
+				deassignCalculations();
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets additional options", "[string]", commandName, "additionalOptions")) {
+			String temp = arguments;
+			if (temp!=null && temp.equalsIgnoreCase(additionalOptions)){
+				additionalOptions = temp; 
 				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();

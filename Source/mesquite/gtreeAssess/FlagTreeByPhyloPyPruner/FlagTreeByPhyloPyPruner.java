@@ -71,24 +71,38 @@ import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
-public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatcher, TreeFlaggerTips {
-	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(false);
-	String otherOptions = "";
-	boolean maskingMonophylyByPDist= true;
+public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListener, ProcessWatcher, TreeFlaggerTips {
+	
+	String additionalOptions = "";
+	static boolean specifyThreadsDEFAULT = false;
 
-	boolean specifyThreads = false;
+	static boolean useSelectedTaxaAsOutgroupsDEFAULT= false; 
+	static boolean maskingMonophylyByPDistDEFAULT= true;
+	static boolean useParalogyThresholdDEFAULT = false; 
+	static int paralogyFrequencyThresholdDEFAULT = 4; 
+	static boolean useDivergentThresholdDEFAULT = false; 
+	static double trimDivergentThresholdDEFAULT = 1.25; 
+	static double trimLongBranchesDEFAULT = 5; 
+	static boolean useMinSupportThresholdDEFAULT = false; 
+	static double minimumSupportThresholdDEFAULT = 0.7; 
+	static boolean useMidpointRootingDEFAULT = false; 
+
+	
+	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(useSelectedTaxaAsOutgroupsDEFAULT);
+	boolean maskingMonophylyByPDist= maskingMonophylyByPDistDEFAULT;
+	boolean specifyThreads = specifyThreadsDEFAULT;
 	int threads = 2;
+	boolean useParalogyThreshold = useParalogyThresholdDEFAULT; 
+	int paralogyFrequencyThreshold = paralogyFrequencyThresholdDEFAULT; 
 
-	boolean useParalogyThreshold = false; //todo
-	int paralogyFrequencyThreshold = 4; //todo
+	boolean useDivergentThreshold = useDivergentThresholdDEFAULT; 
+	double trimDivergentThreshold = trimDivergentThresholdDEFAULT;
 
-	boolean useDivergentThreshold = false; //todo
-	double trimDivergentThreshold = 1.25; //todo
+	double trimLongBranches = trimLongBranchesDEFAULT; 
 
-	double trimLongBranches = 5; //todo
-
-	double minimumSupportThreshold = 0.7; //todo
-	boolean useMidpointRooting = false; //todo
+	boolean useMinSupportThreshold = useMinSupportThresholdDEFAULT; 
+	double minimumSupportThreshold = minimumSupportThresholdDEFAULT; 
+	boolean useMidpointRooting = useMidpointRootingDEFAULT; 
 
 
 	// --min-support <threshold>  collapse nodes with a support value below <threshold>   into polytomies; in percent or in decimal format (0.0-1.0)
@@ -103,6 +117,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 	static final int pruneMO=3;
 	static final int prune1to1 = 4;
 
+	static int pruneMethodDEFAULT = pruneLS;
 	int pruneMethod = pruneLS;
 
 
@@ -131,6 +146,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 	//	StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
+		StringUtil.appendXMLTag(buffer, 2, "pruneMethod", pruneMethod);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
 		StringUtil.appendXMLTag(buffer, 2, "specifyThreads", specifyThreads);  
 		StringUtil.appendXMLTag(buffer, 2, "threads", threads);  
@@ -138,7 +154,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		StringUtil.appendXMLTag(buffer, 2, "paralogyFrequencyThreshold", paralogyFrequencyThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "useDivergentThreshold", useDivergentThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "trimDivergentThreshold", trimDivergentThreshold);  
-		StringUtil.appendXMLTag(buffer, 2, "otherOptions", otherOptions);  
+		
+		StringUtil.appendXMLTag(buffer, 2, "useMinSupportThreshold", useMinSupportThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "minimumSupportThreshold", minimumSupportThreshold);  
+		StringUtil.appendXMLTag(buffer, 2, "additionalOptions", additionalOptions);  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -146,8 +165,11 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 //		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
 //			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
 //		}
-		if ("otherOptions".equalsIgnoreCase(tag)){
-			otherOptions = StringUtil.cleanXMLEscapeCharacters(content);
+		if ("pruneMethod".equalsIgnoreCase(tag)){
+			pruneMethod = MesquiteInteger.fromString(content);
+		}
+		if ("additionalOptions".equalsIgnoreCase(tag)){
+			additionalOptions = StringUtil.cleanXMLEscapeCharacters(content);
 		}
 		if ("useSelectedTaxaAsOutgroups".equalsIgnoreCase(tag)){
 			useSelectedTaxaAsOutgroups.setFromTrueFalseString(content);
@@ -170,9 +192,43 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		if ("trimDivergentThreshold".equalsIgnoreCase(tag)){
 			trimDivergentThreshold = MesquiteDouble.fromString(content);
 		}
+		if ("useMinSupportThreshold".equalsIgnoreCase(tag)){
+			useMinSupportThreshold = MesquiteBoolean.fromTrueFalseString(content);
+		}
+		if ("minimumSupportThreshold".equalsIgnoreCase(tag)){
+			minimumSupportThreshold = MesquiteDouble.fromString(content);
+		}
 	}
 	/*.................................................................................................................*/
-//	SingleLineTextField phyloPyPrunerPathField;
+	Checkbox specifyThreadsBox = null;
+	Choice pruneChoice = null;
+	Checkbox paralogyThresholdBox = null;
+	IntegerField paralogyThresholdValueField = null;
+	Checkbox divergentThresholdBox= null;
+	DoubleField divergentThresholdValueField = null;
+	Checkbox maskingField = null;
+	SingleLineTextField additionalOptionsField = null;
+	Checkbox useSelectedTaxaAsOutgroupsField =null;
+	Checkbox useMinSupportThresholdField =null;
+	DoubleField minSupportValueField = null;
+
+
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("setToDefaults")) {
+			specifyThreadsBox.setState(specifyThreadsDEFAULT);
+			pruneChoice.select(pruneMethodDEFAULT);
+			paralogyThresholdBox.setState(useParalogyThresholdDEFAULT);
+			paralogyThresholdValueField.setValue(paralogyFrequencyThresholdDEFAULT);
+			divergentThresholdBox.setState(useDivergentThresholdDEFAULT);
+			divergentThresholdValueField.setValue(trimDivergentThresholdDEFAULT);
+			maskingField.setState(maskingMonophylyByPDistDEFAULT);
+			additionalOptionsField.setText("");
+			useSelectedTaxaAsOutgroupsField.setState(useSelectedTaxaAsOutgroupsDEFAULT);
+			useMinSupportThresholdField.setState(useMinSupportThresholdDEFAULT);
+			minSupportValueField.setValue(minimumSupportThresholdDEFAULT);
+		} 
+	}
 
 	/*.................................................................................................................*/
 	boolean queryOptions(){
@@ -186,28 +242,37 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 				+ "kScaling: If k is not given, we use k=min(n/a,b*sqrt(n)) by default; using this option, you can set the a,b constants; Default: '5,2'  <br>");
 		 */
 		dialog.addLabel("PhyloPyPruner Options");
-//		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
-//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
-//		programBrowseButton.setActionCommand("programBrowse");
+		//		phyloPyPrunerPathField = dialog.addTextField ("Path to PhyloPyPruner:", phyloPyPrunerPath, 40, true);
+		//		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+		//		programBrowseButton.setActionCommand("programBrowse");
 
-		Checkbox specifyThreadsBox = dialog.addCheckBox("Specify number of threads.",specifyThreads);
+		specifyThreadsBox = dialog.addCheckBox("Specify number of threads.",specifyThreads);
 		dialog.suppressNewPanel();
 		IntegerField threadsField = dialog.addIntegerField("Threads: ", threads, 6, 0,  MesquiteInteger.infinite);
 
-		Choice pruneChoice = dialog.addPopUpMenu ("Pruning Methods", new String[]  {"Largest Subtree", "Maximum Inclusion", "Rooted Tree", "Monophyletic Outgroups", "1to1 Orthologs"},  pruneMethod);
+		pruneChoice = dialog.addPopUpMenu ("Pruning Methods", new String[]  {"Largest Subtree", "Maximum Inclusion", "Rooted Tree", "Monophyletic Outgroups", "1to1 Orthologs"},  pruneMethod);
 
-		Checkbox paralogyThresholdBox = dialog.addCheckBox("specify paralogy threshold.",useParalogyThreshold);
+		paralogyThresholdBox = dialog.addCheckBox("specify paralogy threshold.",useParalogyThreshold);
 		dialog.suppressNewPanel();
-		IntegerField paralogyThresholdValueField = dialog.addIntegerField(" Paralogy threshold:", paralogyFrequencyThreshold, 12, 1, MesquiteInteger.infinite);
+		paralogyThresholdValueField = dialog.addIntegerField(" Paralogy threshold:", paralogyFrequencyThreshold, 12, 1, MesquiteInteger.infinite);
 
-		Checkbox divergentThresholdBox = dialog.addCheckBox("trim divergent sequences.",useDivergentThreshold);
+		divergentThresholdBox = dialog.addCheckBox("trim divergent sequences.",useDivergentThreshold);
 		dialog.suppressNewPanel();
-		DoubleField divergentThresholdValueField = dialog.addDoubleField(" Divergence threshold:", trimDivergentThreshold, 12, 0, MesquiteDouble.infinite);
+		divergentThresholdValueField = dialog.addDoubleField(" Divergence threshold:", trimDivergentThreshold, 12, 0, MesquiteDouble.infinite);
+
+		useMinSupportThresholdField = dialog.addCheckBox("collapse nodes with lower support values.",useMinSupportThreshold);
+		dialog.suppressNewPanel();
+		minSupportValueField = dialog.addDoubleField(" Support threshold:", minimumSupportThreshold, 6, 0.0,1.0);
 
 
-		Checkbox maskingField = dialog.addCheckBox("mask monophyly using pairwise distance",maskingMonophylyByPDist);
-		SingleLineTextField otherOptionsField = dialog.addTextField("Other options:", otherOptions, 80);
-		Checkbox useSelectedTaxaAsOutgroupsField = dialog.addCheckBox("use selected taxa as outgroups",useSelectedTaxaAsOutgroups.getValue() );
+		maskingField = dialog.addCheckBox("mask monophyly using pairwise distance",maskingMonophylyByPDist);
+		additionalOptionsField = dialog.addTextField("Additional options:", additionalOptions, 80);
+		useSelectedTaxaAsOutgroupsField = dialog.addCheckBox("use selected taxa as outgroups",useSelectedTaxaAsOutgroups.getValue() );
+
+		dialog.addNewDialogPanel();
+		Button useDefaultsButton = null;
+		useDefaultsButton = dialog.addAListenedButton("Set to Defaults", null, this);
+		useDefaultsButton.setActionCommand("setToDefaults");
 
 
 
@@ -220,7 +285,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 				threads=temp;
 
 			pruneMethod = pruneChoice.getSelectedIndex();
-			otherOptions = otherOptionsField.getText();
+			additionalOptions = additionalOptionsField.getText();
 
 			useParalogyThreshold = paralogyThresholdBox.getState();
 			temp = paralogyThresholdValueField.getValue();
@@ -234,43 +299,48 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 
 			maskingMonophylyByPDist = maskingField.getState();
 			useSelectedTaxaAsOutgroups.setValue(useSelectedTaxaAsOutgroupsField.getState());
-			/*			double alphaTemp = alphaField.getValue();
-			if (MesquiteDouble.isCombinable(alphaTemp))
-				alpha=alphaTemp;
-			int kValueTemp = kValueField.getValue();
-			if (MesquiteInteger.isCombinable(kValueTemp))
-				kValue=kValueTemp;
-			kScaling = kScalingField.getText();
-			 */
+
+			useMinSupportThreshold = useMinSupportThresholdField.getState();
+			doub = minSupportValueField.getValue();
+			if (MesquiteDouble.isCombinable(doub))
+				minimumSupportThreshold=doub;
+
+			
 			recalculationNeeded = true;   // this provokes a recalculation
 			storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	/*.................................................................................................................*
-	public void actionPerformed(ActionEvent e) {
-		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
-			String pathTemp = MesquiteFile.openFileDialog("Choose path to phyloPyPruner: ", null, null);
-			if (!StringUtil.blank(pathTemp)) {
-				phyloPyPrunerPath = pathTemp;
-				if (phyloPyPrunerPathField != null)
-					phyloPyPrunerPathField.setText(phyloPyPrunerPath);
-			}
-		} 
-	}
 
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
 		temp.addLine("useSelectedTaxaAsOutgroups " + useSelectedTaxaAsOutgroups.getValue());
+		temp.addLine("useParalogyThreshold " + useParalogyThreshold);  
+		temp.addLine("paralogyFrequencyThreshold " + paralogyFrequencyThreshold);  
+		temp.addLine("useDivergentThreshold " + useDivergentThreshold);  
+		temp.addLine("trimDivergentThreshold " + trimDivergentThreshold);  
+		
+		temp.addLine("useMinSupportThreshold " + useMinSupportThreshold);  
+		temp.addLine("minimumSupportThreshold " + minimumSupportThreshold);  
+		temp.addLine("additionalOptions " + additionalOptions);  
 		return temp;
 	}
-
+	
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Queries options", null, commandName, "queryOptions")) {
 			if (queryOptions()){
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets the pruning method.", "[integer]", commandName, "pruneMethod")) {
+			int temp = MesquiteInteger.fromString(arguments);
+			if (MesquiteInteger.isCombinable(temp) && temp> 0 && temp != pruneMethod){
+				pruneMethod = temp; 
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -280,6 +350,63 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 			useSelectedTaxaAsOutgroups.setFromTrueFalseString(arguments);
 			double temp = MesquiteDouble.fromString(arguments);
 			if (useSelectedTaxaAsOutgroups.getValue() != previousValue){
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets use paralogy threshold boolean.", "[true false]", commandName, "useParalogyThreshold")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
+			useParalogyThreshold = temp;
+			deassignCalculations();
+			if (!MesquiteThread.isScripting())
+				parametersChanged();
+		}
+		else if (checker.compare(this.getClass(), "Sets the paralogy frequency threshold.", "[integer]", commandName, "paralogyFrequencyThreshold")) {
+			int temp = MesquiteInteger.fromString(arguments);
+			if (MesquiteInteger.isCombinable(temp) && temp> 0 && temp != paralogyFrequencyThreshold){
+				paralogyFrequencyThreshold = temp; 
+				deassignCalculations();
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets trim divergence threshold boolean.", "[true false]", commandName, "useDivergentThreshold")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
+			useDivergentThreshold = temp;
+			deassignCalculations();
+			if (!MesquiteThread.isScripting())
+				parametersChanged();
+		}
+		else if (checker.compare(this.getClass(), "Sets the divergence threshold.", "[double]", commandName, "trimDivergentThreshold")) {
+			double temp = MesquiteDouble.fromString(arguments);
+			if (MesquiteDouble.isCombinable(temp) && temp> 0 && temp != trimDivergentThreshold){
+				trimDivergentThreshold = temp; 
+				deassignCalculations();
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets use minimum support threshold boolean.", "[true false]", commandName, "useMinSupportThreshold")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
+			useMinSupportThreshold = temp;
+			deassignCalculations();
+			if (!MesquiteThread.isScripting())
+				parametersChanged();
+		}
+		else if (checker.compare(this.getClass(), "Sets the minimum support threshold.", "[double]", commandName, "minimumSupportThreshold")) {
+			double temp = MesquiteDouble.fromString(arguments);
+			if (MesquiteDouble.isCombinable(temp) && temp> 0 && temp != minimumSupportThreshold){
+				minimumSupportThreshold = temp; 
+				deassignCalculations();
+				if (!MesquiteThread.isScripting())
+					parametersChanged();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets additional options", "[string]", commandName, "additionalOptions")) {
+			String temp = arguments;
+			if (temp!=null && temp.equalsIgnoreCase(additionalOptions)){
+				additionalOptions = temp; 
+				deassignCalculations();
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -326,6 +453,31 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		}
 		return "";
 	}
+	/*.................................................................................................................*/
+	private String getPrunerOptions(int pruneMethod) {
+		String arguments=" ";
+		String prune = pruneOptionFromInt(pruneMethod);
+		if (StringUtil.notEmpty(prune))
+			arguments += " --prune "+prune;
+		if (!maskingMonophylyByPDist)
+			arguments += " --mask longest";
+		if (specifyThreads)
+			arguments += " --threads "+threads;
+		//arguments += " --trim-divergent 1.25 --jackknife";
+		if (useParalogyThreshold)
+			arguments += " --trim-freq-paralogs " +paralogyFrequencyThreshold;
+		if (useDivergentThreshold)
+			arguments += " --trim-divergent " +trimDivergentThreshold;
+		if (useMinSupportThreshold)
+			arguments += " --min-support " +minimumSupportThreshold;
+		if (StringUtil.notEmpty(additionalOptions))
+			arguments += " "+additionalOptions;
+		arguments+=" --min-taxa 3  --no-plot ";
+		return arguments;
+	}
+	
+	boolean warningGiven = false;
+	
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
@@ -350,30 +502,14 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
 
 		if (recalc) {
-			//			arguments += "  --min-taxa 10 --min-otu-occupancy 0.1 --min-gene-occupancy 0.1 --trim-freq-paralogs 4 --trim-divergent 1.25 --jackknife";
-			String arguments=" ";
-			String prune = pruneOptionFromInt(pruneMethod);
-			if (StringUtil.notEmpty(prune))
-				arguments += " --prune "+prune;
-			if (!maskingMonophylyByPDist)
-				arguments += " --mask longest";
-			if (specifyThreads)
-				arguments += " --threads "+threads;
-			//arguments += " --trim-divergent 1.25 --jackknife";
-			if (useParalogyThreshold)
-				arguments += " --trim-freq-paralogs " +paralogyFrequencyThreshold;
-			if (useDivergentThreshold)
-				arguments += " --trim-divergent " +trimDivergentThreshold;
-
-
-
-			if (StringUtil.notEmpty(otherOptions))
-				arguments += " "+otherOptions;
-			arguments+=" --min-taxa 3  --no-plot ";
+			String arguments=getPrunerOptions(pruneMethod);
 			arguments += " 1> standardOut.txt 2> standardErr.txt";
-			flaggedTerminals = getSequencesToRemoveFromRun(context,  null,  useSelectedTaxaAsOutgroups.getValue(), arguments, userAborted);
+			
+			flaggedTerminals = getSequencesToRemoveFromRun(context,  null, arguments, userAborted);
 			if (flaggedTerminals==null) {
-				MesquiteMessage.discreetNotifyUser("Problem with PhyloPyPruner run:  no output files found");  //TODO: abort
+				if (!warningGiven)
+					MesquiteMessage.discreetNotifyUser("Problem with PhyloPyPruner run:  no output files found");  //TODO: abort
+				warningGiven = true;
 				// pull standard error? Present it to user? 
 			}
 			else
@@ -403,19 +539,23 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		return flags;
 
 	}
+	
+	boolean existingPhyloPyPrunerExample = false;
 	/* ###########################################################################################*/
 	/* ###########################################################################################*/
 
 	boolean saveFastaFile(FileInterpreterI exporter, CharacterData data, String path, String fileName){
 		exporter.doCommand("includeGaps","true", CommandChecker.defaultChecker);
 		exporter.doCommand("convertPolyToUnc","true", CommandChecker.defaultChecker);
-		exporter.doCommand("exportTaxonNamesWithUniqueMatrixTaxonNumberCode","true", CommandChecker.defaultChecker);
+		if (!existingPhyloPyPrunerExample)
+			exporter.doCommand("exportTaxonNamesWithUniqueMatrixTaxonNumberCode","true", CommandChecker.defaultChecker);
 		exporter.doCommand("writeExcludedCharacters","false", CommandChecker.defaultChecker);
 		boolean success = false;
 		if (exporter!=null) {
 			success = exporter.writeMatrixToFile(data, path + fileName ); 
 		}
-		exporter.doCommand("exportTaxonNamesWithUniqueMatrixTaxonNumberCode","false", CommandChecker.defaultChecker);
+		if (!existingPhyloPyPrunerExample)
+			exporter.doCommand("exportTaxonNamesWithUniqueMatrixTaxonNumberCode","false", CommandChecker.defaultChecker);
 		exporter.doCommand("convertPolyToUnc","false", CommandChecker.defaultChecker);
 		return success;
 	}
@@ -437,7 +577,11 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		}
 		else {
 			int it = tree.taxonNumberOfNode(node);
-			String taxonName = StringUtil.cleanseStringOfFancyChars(taxa.getTaxonName(it),false,true)+"|"+StringUtil.cleanseStringOfFancyChars(matrixName,false,true)+"_"+it;
+			String taxonName;
+			if (!existingPhyloPyPrunerExample)
+				taxonName = StringUtil.cleanseStringOfFancyChars(taxa.getTaxonName(it),false,true)+"|"+StringUtil.cleanseStringOfFancyChars(matrixName,false,true)+"_"+it;
+			else
+				taxonName = taxa.getTaxonName(it);
 			treeDescription.append(taxonName);
 		}
 		if ( includeBranchLengths && !tree.branchLengthUnassigned(node)) {
@@ -476,8 +620,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 				}
 				MolecularData mData = (MolecularData)cData;
 				Taxa taxa = mData.getTaxa();
-				matrixFileName = StringUtil.simplifyIfNeededForOutput(mData.getName(), true, true)+".fas";
-				treeFileName = StringUtil.simplifyIfNeededForOutput(mData.getName(), true, true)+".tre";
+				matrixFileName = mData.getName()+".fas";
+				treeFileName = mData.getName()+".tre";
+			//	matrixFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".fas";
+			//	treeFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".tre";
 				String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
 				//			private static void writeTreeByPhyloPyPrunerNames(MesquiteTree tree, Taxa taxa, int node, StringBuffer treeDescription, boolean includeBranchLengths, boolean includeAssociated, boolean associatedUseComments) {
 				StringBuffer treeDescription = new StringBuffer();
@@ -503,8 +649,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 	}
 //	static boolean scriptBased = true;
 	/*.................................................................................................................*/
-	String runPhyloPyPruner(TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups, String arguments, MesquiteBoolean userAborted) {
+	String runPhyloPyPruner(TreeVector trees, String phyloPyPrunerPath, String arguments, MesquiteBoolean userAborted) {
 		Random rng  = new Random(System.currentTimeMillis());
+		//existingPhyloPyPrunerExample = true;
 
 		String directoryPath = createSupportDirectory();
 		String analysisFolderName = "files" + MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
@@ -519,7 +666,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 			return null;
 
 		String outgroupList = "";
-		if (useSelectedTaxaAsOutgroups && trees !=null)
+		if (useSelectedTaxaAsOutgroups.getValue() && trees !=null)
 			outgroupList = trees.getSelectedTaxaList(" ");
 
 
@@ -595,13 +742,17 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 				if (files[i]!=null ) {
 					
 					String locusName = StringUtil.getFirstItem(files[i], "_pruned");
-					CharacterData data = project.getCharacterMatrixByReference(null, locusName);
+					CharacterData data = project.getCharacterMatrixByReference(null, locusName);  // TODO: ideally have fuzzy match to deal with simplified names!
+					if (data==null)
+						continue;
 					int treeNumber = data.getNumberOfFirstLinkedTree(project);
 					if (data!=null){ // we've found the matrix corresponding to this alignment
 						String filePath = alignmentDirectoryPath + MesquiteFile.fileSeparator + files[i];
 						String outputMatrix = MesquiteFile.getFileContentsAsString(filePath);
 						Parser parser = new Parser(outputMatrix);
 						Parser subParser = new Parser();
+						if (existingPhyloPyPrunerExample)
+							subParser.setConvertUnderscoresToBlanks(false);
 						subParser.setWhitespaceString("|");
 						subParser.setPunctuationString(">");
 						if (progressIndicator.isAborted()) {
@@ -609,6 +760,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 							logln("Stopped by user\n");
 							return null;
 						}
+						//Debugg.println("matrix " + data.getName());
 						progressIndicator.setCurrentAndText(i, "Processing " + locusName);
 						while (!parser.atEnd()) {
 							String line = parser.getRawNextLine();
@@ -618,6 +770,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 								if (StringUtil.notEmpty(token) && token.equals(">")) {  // a header line
 									foundFiles=true;
 									token = subParser.getNextToken();  // this should be the taxon name
+									//Debugg.println("possible taxon name " + token);
 									int taxonNumber = taxa.getTaxonNumberFromName(token);
 									if (treeNumber<flaggedTerminals.length && taxonNumber>=0 && taxonNumber<flaggedTerminals[treeNumber].getSize()) {
 										flaggedTerminals[treeNumber].setBit(taxonNumber, false);
@@ -653,21 +806,24 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ProcessWatc
 		Bits[] flaggedTerminals = new Bits[numTrees];
 		for (int i = 0; i<flaggedTerminals.length; i++) {
 			flaggedTerminals[i]=new Bits(numTaxa);
-			flaggedTerminals[i].setAllBits();   // have to set them then unset them if we find the sequence in the output alignment
+			Tree tree = trees.getTree(i);
+			for (int it=0; it<numTaxa; it++)
+				if (tree.taxonInTree(it))
+					flaggedTerminals[i].setBit(it);   // have to set them then unset them if we find the sequence in the output alignment
 		}
 		return processOutputFiles(project, outputDirectoryPath, trees, taxa, flaggedTerminals);
 	}
 
 	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
-	Bits[] getSequencesToRemoveFromRun(TreeVector trees, String treeShrinkPath, boolean useSelectedTaxaAsOutgroups, String arguments, MesquiteBoolean userAborted){
+	Bits[] getSequencesToRemoveFromRun(TreeVector trees, String treeShrinkPath, String arguments, MesquiteBoolean userAborted){
 		if (trees == null)
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
 
 
-		String outputFolderPath = runPhyloPyPruner(trees, treeShrinkPath, useSelectedTaxaAsOutgroups, arguments, userAborted);
+		String outputFolderPath = runPhyloPyPruner(trees, treeShrinkPath, arguments, userAborted);
 		if (userAborted.getValue())
 			return null;
 		if (StringUtil.blank(outputFolderPath))
