@@ -19,10 +19,12 @@ import java.util.Vector;
 
 import mesquite.gtreeAssess.lib.TreeFlagger;
 import mesquite.gtreeAssess.lib.TreeFlags;
+import mesquite.lib.Associable;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.CommandRecord;
 import mesquite.lib.Debugg;
 import mesquite.lib.EmployeeNeed;
+import mesquite.lib.ListableVector;
 import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
@@ -42,6 +44,7 @@ import mesquite.lib.Snapshot;
 import mesquite.lib.StringArray;
 import mesquite.lib.StringUtil;
 import mesquite.lib.duties.NumberForTree;
+import mesquite.lib.misc.MesquiteCollator;
 import mesquite.lib.table.MesquiteTable;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
@@ -49,6 +52,8 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lists.lib.ListModule;
+import mesquite.lists.lib.ListWindow;
 import mesquite.lists.lib.TreeListAssistant;
 
 /* ======================================================================== */
@@ -99,7 +104,11 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			mss.setSelected(flaggerName);
 		}
 		addMenuSeparator();
-		addMenuItem("Embed Concerns in Saved Trees", makeCommand("markConcerns", this));  //Debugg.println allw this?
+		addMenuItem("Sort Trees with Concerns to Top", makeCommand("sortConcernsToTop", this));
+		
+		//HERE COULD have menu items to delete tips and linked sequences
+	//	addMenuItem("Embed Concerns in Saved Trees", makeCommand("markConcerns", this));  //Debugg.println allw this?
+
 		addMenuSeparator();
 		mmis = addMenuItem("(" + flaggerTask.getVeryShortName() + ")", null);
 		mmis.setEnabled(false);
@@ -152,15 +161,11 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 				parametersChanged();
 			}
 		}
+		else if (checker.compare(this.getClass(), "Sorts concerns to top", "[]", commandName, "sortConcernsToTop")) {
+			sortByConcern();
+		}
 		else if (checker.compare(this.getClass(), "Attaches concerns to trees", "[]", commandName, "markConcerns")) {
-			if (okToCalc()){
-				String color = MesquiteString.queryString(containerOfModule(), "Hex value of color", "Set current color as a hex string (e.g., red would be #ff0000):", cloudColor);
-				if (!StringUtil.blank(color)){
-					cloudColor = color;
-					doCalcs(true);
-					parametersChanged();
-				}
-			}
+			//here could mark tips???
 		}
 		else if (checker.compare(this.getClass(), "Suppresses calculation", null, commandName, "suppress")) {
 			suppressedByScript = true;
@@ -177,6 +182,65 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			return  super.doCommand(commandName, arguments, checker);
 		return null;
 	}
+
+/* ------------------- SORTING =====================*/
+	boolean compare(boolean greaterThan, String one, String two, MesquiteCollator collator){
+		if (one == null || two == null)
+			return false;
+		double dOne = MesquiteDouble.fromString(one);
+		double dTwo = MesquiteDouble.fromString(two);
+		if (MesquiteDouble.isCombinable(dOne) && MesquiteDouble.isCombinable(dTwo)) {
+			if (greaterThan && (dTwo<dOne))
+				return true;
+			if (!greaterThan && (dTwo>dOne))
+				return true;
+			return false;
+		}
+		int order = collator.compare(one, two);
+		if ((order == 1 && greaterThan) ||(order == -1 && !greaterThan))
+			return true;
+		return false;
+	}
+	/*.................................................................................................................*/
+	/** Swaps parts first and second*/
+	void swapParts(Associable assoc, int first, int second, StringArray text){  
+		String temp = text.getValue(first);
+		text.setValue(first, text.getValue(second)); //text[first] = text[second];
+		text.setValue(second, temp); //text[second] = temp;
+		assoc.swapParts(first, second, false); 
+	}
+	void sortByConcern(){
+		if (!(getEmployer() instanceof ListModule)){
+			return;
+		}
+		ListModule listModule = (ListModule)getEmployer();
+		Object obj = listModule.getMainObject();
+		if (!(obj instanceof TreeVector))
+			return;
+		Vector v = pauseAllPausables();
+		paused = true;
+		TreeVector trees = (TreeVector)obj;
+
+		MesquiteCollator collator = new MesquiteCollator();
+		boolean sortUp = false;
+
+		boolean changed = false;
+		for (int i=1; i<trees.getNumberOfParts(); i++) {
+			for (int j= i-1; j>=0 && compare(sortUp, resultsArray.getValue(j), resultsArray.getValue(j+1), collator); j--) {
+
+				swapParts(trees, j, j+1, resultsArray);
+				changed = true;
+
+			}
+		}
+		localResort = true;
+		paused = false;
+		unpauseAllPausables(v);
+		if (changed)
+			trees.notifyListeners(this, new Notification(MesquiteListener.PARTS_MOVED));
+		localResort = false;
+		((ListWindow)listModule.getModuleWindow()).pleaseUpdate();
+	}
 	String cloudColor = "#ff0000";
 	public void setTableAndTreeBlock(MesquiteTable table, TreeVector trees){
 		treesBlock = trees;
@@ -190,6 +254,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		return "Concerns:" + flaggerTask.getVeryShortName();
 	}
 	/*.................................................................................................................*/
+	boolean localResort = false;
 	/** Indicate what could be paused */
 	public void addPausables(Vector pausables) {
 		if (pausables != null)
@@ -202,16 +267,15 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	/** to ask a Pausable to unpause (i.e. to resume regular activity)*/
 	public void unpause() {
 		paused = false;
-		if (calcOnUnpause)
+		if (!localResort){	
 			doCalcs(false);
-		calcOnUnpause = false;
-		parametersChanged(null);
+			parametersChanged(null);
+		}
 	}
 	/*.................................................................................................................*/
 	boolean paused = false;
-	boolean calcOnUnpause = false;
 	boolean okToCalc() {
-		return !suppressedByScript && !paused;
+		return !suppressedByScript && !paused && !localResort;
 	}
 	public boolean isPaused(){
 		return paused;
@@ -278,8 +342,6 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 
 	/*.................................................................................................................*/
 	public void doCalcs(boolean markTrees){
-		if (paused)
-			calcOnUnpause = false; //not used.
 		if (!okToCalc() || flaggerTask==null || treesBlock == null)
 			return;
 		outputInvalid();
@@ -307,44 +369,44 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 				treeFlags.clear();
 			MesquiteBoolean userAborted = new MesquiteBoolean(false);
 			treeFlags = flaggerTask.flagTree(tree, treesBlock, treeFlags, userAborted);
-			
+
 			//======== marking trees if requested ========
 			if (markTrees){
 				tree.setActiveIncrementVersion(false);
 				if (treeFlags.anyFlagsSet()){
-				NameReference nr = tree.makeAssociatedObjects(flagName);  //Debugg.println NOTE: This will increment tree version, and thus cause recalculation
-				ObjectArray flagMarkings = tree.getAssociatedObjects(nr);
-				//make marks from all flags
-				if (treeFlags.anyBranchFlagsSet()){
-					Debugg.errln("branch flags set");
-					for (int node = 0; node<flagMarkings.getSize(); node++){
-						if (treeFlags.isBranchFlagOn(node)){
-							Debugg.errln("flags set for node " + node);
-							MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
-							flagMarkings.setValue(node, mflag);
+					NameReference nr = tree.makeAssociatedObjects(flagName);  //Debugg.println NOTE: This will increment tree version, and thus cause recalculation
+					ObjectArray flagMarkings = tree.getAssociatedObjects(nr);
+					//make marks from all flags
+					if (treeFlags.anyBranchFlagsSet()){
+						Debugg.errln("branch flags set");
+						for (int node = 0; node<flagMarkings.getSize(); node++){
+							if (treeFlags.isBranchFlagOn(node)){
+								Debugg.errln("flags set for node " + node);
+								MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
+								flagMarkings.setValue(node, mflag);
+							}
 						}
 					}
-				}
-				if (treeFlags.anyTaxonFlagsSet()){
-					Debugg.errln("tip flags set");
-					for (int node = 0; node<flagMarkings.getSize(); node++){
-						int it = tree.taxonNumberOfNode(node);
-						if (treeFlags.isTaxonFlagOn(it)){
-							Debugg.errln("flags set for taxon " + it);
-							MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
-							mflag.setAtNode(true);
-							flagMarkings.setValue(node, mflag);
+					if (treeFlags.anyTaxonFlagsSet()){
+						Debugg.errln("tip flags set");
+						for (int node = 0; node<flagMarkings.getSize(); node++){
+							int it = tree.taxonNumberOfNode(node);
+							if (treeFlags.isTaxonFlagOn(it)){
+								Debugg.errln("flags set for taxon " + it);
+								MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
+								mflag.setAtNode(true);
+								flagMarkings.setValue(node, mflag);
+							}
 						}
 					}
-				}
-				//also mark tree itself
-				if (treeFlags.anyFlagsSet()){
-					MesquiteFlag mflag = new MesquiteFlag(0, flagName, cloudColor, "Flag: " + flaggerTask.explainFlag(), MesquiteDouble.unassigned);
-					tree.attachIfUniqueName(mflag);
-					if (treeFlags.getTreeFlag())
-						mflag.setBits(1);
-				}
-				tree.setActiveIncrementVersion(true); 
+					//also mark tree itself
+					if (treeFlags.anyFlagsSet()){
+						MesquiteFlag mflag = new MesquiteFlag(0, flagName, cloudColor, "Flag: " + flaggerTask.explainFlag(), MesquiteDouble.unassigned);
+						tree.attachIfUniqueName(mflag);
+						if (treeFlags.getTreeFlag())
+							mflag.setBits(1);
+					}
+					tree.setActiveIncrementVersion(true); 
 				}
 
 			}

@@ -25,6 +25,7 @@ import java.awt.geom.Path2D;
 
 import mesquite.lib.Binomial;
 import mesquite.lib.Bits;
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteBigDecimal;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.NameReference;
@@ -43,6 +44,7 @@ public class ArcUtils {
 	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
 	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
 	public static NameReference focalNodeNR= NameReference.getNameReference("IntrTestFocNode");
+	public static NameReference highlightTipsNR= NameReference.getNameReference("IntrTestHiLtNode");
 	public static NameReference lockedNR= NameReference.getNameReference("IntrTestLocked");
 	/*.................................................................................................................*/
 
@@ -95,47 +97,47 @@ public class ArcUtils {
 			return false;
 		return anyDesignatedRec(tree, tree.getRoot(), nr);
 	}
-	/** Returns whether all nodes in clade are designated */
-	public static boolean allDesignated(MesquiteTree tree, int node, NameReference nr) {
+	/** Returns whether all tips in clade are designated */
+	public static boolean allDesignatedTips(MesquiteTree tree, int node, NameReference nr) {
 		if (tree.nodeIsTerminal(node)){
 			return (isDesignatedNode(tree, node, nr));
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			if (!allDesignated(tree, d, nr))
+			if (!allDesignatedTips(tree, d, nr))
 				return false;
 		}
 		return true;
 	}
 	/*-----------------------------------------*/
 	/** Designates or dedesignates all nodes in the clade */
-	public static void designateClade(MesquiteTree tree, int node, boolean select, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
+	public static void designateClade(MesquiteTree tree, int node, boolean select, boolean tipsOnly, NameReference nr) {
+		if (!tipsOnly || tree.nodeIsTerminal(node)){
 			ArcUtils.designateNode(tree, node, select, nr);
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
-			designateClade(tree, d, select, nr);
+			designateClade(tree, d, select, tipsOnly, nr);
 		}
 	}
 	/*-----------------------------------------*/
 	/** Selects or deselects all nodes outside the clade */
-	public static void designateUnClade(MesquiteTree tree, int node, int targetNode, boolean select, NameReference nr) {
-		if (tree.nodeIsTerminal(node)){
+	public static void designateUnClade(MesquiteTree tree, int node, int targetNode, boolean select, boolean tipsOnly, NameReference nr) {
+		if (!tipsOnly || tree.nodeIsTerminal(node)){
 			ArcUtils.designateNode(tree, node, select, nr);
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
 			if (d != targetNode)
-				designateUnClade(tree, d, targetNode, select, nr);
+				designateUnClade(tree, d, targetNode, select,tipsOnly, nr);
 		}
 	}
 	/*-----------------------------------------*/
-	/** Returns whether all nodes in clade selected */
-	public static boolean allDesignatedBelow(MesquiteTree tree, int node, int targetNode, NameReference nr) {
+	/** Returns whether all tips in unclade selected */
+	public static boolean allDesignatedTipsUn(MesquiteTree tree, int node, int targetNode, NameReference nr) {
 		if (tree.nodeIsTerminal(node)){
 			return (ArcUtils.isDesignatedNode(tree, node, nr));
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
 			if (d != targetNode){
-				if (!allDesignatedBelow(tree, d, targetNode, nr))
+				if (!allDesignatedTipsUn(tree, d, targetNode, nr))
 					return false;
 			}
 		}
@@ -143,22 +145,23 @@ public class ArcUtils {
 	}
 	/*-----------------------------------------*/
 
-	public static int findDesignatedRec(MesquiteTree tree, int node, NameReference nr){
-		if (isDesignatedNode(tree,node, nr))
-			return node;
-		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
-			int des = findDesignatedRec(tree, d, nr);
-			if (des>=0)
-				return des;
+	static void findDesignatedsRec(MesquiteTree tree, int node, NameReference nr, int[] desigs, MesquiteInteger count){
+		if (isDesignatedNode(tree,node, nr)){
+			desigs[count.getValue()] = node;
+			count.increment();
 		}
-		return -1;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			findDesignatedsRec(tree, d, nr, desigs, count);
+			
 	}
-	public static int findDesignatedNode(MesquiteTree tree, NameReference nr){
-		if (tree == null)
-			return -1;
-		if (tree.getAssociatedBits(nr) == null)
-			return -1;
-		return findDesignatedRec(tree, tree.getRoot(), nr);
+	public static int[] findDesignatedNodes(MesquiteTree tree, NameReference nr){
+		int num = numDesignatedNodes(tree, nr);
+		if (num == 0)
+		return null;
+		int[] desigs = new int[num];
+		
+		findDesignatedsRec(tree, tree.getRoot(), nr, desigs, new MesquiteInteger(0));
+		return desigs;
 	}
 	/*-----------------------------------------*/
 
@@ -171,7 +174,7 @@ public class ArcUtils {
 		}
 		return des;
 	}
-	public static int numDesignatedNode(MesquiteTree tree, NameReference nr){
+	public static int numDesignatedNodes(MesquiteTree tree, NameReference nr){
 		if (tree == null)
 			return 0;
 		if (tree.getAssociatedBits(nr) == null)
@@ -179,6 +182,22 @@ public class ArcUtils {
 		return numDesignatedNodeRec(tree, tree.getRoot(), nr);
 		
 	}	
+	static int findFirstDesignatedRec(MesquiteTree tree, int node, NameReference nr){
+		if (isDesignatedNode(tree,node, nr))
+			return node;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			int des = findFirstDesignatedRec(tree, d, nr);
+			if (des>=0)
+				return des;
+		}
+		return -1;
+	}
+	public static int findSingleDesignatedNode(MesquiteTree tree, NameReference nr){
+		int num = numDesignatedNodes(tree, nr);
+		if (num ==1)
+			return findFirstDesignatedRec(tree, tree.getRoot(), nr);
+		return -1;
+	}
 	public static void deDesignateAll(MesquiteTree tree, NameReference nr){
 		Bits b = tree.getAssociatedBits(nr);
 		if (b != null)
@@ -205,7 +224,7 @@ public class ArcUtils {
 	public static boolean okToShowFocus(MesquiteTree tree, int node){
 		if (isDesignatedNode(tree, node, outgroupNR) || isDesignatedNode(tree, node, excludeNR))
 			return false;
-		else if (allDesignated((MesquiteTree)tree, node, outgroupNR) || allDesignated((MesquiteTree)tree, node, excludeNR))
+		else if (allDesignatedTips((MesquiteTree)tree, node, outgroupNR) || allDesignatedTips((MesquiteTree)tree, node, excludeNR))
 			return false;
 		return true;
 	}

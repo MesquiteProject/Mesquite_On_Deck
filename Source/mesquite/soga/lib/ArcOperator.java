@@ -165,6 +165,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public boolean permitFocalCladeAsTip(){ return true; }
 	public boolean usesHidden(){ return true; }
 	public boolean usesLock(){ return false; }
+	public boolean usesHighlights(){ return false; }
 	public boolean permitFocalNodeAsInternal(){return true;}
 	public TreeDisplayExtra getOperator(){ return this;}
 
@@ -688,7 +689,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		boolean drawSomething = !calculationPending && !calculationsStale && signalArcs != null;
-		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!usesOutgroups() || (!ArcUtils.isDesignatedNode(myTree, cladeFocusNode, outgroupNR) && !ArcUtils.allDesignated((MesquiteTree)tree, cladeFocusNode, outgroupNR))));
+		drawSomething  = drawSomething && (!cladeFocussedDisplay || (!usesOutgroups() || (!ArcUtils.isDesignatedNode(myTree, cladeFocusNode, outgroupNR) && !ArcUtils.allDesignatedTips((MesquiteTree)tree, cladeFocusNode, outgroupNR))));
 		drawSomething  = drawSomething && (!nodeFocussedDisplay || (!usesOutgroups() ||  (!ArcUtils.isDesignatedNode(myTree, tipFocusNode, outgroupNR))));
 
 		if (drawSomething){
@@ -1146,7 +1147,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false, true);
 			return false;
 		}
-		else if (!usesOutgroups() && ArcUtils.allDesignated((MesquiteTree)tree, node, outgroupNR)){
+		else if (!usesOutgroups() && ArcUtils.allDesignatedTips((MesquiteTree)tree, node, outgroupNR)){
 			resetLegend("\n- - -\nThere are no calculated signals in this region because all are designated as outgroups.", false, true);
 			return false;
 		}
@@ -1154,7 +1155,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.", false, true);
 			return false;
 		}
-		else if (!usesExcluded() && ArcUtils.allDesignated((MesquiteTree)tree, node, excludeNR)){
+		else if (!usesExcluded() && ArcUtils.allDesignatedTips((MesquiteTree)tree, node, excludeNR)){
 			resetLegend("\n- - -\nThere are no calculated signals in this region because all are excluded from the calculations.", false, true);
 			return false;
 		}
@@ -1426,15 +1427,15 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	/* ................................................................................................................. */
-	protected int getOutgroupNode(){
-		return ArcUtils.findDesignatedNode(myTree, ArcUtils.outgroupNR);
+	protected int getSingleOutgroupNode(){
+		return ArcUtils.findSingleDesignatedNode(myTree, ArcUtils.outgroupNR);
 	}
 	protected int getFocalClade(){
-		return ArcUtils.findDesignatedNode(myTree, ArcUtils.focalCladeNR);
+		return ArcUtils.findSingleDesignatedNode(myTree, ArcUtils.focalCladeNR);
 
 	}
 	protected int getFocalNode(){
-		return ArcUtils.findDesignatedNode(myTree, ArcUtils.focalNodeNR);
+		return ArcUtils.findSingleDesignatedNode(myTree, ArcUtils.focalNodeNR);
 	}
 
 	protected void designateNode(MesquiteTree tree, int node, boolean designate, NameReference nr){
