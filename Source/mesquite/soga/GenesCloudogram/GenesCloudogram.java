@@ -222,19 +222,20 @@ class CloudogramExtra extends TreeDisplayExtra implements Commandable, ArcToolsC
 		addPanelPlease(legend);
 		legend.setVisible(true);
 	}
-	public void changed(NameReference whatChangedNR) {
+	public void changed(NameReference whatChangedNR, boolean live) {
 			if (whatChangedNR.equals(excludeNR) || whatChangedNR.equals(focalCladeNR))
 				calculationsStale = true;
 			refresh();
 			ignoreSetTree = false;
 		}
 		boolean ignoreSetTree = false;
-		public void aboutToChange(NameReference whatChangedNR) {
+		public void aboutToChange(NameReference whatChangedNR, boolean live) {
 			if (whatChangedNR.equals(excludeNR))
 				return;
 			ignoreSetTree = true;
 
 		}
+		public boolean respondsLive(){ return true; }
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalNode(){ return false; }

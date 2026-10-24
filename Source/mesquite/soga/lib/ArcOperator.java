@@ -141,13 +141,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	//this is a not very threadsafe way to avoid responding to strongly to change in focal clade, tips, hidden.
 	boolean ignoreSetTree = false;
-	public void aboutToChange(NameReference whatChangedNR) {
+	public void aboutToChange(NameReference whatChangedNR, boolean live) {
 		if ((whatChangedNR.equals(excludeNR) && usesExcluded()) || (whatChangedNR.equals(outgroupNR) && usesOutgroups()) || (whatChangedNR.equals(lockedNR) && usesLock()))
 			return;
 		ignoreSetTree = true;
 
 	}
-	public void changed(NameReference whatChangedNR) {
+	public void changed(NameReference whatChangedNR, boolean live) {
 		if ((whatChangedNR.equals(excludeNR) && usesExcluded()) || (whatChangedNR.equals(outgroupNR) && usesOutgroups()) || (whatChangedNR.equals(lockedNR) && usesLock()))
 			calculationsStale = true;
 		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
@@ -157,6 +157,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.repaint();
 		ignoreSetTree = false;
 	}
+	public boolean respondsLive(){ return true; }
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalNode(){ return true; }

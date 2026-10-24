@@ -2149,19 +2149,20 @@ class GenePrefBranchMoveMapExtra extends TreeDisplayExtra implements TreeDisplay
 	NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
 	NameReference focalCladeNR = NameReference.getNameReference("IntrTestFocClade");
 
-	public void changed(NameReference whatChangedNR) {
+	public void changed(NameReference whatChangedNR, boolean live) {
 		if (whatChangedNR.equals(excludeNR))
 			calculationsStale = true;
 		treeDisplay.repaint();
 	}
 
+	public boolean respondsLive(){ return true; }
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return true; }
 	public boolean usesFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return true; }
 	public boolean usesHidden(){ return false; }
 
-	public void aboutToChange(NameReference nr) {
+	public void aboutToChange(NameReference nr, boolean live) {
 		
 	}
 

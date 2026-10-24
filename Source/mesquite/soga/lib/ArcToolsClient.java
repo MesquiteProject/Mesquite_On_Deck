@@ -21,10 +21,11 @@ import mesquite.lib.tree.TreeDisplayExtra;
 public interface ArcToolsClient {
 	
 	/** passes which kind of associate information changed*/
-	public void changed(NameReference nr); 
-	public void aboutToChange(NameReference nr); 
+	public void changed(NameReference nr, boolean live); 
+	public void aboutToChange(NameReference nr, boolean live); 
 	
 	
+	public boolean respondsLive();
 	public boolean usesOutgroups();
 	public boolean usesExcluded();
 	public boolean usesFocalNode();
