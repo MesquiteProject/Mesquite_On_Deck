@@ -52,6 +52,7 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 	boolean showOnTop = false;
 	boolean redrawAutomatically = true;
 	boolean suppressed = false;
+	boolean fileReadFinished = true;
 	MesquiteBoolean calculateAutomatically = new MesquiteBoolean(true);
 	/* TO DO:
 	 * CALCULATIONS
@@ -80,8 +81,10 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 			if (!queryOptions(true))
 				return false;
 		}
-		if (MesquiteThread.isScripting())
+		if (MesquiteThread.isScripting()){
 			suppressed = true;
+			fileReadFinished = false;
+		}
 		makeMenu("Thicket");
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", new MesquiteCommand("calculate", this)); 
 		addCheckMenuItem(null, "Recalculate Automatically", makeCommand("calculateAutomatically", this), calculateAutomatically);
@@ -152,12 +155,16 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 		return (buttonPressed.getValue()==0);
 	}
 	public void fileReadIn(MesquiteFile file){
-		if (file == getProject().getHomeFile() && suppressed){
+		if (file == getProject().getHomeFile() && !fileReadFinished){
+			fileReadFinished = true;
+			Debugg.errln("file read");
+			if (!suppressed){
 			suppressed = false;
 			if (calculateAutomatically.getValue())
 				thicketExtra.doCalcs(true);
 			thicketExtra.okToDraw = true;
 			thicketExtra.refresh();
+			}
 		}
 			
 	}
@@ -170,6 +177,7 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 		temp.addLine("showOnTop " + showOnTop);
 		temp.addLine("calculateAutomatically " + calculateAutomatically.getValue());
 		temp.addLine("redrawAutomatically " + redrawAutomatically);
+		temp.addLine("desuppress");
 		return temp;
 	}
 
@@ -189,11 +197,15 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 			thicketExtra.refresh();
 		}
 		else if (checker.compare(this.getClass(), "Desuppress", "[]", commandName, "desuppress")) {
+			Debugg.errln("desuppress");
+
 			suppressed = false;
-			if (calculateAutomatically.getValue())
+			if (fileReadFinished){
+				if (calculateAutomatically.getValue())
 				thicketExtra.doCalcs(true);
 			thicketExtra.okToDraw = true;
 			thicketExtra.refresh();
+			}
 		}
 		else if (checker.compare(this.getClass(), "Recalculate the thicket", "[]", commandName, "calculate")) {
 			thicketExtra.doCalcs(true);
@@ -266,6 +278,7 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 		thicketExtra = new ThicketExtra(this, treeDisplay);
 		//	extraTreeSource.setPreferredTaxa(treeDisplay.getTaxa());
 		MesquiteTree gT = (MesquiteTree)extraTreeSource.getTree(treeDisplay.getTaxa(), 0);
+		if (fileReadFinished) suppressed = false;
 		return thicketExtra;
 	}
 	/*.................................................................................................................*/
@@ -342,6 +355,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);
+		treeDisplay.errRepaints = true;
 	}
 	public void changed(NameReference whatChangedNR, boolean live) {
 		if (live){
@@ -538,7 +552,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		if (numTrees>0 && treeShown<0)
 			legendMessage += "\n" + numTrees + " trees drawn";
 
-		okToDraw = andDraw || module.redrawAutomatically;
+		okToDraw = (andDraw || module.redrawAutomatically) && module.fileReadFinished;
 		if (okToDraw)
 			MesquiteWindow.tickClock("Drawing thicket");
 
@@ -917,6 +931,8 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			//Debugg.errln("sorry, calculationsStale");
 			return;
 		}
+		if (!module.fileReadFinished)
+		return;
 		if (!okToDraw && treeShown<0){
 			Debugg.errln("not OK to draw " + countDraws);
 			return;
@@ -951,7 +967,6 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			return module.extraTreeSource.getNumberOfTrees(myTree.getTaxa());
 		return 0;
 	}
-
 	public void showAll(){
 		treeShown = -1;
 		resetShowIndividual();
