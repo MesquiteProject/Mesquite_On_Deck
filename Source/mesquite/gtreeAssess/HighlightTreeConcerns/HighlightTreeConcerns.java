@@ -329,7 +329,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null){
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				Color color = currentColor;
-				if (tree.getAssociatedBit(markedNR, node))
+				if (tree.getAssociatedBit(markedNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
 					color = ColorDistribution.darker(color, 0.5);
 				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
 			}
