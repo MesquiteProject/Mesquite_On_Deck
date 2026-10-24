@@ -16,6 +16,8 @@ package mesquite.gtreeAssess.HighlightTreeConcerns;
 
 import java.util.*;
 
+import javax.swing.plaf.basic.BasicGraphicsUtils;
+
 import java.awt.*;
 
 import mesquite.gtreeAssess.lib.TreeFlagger;
@@ -326,7 +328,10 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			return;
 		if (treeFlags != null){
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
-				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, currentColor, module.multiplier);
+				Color color = currentColor;
+				if (tree.getAssociatedBit(markedNR, node))
+					color = ColorDistribution.darker(color, 0.5);
+				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -409,14 +414,33 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			if (treeFlags != null && treeFlags.anyFlagsSet()){
 				popup.addItem(colorShown() + " clouds show concern about " + module.flaggerTask.getVeryShortName(), module, new MesquiteCommand(null, null), null);
 			}
-			if (treeFlags.anyTaxonFlagsSet())
+			if (treeFlags.anyTaxonFlagsSet()) {
 				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
-			if (treeFlags.anyTaxonFlagsSet())
-				popup.addItem("Delete Flagged Tips and Sequences", module, new MesquiteCommand("deleteFlaggedSequence", this), null);
+				popup.addItem("Delete Flagged Sequences and Mark Tips", module, new MesquiteCommand("deleteFlaggedSequencesAndTips", this), null);
+			}
 			if (treeFlags.anyBranchFlagsSet())
 				popup.addItem("Select Taxa in Flagged Clades", module, new MesquiteCommand("selectFlaggedClades", this), null);
 		}
 
+	}
+	NameReference markedNR = NameReference.getNameReference("marked");
+
+	/*.................................................................................................................*/
+	Object deleteFlagged(boolean deleteSequences, boolean markTips, boolean notify) {
+		if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
+			MesquiteTree originalTree  = (MesquiteTree)treeDisplay.getOriginalTree();
+			Taxa taxa = originalTree.getTaxa();
+			CharacterData data = originalTree.findLinkedMatrix(module.getProject());
+			for (int it = 0; it<taxa.getNumTaxa(); it++)
+				if (treeFlags.isTaxonFlagOn(it)) {
+					if (deleteSequences && data != null)
+						data.setToInapplicable(it);  
+					if (markTips)
+						originalTree.setAssociatedBit(markedNR, originalTree.nodeOfTaxonNumber(it), true);
+					//originalTree.deleteClade(originalTree.nodeOfTaxonNumber(it), true);  
+				}
+		}
+		return null;
 	}
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -431,27 +455,9 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			}
 			return null;
 		}
-		else if (checker.compare(this.getClass(), "Delete flagged sequences and tips from tree", null, commandName, "deleteFlaggedSequence")) { 
+		else if (checker.compare(this.getClass(), "Delete flagged sequences and mark tips on tree", null, commandName, "deleteFlaggedSequencesAndTips")) { 
 			//DAVIDCHECK:  //WAYNECHECK:  Debugg.println: also have option to delete tips from other tree blocks?
-			if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
-				Tree tree = treeDisplay.getTree();
-				Taxa taxa = tree.getTaxa();
-				if (tree instanceof MesquiteTree) {
-					MesquiteTree mTree = (MesquiteTree)tree;
-					CharacterData data = mTree.findLinkedMatrix(module.getProject());
-					for (int it = 0; it<taxa.getNumTaxa(); it++)
-						if (treeFlags.isTaxonFlagOn(it)) {
-							if (data != null){
-								data.setToInapplicable(it);  
-							}
-
-							mTree.deleteClade(mTree.nodeOfTaxonNumber(it), true);  
-							// WAYNECHECK:  NOW NEED TO STORE TREE
-						}					
-				}
-				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
-			}
-			return null;
+			return deleteFlagged(true, true, true);
 		}
 		else if (checker.compare(this.getClass(), "Select flagged clades", null, commandName, "selectFlaggedClades")) {
 			if (treeFlags != null && treeFlags.anyBranchFlagsSet()) {
