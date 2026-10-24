@@ -410,6 +410,11 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
+		if (flags == null)
+			flags = new TreeFlags(tree);
+		else 
+			flags.reset(tree);
+		flags.clear();
 		if (tree == null)
 			return flags;
 		else if (!tree.hasBranchLengths()) {
@@ -419,10 +424,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		else if ( context == null) {
 			return flags;
 		}
-		if (flags == null)
-			flags = new TreeFlags(tree);
-		else 
-			flags.reset(tree);
+
 		if (!programViabilityChecked)
 			if (!TreeShrinkUtil.checkViabilityOfTreeShrink(this, null)) {
 				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");

@@ -17,6 +17,10 @@ public class TreeFlags {
 		reset(tree);
 	}
 	public void reset(Tree tree) {
+		if (tree == null){
+				reset(0,0);
+				numTaxaInTree = 0;
+		}
 		reset(tree.getNumNodeSpaces(), tree.getTaxa().getNumTaxa());
 		numTaxaInTree = tree.numberOfTerminalsInClade(tree.getRoot());
 	}

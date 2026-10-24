@@ -480,6 +480,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 	
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
+		if (flags == null)
+			flags = new TreeFlags(tree);
+		else 
+			flags.reset(tree);
 
 		if (tree == null) {
 			//Debugg.errln("FLAG TREE NO TREE");
@@ -489,10 +493,6 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			//Debugg.errln("FLAG TREE NO VECTOR ");
 			return flags;
 		}
-		if (flags == null)
-			flags = new TreeFlags(tree);
-		else 
-			flags.reset(tree);
 
 		/* 
 		 * -- if this is a new treevector, add listener 
