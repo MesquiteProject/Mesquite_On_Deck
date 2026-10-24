@@ -980,7 +980,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	/*.................................................................................................................*/
 	public void drawOnTree(Tree tree, int drawnRoot, Graphics g) {
 		super.drawOnTree(tree, drawnRoot, g);
-		sunNode = ArcUtils.findDesignatedNode((MesquiteTree)tree, sunBranchNR);
+		sunNode = ArcUtils.findSingleDesignatedNode((MesquiteTree)tree, sunBranchNR);
 		drawOnTreeRec(tree, drawnRoot, g);
 	}
 	/*.................................................................................................................*/
@@ -1022,10 +1022,10 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			rememberedTree = tree;
 			return;
 		}
-		if (myTree == tree && lastTopologyVersion == ((MesquiteTree)tree).getTopologyVersion() && lastBranchLengthsVersion == ((MesquiteTree)tree).getBranchLengthsVersion() &&  sunNode == ArcUtils.findDesignatedNode((MesquiteTree)tree, sunBranchNR))
+		if (myTree == tree && lastTopologyVersion == ((MesquiteTree)tree).getTopologyVersion() && lastBranchLengthsVersion == ((MesquiteTree)tree).getBranchLengthsVersion() &&  sunNode == ArcUtils.findSingleDesignatedNode((MesquiteTree)tree, sunBranchNR))
 			return;
 		myTree = (MesquiteTree)tree;
-		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 		lastVersion = myTree.getVersionNumber();
 		lastTopologyVersion = myTree.getTopologyVersion();
 		lastBranchLengthsVersion = myTree.getBranchLengthsVersion();
@@ -1086,7 +1086,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			return false;
 		}
 		if (!okToDoFullSearch){
-			sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+			sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 			if (sunNode <0){
 				resetLegend("You must select exactly one branch using the branch attraction tool (sunshine).");
 				return false;
@@ -1562,7 +1562,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		resetLegend("Calculations underway.");
 
 		calculationPending = true;
-		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 		if (!ready()){
 			return null;
 		}
@@ -1995,7 +1995,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 	/*  ====================*/
 	int getSunClade(){
-		return ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		return ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 	}
 
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -2226,7 +2226,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 	public void notifyDesignationChange(){
 		myTree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
-		sunNode = ArcUtils.findDesignatedNode(myTree, sunBranchNR);
+		sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 		calculationsStale = true;
 		refresh();
 	}

@@ -361,7 +361,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			int startX = treeDisplay.effectiveFieldWidth()+treeDisplay.effectiveFieldLeftMargin()-treeDisplay.getTipsMargin();
 			Color c = g.getColor();
 			if (HighlightTreeConcerns.yellow.equals(currentColorHex))
-				g.setColor(new Color((float)0.9, (float)0.7, (float)0));
+				g.setColor(ColorDistribution.strongOrange);
 			else
 				g.setColor(currentColor);
 			g.drawString(module.flaggerTask.getVeryShortName() + ": " + treeFlags.toShortString(), startX, treeDisplay.getFieldHeight() - 12*(whichConcernAmI)-8);
