@@ -249,7 +249,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 		if (!recalc && checkChecksum){
 			CRC32 crc32 = new CRC32();
 			crc32.reset();
-			context.getVersionsChecksum(crc32);
+			context.getVersionsChecksum(crc32); //unfortunately, since we don't know whether the calculator used associated info, we can't ask for tree version number
 			currentChecksum = crc32.getValue();
 			if (currentChecksum != previousChecksum)
 				recalc = true;

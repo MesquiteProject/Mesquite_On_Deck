@@ -436,7 +436,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		if (!recalc && checkChecksum){
 			CRC32 crc32 = new CRC32();
 			crc32.reset();
-			context.getVersionsChecksum(crc32);
+			context.getTreeVersionsChecksum(crc32);
 			currentChecksum = crc32.getValue();
 			if (currentChecksum != previousChecksum)
 				recalc = true;
@@ -448,7 +448,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
 				CRC32 crc32 = new CRC32();
 				crc32.reset();
-				context.getVersionsChecksum(crc32);
+				context.getTreeVersionsChecksum(crc32);
 				previousChecksum = crc32.getValue();
 			}
 			flaggedTerminals = getSequencesToRemoveFromTreeShrinkRun(context,  null, userAborted);
