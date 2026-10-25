@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.TreeThicket;
+package mesquite.soga.Thicket;
 /*~~  */
 
 import java.awt.AlphaComposite;
@@ -43,7 +43,7 @@ import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.RerootTreeToMatchTree;
 
 /* ======================================================================== */
-public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
+public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	ThicketExtra thicketExtra;
 	AdjustTreeToMatchTree rerootTask, rotateTask;
 	TreeSourceDefinite extraTreeSource;
@@ -325,7 +325,7 @@ public class TreeThicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE O
 }
 /* ======================================================================== */
 class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClient   {
-	TreeThicket module;
+	Thicket module;
 	ArcToolManager atManager;
 	protected NameReference /*excludeNR,*/ focalCladeNR;
 
@@ -343,7 +343,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	int[] nodeCorrespondences;
 	Vector geneTrees = new Vector();
 
-	public ThicketExtra (TreeThicket ownerModule, TreeDisplay treeDisplay) {
+	public ThicketExtra (Thicket ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
 		//excludeNR = ArcUtils.excludeNR;
@@ -635,7 +635,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 					exactFound = true;
 				}
 				else if (prox>0){
-					prox = prox*prox; //to emphasize closer
+					prox = prox*prox; //to emphasize closer  //Debugg.println offer options?
 					xNode += prox* treeDrawing.x[otherNode];
 					yNode += prox* treeDrawing.y[otherNode];
 					totalWeight += prox;
