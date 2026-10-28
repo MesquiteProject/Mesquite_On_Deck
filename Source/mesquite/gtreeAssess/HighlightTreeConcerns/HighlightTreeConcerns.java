@@ -353,7 +353,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				Color color = currentColor;
 				if (tree.getAssociatedBit(markedNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
-					color = ColorDistribution.darker(color, 0.5);
+					color = ColorDistribution.darker(color, 0.4);
 				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
 			}
 		}
@@ -435,7 +435,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 
 		if (treeFlags != null) {
 			if (treeFlags != null && treeFlags.anyFlagsSet()){
-				popup.addItem(colorShown() + " clouds show concern about " + module.flaggerTask.getVeryShortName(), module, new MesquiteCommand(null, null), null);
+				popup.addItem("["+colorShown() + " clouds show concern about " + module.flaggerTask.getVeryShortName()+"]", module, new MesquiteCommand(null, null), null);
 			}
 			if (treeFlags.anyTaxonFlagsSet()) {
 				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
@@ -462,18 +462,18 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 						originalTree.setAssociatedBit(markedNR, originalTree.nodeOfTaxonNumber(it), true);
 					//originalTree.deleteClade(originalTree.nodeOfTaxonNumber(it), true);  
 				}
+			treeDisplay.repaint();
 		}
 		return null;
 	}
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Select flagged tips", null, commandName, "selectFlaggedTips")) {
+		 if (checker.compare(this.getClass(), "Select flagged tips", null, commandName, "selectFlaggedTips")) {
 			if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
 				Tree tree = treeDisplay.getTree();
 				Taxa taxa = tree.getTaxa();
 				for (int it = 0; it<taxa.getNumTaxa(); it++)
-					if (treeFlags.isTaxonFlagOn(it))
-						taxa.setSelected(it, true);
+					taxa.setSelected(it, treeFlags.isTaxonFlagOn(it));
 				tree.getTaxa().notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 			}
 			return null;
