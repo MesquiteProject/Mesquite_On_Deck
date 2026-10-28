@@ -134,8 +134,17 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger implements TreeF
 	public void changed(Object caller, Object obj, Notification notification){
 		parametersChanged();
 	}
-*/
-	
+	 */
+
+	/*======================================================*/
+	/* Does any vector-wide calculations, and responses 0 = all ready; 1 = I didn't do it, because it might take a while, and so you should say doImmediately; -1 = sorry, something failed.
+	 * The module should feel free to use checksums to determine that nothing that it cares about has changed.
+	 * After the employer calls this, it is assumed that the requests to flagTree will happen on the same thread without any changes of data/trees intervening.
+	 */
+	public int prepareCalculations(TreeVector context, boolean doImmediately){
+		return 0;
+	}
+
 	Bits longestBranches;
 
 
@@ -149,22 +158,22 @@ public class FlagTreeByRatioLongestBranches extends TreeFlagger implements TreeF
 			flags.reset(tree);
 		flags.clear();
 		if (longestBranches == null) longestBranches = new Bits(tree.getNumNodeSpaces());
-    	MesquiteDouble longest = new MesquiteDouble();
-    	MesquiteDouble secondLongest = new MesquiteDouble();
-    	TreeUtil.getLongestBranches(tree, tree.getRoot(), longestBranches, longest, secondLongest, unrooted, ignoreRootDaughters);
-    	if (longest.isCombinable() && secondLongest.isCombinable() && secondLongest.getValue() != 0){
-		double ratio = longest.getValue()/secondLongest.getValue();
-		
-		if (ratio>thresholdRatio){
-			flags.setTreeFlag(true);
-			for (int b = 0; b<longestBranches.getSize(); b++){
-				if (longestBranches.isBitOn(b) && tree.nodeExists(b)){
-					flags.setBranchFlag(b, true);
+		MesquiteDouble longest = new MesquiteDouble();
+		MesquiteDouble secondLongest = new MesquiteDouble();
+		TreeUtil.getLongestBranches(tree, tree.getRoot(), longestBranches, longest, secondLongest, unrooted, ignoreRootDaughters);
+		if (longest.isCombinable() && secondLongest.isCombinable() && secondLongest.getValue() != 0){
+			double ratio = longest.getValue()/secondLongest.getValue();
+
+			if (ratio>thresholdRatio){
+				flags.setTreeFlag(true);
+				for (int b = 0; b<longestBranches.getSize(); b++){
+					if (longestBranches.isBitOn(b) && tree.nodeExists(b)){
+						flags.setBranchFlag(b, true);
+					}
 				}
 			}
 		}
-    	}
-    	
+
 		return flags;
 
 	}

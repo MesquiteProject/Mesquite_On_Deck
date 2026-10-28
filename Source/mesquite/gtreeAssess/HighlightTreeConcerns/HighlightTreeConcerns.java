@@ -182,16 +182,39 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 				flaggerName.setValue(flaggerTask.getName());
 				mmis.setName("(" + flaggerTask.getVeryShortName() +")");
 				resetContainingMenuBar();
-				for (int i = 0; i< extras.size(); i++) {
+				Taxa taxa = null;
+				boolean mixedTaxaBlocks = false;
+				for (int i = 0; i< extras.size() && !mixedTaxaBlocks; i++) {
 					TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
-					clouds.reflag();
+					if (taxa == null)
+					taxa = clouds.getTreeDisplay().getTaxa();
+					else if (taxa != clouds.getTreeDisplay().getTaxa()){
+					mixedTaxaBlocks = true;
+					taxa = null;
+					}
 				}
-				if (!MesquiteThread.isScripting())
+				if (!MesquiteThread.isScripting()){
+					for (int i = 0; i< extras.size(); i++) {
+						TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
+						clouds.reflag();
+					}
 					parametersChanged();
+				}
 				return flaggerTask;
 			}
 		}
 		else if (checker.compare(this.getClass(), "Forces a reflagging", "[]", commandName, "reflag")) {
+			Taxa taxa = null;
+			boolean mixedTaxaBlocks = false;
+			for (int i = 0; i< extras.size() && !mixedTaxaBlocks; i++) {
+				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
+				if (taxa == null)
+				taxa = clouds.getTreeDisplay().getTaxa();
+				else if (taxa != clouds.getTreeDisplay().getTaxa()){
+				mixedTaxaBlocks = true;
+				taxa = null;
+				}
+			}
 			for (int i = 0; i< extras.size(); i++) {
 				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.reflag();
@@ -521,9 +544,9 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			tv = module.treeVectorHolder.getCurrentTreeVector(myTree.getTaxa());
 		if (treeFlags != null)
 			treeFlags.clear();
-
 		if (module.flaggerTask != null) {
 			userAborted.setValue(false);
+			
 			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);
 			if (userAborted.getValue())
 				module.iQuit();   

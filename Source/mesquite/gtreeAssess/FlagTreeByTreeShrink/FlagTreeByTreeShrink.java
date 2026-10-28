@@ -27,6 +27,7 @@ import java.util.zip.CRC32;
 
 import mesquite.gtreeAssess.lib.*;
 import mesquite.lib.*;
+import mesquite.lib.duties.DependsOnlyOnTreeForm;
 import mesquite.lib.duties.TreeSource;
 import mesquite.lib.duties.TreeSourceDefinite;
 import mesquite.lib.taxa.Taxa;
@@ -51,7 +52,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	static boolean centroidRerootDEFAULT = false;
 	static boolean useSelectedTaxaAsExceptionsDEFAULT = false;
 	static String additionalOptionsDEFAULT = "";
-	
+
 	double alpha = alphaDEFAULT;
 	int kValue = kValueDEFAULT;
 	int kScalingA =kScalingADEFAULT;
@@ -61,9 +62,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	boolean centroidReroot = centroidRerootDEFAULT;
 	boolean useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsDEFAULT;
 	String additionalOptions = additionalOptionsDEFAULT;
-	
-	
-//	String treeShrinkPath = "";
+
+
+	//	String treeShrinkPath = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
@@ -82,21 +83,21 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		String params = " -q \"" + MesquiteDouble.toString4(alpha) + "\"";
 		if (kValue>0)
 			params += " -k \"" + kValue + "\"";;
-		if (bOption>0)
-			params += " -b " + bOption;
-		params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
-		if (centroidReroot)
-			params +=  " -c";
-		
-		if (StringUtil.notEmpty(additionalOptions))
-			params+=" " + additionalOptions;
-		return "TreeShrink (" + params + ")";
+			if (bOption>0)
+				params += " -b " + bOption;
+			params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
+			if (centroidReroot)
+				params +=  " -c";
+
+			if (StringUtil.notEmpty(additionalOptions))
+				params+=" " + additionalOptions;
+			return "TreeShrink (" + params + ")";
 	}
 
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
-//		StringUtil.appendXMLTag(buffer, 2, "treeShrinkPath", StringUtil.tokenize(treeShrinkPath));  
+		//		StringUtil.appendXMLTag(buffer, 2, "treeShrinkPath", StringUtil.tokenize(treeShrinkPath));  
 		StringUtil.appendXMLTag(buffer, 2, "alpha", alpha);  
 		StringUtil.appendXMLTag(buffer, 2, "kValue", kValue);  
 		StringUtil.appendXMLTag(buffer, 2, "kScalingA", kScalingA);  
@@ -108,7 +109,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		StringUtil.appendXMLTag(buffer, 2, "additionalOptions", additionalOptions);  
 		return buffer.toString();
 	}
-	
+
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
@@ -127,9 +128,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
-//		if ("treeShrinkPath".equalsIgnoreCase(tag)){
-//			treeShrinkPath = parser.getFirstToken(content);
-//		}
+		//		if ("treeShrinkPath".equalsIgnoreCase(tag)){
+		//			treeShrinkPath = parser.getFirstToken(content);
+		//		}
 		if ("alpha".equalsIgnoreCase(tag)){
 			alpha = MesquiteDouble.fromString(content);
 		}
@@ -173,8 +174,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			return "";
 		}
 	}
-	
-	
+
+
 	Choice modeChoice = null;
 	DoubleField alphaField = null;
 	IntegerField kValueField = null;
@@ -248,7 +249,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-//			treeShrinkPath = treeShrinkPathField.getText();
+			//			treeShrinkPath = treeShrinkPathField.getText();
 			double alphaTemp = alphaField.getValue();
 			if (MesquiteDouble.isCombinable(alphaTemp))
 				alpha=alphaTemp;
@@ -269,7 +270,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsBox.getState();
 			recalculationNeeded = true;   // this provokes a recalculation
 			additionalOptions = additionalOptionsField.getText();
-			
+
 			storePreferences();
 		}
 		dialog.dispose();
@@ -291,7 +292,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Queries options", null, commandName, "queryOptions")) {
 			if (queryOptions()){
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -299,14 +300,14 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		else if (checker.compare(this.getClass(), "Sets useSelectedTaxaAsExceptions boolean.", "[true false]", commandName, "useSelectedTaxaAsExceptions")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			useSelectedTaxaAsExceptions = temp;
-			deassignCalculations();
+			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
 		}
 		else if (checker.compare(this.getClass(), "Sets centroid reroot boolean.", "[true false]", commandName, "centroidReroot")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			centroidReroot = temp;
-			deassignCalculations();
+			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
 		}
@@ -314,7 +315,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			double temp = MesquiteDouble.fromString(arguments);
 			if (MesquiteDouble.isCombinable(temp) && temp != alpha){
 				alpha = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -323,7 +324,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp> 0 && temp != kScalingA){
 				kScalingA = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -332,7 +333,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != kScalingB){
 				kScalingB = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -341,7 +342,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != kValue){
 				kValue = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -350,7 +351,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != bOption){
 				bOption = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -359,7 +360,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp != mode){
 				kValue = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -368,7 +369,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			String temp = arguments;
 			if (temp!=null && temp.equalsIgnoreCase(additionalOptions)){
 				additionalOptions = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -399,14 +400,11 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	boolean recalculationNeeded = true;
 	boolean checkChecksum = true;
 	long previousChecksum = 0;
-	
+
 	boolean programViabilityChecked = false;
-	
-	
-	
-	public void deassignCalculations(){
-		recalculationNeeded = true;
-	}
+
+
+
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 
@@ -415,7 +413,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		else 
 			flags.reset(tree);
 		flags.clear();
-		//Debugg.errln("********************* FLAG TREE ");
 		if (tree == null)
 			return flags;
 		else if (!tree.hasBranchLengths()) {
@@ -432,31 +429,25 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 				return flags;
 			} 
 		programViabilityChecked = true;
-		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
+		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed;
 		long currentChecksum = 0;
 		if (!recalc && checkChecksum){
-			CRC32 crc32 = new CRC32();
-			crc32.reset();
-			context.getFormsCheckstum(crc32);
-			currentChecksum = crc32.getValue();
+			currentChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
 			if (currentChecksum != previousChecksum)
 				recalc = true;
-		//	Debugg.errln(" checksum recalc2 " + previousChecksum + " " + currentChecksum);
 			previousChecksum = currentChecksum;
 		}
 
-
 		if (recalc) {
-			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
-				CRC32 crc32 = new CRC32();
-				crc32.reset();
-				context.getFormsCheckstum(crc32);
-				previousChecksum = crc32.getValue();
-			}
+			if (currentChecksum == 0 && checkChecksum ) //hadn't been calculated
+				previousChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+			
 			flaggedTerminals = getSequencesToRemoveFromTreeShrinkRun(context,  null, userAborted);
 			if (userAborted.getValue())
 				return null;
 		}
+		
+		
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
 		if (flaggedTerminals == null){
@@ -529,7 +520,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			treeShrinkOptions +=  " -k  \"" + kValue+"\"";
 		else 			
 			treeShrinkOptions +=  " -s  \"" + kScalingA + "," + kScalingB+"\"";
-//		treeShrinkOptions +=  " -b  \"" + bOption+"\"";
+		//		treeShrinkOptions +=  " -b  \"" + bOption+"\"";
 		if (bOption>0)
 			treeShrinkOptions +=  " -b  " + bOption;
 		if (centroidReroot)
@@ -542,7 +533,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		}
 		if (StringUtil.notEmpty(additionalOptions))
 			treeShrinkOptions+=" " + additionalOptions;
-	return treeShrinkOptions;
+		return treeShrinkOptions;
 	}
 	/*.................................................................................................................*/
 	int getKValue (TreeVector trees) {
@@ -557,7 +548,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	}
 	/*.................................................................................................................*/
 	String runTreeShrink(TreeVector trees, String treeShrinkPath, MesquiteBoolean userAborted) {
-
 		String directoryPath = createSupportDirectory();
 		String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
 		String contents = getPHYLIPTreeFileToExport(trees);
@@ -643,15 +633,15 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			return null;
 		Taxa taxa = trees.getTaxa();
 		int numTaxa = taxa.getNumTaxa();
-		
+
 
 		String output = runTreeShrink(trees, treeShrinkPath, userAborted);
 		if (output==null)
 			return null;
 		return storeFlaggedTerminals(output, trees.getNumberOfTrees(), trees.getTaxa(), numTaxa);
 	}
-	
-	
+
+
 	/*.................................................................................................................*/
 	boolean checkViabilityOfTreeShrink(String treeShrinkPath){
 

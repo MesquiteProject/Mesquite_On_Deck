@@ -89,7 +89,6 @@ public class FlagSequencesByGeneTreeConcern extends MatrixFlaggerForTrimming  {
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "What to Flag or Trim?", buttonPressed);  
 		int tempWhich = whichFlagging;
-		Debugg.errln("tempWhich " + tempWhich);
 		if (tempWhich < 0)
 			tempWhich = 0;
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"Sequence of any flagged taxon", "Sequences of smaller partition of marked branch", "Whole matrix if tree is flagged"},tempWhich);

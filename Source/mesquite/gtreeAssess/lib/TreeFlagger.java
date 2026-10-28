@@ -34,9 +34,6 @@ public abstract class TreeFlagger extends MesquiteModule  {
 		return new String[] {"#FlagTreeByRatioLongestBranches", "#FlagTreeByPhyloPyPruner", "#FlagTreeByTreeShrink"};
 	}
 
-	
-	public void deassignCalculations(){
-	}
 
 	public abstract TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted); //if input flags is null, make one and return it. Otherwise, adjust the one input.
 

@@ -340,7 +340,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp> 0 && temp != pruneMethod){
 				pruneMethod = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -357,7 +357,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		else if (checker.compare(this.getClass(), "Sets use paralogy threshold boolean.", "[true false]", commandName, "useParalogyThreshold")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			useParalogyThreshold = temp;
-			deassignCalculations();
+			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
 		}
@@ -365,7 +365,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			int temp = MesquiteInteger.fromString(arguments);
 			if (MesquiteInteger.isCombinable(temp) && temp> 0 && temp != paralogyFrequencyThreshold){
 				paralogyFrequencyThreshold = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -373,7 +373,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		else if (checker.compare(this.getClass(), "Sets trim divergence threshold boolean.", "[true false]", commandName, "useDivergentThreshold")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			useDivergentThreshold = temp;
-			deassignCalculations();
+			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
 		}
@@ -381,7 +381,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			double temp = MesquiteDouble.fromString(arguments);
 			if (MesquiteDouble.isCombinable(temp) && temp> 0 && temp != trimDivergentThreshold){
 				trimDivergentThreshold = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -389,7 +389,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		else if (checker.compare(this.getClass(), "Sets use minimum support threshold boolean.", "[true false]", commandName, "useMinSupportThreshold")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			useMinSupportThreshold = temp;
-			deassignCalculations();
+			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
 		}
@@ -397,7 +397,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			double temp = MesquiteDouble.fromString(arguments);
 			if (MesquiteDouble.isCombinable(temp) && temp> 0 && temp != minimumSupportThreshold){
 				minimumSupportThreshold = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -406,7 +406,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			String temp = arguments;
 			if (temp!=null && temp.equalsIgnoreCase(additionalOptions)){
 				additionalOptions = temp; 
-				deassignCalculations();
+				recalculationNeeded = true;
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
@@ -435,8 +435,15 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		return -1;
 	}
 	boolean recalculationNeeded = true;
-	public void deassignCalculations(){
-	}
+	/*======================================================*/
+	/* Does any vector-wide calculations, and responses 0 = all ready; 1 = I didn't do it, because it might take a while, and so you should say doImmediately; -1 = sorry, something failed.
+	 * The module should feel free to use checksums to determine that nothing that it cares about has changed.
+	 * After the employer calls this, it is assumed that the requests to flagTree will happen on the same thread without any changes of data/trees intervening.
+	 */
+	   public int prepareCalculations(TreeVector context, boolean doImmediately){
+			recalculationNeeded = true;
+	   return 0;
+	   }
 	/*.................................................................................................................*/
 	private String pruneOptionFromInt(int pruneMethod) {
 		switch (pruneMethod) {

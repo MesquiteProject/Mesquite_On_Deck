@@ -45,6 +45,7 @@ import mesquite.lib.Notification;
 import mesquite.lib.NumberArray;
 import mesquite.lib.Snapshot;
 import mesquite.lib.StatsUtil;
+import mesquite.lib.duties.DependsOnlyOnTreeForm;
 import mesquite.lib.duties.NumberForTree;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.Tree;
@@ -61,7 +62,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 	NumberForTree numberTask;
 	TreeVector treesBlock;
 	boolean calcsNeeded = true;
-//	MesquiteMenuItemSpec mmis;
+	//	MesquiteMenuItemSpec mmis;
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -81,7 +82,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 			if (!queryOptions())
 				return false;
 		}
-/*		addMenuSeparator();
+		/*		addMenuSeparator();
 		mmis = addMenuItem("(" + getVeryShortName() + ")", null);
 		mmis.setEnabled(false); */
 		addMenuItem("Outlier Options...", new MesquiteCommand("queryOptions", this));
@@ -153,7 +154,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 			NumberForTree temp= (NumberForTree)replaceEmployee(NumberForTree.class, arguments, "Number for a tree", numberTask);
 			if (temp!=null) {
 				numberTask = temp;
-	/*			mmis.setName("(" + getVeryShortName() +")");
+				/*			mmis.setName("(" + getVeryShortName() +")");
 				resetContainingMenuBar(); */
 				if (okToCalc()){
 					calcsNeeded = true;
@@ -206,7 +207,8 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 	/*.................................................................................................................*/
 	double[] treeValues;
 	boolean[] outliersKDE;
-	long previousChecksum = 0;
+	long previousTreeFormsChecksum = 0;
+	long previousTreeVersionsChecksum = 0;
 	public void doCalcs(){
 		if (!okToCalc() || numberTask==null || treesBlock == null)
 			return;
@@ -229,9 +231,8 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 		outliersKDE = StatsUtil.getOutliersUsingKDE(treeValues, alpha);
 		calcsNeeded = false;
 	}
-	public void deassignCalculations(){
-		calcsNeeded = true;
-	}
+	/*======================================================*/
+	/*======================================================*/
 	long treesVersion = 0;
 	boolean checkChecksum = true;
 	/*======================================================*/
@@ -244,24 +245,20 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 		if (tree == null || context == null)
 			return flags;
 		boolean recalc = calcsNeeded || outliersKDE == null;
-		recalc = recalc || treesBlock == null || context != treesBlock || treesVersion != context.getVersionNumber();
-		long currentChecksum = 0;
-		if (!recalc && checkChecksum){
-			CRC32 crc32 = new CRC32();
-			crc32.reset();
-			context.getVersionsChecksum(crc32); //unfortunately, since we don't know whether the calculator used associated info, we can't ask for tree version number
-			currentChecksum = crc32.getValue();
-			if (currentChecksum != previousChecksum)
-				recalc = true;
-			previousChecksum = currentChecksum;
+		recalc = recalc || treesBlock == null || context != treesBlock;
+		long currentTreeFormsChecksum = 0;
+
+		if (!recalc && numberTask instanceof DependsOnlyOnTreeForm){
+				currentTreeFormsChecksum = context.getTreeFormsChecksum(true);  //false for error checking; true for speed once confident
+				if (currentTreeFormsChecksum != previousTreeFormsChecksum)
+					recalc = true;
+				previousTreeFormsChecksum = currentTreeFormsChecksum;
 		}
+
 		treesBlock = context;
 		if (recalc) {
-			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
-				CRC32 crc32 = new CRC32();
-				crc32.reset();
-				context.getVersionsChecksum(crc32);
-				previousChecksum = crc32.getValue();
+			if (currentTreeFormsChecksum == 0 && checkChecksum && numberTask instanceof DependsOnlyOnTreeForm){ //hadn't been calculated
+				previousTreeFormsChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
 			}
 			doCalcs();
 		}

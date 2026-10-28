@@ -86,12 +86,12 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 			fileReadFinished = false;
 		}
 		makeMenu("Thicket");
-		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", new MesquiteCommand("calculate", this)); 
+		MesquiteMenuItemSpec mmis = addMenuItem("Calculate & Draw", new MesquiteCommand("calculate", this)); 
 		addCheckMenuItem(null, "Recalculate Automatically", makeCommand("calculateAutomatically", this), calculateAutomatically);
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
-		mmis = addMenuItem( "Draw Thicket", makeCommand("repaint",  this));
+		mmis = addMenuItem( "Redraw Thicket", makeCommand("repaint",  this));
 		mmis.setShortcut(KeyEvent.VK_D); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuSeparator( );
@@ -208,6 +208,9 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 			}
 		}
 		else if (checker.compare(this.getClass(), "Recalculate the thicket", "[]", commandName, "calculate")) {
+			suppressed = false;
+			fileReadFinished = true;
+			thicketExtra.okToDraw = true;
 			thicketExtra.doCalcs(true);
 		}
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryDisplay")) {

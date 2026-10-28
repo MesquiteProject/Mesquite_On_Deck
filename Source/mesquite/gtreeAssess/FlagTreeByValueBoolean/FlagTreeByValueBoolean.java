@@ -46,6 +46,7 @@ import mesquite.lib.NumberArray;
 import mesquite.lib.Snapshot;
 import mesquite.lib.StatsUtil;
 import mesquite.lib.duties.BooleanForTree;
+import mesquite.lib.duties.DependsOnlyOnTreeForm;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
@@ -234,9 +235,15 @@ public class FlagTreeByValueBoolean extends TreeFlagger implements TreeFlaggerWh
 		}
 		calcsNeeded = false;
 	}
-	public void deassignCalculations(){
-		calcsNeeded = true;
-	}
+	/*======================================================*/
+	/* Does any vector-wide calculations, and responses 0 = all ready; 1 = I didn't do it, because it might take a while, and so you should say doImmediately; -1 = sorry, something failed.
+	 * The module should feel free to use checksums to determine that nothing that it cares about has changed.
+	 * After the employer calls this, it is assumed that the requests to flagTree will happen on the same thread without any changes of data/trees intervening.
+	 */
+	   public int prepareCalculations(TreeVector context, boolean doImmediately){
+			calcsNeeded = true;
+	   return 0;
+	   }
 	long treesVersion = 0;
 	boolean checkChecksum = true;
 	/*======================================================*/
@@ -249,25 +256,20 @@ public class FlagTreeByValueBoolean extends TreeFlagger implements TreeFlaggerWh
 		if (tree == null || context == null)
 			return flags;
 		boolean recalc = calcsNeeded;
-		recalc = recalc || treesBlock == null || context != treesBlock || treesVersion != context.getVersionNumber();
+		recalc = recalc || treesBlock == null || context != treesBlock;
 		long currentChecksum = 0;
-		if (!recalc && checkChecksum){
-			CRC32 crc32 = new CRC32();
-			crc32.reset();
-			context.getVersionsChecksum(crc32);
-			currentChecksum = crc32.getValue();
+		
+		if (!recalc && booleanTask instanceof DependsOnlyOnTreeForm){
+			currentChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
 			if (currentChecksum != previousChecksum)
 				recalc = true;
 			previousChecksum = currentChecksum;
 		}
 		treesBlock = context;
 		if (recalc) {
-			if (currentChecksum == 0 && checkChecksum){ //hadn't been calculated
-				CRC32 crc32 = new CRC32();
-				crc32.reset();
-				context.getVersionsChecksum(crc32);
-				previousChecksum = crc32.getValue();
-			}
+			if (currentChecksum == 0 && checkChecksum && booleanTask instanceof DependsOnlyOnTreeForm) //hadn't been calculated
+				previousChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+			
 			doCalcs();
 		}
 		treesVersion = context.getVersionNumber();

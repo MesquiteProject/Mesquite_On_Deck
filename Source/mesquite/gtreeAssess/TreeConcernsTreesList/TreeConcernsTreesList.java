@@ -306,7 +306,6 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 			outputInvalid();
 			doCalcs(false);
 			parametersChanged(notification);
-			Debugg.errln("notification " + notification);
 		}
 	}
 	/** Gets background color for cell for row ic.  Override it if you want to change the color from the default. *
@@ -360,7 +359,8 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		flagName += "." + suffix;
 		MesquiteNumber mn = new MesquiteNumber();
 		MesquiteString expl = new MesquiteString();
-		flaggerTask.deassignCalculations();
+		
+
 		for (int ic=0; ic<numTrees; ic++) {
 			CommandRecord.tick("Assessing concerning branches; examining tree " + ic);
 			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);
@@ -378,21 +378,17 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 					ObjectArray flagMarkings = tree.getAssociatedObjects(nr);
 					//make marks from all flags
 					if (treeFlags.anyBranchFlagsSet()){
-						Debugg.errln("branch flags set");
 						for (int node = 0; node<flagMarkings.getSize(); node++){
 							if (treeFlags.isBranchFlagOn(node)){
-								Debugg.errln("flags set for node " + node);
 								MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
 								flagMarkings.setValue(node, mflag);
 							}
 						}
 					}
 					if (treeFlags.anyTaxonFlagsSet()){
-						Debugg.errln("tip flags set");
 						for (int node = 0; node<flagMarkings.getSize(); node++){
 							int it = tree.taxonNumberOfNode(node);
 							if (treeFlags.isTaxonFlagOn(it)){
-								Debugg.errln("flags set for taxon " + it);
 								MesquiteFlag mflag = new MesquiteFlag(1, flagName, cloudColor);
 								mflag.setAtNode(true);
 								flagMarkings.setValue(node, mflag);
