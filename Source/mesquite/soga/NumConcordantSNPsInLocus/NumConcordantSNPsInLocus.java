@@ -14,13 +14,16 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.NumConcordantSNPsInLocus;
 
 import mesquite.categ.lib.RequiresAnyMolecularData;
+import mesquite.lib.CommandChecker;
 import mesquite.lib.CompatibilityTest;
+import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.characters.MCharactersDistribution;
+import mesquite.lib.duties.NumberForMatrixAndTree;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
+import mesquite.lib.Snapshot;
 import mesquite.lib.tree.Tree;
-import mesquite.parsimony.NumCharsInformativeConcordant.NumCharsInformativeConcordant;
 import mesquite.soga.lib.GeneScoreOfTree;
 
 
@@ -29,8 +32,35 @@ import mesquite.soga.lib.GeneScoreOfTree;
 /* ======================================================================== */
 /**A wrapper class for NumCharsInformativeConcordant to serve as a number for a matrix and a gene.*/
 
-public class NumConcordantSNPsInLocus extends NumCharsInformativeConcordant implements GeneScoreOfTree {
+public class NumConcordantSNPsInLocus extends MesquiteModule implements GeneScoreOfTree {
 
+	NumberForMatrixAndTree concordantSNPsTask;
+	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		concordantSNPsTask = (NumberForMatrixAndTree)hireNamedEmployee(NumberForMatrixAndTree.class, "#NumCharsInformativeConcordant");
+		if (concordantSNPsTask == null)
+		return sorry("Sorry, NumCharsInformativeConcordant  module not found");
+		return true;
+	}
+
+	public Class getDutyClass() {
+		return NumConcordantSNPsInLocus.class;
+	}
+  	
+	/*.................................................................................................................*/
+	public Snapshot getSnapshot(MesquiteFile file) { 
+		Snapshot temp = new Snapshot();
+		temp.addLine("concordantSNPsTask", concordantSNPsTask);
+		return temp;
+	}
+	
+	/*.................................................................................................................*/
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Gets employee", null, commandName, "concordantSNPsTask")) {
+			return concordantSNPsTask;
+		}
+		else
+			return  super.doCommand(commandName, arguments, checker);
+	}
 	public int getObjectUsed(){
 		return ALIGNMENT;
 	}
@@ -42,7 +72,7 @@ public class NumConcordantSNPsInLocus extends NumCharsInformativeConcordant impl
 
 	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
-		calculateNumber(t1, (MCharactersDistribution)gene, result, resultString);
+		concordantSNPsTask.calculateNumber(t1, (MCharactersDistribution)gene, result, resultString);
 	}
 
 	public boolean largerIsBetter(){
@@ -67,6 +97,8 @@ public class NumConcordantSNPsInLocus extends NumCharsInformativeConcordant impl
 	public String getExplanation() {
 		return "Counts how many SNPs in a locus (matrix) are concordant with the tree while also being unordered-parsimony informative";
 	}
+
+
 
 }
 

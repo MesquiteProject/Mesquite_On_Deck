@@ -361,6 +361,9 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			Color c = g.getColor();
 			g.setColor(Color.black);
 			GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+1, x+edgeComp, y-dia/2+1, 0.2);
+			g.setColor(Color.white);
+			float th = 0.8F;
+			GraphicsUtil.drawOval(g, x-dia/2+edgeComp-th, y-dia/2+edgeComp-th, dia+th+th, dia+th+th, th);
 			g.setColor(c);
 			
 		}

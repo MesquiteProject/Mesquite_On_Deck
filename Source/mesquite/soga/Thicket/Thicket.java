@@ -358,7 +358,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);
-		treeDisplay.errRepaints = true;
+		// treeDisplay.errRepaints = true;
 	}
 	public void changed(NameReference whatChangedNR, boolean live) {
 		if (live){
@@ -509,6 +509,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			MesquiteTree gT = (MesquiteTree)module.extraTreeSource.getTree(taxa, treeShown);
 			geneTree.setToClone(gT); //clone gene tree because we don't want to change it
 			geneTree.pruneTaxaNotInCommon(speciesTree, false);
+			if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>3){
 			geneTree.detachAllObjects();
 			module.rerootTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
 			module.rotateTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
@@ -517,6 +518,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			geneTree.detachAllObjectsOfName("Proximities");
 			geneTree.attach(proximities);
 			geneTrees.addElement(geneTree);
+			}
 		}
 		else {
 			if (numTrees>100)
@@ -526,6 +528,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				MesquiteTree gT = (MesquiteTree)module.extraTreeSource.getTree(taxa, ig);
 				geneTree.setToClone(gT); //clone gene tree because we don't want to change it
 				geneTree.pruneTaxaNotInCommon(speciesTree, false);
+				if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>3){
 				geneTree.detachAllObjects();
 				//Reroot tree to approximate species tree
 				module.rerootTask.adjustTreeToMatch((MesquiteTree)geneTree, (MesquiteTree)speciesTree, null, null, null);
@@ -544,6 +547,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 						module.log(" " + (ig+1));
 					else if ((ig+1)  % 10 == 0)
 						module.log(".");
+				}
 				}
 			}
 			if (numTrees>100)

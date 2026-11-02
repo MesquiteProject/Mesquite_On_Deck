@@ -162,7 +162,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 
 	CharacterData resetIfNeeded(Taxa taxa){
 		if (matrixGroupSource == null)
-		return null;
+			return null;
 		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
 		mesquite.lib.characters.CharacterData data = matrix.getParentData();
 		if (data != dataForSites){
@@ -205,7 +205,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 
 	MatrixAndBits getMatrixAndBits(Taxa taxa, int im){
 		if (matrixGroupSource == null)
-		return null;
+			return null;
 		MCharactersDistribution matrix = matrixGroupSource.getCurrentMatrix(taxa);
 		mesquite.lib.characters.CharacterData data = resetIfNeeded(taxa);
 
@@ -710,7 +710,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		String s = null;
 		s = "MapDiscordantGenePrefs: Mapping how many genes prefer branch moves in the species tree.";
 		if (module == null)
-		return s;
+			return s;
 		if (module.scoreTask != null)
 			s += " Criterion to assess branch move: " + module.scoreTask.getName() + ".";
 		s += " Signal strength measured by ";
@@ -721,12 +721,12 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			s += " the log of the Chi squared statistic (for/against).";
 		}
 		s += "\nFor interpretation, see Documentation menu item.";
-		
+
 		return s;
 	}
 	/* ................................................................................................................. */
 	void resetLegend(){
-			resetLegend(null, true, false);
+		resetLegend(null, true, false);
 		/*String s = getHeader();
 
 		if (!StringUtil.blank(legendMessage)){

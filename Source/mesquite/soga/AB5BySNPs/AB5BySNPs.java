@@ -26,6 +26,11 @@ import mesquite.categ.lib.MCategoricalDistribution;
 
 /* ======================================================================== */
 public class AB5BySNPs extends AB5Calculator {  
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	MatrixSourceCoord characterSourceTask;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {

@@ -74,33 +74,10 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		miBBAA.setValue(0);
 		miABBA.setValue(0);
 		miBABA.setValue(0);
-		surveySNPsABBABABA( matrix,  focalA,  focalB,  focalC,  focalD,  miBBAA,   miABBA,   miBABA,  resultMessage);
+		surveySNPsABBABABA( matrix,  null, focalA,  focalB,  focalC,  focalD,  miBBAA,   miABBA,   miBABA,  resultMessage);
 		int BBAA = miBBAA.getValue();
 		int ABBA = miABBA.getValue();
 		int BABA = miBABA.getValue();
-		/*
-		for (int ic = 0; ic<matrix.getNumChars(); ic++){
-			long stateA = matrix.getState(ic, focalA);
-			long stateB = matrix.getState(ic, focalB);
-			long stateC = matrix.getState(ic, focalC);
-			long stateD = matrix.getState(ic, focalD);
-			if (CategoricalState.isCombinable(stateA) && CategoricalState.isCombinable(stateB) &&CategoricalState.isCombinable(stateC) && CategoricalState.isCombinable(stateD)){
-				boolean distinctBBAA = distinct(stateA, stateB, stateC, stateD);
-				boolean distinctABBA = distinct(stateA, stateD, stateB, stateC);
-				boolean distinctBABA = distinct(stateA, stateC, stateB, stateD);
-				if ((distinctBBAA && distinctABBA) || (distinctBBAA && distinctBABA) || (distinctBABA && distinctABBA))
-					resultMessage.setValue("Mistake in calculations: multiple distinctions assessed");
-				else {
-					if (distinctBBAA)
-						BBAA++;
-					else if (distinctABBA)
-						ABBA++;
-					else if (distinctBABA)
-						BABA++;
-				}
-			}
-		}
-		*/
 		String matrixName = "";
 		if (matrix.getParentData()!=null)
 			matrixName = " " + matrix.getParentData().getName();
@@ -108,10 +85,10 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		return new MesquiteInteger[]{new MesquiteInteger(ABBA), new MesquiteInteger(BABA), new MesquiteInteger(BBAA)};
 	}
 	 //instruct calculator to select or deselect items that support 0 = focalC and D together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA). //0 deselect, 1 select,2 toggle
-	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
+	public int selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){
 		MCategoricalDistribution matrix = (MCategoricalDistribution)characterSourceTask.getCurrentMatrix(taxa);
 		if (matrix == null){
-			return;
+			return -2;
 		}
 		
 		int count = 0;
@@ -142,6 +119,7 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 		}
 		logln("" + count + " SNPs selected");
 		data.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+		return 0;
 	}
 
 	/*.................................................................................................................*/

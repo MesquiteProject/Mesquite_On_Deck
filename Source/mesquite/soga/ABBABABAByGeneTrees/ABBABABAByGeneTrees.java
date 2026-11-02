@@ -86,22 +86,22 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-	 	if (checker.compare(this.getClass(), "Sets the source of the gene tree", "[name of module]", commandName, "setTreeSource")) {
-	 		TreeSourceDefinite temp = (TreeSourceDefinite)replaceEmployee(TreeSourceDefinite.class, arguments, "Source of trees", treeSourceTask);
-		if (temp !=null){
-			treeSourceTask = temp;
-			treeSourceTask.setHiringCommand(tstC);
-			treeSourceName.setValue(treeSourceTask.getName());
-			parametersChanged();
-	 			return treeSourceTask;
-	 		}
-	 	}
-		
+		if (checker.compare(this.getClass(), "Sets the source of the gene tree", "[name of module]", commandName, "setTreeSource")) {
+			TreeSourceDefinite temp = (TreeSourceDefinite)replaceEmployee(TreeSourceDefinite.class, arguments, "Source of trees", treeSourceTask);
+			if (temp !=null){
+				treeSourceTask = temp;
+				treeSourceTask.setHiringCommand(tstC);
+				treeSourceName.setValue(treeSourceTask.getName());
+				parametersChanged();
+				return treeSourceTask;
+			}
+		}
+
 		else
 			return super.doCommand(commandName, arguments, checker);
-	 	return null;
+		return null;
 	}	
-	
+
 	/*.................................................................................................................*/
 	//Returns stateSet of which of focal taxa are in clade, where bit 0 = focalA, 1 = focalB, 2 = focalC, 3 = focalD
 	//Thus ABBA is bits 0 and 3 (=1+8) or bits 1 and 2 (=2+4) = 9 or 6
@@ -135,17 +135,17 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 				pattern.setValue(1); //BABA
 			else if (setFound == 3L || setFound == 12L)
 				pattern.setValue(2); //BBAA
-			
+
 			return setFound;
 		}
 	} 	 
-	
- 	 //instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
+
+	//instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
 	// select 0 - deselect, 1 select 2 toggle
-	public void selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){ //0 deselect, 1 select,2 toggle
+	public int selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){ //0 deselect, 1 select,2 toggle
 		Selectionable selectionable = treeSourceTask.getSelectionable();
 		if (selectionable == null )
-			return;
+			return -2;
 		int count = 0;
 		MesquiteInteger pattern = new MesquiteInteger(-1);
 		for (int iTree= 0; iTree<treeSourceTask.getNumberOfTrees(taxa); iTree++){
@@ -153,13 +153,13 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			pattern.setValue(-1);
 			long set = whichAB(geneTree, geneTree.getRoot(), focalA, focalB, focalC, focalD, pattern);
 			if (set == 15L){
-			if (pattern.getValue() == selectPattern) {
-				count++;
-				if (select == 1 || select == 0)
-					selectionable.setSelected(iTree, select == 1);
-				else
-					selectionable.setSelected(iTree, !selectionable.getSelected(iTree));
-			}
+				if (pattern.getValue() == selectPattern) {
+					count++;
+					if (select == 1 || select == 0)
+						selectionable.setSelected(iTree, select == 1);
+					else
+						selectionable.setSelected(iTree, !selectionable.getSelected(iTree));
+				}
 			}
 		}
 		if (count>1)
@@ -170,14 +170,15 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			logln("" + count + " gene trees selected");
 		else 
 			logln("" + count + " gene trees' selection toggled");
-}
-/*.................................................................................................................*/
+		return 0;
+	}
+	/*.................................................................................................................*/
 	//must return a MesquiteNumber[3], 0 is the "support" for focalC and B together (ABBA), 1 for C and A (BABA), 2 for C and D (BBAA).
 	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		int BBAA = 0;
 		int ABBA = 0;
 		int BABA = 0;
-	   	
+
 		if (treeSourceTask == null){
 			resultMessage.setValue("No source of gene trees ");
 			return null;
@@ -188,12 +189,12 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 			pattern.setValue(-1);
 			long set = whichAB(geneTree, geneTree.getRoot(), focalA, focalB, focalC, focalD, pattern);
 			if (set == 15L){
-			if (pattern.getValue() == 0)
-				ABBA++;
-			else if (pattern.getValue() == 1)
-				BABA++;
-			else if (pattern.getValue() == 2)
-				BBAA++;
+				if (pattern.getValue() == 0)
+					ABBA++;
+				else if (pattern.getValue() == 1)
+					BABA++;
+				else if (pattern.getValue() == 2)
+					BBAA++;
 			}
 		}
 		if (resultMessage != null) 	resultMessage.setValue("Number of gene trees with matching pattern (" + treeSourceTask.getNameAndParameters() + ")");
@@ -204,7 +205,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 	public String getName() {
 		return "Gene Trees Matching Quartet";
 	}
-  	
+
 
 
 }

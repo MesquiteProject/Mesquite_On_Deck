@@ -43,10 +43,20 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 		 * */
 		return  ((M & N) != 0L) && ((O & P) != 0L) && (((M | N) & (O | P)) == 0L);
 	}
-	protected void surveySNPsABBABABA(MCategoricalDistribution matrix, int focalM, int focalN, int focalO, int focalP, MesquiteInteger miBBAA,  MesquiteInteger miABBA,  MesquiteInteger miBABA, MesquiteString resultMessage){
+	protected void surveySNPsABBABABA(MCategoricalDistribution matrix, Bits charsToConsider, int focalM, int focalN, int focalO, int focalP, MesquiteInteger miBBAA,  MesquiteInteger miABBA,  MesquiteInteger miBABA, MesquiteString resultMessage){
 		int BBAA=0, ABBA=0, BABA = 0;
-		for (int ic = 0; ic<matrix.getNumChars(); ic++){
-
+		
+		
+		int start = 0;
+		int end = matrix.getNumChars()-1;
+		if (charsToConsider != null){
+			if (MesquiteInteger.isCombinable(charsToConsider.getRecordedStart()))
+				start = charsToConsider.getRecordedStart();
+			if (MesquiteInteger.isCombinable(charsToConsider.getRecordedEnd()))
+				end = charsToConsider.getRecordedEnd();
+		}
+		for (int ic = start; ic<=end; ic++){
+			if (charsToConsider == null || charsToConsider.isBitOn(ic)){
 			long stateM = matrix.getState(ic, focalM) & CategoricalState.statesBitsMask;
 			long stateN = matrix.getState(ic, focalN) & CategoricalState.statesBitsMask;
 			long stateO = matrix.getState(ic, focalO) & CategoricalState.statesBitsMask;
@@ -68,6 +78,7 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 					}
 				}
 			}
+			}
 
 		}
 		miBBAA.setValue(BBAA);
@@ -79,7 +90,8 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 	public abstract MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage);
 
 	//instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA); select = 0, don't select; =1 do select; =2 toggle
-	public abstract void selectSupporting(Taxa taxa, int focalA, int focalB, int focalC, int focalD,  int selectPattern, int select);
+	//returns 0 if attempted, -1 if this modules doesn't do it
+	public abstract int selectSupporting(Taxa taxa, int focalA, int focalB, int focalC, int focalD,  int selectPattern, int select);
 }
 
 

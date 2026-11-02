@@ -29,6 +29,11 @@ import mesquite.categ.lib.MCategoricalDistribution;
 
 /* ======================================================================== */
 public class AB5ByGeneTrees extends AB5Calculator {  
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	TreeSourceDefinite treeSourceTask;
 	MesquiteCommand tstC;
 	MesquiteString treeSourceName;

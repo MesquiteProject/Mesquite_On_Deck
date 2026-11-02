@@ -540,11 +540,13 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		if (qR == null){
 			return;
 		}
+		int selectResult = 0;
 		if (discordant)
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, choice);
+			selectResult = module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 0, choice);
 		else
-			module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, choice);
-
+			selectResult = module.calculatorTask.selectSupporting(myTree.getTaxa(),  qR.focalTaxa[0], qR.focalTaxa[1], qR.focalTaxa[2], qR.focalTaxa[3], 2, choice);
+		if (selectResult == -1)
+			module.discreetAlert("Sorry, this calculator doesn't select the concordant or discordant signals");
 
 	}
 	/*.................................................................................................................*/

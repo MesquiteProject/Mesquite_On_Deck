@@ -18,34 +18,33 @@ package mesquite.gtreeAssess.FlagTreeByPhyloPyPruner;
 
 
 import java.awt.Button;
-
 import java.awt.Checkbox;
 import java.awt.Choice;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.util.Random;
-
-import javax.swing.JLabel;
+import java.util.zip.CRC32;
 
 import mesquite.categ.lib.DNAData;
 import mesquite.categ.lib.MolecularData;
 import mesquite.gtreeAssess.lib.TreeFlagger;
 import mesquite.gtreeAssess.lib.TreeFlaggerTips;
 import mesquite.gtreeAssess.lib.TreeFlags;
+import mesquite.lib.AssociableWithSpecs;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
-import mesquite.lib.ExternalProcessManager;
 import mesquite.lib.IntegerField;
 import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteCommand;
+import mesquite.lib.MesquiteCommandAbsorber;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteMessage;
 import mesquite.lib.MesquiteProject;
-import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.MesquiteTrunk;
 import mesquite.lib.Notification;
@@ -57,22 +56,21 @@ import mesquite.lib.Snapshot;
 import mesquite.lib.StringUtil;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.FileInterpreterI;
-import mesquite.lib.duties.TreeSource;
-import mesquite.lib.duties.TreeSourceDefinite;
 import mesquite.lib.taxa.Taxa;
-import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.TreeUtil;
+import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 
 /* ======================================================================== */
 public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListener, ProcessWatcher, TreeFlaggerTips {
-	
+	/* ##########################################*/
+	boolean existingPhyloPyPrunerExample = true;
+	/* ##########################################*/
+
 	String additionalOptions = "";
 	static boolean specifyThreadsDEFAULT = false;
 
@@ -87,7 +85,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 	static double minimumSupportThresholdDEFAULT = 0.7; 
 	static boolean useMidpointRootingDEFAULT = false; 
 
-	
+
 	MesquiteBoolean useSelectedTaxaAsOutgroups = new MesquiteBoolean(useSelectedTaxaAsOutgroupsDEFAULT);
 	boolean maskingMonophylyByPDist= maskingMonophylyByPDistDEFAULT;
 	boolean specifyThreads = specifyThreadsDEFAULT;
@@ -122,14 +120,14 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 
 
 
-//	String phyloPyPrunerPath = "";
+	//	String phyloPyPrunerPath = "";
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
 		if (!MesquiteThread.isScripting())
 			if (!queryOptions())
 				return false;
-
+		getProject().getCharacterMatrices().addListener(this);
 		addMenuItem("PhyloPyPruner Options...", new MesquiteCommand("queryOptions", this));
 		//	treeSourceTask = (TreeSourceDefinite)hireNamedEmployee(TreeSourceDefinite.class, "$ #DefiniteTreeSource #StoredTrees");
 		return true;
@@ -141,11 +139,14 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		return "PhyloPyPruner";
 	}
 
-
+	public void endJob(){
+		getProject().getCharacterMatrices().removeListener(this);
+	super.endJob();
+	}
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
-	//	StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
+		//	StringUtil.appendXMLTag(buffer, 2, "phyloPyPrunerPath", phyloPyPrunerPath);  
 		StringUtil.appendXMLTag(buffer, 2, "pruneMethod", pruneMethod);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsOutgroups", useSelectedTaxaAsOutgroups);  
 		StringUtil.appendXMLTag(buffer, 2, "specifyThreads", specifyThreads);  
@@ -154,7 +155,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		StringUtil.appendXMLTag(buffer, 2, "paralogyFrequencyThreshold", paralogyFrequencyThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "useDivergentThreshold", useDivergentThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "trimDivergentThreshold", trimDivergentThreshold);  
-		
+
 		StringUtil.appendXMLTag(buffer, 2, "useMinSupportThreshold", useMinSupportThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "minimumSupportThreshold", minimumSupportThreshold);  
 		StringUtil.appendXMLTag(buffer, 2, "additionalOptions", additionalOptions);  
@@ -162,9 +163,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 	}
 	/*.................................................................................................................*/
 	public void processSingleXMLPreference (String tag, String content) {
-//		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
-//			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
-//		}
+		//		if ("phyloPyPrunerPath".equalsIgnoreCase(tag)){
+		//			phyloPyPrunerPath = StringUtil.cleanXMLEscapeCharacters(content);
+		//		}
 		if ("pruneMethod".equalsIgnoreCase(tag)){
 			pruneMethod = MesquiteInteger.fromString(content);
 		}
@@ -278,7 +279,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-//			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
+			//			phyloPyPrunerPath = phyloPyPrunerPathField.getText();
 			specifyThreads = specifyThreadsBox.getState();
 			int temp = threadsField.getValue();
 			if (MesquiteInteger.isCombinable(temp))
@@ -305,7 +306,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			if (MesquiteDouble.isCombinable(doub))
 				minimumSupportThreshold=doub;
 
-			
+
 			recalculationNeeded = true;   // this provokes a recalculation
 			storePreferences();
 		}
@@ -321,13 +322,14 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		temp.addLine("paralogyFrequencyThreshold " + paralogyFrequencyThreshold);  
 		temp.addLine("useDivergentThreshold " + useDivergentThreshold);  
 		temp.addLine("trimDivergentThreshold " + trimDivergentThreshold);  
-		
+
 		temp.addLine("useMinSupportThreshold " + useMinSupportThreshold);  
 		temp.addLine("minimumSupportThreshold " + minimumSupportThreshold);  
 		temp.addLine("additionalOptions " + additionalOptions);  
+		temp.addLine("getExporter", exporter);  
 		return temp;
 	}
-	
+
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Queries options", null, commandName, "queryOptions")) {
@@ -335,6 +337,9 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 				if (!MesquiteThread.isScripting())
 					parametersChanged();
 			}
+		}
+		else if (checker.compare(this.getClass(), "Returns the exporter.", "[]", commandName, "getExporter")) {  //merely to consume the snapshot
+			return new MesquiteCommandAbsorber();
 		}
 		else if (checker.compare(this.getClass(), "Sets the pruning method.", "[integer]", commandName, "pruneMethod")) {
 			int temp = MesquiteInteger.fromString(arguments);
@@ -440,10 +445,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 	 * The module should feel free to use checksums to determine that nothing that it cares about has changed.
 	 * After the employer calls this, it is assumed that the requests to flagTree will happen on the same thread without any changes of data/trees intervening.
 	 */
-	   public int prepareCalculations(TreeVector context, boolean doImmediately){
-			recalculationNeeded = true;
-	   return 0;
-	   }
+	public int prepareCalculations(TreeVector context, boolean doImmediately){
+		recalculationNeeded = true;
+		return 0;
+	}
 	/*.................................................................................................................*/
 	private String pruneOptionFromInt(int pruneMethod) {
 		switch (pruneMethod) {
@@ -482,9 +487,36 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		arguments+=" --min-taxa 3  --no-plot ";
 		return arguments;
 	}
-	
+
 	boolean warningGiven = false;
-	
+
+	/*.................................................................................................................*/
+	/** passes which object changed (from MesquiteListener interface)*/
+	public void changed(Object caller, Object obj, Notification notification){
+		int code = Notification.getCode(notification);
+		if ((obj == getProject().getCharacterMatrices() || obj instanceof CharacterData) && !Notification.appearsCosmeticOrSelection(notification)){
+			recalculationNeeded = true;
+			parametersChanged();
+		}
+			  
+		super.changed(caller, obj, notification);
+	}
+	//Have MatrixVector instead of listablevector for datas in MesquiteProject; in addElement do addListener, and removeListener for matrices
+	/*======================================================*/
+	long getChecksumOfLinkedMatrices(TreeVector trees){
+		CRC32 crc32 = new CRC32();
+		crc32.reset();
+		for (int i = 0; i<trees.size(); i++){
+			MesquiteTree tree = (MesquiteTree)trees.elementAt(i);
+			CharacterData data =  tree.findLinkedMatrix(getProject());
+			crc32.update(Long.toString(data.getID()).getBytes());
+			crc32.update(Long.toString(data.getVersionNumber()).getBytes());
+		}
+		return crc32.getValue();
+	}
+
+	long previousTreesChecksum=0;
+	long previousMatricesChecksum = 0;
 	/*======================================================*/
 	public TreeFlags flagTree(Tree tree, TreeVector context, TreeFlags flags, MesquiteBoolean userAborted) {
 		if (flags == null)
@@ -500,18 +532,40 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			//Debugg.errln("FLAG TREE NO VECTOR ");
 			return flags;
 		}
-
 		/* 
 		 * -- if this is a new treevector, add listener 
 		 * -- cache results and recalculate only if context changes or tree changes
 		 * */
 		boolean recalc = recalculationNeeded || flaggedTerminals == null;
-		recalc = recalc || treesUsed == null || context != treesUsed || treesVersion != context.getVersionNumber();
+		recalc = recalc || treesUsed == null || context != treesUsed;
+
+		long currentTreesChecksum = 0;
+		long currentMatricesChecksum = 0;
+		if (!recalc){
+			currentTreesChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+
+			if (currentTreesChecksum != previousTreesChecksum)
+				recalc = true;
+			else {
+				currentMatricesChecksum = getChecksumOfLinkedMatrices(context);
+
+				if (currentMatricesChecksum != previousMatricesChecksum)
+					recalc = true;
+				previousMatricesChecksum = currentMatricesChecksum;
+			}
+			previousTreesChecksum = currentTreesChecksum;
+		}
 
 		if (recalc) {
+			//Debugg.printStackTrace();
+			if (currentTreesChecksum == 0) //hadn't been calculated
+				previousTreesChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+			if (currentMatricesChecksum == 0) //hadn't been calculated
+				previousMatricesChecksum = getChecksumOfLinkedMatrices(context);
+
 			String arguments=getPrunerOptions(pruneMethod);
 			arguments += " 1> standardOut.txt 2> standardErr.txt";
-			
+
 			flaggedTerminals = getSequencesToRemoveFromRun(context,  null, arguments, userAborted);
 			if (flaggedTerminals==null) {
 				if (!warningGiven)
@@ -546,8 +600,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		return flags;
 
 	}
-	
-	boolean existingPhyloPyPrunerExample = false;
+
 	/* ###########################################################################################*/
 	/* ###########################################################################################*/
 
@@ -597,6 +650,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		}
 	}
 
+	FileInterpreterI exporter=null;	
 	/*.................................................................................................................*/
 	boolean exportInputFiles(String directoryPath, TreeVector treeVector, MesquiteBoolean userAborted) { 
 
@@ -604,7 +658,6 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		String matrixFileName = null;
 		String treeFileName = null;
 		StringBuffer outputBuffer = new StringBuffer();
-		FileInterpreterI exporter=null;	
 		boolean exportedSome = false;
 
 		ProgressIndicator progIndicator = new ProgressIndicator(getProject(),getName(), "Exporting data and trees", treeVector.size(), true);
@@ -629,8 +682,8 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 				Taxa taxa = mData.getTaxa();
 				matrixFileName = mData.getName()+".fas";
 				treeFileName = mData.getName()+".tre";
-			//	matrixFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".fas";
-			//	treeFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".tre";
+				//	matrixFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".fas";
+				//	treeFileName = StringUtil.cleanseStringOfFancyChars(mData.getName(), false, false)+".tre";
 				String treeFilePath =  directoryPath + MesquiteFile.fileSeparator + treeFileName;  // place files in support directory for module
 				//			private static void writeTreeByPhyloPyPrunerNames(MesquiteTree tree, Taxa taxa, int node, StringBuffer treeDescription, boolean includeBranchLengths, boolean includeAssociated, boolean associatedUseComments) {
 				StringBuffer treeDescription = new StringBuffer();
@@ -654,7 +707,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		if (progIndicator!=null) progIndicator.goAway();
 		return exportedSome;
 	}
-//	static boolean scriptBased = true;
+	//	static boolean scriptBased = true;
 	/*.................................................................................................................*/
 	String runPhyloPyPruner(TreeVector trees, String phyloPyPrunerPath, String arguments, MesquiteBoolean userAborted) {
 		Random rng  = new Random(System.currentTimeMillis());
@@ -731,6 +784,18 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		return null;
 
 	}
+	int getNumberOfFirstLinkedTree(TreeVector trees, CharacterData data){
+		for (int i = 0; i<trees.size(); i++){
+			MesquiteTree tree = (MesquiteTree)trees.elementAt(i);
+			if (data == tree.findLinkedMatrix(getProject())){
+				return i;
+			}
+
+		}
+		return -1;
+	}
+
+
 
 	/*.................................................................................................................*/
 	Bits[] processOutputFiles(MesquiteProject project, String outputDirectoryPath,TreeVector trees, Taxa taxa, Bits[] flaggedTerminals) {
@@ -747,13 +812,13 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			progressIndicator.start();
 			for (int i=0; i<files.length; i++) { // going through the folders and finding the ace files
 				if (files[i]!=null ) {
-					
+
 					String locusName = StringUtil.getFirstItem(files[i], "_pruned");
 					CharacterData data = project.getCharacterMatrixByReference(null, locusName);  // TODO: ideally have fuzzy match to deal with simplified names!
 					if (data==null)
 						continue;
-					int treeNumber = data.getNumberOfFirstLinkedTree(project);
-					if (data!=null){ // we've found the matrix corresponding to this alignment
+					int treeNumber = getNumberOfFirstLinkedTree(trees, data); //was data.getNumberOfFirstLinkedTree(project); 
+					if (data!=null){ // we've found the matrix corresponding to this alignment  //DAVIDCHECK should be treenumber >=0 ?
 						String filePath = alignmentDirectoryPath + MesquiteFile.fileSeparator + files[i];
 						String outputMatrix = MesquiteFile.getFileContentsAsString(filePath);
 						Parser parser = new Parser(outputMatrix);

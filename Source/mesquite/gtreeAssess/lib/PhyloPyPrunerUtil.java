@@ -30,8 +30,9 @@ import mesquite.lib.duties.FileInterpreterI;
 
 public class PhyloPyPrunerUtil {
 
+//Currently unused, as in PhyloPyPruner module itself
 
-
+/*
 	protected static boolean saveFastaFile(FileInterpreterI exporter, CharacterData data, String path, String fileName){
 			exporter.doCommand("includeGaps","true", CommandChecker.defaultChecker);
 			exporter.doCommand("convertPolyToUnc","true", CommandChecker.defaultChecker);
@@ -47,7 +48,7 @@ public class PhyloPyPrunerUtil {
 	}
 
 	/*-----------------------------------------*/
-	/** Writes a tree description into the StringBuffer using taxon names */
+	/** Writes a tree description into the StringBuffer using taxon names *
 	private static void writeTreeByPhyloPyPrunerNames(MesquiteTree tree, Taxa taxa, int node, StringBuffer treeDescription, boolean includeBranchLengths, String matrixName) {
 		if (tree.nodeIsInternal(node)) {
 			treeDescription.append('(');
@@ -72,7 +73,7 @@ public class PhyloPyPrunerUtil {
 		}
 	}
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	protected static boolean exportInputFiles(MesquiteModule ownerModule, String directoryPath, TreeVector treeVector, MesquiteBoolean userAborted) { 
 		
 		Tree tree;
@@ -128,7 +129,7 @@ public class PhyloPyPrunerUtil {
 		return exportedSome;
 	}
 	static boolean scriptBased = true;
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public static String getSelectedTaxaList(TreeVector treeVector) {
 		if (treeVector !=null && treeVector.size()>0) {
 			Tree tree = (Tree)treeVector.elementAt(0);
@@ -143,7 +144,7 @@ public class PhyloPyPrunerUtil {
 	
 		return null;
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public static String runPhyloPyPruner(MesquiteModule ownerModule,TreeVector trees, String phyloPyPrunerPath, boolean useSelectedTaxaAsOutgroups, String arguments, MesquiteBoolean userAborted) {
 		Random rng  = new Random(System.currentTimeMillis());
 
@@ -232,7 +233,7 @@ public class PhyloPyPrunerUtil {
 
 	}
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	static Bits[] processOutputFiles(MesquiteProject project, String outputDirectoryPath,TreeVector trees, Taxa taxa, Bits[] flaggedTerminals) {
 		if (flaggedTerminals==null || project==null)
 			return null;
@@ -282,7 +283,7 @@ public class PhyloPyPrunerUtil {
 	}
 	
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public static Bits[] storeFlaggedTerminals (MesquiteProject project, String outputDirectoryPath, TreeVector trees, Taxa taxa, int numTaxa) {
 		int numTrees = trees.getNumberOfTrees();
 		if (StringUtil.blank(outputDirectoryPath))
@@ -296,7 +297,7 @@ public class PhyloPyPrunerUtil {
 	}
 
 	/*.................................................................................................................*/
-	/** Called to operate on the data in all cells.  Returns true if data altered*/
+	/** Called to operate on the data in all cells.  Returns true if data altered*
 	public static Bits[] getSequencesToRemoveFromRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, boolean useSelectedTaxaAsOutgroups, String arguments, MesquiteBoolean userAborted){
 		if (trees == null)
 			return null;
@@ -314,5 +315,6 @@ public class PhyloPyPrunerUtil {
 		return storeFlaggedTerminals(ownerModule.getProject(), outputFolderPath+MesquiteFile.fileSeparator+"phylopypruner_output", trees, trees.getTaxa(), numTaxa);
 		
 	}
+	*/
 
 }
