@@ -53,6 +53,7 @@ import mesquite.lib.ProcessWatcher;
 import mesquite.lib.ShellScriptRunner;
 import mesquite.lib.ShellScriptUtil;
 import mesquite.lib.Snapshot;
+import mesquite.lib.StringArray;
 import mesquite.lib.StringUtil;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.FileInterpreterI;
@@ -582,7 +583,8 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
 		if (flaggedTerminals == null){
-			Debugg.errln("PhyloPyPruner found nothing ");  //TODO: better messaging
+			Debugg.errln("PhyloPyPruner found nothing ");  //TODO: better messagings
+			showSupportDirectory();
 		}
 		else {
 			int wT = context.whichTreeByForm(tree);
@@ -782,6 +784,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 			progressIndicator.goAway();
 			return outputDirectoryPath;
 		}
+		logln("PhyloPyPruner did not run properly");
 		return null;
 
 	}
@@ -809,6 +812,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		boolean foundFiles = false;
 		if (directory.exists() && directory.isDirectory()) {
 			String[] files = directory.list();
+
 			ProgressIndicator progressIndicator = new ProgressIndicator(getProject(), "Processing PhyloPyPruner output", files.length);
 			progressIndicator.start();
 			for (int i=0; i<files.length; i++) { // going through the folders and finding the ace files
@@ -816,8 +820,10 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 
 					String locusName = StringUtil.getFirstItem(files[i], "_pruned");
 					CharacterData data = project.getCharacterMatrixByReference(null, locusName);  // TODO: ideally have fuzzy match to deal with simplified names!
-					if (data==null)
+					if (data==null){
+						Debugg.errln("Data null in processOutputFiles; name " + locusName + " in directory " + alignmentDirectoryPath);
 						continue;
+					}
 					int treeNumber = getNumberOfFirstLinkedTree(trees, data); //was data.getNumberOfFirstLinkedTree(project); 
 					if (data!=null){ // we've found the matrix corresponding to this alignment  //DAVIDCHECK should be treenumber >=0 ?
 						String filePath = alignmentDirectoryPath + MesquiteFile.fileSeparator + files[i];
