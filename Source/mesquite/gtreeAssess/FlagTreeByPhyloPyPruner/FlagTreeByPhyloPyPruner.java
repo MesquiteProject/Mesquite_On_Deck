@@ -68,7 +68,7 @@ import mesquite.lib.ui.SingleLineTextField;
 /* ======================================================================== */
 public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListener, ProcessWatcher, TreeFlaggerTips {
 	/* ##########################################*/
-	boolean existingPhyloPyPrunerExample = true;
+	boolean existingPhyloPyPrunerExample = false;
 	/* ##########################################*/
 
 	String additionalOptions = "";
@@ -140,6 +140,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 	}
 
 	public void endJob(){
+	if (getProject() != null && getProject().getCharacterMatrices()!= null)
 		getProject().getCharacterMatrices().removeListener(this);
 	super.endJob();
 	}
