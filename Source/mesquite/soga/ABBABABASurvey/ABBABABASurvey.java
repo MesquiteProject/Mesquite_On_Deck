@@ -45,6 +45,8 @@ import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.ArcUtils;
+import mesquite.soga.lib.MatrixAndBitsVector;
+import mesquite.soga.lib.PartitionAsBitsHolder;
 
 /*======================================================================== */
 /* TODO:
@@ -81,7 +83,7 @@ import mesquite.soga.lib.ArcUtils;
 	Thus, B is the donor node, and the introgressed node is either C or D.
 
  * */
-public class ABBABABASurvey extends TreeWindowAssistantISGA {
+public class ABBABABASurvey extends TreeWindowAssistantISGA implements PartitionAsBitsHolder {
 
 	ABBABABACalculator calculatorTask;
 	ABBABABASurveyOperator operator = null;
@@ -163,6 +165,12 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 			iQuit();
 	}
 
+	/* ................................................................................................................. */
+	//For partitioned based ones, shared for parallelization
+	MatrixAndBitsVector mABV = new MatrixAndBitsVector(null, new Vector());
+ 	public MatrixAndBitsVector getPartitionAsBitsVector(){
+ 		return mABV;
+ 	}
 
 
 	/* ................................................................................................................. */
@@ -281,8 +289,10 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 					okToReuse = false;
 					operator.calculationsStale = true;
 					//	operator.doCalcs();
-					operator.refresh();
+					operator.resetReport(true);
 				}
+				else
+					operator.resetReport(false);
 				return calculatorTask;
 			}
 		}
@@ -298,7 +308,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 				if (!MesquiteThread.isScripting()){
 					if (oldBinomThresh != binomialThreshold || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
 						//operator.doCalcs();
-						operator.resetReport();
+						operator.resetReport(true);
 				}
 			}
 		}
@@ -317,7 +327,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
 			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
-					operator.resetReport();
+					operator.resetReport(true);
 				}
 			}
 		}
@@ -1154,7 +1164,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		calculationPending = false;
 		calculationsStale = false;
 
-		resetReport();
+		resetReport(true);
 		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
 		//============================================================
 
@@ -1163,7 +1173,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	}
 	
 	
-	public void resetReport(){
+	public void resetReport(boolean refresh){
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		highestOrdinal = getCountAcceptableSignals();
@@ -1212,7 +1222,11 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		if (ArcUtils.anyDesignatedNodes(myTree, excludeNR))
 			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
 		calculationsSummaryLegendMessage = cSLM;
-		refresh();
+		if (refresh)
+			refresh();
+		else
+			resetLegend(null, true, false);
+
 	}
 
 	protected boolean showableArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext){

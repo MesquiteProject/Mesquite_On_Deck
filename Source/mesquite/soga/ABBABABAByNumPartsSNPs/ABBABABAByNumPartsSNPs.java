@@ -22,6 +22,8 @@ import mesquite.lib.duties.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.MatrixAndBits;
+import mesquite.soga.lib.MatrixAndBitsVector;
+import mesquite.soga.lib.PartitionAsBitsHolder;
 
 import java.util.Vector;
 
@@ -32,12 +34,14 @@ import mesquite.categ.lib.MCategoricalDistribution;
 /* ======================================================================== */
 public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {  
 	MatrixSourceCoord characterSourceTask;
+	PartitionAsBitsHolder pABHolder;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		characterSourceTask = (MatrixSourceCoord) hireCompatibleEmployee(MatrixSourceCoord.class, DNAState.class, "Source of characters (for SNPs)");
 		if (characterSourceTask == null) {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
+		pABHolder = (PartitionAsBitsHolder)findEmployerWithDuty(PartitionAsBitsHolder.class);
 		return true;
 	}
 	/* ................................................................................................................. */
@@ -63,9 +67,7 @@ public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {
 			return super.doCommand(commandName, arguments, checker);
 	}	
 
-	Vector groupBits = new Vector();
 
-	CharacterData dataForSites = null;
 	CharacterData resetIfNeeded(Taxa taxa){
 		if (characterSourceTask == null)
 			return null;
@@ -73,17 +75,21 @@ public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {
 		mesquite.lib.characters.CharacterData data = matrix.getParentData();
 		if (data == null)
 			return null;
-		if (data != dataForSites){
-			if (dataForSites != null)
-				dataForSites.removeListener(this);
+		MatrixAndBitsVector mABV = pABHolder.getPartitionAsBitsVector();
+		if (mABV == null)
+		return null;
+		Vector groupBits = mABV.groupBits;
+		
+		if (data != mABV.data){
+			if (mABV.data != null)
+				mABV.data.removeListener(this);
 			data.addListener(this);
-			dataForSites = data;
+			mABV.data = data;
 			groupBits.removeAllElements();
 		}
 		if (groupBits.size() == 0){  //if reset was needed, all elements would have been removed
 			//Record Bits for each group in partition
 			//set listener to update as needed
-			Debugg.errln("resetting partition bits in ABBNPCM");
 			Vector groupsFound = new Vector();
 			CharacterPartition cPart = (CharacterPartition)data.getCurrentSpecsSet(CharacterPartition.class);
 			for (int ic = 0; ic<data.getNumChars(); ic++){
@@ -106,13 +112,16 @@ public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {
 				Bits gBits = (Bits)groupBits.elementAt(ig);
 				gBits.recordStartAndEnd();
 			}
-			Debugg.errln(" partition bits reset");
 		}
 		return data;
 	}
 	/** passes which object changed, along with optional Notification object with details (e.g., code number (type of change) and integers (e.g. which character))*/
 	public void changed(Object caller, Object obj, Notification notification){
-		if (obj == dataForSites && !Notification.appearsCosmeticOrSelection(notification)){
+		MatrixAndBitsVector mABV = pABHolder.getPartitionAsBitsVector();
+		if (mABV == null)
+		return;
+		Vector groupBits = mABV.groupBits;
+		if (obj == mABV.data && !Notification.appearsCosmeticOrSelection(notification)){
 			groupBits.removeAllElements();
 		}
 	}
@@ -136,7 +145,10 @@ public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {
 		int BBAAParts = 0;
 		int ABBAParts = 0;
 		int BABAParts = 0;
-
+		MatrixAndBitsVector mABV = pABHolder.getPartitionAsBitsVector();
+		if (mABV == null)
+			return null;
+		Vector groupBits = mABV.groupBits;
 		for (int iG = 0; iG<groupBits.size(); iG++){
 			Bits gBits = (Bits)groupBits.elementAt(iG);
 			miBBAA.setValue(0);

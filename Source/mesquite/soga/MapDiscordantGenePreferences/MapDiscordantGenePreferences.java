@@ -61,6 +61,7 @@ import mesquite.soga.lib.ArcRecord;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.GeneScoreOfTree;
+import mesquite.soga.lib.PartitionAsBitsHolder;
 import mesquite.soga.lib.MatrixAndBits;
 
 

@@ -43,6 +43,8 @@ public class RerootToMatchTPCSS extends RerootTreeToMatchTree {
 
 	public boolean adjustTreeToMatch(MesquiteTree toBeAdjusted, MesquiteTree baseTree, MesquiteNumber strain, MesquiteDouble offset, MesquiteString resultMessage) {
 		String name = toBeAdjusted.getName();
+		if (toBeAdjusted == null || baseTree == null)
+		return false;
 		SogaUtil.rerootToMatchByTPCSS(toBeAdjusted, baseTree, false, false);
 		toBeAdjusted.setName(name + " [rerooted to match " + baseTree.getName() + "]");
 		return true;

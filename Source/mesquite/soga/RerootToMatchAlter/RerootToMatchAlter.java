@@ -13,17 +13,11 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
 
 
-package mesquite.soga.CoalescenceRerootAlter;
+package mesquite.soga.RerootToMatchAlter;
 
-import mesquite.assoc.lib.ReconstructAssociation;
-import mesquite.assoc.lib.TaxaAssociation;
-import mesquite.lib.CommandRecord;
 import mesquite.lib.Listened;
-import mesquite.lib.MesquiteDouble;
-import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteString;
-import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
 import mesquite.lib.duties.OneTreeSource;
 import mesquite.lib.duties.TreeAltererMult;
@@ -31,24 +25,36 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.AdjustableTree;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
-import mesquite.lib.tree.TreeUtil;
-import mesquite.soga.lib.AdjustTreeToMatchTree;
 import mesquite.soga.lib.RerootTreeToMatchTree;
 
 /* ======================================================================== */
-public class CoalescenceRerootAlter extends TreeAltererMult {
+public class RerootToMatchAlter extends TreeAltererMult {
 	OneTreeSource oneTreeSourceTask;
-	AdjustTreeToMatchTree adjustorTask;
+	RerootTreeToMatchTree adjustorTask;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		oneTreeSourceTask = (OneTreeSource)hireEmployee(OneTreeSource.class, "Source of containing tree");
 		if (oneTreeSourceTask == null)
 			return sorry(getName() + " couldn't start because a current tree was not found.");
-		adjustorTask = (AdjustTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Criterion for rerooting to match other tree");
+		adjustorTask = (RerootTreeToMatchTree)hireNamedEmployee(RerootTreeToMatchTree.class, "#RerootToMatchTPCSS");
+		
+		//Following is code for the point at which there are other options
+	/*	if (arguments == null)
+			adjustorTask = (RerootTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Criterion for rerooting to match other tree");
+	 	else {
+	 		adjustorTask = (RerootTreeToMatchTree)hireNamedEmployee(RerootTreeToMatchTree.class, arguments);
+ 			if (adjustorTask == null)
+ 				adjustorTask = (RerootTreeToMatchTree)hireEmployee(RerootTreeToMatchTree.class, "Rerooter");
+ 		}
+ 		*/
 		if (adjustorTask == null)
 			return sorry(getName() + " couldn't start because an adjustor task was not found.");
 		return true;
   	 }
+	/*.................................................................................................................*
+	public  Class getHireSubchoice(){
+		return RerootTreeToMatchTree.class;
+	}
 	/*.................................................................................................................*/
  	public void endJob() {
  		super.endJob();
@@ -69,6 +75,8 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 			return false;
 		Taxa taxa = tree.getTaxa();
 		Tree speciesTree = oneTreeSourceTask.getTree(taxa);
+		if (speciesTree == null)
+		return false;
 		adjustorTask.adjustTreeToMatch((MesquiteTree)tree, (MesquiteTree)speciesTree, null, null, resultString);
 		if (tree instanceof Listened && notify) ((Listened)tree).notifyListeners(this, new Notification(MesquiteListener.BRANCHES_REARRANGED));
 		return true;
@@ -79,12 +87,12 @@ public class CoalescenceRerootAlter extends TreeAltererMult {
 	}
 	/*.................................................................................................................*/
     	 public String getName() {
-		return "Root to Match Other Tree";
+		return "Root to Match Other Tree (Taxon Pair Clade Size)";
    	 }
 	/*.................................................................................................................*/
  	/** returns an explanation of what the module does.*/
  	public String getExplanation() {
- 		return "Roots tree to match other tree as well as possible." ;
+ 		return "Roots tree to match other tree as well as possible, usign the simple taxon pair clade size matching." ;
    	 }
  	public String getKeywords(){
  		return "reroots";

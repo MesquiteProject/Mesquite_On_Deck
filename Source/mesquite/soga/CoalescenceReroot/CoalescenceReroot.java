@@ -39,6 +39,11 @@ import mesquite.soga.lib.RerootTreeToMatchTree;
 public class CoalescenceReroot extends RerootTreeToMatchTree {  
 	ReconstructAssociation reconstructTask;
 	TaxaAssociation association = null;
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
+	public boolean loadModule(){
+		return false;
+	}
+	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		CommandRecord cr = MesquiteThread.getCurrentCommandRecord();
