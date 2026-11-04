@@ -29,7 +29,7 @@ public abstract class RerootTreeToMatchTree extends AdjustTreeToMatchTree  {
  		return "Reroot tree to match other tree";
    	 }
    	 public String[] getDefaultModule() {
-   	 	return new String[] {"#PartParsRerootToMatch", "#CoalescenceReroot"};
+   	 	return new String[] {"#RerootToMatchTPCSS", "#CoalescenceReroot"};
    	 }
 
 }

@@ -55,6 +55,7 @@ import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.ArcToolManager.ArcToolManager;
+
 import mesquite.soga.lib.ArcLegend;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcRecord;
@@ -83,6 +84,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 
 	MesquiteCommand ctC = null;
 	MesquiteString scoreTaskName = new MesquiteString();
+	MesquiteMenuItemSpec nextLowerMmis;
 
 	// OPTIONS OF WHAT TO SHOW
 	static int SHOW_CHI2 = 0;
@@ -127,9 +129,16 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		addMenuItem("Introgression Distance Restrictions...", new MesquiteCommand("queryBranchMovesAllowed", this));
 		addMenuItem("Donate or Receive When Chosen Branch Designated...", new MesquiteCommand("querySunMode", this));
 		addMenuItem("Gene Counting Style...", new MesquiteCommand("queryCountStyle", this));
+		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
 		addMenuSeparator();
 		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
-		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
+		nextLowerMmis = addMenuItem("Show Highest Signal", new MesquiteCommand("nextLower", this));
+		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
+		MesquiteMenuItemSpec nextHigherMmis = addMenuItem("Next Higher Signal", new MesquiteCommand("nextHigher", this));
+		nextHigherMmis.setShortcut(KeyEvent.VK_OPEN_BRACKET); // left
+		mmis = addMenuItem("Show All Signals", new MesquiteCommand("showAll", this));
+		mmis.setShortcut(KeyEvent.VK_A); // all
+		mmis.setShortcutNeedsShift(true);
 		addMenuSeparator();
 		/*if (MesquiteTrunk.developmentMode){
 			addMenuSeparator();
@@ -176,7 +185,6 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		if (groupBits.size() == 0){  //if reset was needed, all elements would have been removed
 			//Record Bits for each group in partition
 			//set listener to update as needed
-			Debugg.errln("resetting partition bits in MDGP");
 			Vector groupsFound = new Vector();
 			CharacterPartition cPart = (CharacterPartition)data.getCurrentSpecsSet(CharacterPartition.class);
 			for (int ic = 0; ic<data.getNumChars(); ic++){
@@ -199,7 +207,6 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				Bits gBits = (Bits)groupBits.elementAt(ig);
 				gBits.recordStartAndEnd();
 			}
-			Debugg.errln(" partition bits reset");
 		}
 		return data;
 	}
@@ -484,6 +491,15 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
 			showWebPage(getPath() + "index.html", false);
 		}
+		else if (checker.compare(this.getClass(), "Shows next higher signal", null, commandName, "nextHigher")) {
+			qSExtra.nextHigher();
+		}
+		else if (checker.compare(this.getClass(), "Shows next lower signal", null, commandName, "nextLower")) {
+			qSExtra.nextLower();
+		}
+		else if (checker.compare(this.getClass(), "Show all signals", null, commandName, "showAll")) {
+			qSExtra.showAll();
+		}
 		else if (checker.compare(this.getClass(), "Dump attractions to log", "[]", commandName, "dumpAttractions")) {
 			logln("Attractions of branches:");
 			logln(Integer2DArray.toString(qSExtra.branchPreferenceForMoved));
@@ -654,6 +670,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		//	legend.setVisible(true);
 		sunIn = MesquiteImage.getImage(ownerModule.getPath() + "sunIn.gif", true);
 		sunOut = MesquiteImage.getImage(ownerModule.getPath() + "sunOut.gif", true);
+		
+		signalAnchoredByReceiving = false;
 	}
 
 	void setNumThreads(int n){
@@ -724,6 +742,21 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		s += "\nFor interpretation, see Documentation menu item.";
 
 		return s;
+	}
+	public void resetSelectSubmenu(){
+		if (ordinalShown<0 || myTree == null){
+			module.nextLowerMmis.setName("Show Highest Signal");
+			selectMenuItemsActive = false;
+			module.resetContainingMenuBar();
+			MesquiteTrunk.resetMenuItemEnabling();
+		}
+		else {  //ordinal being shown
+			module.nextLowerMmis.setName("Next Lower Signal");
+			selectMenuItemsActive = true;
+			module.resetContainingMenuBar();
+			MesquiteTrunk.resetMenuItemEnabling();
+
+		}
 	}
 	/* ................................................................................................................. */
 	void resetLegend(){

@@ -49,8 +49,10 @@ import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteColorTable;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteTool;
 import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
 import mesquite.soga.ShowConcordanceFactorsIQTREE.ShowConcordanceFactorsIQTREE;
+import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.IQTConcordanceResult;
 
 /* ======================================================================== */
@@ -130,7 +132,7 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA {
 		speciesTree = tree;
 		taxa = speciesTree.getTaxa();
 		if (suppressed )
-		return;
+			return;
 		results = concordanceRunner.doIQTCA(speciesTree);
 	}
 	/* ................................................................................................................. */
@@ -166,7 +168,7 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA {
 			operator.update();
 		}
 		else if (checker.compare(this.getClass(), "Sets the diameter of the spots", "[diameter in pixels]", commandName, "setSpotDiameter")) {
-		
+
 			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
 			if (!MesquiteInteger.isCombinable(newDiameter))
 				newDiameter = MesquiteInteger.queryInteger(containerOfModule(), "Set spot diameter", "Enter preferred diameter of spots at nodes.  This sets the preferred spot size; if there is not room in the drawing for spots so large, then the actual spot size may be smaller.", preferredSpotSize, 6, 100);
@@ -176,7 +178,7 @@ public class IQTREEConcordanceAnalysis extends TreeWindowAssistantSGA {
 			}
 
 		}
-		
+
 		else if (checker.compare(this.getClass(), "Returns the module that runs the IQ-TREE concordance analysis", null, commandName, "getRunner")) {
 			return concordanceRunner;
 		}
@@ -228,6 +230,54 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 	}
 
 	/*----------------------------------------------------------------*/
+	void drawArcs(Tree tree, int node, Graphics g){
+		if (tree.nodeIsPolytomous(tree.motherOfNode(node)))
+			return;
+		//	Debugg.errln("node " + node + " module.results " + module.results);
+		if (module.results == null ||  node>= module.results.length ||  module.results[node] == null)
+			return;
+		double concordant, left, right;
+		if (module.whatToShow == module.SHOWsCF){
+			concordant = module.results[node].sCF;
+			left = module.results[node].sDF1;
+			right = module.results[node].sDF2;
+		}
+		else if (module.whatToShow == module.SHOWgCF){
+			concordant = module.results[node].gCF;
+			left = module.results[node].gDF1;
+			right = module.results[node].gDF2;
+		}
+		else {
+			left = module.results[node].gDF1_N;
+			right = module.results[node].gDF2_N;
+			concordant = module.results[node].gN - (left + right);
+		}
+		int leftDaughter = tree.firstDaughterOfNode(node);
+		int rightDaughter = tree.nextSisterOfNode(leftDaughter);
+		int cousin = tree.singleSisterOfNode(node);
+		double leftThick = left/(left+right);
+		double rightThick = right/(left+right);
+		if (concordant >0){
+			leftThick = left/(concordant);
+			rightThick = right/(concordant);
+		}
+		Color c = g.getColor();
+		g.setColor(colorLeft);
+		ArcUtils.drawArcNodeToNode( g, treeDisplay,leftDaughter, cousin, 20*leftThick, 0.3F);
+		g.setColor(colorRight);
+		ArcUtils.drawArcNodeToNode( g, treeDisplay,rightDaughter, cousin, 20*rightThick, 0.3F);
+		g.setColor(c);
+		if (right>left){
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorRight, rightThick*1.5, g, true);
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorLeft, leftThick*1.5, g, true);
+		}
+		else {
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorLeft, leftThick*1.5, g, true);
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorRight, rightThick*1.5, g, true);
+
+		}
+
+	}
 
 	ColorDistribution getPie(int node){
 		//	Debugg.errln("node " + node + " module.results " + module.results);
@@ -266,66 +316,7 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 	 *  -- add spot to show how strongly in majority, i.e. how unequal compared to highest of two discordant, as long as p<0.1, e.g.
 	 *  -- colour to show how unequal are two discordant
 	 * 
-	 * *
-	ColorDistribution getColor(Tree tree, int node){
-		if (module.results == null ||  node>= module.results.length ||  module.results[node] == null)
-			return null;
-		if (module.whatToShow == module.SHOWsCF){
-			double sCF = module.results[node].sCF;
-			if (MesquiteDouble.isCombinable(sCF)){
-
-				double scCFF = 1.5*((sCF/100.0)-0.33);
-				Color color = MesquiteColorTable.getBlueScale(scCFF, 0, 1, false, module.contrastPower);
-				return new ColorDistribution(color);  //blue
-
-			}
-
-		}
-		else if (module.whatToShow == module.SHOWgCF){
-
-			double gCF = module.results[node].gCF;
-			if (MesquiteDouble.isCombinable(gCF)){
-				double gcCFF = gCF/100.0;
-				Color color = MesquiteColorTable.getBlueScale(gcCFF, 0, 1, false, module.contrastPower);
-				return new ColorDistribution(color);  //blue
-			}
-
-		}
-		else {
-			long gLeft = module.results[node].gDF1_N; //left
-			long gRight = module.results[node].gDF2_N; //right
-			long gN = module.results[node].gN; //decisive count
-			//System.err.println("@n " + node + " gLeft " + gLeft + " gRight " + gRight + " gTotal " + gN);
-			if (!MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gLeft) || !MesquiteLong.isCombinable(gN)){
-				return colorNeutral;
-			}
-
-			float ch2pDiscordantUnequal = 1.0F;  //highlight these if unequal (suggests introgression)
-			if (gLeft>0 || gRight>0){
-				if (gLeft == gRight)
-					return colorWhite;
-				ch2pDiscordantUnequal = (float)chiSqEqualFreq(new long[]{gLeft, gRight});
-				//System.err.println("@n " + node + " p " + ch2pDiscordantUnequal +  " gLeft " + gLeft + " gRight " + gRight);
-				double whiteCutoff = 0.3;
-				if (ch2pDiscordantUnequal>whiteCutoff)
-					return colorWhite;
-
-				float scaled = (float)(1.0F - Math.pow((whiteCutoff-ch2pDiscordantUnequal)/whiteCutoff, 2));
-				if (gRight>gLeft){  //
-					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " bscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
-					//return new ColorDistribution(new Color(0.86F, 0.86F, 1.0F));  //blue
-					return new ColorDistribution(MesquiteColorTable.getBlueScale(scaled, 0, 1, false, module.contrastPower));  //blue
-				}
-				else {
-					float greenBrightness = 0.9F*(1-scaled) + scaled; 
-					//	System.err.println("@n " + node + " p " + ch2pDiscordantUnequal + " gscaled " + scaled + " gLeft " + gLeft + " gRight " + gRight);
-					//return new ColorDistribution(new Color(scaled, greenBrightness, scaled)); //green
-					return new ColorDistribution(MesquiteColorTable.getGreenScale(scaled, 0, 1, false, module.contrastPower, greenBrightness)); //green
-				}
-			}
-		}
-		return colorNeutral;
-	}
+	 * */
 
 	/*.................................................................................................................*/
 	public void drawOnTree(Tree tree, int node, Graphics g) {
@@ -334,7 +325,8 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 			drawOnTree(tree, d, g);
 		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
 			return;
-
+		if (tree.nodeIsPolytomous(node))
+			return;
 		TreeDrawing drawing = treeDisplay.getTreeDrawing();
 		//support inapplicable
 		/*if (tree.getRoot() == node || tree.nodeIsTerminal(node) || 
@@ -347,27 +339,49 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 		}
 
 		drawing.fillBranchWithColors(tree,  node, getColor(tree, node), g);			
-*/
-		ColorDistribution pie = getPie(node);
-
-		if (pie != null){
-			double x = drawing.x[node];
-			double y = drawing.y[node];
-			double dia = module.preferredSpotSize;
-			if (dia> treeDisplay.getTaxonSpacing()*1.2)
-				dia = treeDisplay.getTaxonSpacing()-1;
-			double edgeComp = drawing.useEdgeWidth()/2.0;
-			GraphicsUtil.drawPie( g, pie, x-dia/2+edgeComp, y-dia/2+edgeComp, dia, true, false);
-			Color c = g.getColor();
-			g.setColor(Color.black);
-			GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+1, x+edgeComp, y-dia/2+1, 0.2);
-			g.setColor(Color.white);
-			float th = 0.8F;
-			GraphicsUtil.drawOval(g, x-dia/2+edgeComp-th, y-dia/2+edgeComp-th, dia+th+th, dia+th+th, th);
-			g.setColor(c);
-			
+		 */
+		if (branchHighlighted == node){
+			drawArcs( tree,  node,  g);
 		}
+		if (branchHighlighted <=0 || branchHighlighted == node){
+			ColorDistribution pie = getPie(node);
 
+			if (pie != null){
+				double x = drawing.x[node];
+				double y = drawing.y[node];
+				double dia = module.preferredSpotSize;
+				if (dia> treeDisplay.getTaxonSpacing()*1.2)
+					dia = treeDisplay.getTaxonSpacing()-1;
+				double edgeComp = drawing.useEdgeWidth()/2.0;
+				double startAngle = 90;
+				if (treeDisplay.isUp())
+					startAngle = 90;
+				else if (treeDisplay.isDown())
+					startAngle = 270;
+				else if (treeDisplay.isRight())
+					startAngle = 0;
+				else if (treeDisplay.isLeft())
+					startAngle = 180;
+
+				GraphicsUtil.drawPie( g, pie, x-dia/2+edgeComp, y-dia/2+edgeComp, dia, startAngle, true, false);
+				Color c = g.getColor();
+				g.setColor(Color.black);
+				double lineThickness = 0.3; 
+				if (treeDisplay.isUp()) 
+					GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y-dia/2+1+edgeComp, x+edgeComp, y+edgeComp-1, lineThickness);
+				else if (treeDisplay.isDown())
+					GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+dia/2-1+edgeComp, x+edgeComp, y+edgeComp+1, lineThickness);
+				else if (treeDisplay.isRight()) 
+					GraphicsUtil.drawLine((Graphics2D)g, x+dia/2-1+edgeComp, y+edgeComp, x+edgeComp+1, y+edgeComp, lineThickness);
+				else if (treeDisplay.isLeft())
+					GraphicsUtil.drawLine((Graphics2D)g, x-dia/2+1+edgeComp, y+edgeComp, x+edgeComp, y+edgeComp, lineThickness);
+				g.setColor(Color.white);
+				float cTh = 0.8F;
+				GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh);
+				g.setColor(c);
+
+			}
+		}
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
@@ -413,4 +427,26 @@ class ConcordanceExtra extends TreeDisplayExtra   {
 		Debugg.errln("setTree operator");
 		module.doCalcs(tree);
 	}
+
+	int branchHighlighted = 0;
+	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		if (branchHighlighted != N){
+			branchHighlighted = N;
+			treeDisplay.repaint();
+		}
+	}
+	public void cursorExitBranch(Tree tree, int N, Graphics g) {
+		if (branchHighlighted >0){
+			branchHighlighted = 0;
+			treeDisplay.repaint();
+		}
+	}
+	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		if (branchHighlighted >0){
+			branchHighlighted = 0;
+			treeDisplay.repaint();
+		}
+	}
+
 }

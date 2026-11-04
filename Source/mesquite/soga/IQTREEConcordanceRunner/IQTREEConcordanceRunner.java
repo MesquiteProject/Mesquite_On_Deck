@@ -173,7 +173,6 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		//write gene trees to file
 		String geneTreeFileName = unique+"genes.tre";
 		MesquiteFile.putFileContents(rootDir + geneTreeFileName, outputBuffer,false);
-		showSupportDirectory();
 		//write species tree to file
 		outputBuffer.setLength(0);
 		String speciesTreeFileName = unique+"species.tre";
@@ -250,12 +249,12 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 			}
 			else {
 				alert("Something went wrong with running IQ-TREE");
-				MesquiteFile.showDirectory(rootDir);
+				showSupportDirectory();
 			}
 		}
 		else {
 		alert("Something went wrong with running IQ-TREE");
-		MesquiteFile.showDirectory(rootDir);
+		showSupportDirectory();
 		}
 		if (dataIsCloned)
 			useData.dispose();

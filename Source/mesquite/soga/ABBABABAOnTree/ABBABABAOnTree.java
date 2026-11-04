@@ -50,9 +50,11 @@ import mesquite.lib.ui.StringInABox;
 import mesquite.lib.ui.TextRotator;
 import mesquite.soga.lib.ABBABABACalculator;
 import mesquite.soga.lib.ArcUtils;
+import mesquite.soga.lib.MatrixAndBitsVector;
+import mesquite.soga.lib.PartitionAsBitsHolder;
 
 /*======================================================================== */
-public class ABBABABAOnTree extends TreeWindowAssistantISGA {
+public class ABBABABAOnTree extends TreeWindowAssistantISGA implements PartitionAsBitsHolder {
 
 	ABBABABACalculator calculatorTask;
 	Vector traces;
@@ -96,6 +98,12 @@ public class ABBABABAOnTree extends TreeWindowAssistantISGA {
 			iQuit();
 	}
 
+	/* ................................................................................................................. */
+	//For partitioned based ones, shared for parallelization
+	MatrixAndBitsVector mABV = new MatrixAndBitsVector(null, new Vector());
+ 	public MatrixAndBitsVector getPartitionAsBitsVector(){
+ 		return mABV;
+ 	}
 
 	public MesquiteInteger[] getABBA_BABA_BBAA(Taxa taxa, int focalA, int focalB, int focalC, int focalD, MesquiteString resultMessage){
 		return calculatorTask.getABBA_BABA_BBAA( taxa,  focalA,  focalB,  focalC,  focalD,  resultMessage);

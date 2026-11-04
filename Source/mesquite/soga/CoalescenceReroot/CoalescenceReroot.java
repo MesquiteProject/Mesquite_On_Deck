@@ -41,7 +41,7 @@ public class CoalescenceReroot extends RerootTreeToMatchTree {
 	TaxaAssociation association = null;
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	public boolean loadModule(){
-		return false;
+		return true;
 	}
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
@@ -64,7 +64,7 @@ public class CoalescenceReroot extends RerootTreeToMatchTree {
 	
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Root to Minimize Deep Coalescences";
+		return "Root to Minimize Deep Coalescences (Same Taxa)";
 	}
 
 	/*.................................................................................................................*/

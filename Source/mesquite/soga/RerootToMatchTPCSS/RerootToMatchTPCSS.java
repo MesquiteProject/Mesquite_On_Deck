@@ -33,7 +33,7 @@ public class RerootToMatchTPCSS extends RerootTreeToMatchTree {
 	
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Fast Reroot to Match (Taxon Pair Clade Sizes)";
+		return "Reroot to Match Pair Depths (Taxon Pair Clade Sizes)";
 	}
 
 	/*.................................................................................................................*/

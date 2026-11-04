@@ -385,6 +385,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		parametersChanged();
 	}
 	 */
+	 
+	 
 
 	Bits[] flaggedTerminals;
 	TreeVector treesUsed;
@@ -424,7 +426,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		}
 
 		if (!programViabilityChecked)
-			if (!TreeShrinkUtil.checkViabilityOfTreeShrink(this, null)) {
+			if (!checkViabilityOfTreeShrink(null)) {
 				MesquiteMessage.discreetNotifyUser("TreeShrink can not be run.");
 				return flags;
 			} 

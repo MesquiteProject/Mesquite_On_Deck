@@ -24,7 +24,7 @@ import mesquite.lib.ui.ProgressIndicator;
 public class TreeShrinkUtil {
 
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	static Bits[] processTreeShrinkOutputFile(String output, Taxa taxa, Bits[] flaggedTerminals) {
 		if (flaggedTerminals==null)
 			return null;
@@ -50,7 +50,7 @@ public class TreeShrinkUtil {
 		return flaggedTerminals;
 	}
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	static String getPHYLIPTreeFileToExport(TreeVector treeVector) { 
 		Tree tree;
 		StringBuffer outputBuffer = new StringBuffer();
@@ -64,7 +64,7 @@ public class TreeShrinkUtil {
 		return outputBuffer.toString();
 	}
 	final static String treeFileName="trees.phy";
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	public static String runTreeShrink(MesquiteModule ownerModule,TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling, MesquiteBoolean userAborted) {
 
 		String directoryPath = ownerModule.createSupportDirectory();
@@ -96,12 +96,7 @@ public class TreeShrinkUtil {
 		shellScript.append(ShellScriptUtil.getChangeDirectoryCommand(MesquiteTrunk.isWindows(), directoryPath));
 		//			shellScript.append("echo \"hello world\" > hello.txt "+StringUtil.lineEnding());
 
-		/* Report from Wayne: (1) treeShrinkPath confusion. 
-		 * (2) when I changed the below to just run_treeshrink.py, it couldnt' seem to find the output files
-		 * (3) suggestion: before harvesting the results, check if the expected output exists and tell user if not (currently pumps stack trace of exception
-		 * 
-		 */
-		//shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
+			//shellScript.append(ShellScriptUtil.protectForShellScript(treeShrinkPath) + " "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
 		shellScript.append("run_treeshrink.py "+treeShrinkOptions+" > treeShrinkLog.txt"+StringUtil.lineEnding());
 		shellScript.append(ShellScriptUtil.getRemoveCommand(MesquiteTrunk.isWindows(), runningFilePath));
 
@@ -134,7 +129,7 @@ public class TreeShrinkUtil {
 	}
 
 
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
 	static Bits[] storeFlaggedTerminals (String output, int numTrees, Taxa taxa, int numTaxa) {
 		if (output==null || output.length()<=1)
 			return null;
@@ -148,7 +143,7 @@ public class TreeShrinkUtil {
 	}
 
 	/*.................................................................................................................*/
-	/** Called to operate on the data in all cells.  Returns true if data altered*/
+	/** Called to operate on the data in all cells.  Returns true if data altered*
 	public static Bits[] getSequencesToRemoveFromTreeShrinkRun(MesquiteModule ownerModule, TreeVector trees, String treeShrinkPath, double alpha, int kValue, String kScaling, MesquiteBoolean userAborted){
 		if (trees == null)
 			return null;

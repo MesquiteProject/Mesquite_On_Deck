@@ -42,6 +42,8 @@ public class ABBABABAByNumPartsSNPs extends ABBABABACalculator {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
 		pABHolder = (PartitionAsBitsHolder)findEmployerWithDuty(PartitionAsBitsHolder.class);
+		if (pABHolder == null)
+			return sorry("Sorry, this calculator won't work in this context.");
 		return true;
 	}
 	/* ................................................................................................................. */

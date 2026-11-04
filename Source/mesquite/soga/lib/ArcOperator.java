@@ -331,14 +331,14 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 
 	}
-
+	protected boolean signalAnchoredByReceiving = true;
 	/* .------------------------------------------------ */
 	private void harvestSignals(Tree tree, int node) { // returns bits of focal taxa in clade
 		Vector alarms = (Vector)signalArcs.getValue(node); 
 		if (alarms != null) {
 			for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 				ArcRecord qRecord = (ArcRecord)alarms.elementAt(k);
-				if (qRecord.receivingNode == node){
+				if ((signalAnchoredByReceiving && qRecord.receivingNode == node) || (!signalAnchoredByReceiving && qRecord.donatingNode == node)){
 					insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
 				}
 			}

@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.soga.ShowOtherTreeInTreeWindow;
+package mesquite.soga.Tanglegram;
 
 import java.awt.*;
 
@@ -48,7 +48,7 @@ import mesquite.trees.ShadeNumbersOnTree.ShadeNumbersOnTree;
 import mesquite.trees.lib.TaxonPolygon;
 
 /* ======================================================================== */
-public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantA  {
+public class Tanglegram extends TreeDisplayAssistantA  {
 	DrawTreeCoordinator treeDrawCoordTask;
 	TreeSource extraTreeSource;
 	ShowOtherTreeExtra extra;
@@ -60,7 +60,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantA  {
 	MesquiteString rotatorTaskName = new MesquiteString();
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
-		makeMenu("Compare_Tree");
+		makeMenu("Tanglegram");
 		treeDrawCoordTask= (DrawTreeCoordinator)hireEmployee(DrawTreeCoordinator.class, null);
 		treeDrawCoordTask.setUseMenubar(false);
 		extraTreeSource= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
@@ -78,7 +78,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantA  {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Rotator to Align Trees", ctC, RotateTreeToMatchTree.class);
 			mss.setSelected(rotatorTaskName);
 		}
-				addMenuItem("Close Compare Tree", new MesquiteCommand("close", this));
+				addMenuItem("Close Tanglegram", new MesquiteCommand("close", this));
 				addMenuSeparator();
 		return true;
 	}
@@ -252,7 +252,7 @@ public class ShowOtherTreeInTreeWindow extends TreeDisplayAssistantA  {
 /* ===================================================================================================== */
 /* ===================================================================================================== */
 class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
-	ShowOtherTreeInTreeWindow ownerModule;
+	Tanglegram ownerModule;
 	TreeDisplay mainTreeDisplay, extraTreeDisplay;
 	TreeDrawing mainTreeDrawing;
 	boolean naiveFieldWidth = true;
@@ -269,7 +269,7 @@ class ShowOtherTreeExtra extends TreeDisplayExtra implements Commandable  {
 	ExtraExtraColor colorTDE = null;
 	public TScroll extraTreeScroll = null;
 	Image rotateImage;
-	public ShowOtherTreeExtra(ShowOtherTreeInTreeWindow ownerModule, TreeDisplay treeDisplay) {
+	public ShowOtherTreeExtra(Tanglegram ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
 		this.mainTreeDisplay = treeDisplay;
@@ -678,10 +678,10 @@ class TScroll extends MiniScroll {
 
 /* ===================================================================================================== */
 class OffPanel extends MousePanel {
-	ShowOtherTreeInTreeWindow ownerModule;
+	Tanglegram ownerModule;
 	TreeDisplay treeDisplay;
 	Image offImage;
-	public OffPanel(ShowOtherTreeInTreeWindow ownerModule, TreeDisplay treeDisplay){
+	public OffPanel(Tanglegram ownerModule, TreeDisplay treeDisplay){
 		this.ownerModule = ownerModule;
 		this.treeDisplay = treeDisplay;
 		offImage = MesquiteImage.getImage(MesquiteModule.getRootImageDirectoryPath() + "goaway.gif");  
@@ -706,8 +706,8 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 	OffPanel offPanel;
 	MiniScroll scroll;
 	Rectangle offRect = new Rectangle(0,0,16, 16);
-	ShowOtherTreeInTreeWindow ownerModule;
-	public ExtraExtra(ShowOtherTreeInTreeWindow ownerModule, TreeDisplay treeDisplay, TreeDisplay mainTreeDisplay, MiniScroll scroll) {
+	Tanglegram ownerModule;
+	public ExtraExtra(Tanglegram ownerModule, TreeDisplay treeDisplay, TreeDisplay mainTreeDisplay, MiniScroll scroll) {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
 		extraTreeDisplay = treeDisplay;
@@ -816,12 +816,12 @@ class ExtraExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra  {
 }
 
 class ExtraExtraColor extends TreeDisplayExtra {
-	ShowOtherTreeInTreeWindow ownerModule;
+	Tanglegram ownerModule;
 	Tree extraTree;
 	TreeDecorator decorator;
 	ShowOtherTreeExtra mainTDE;
 
-	public ExtraExtraColor(ShowOtherTreeInTreeWindow ownerModule, TreeDisplay treeDisplay, TreeDecorator decorator, ShowOtherTreeExtra mainTDE) {
+	public ExtraExtraColor(Tanglegram ownerModule, TreeDisplay treeDisplay, TreeDecorator decorator, ShowOtherTreeExtra mainTDE) {
 		super(ownerModule, treeDisplay);
 		this.ownerModule = ownerModule;
 		extraTree = treeDisplay.getTree();
