@@ -9,11 +9,11 @@
 <h2>TGZap version 0.91</h2>
 <p>When transcriptomes and whole genomic (or UCE) sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon aligned against a ragged flank region in the genomic sequences. </p>
 
-<p>TGZap (Transcriptome-Genome Zap) is a method within Mesquite designed to identify such subsequences that are not homologous between transcriptomes and UCE or WGS data, e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. </p>
+<p>TGZap (Transcriptome-Genome Zap) is a method in Mesquite designed to identify such subsequences that are not homologous between transcriptomes and UCE or WGS data, e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. It does not use evolutionary modelling to detect non-homology, but rather simple patterns in nucleotide frequencies in sites.</p>
 
 
-<h3>Definitions and Calculations</h3>TGZap identifies blocks of contiguous sites that have a high level of discordance between trqnscriptomes and genomes. The block discordance is calculated, and if it is above the Block Discordance Threshold, the block's matrix cells within either the genomes or transcriptomes are marked (and trimmed if that is the request).
-<p>A block's discordance is defined as the per-site average of the individual discordances of the sites.
+<h3>Definitions and Calculations</h3>TGZap identifies blocks of contiguous sites that have a high level of discordance between transcriptomes and genomes. The block discordance is calculated, and if it is above the Block Discordance Threshold, the block's matrix cells within either the genomes or transcriptomes are marked (and trimmed if that is the request).
+<p>The <strong>discordance of a block of sites</strong> is defined as the per-site average of the individual discordances of the sites.
 <p>The <strong>discordance at a site</strong> is defined as follows:
 <ul>
 <li>The discordance at a site is the frequency difference if gaps are not considered. If gaps are considered, it is the frequency difference or the weighted gap difference, whichever is greater.</li>

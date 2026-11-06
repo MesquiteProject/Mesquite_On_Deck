@@ -1,0 +1,669 @@
+/* Mesquite source code.  Copyright 1997 and onward, W. Maddison and D. Maddison. 
+
+
+Disclaimer:  The Mesquite source code is lengthy and we are few.  There are no doubt inefficiencies and goofs in this code. 
+The commenting leaves much to be desired. Please approach this source code with the spirit of helping out.
+Perhaps with your help we can be more than a few, and make Mesquite better.
+
+Mesquite is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
+Mesquite's web site is http://mesquiteproject.org
+
+This source code and its compiled class files are free and modifiable under the terms of 
+GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
+ */
+package mesquite.soga.ConcordanceAnalysis;
+/*~~  */
+
+
+import java.awt.Checkbox;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Label;
+
+import org.apache.commons.math3.stat.inference.ChiSquareTest;
+
+import mesquite.lib.CommandChecker;
+import mesquite.lib.Commandable;
+import mesquite.lib.Debugg;
+import mesquite.lib.IntegerArray;
+import mesquite.lib.IntegerField;
+import mesquite.lib.MesquiteBoolean;
+import mesquite.lib.MesquiteCommand;
+import mesquite.lib.MesquiteDouble;
+import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteString;
+import mesquite.lib.MesquiteThread;
+import mesquite.lib.ParseUtil;
+import mesquite.lib.Snapshot;
+import mesquite.lib.StringArray;
+import mesquite.lib.duties.TreeSource;
+import mesquite.lib.duties.TreeWindowAssistantSGA;
+import mesquite.lib.taxa.Taxa;
+import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.Tree;
+import mesquite.lib.tree.TreeDisplay;
+import mesquite.lib.tree.TreeDisplayBkgdExtra;
+import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDrawing;
+import mesquite.lib.tree.TreeTool;
+import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.DoubleField;
+import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.GraphicsUtil;
+import mesquite.lib.ui.MesquitePopup;
+import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.lib.ui.MesquiteTool;
+import mesquite.lib.ui.MesquiteWindow;
+import mesquite.lib.ui.RadioButtons;
+import mesquite.soga.ASTRAL3ConcordanceRunner.ASTRAL3ConcordanceRunner;
+import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
+import mesquite.soga.lib.ASTRAL3ConcordanceResult;
+import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.ArcUtils;
+import mesquite.soga.lib.IQTConcordanceResult;
+
+/* ======================================================================== */
+public class ConcordanceAnalysis extends TreeWindowAssistantSGA {  
+	IQTREEConcordanceRunner iqtRunner;
+	ASTRAL3ConcordanceRunner a3Runner;
+	TreeSource treeSourceTask;
+	// OPTIONS OF WHAT TO SHOW
+	int[] pieSizes = new int[]{84, 50, 100};  //GENES, SITES, ASTRAL sizes
+	static final int GENES = 0;
+	static final int SITES = 1;
+	static final int QUARTET = 2;
+	String[] statNames = new String[]{"genes", "sites", "quartets"};
+	int preferredSpotSize = 100;
+
+	/*.................................................................................................................*/
+	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		loadPreferences();
+
+		if (iqtRunner == null)
+			iqtRunner = (IQTREEConcordanceRunner)hireNamedEmployee(IQTREEConcordanceRunner.class, "#IQTREEConcordanceRunner");
+		if (a3Runner == null)
+			a3Runner = (ASTRAL3ConcordanceRunner)hireNamedEmployee(ASTRAL3ConcordanceRunner.class, "#ASTRAL3ConcordanceRunner");
+
+		if (iqtRunner == null || a3Runner == null) {
+			return sorry(getName() + " couldn't start.");
+		}
+		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
+		if (treeSourceTask == null)
+			return false;
+		makeMenu("Concordance_Analysis");
+		addMenuItem( "Calculate", makeCommand("calculate",  this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+
+		addMenuItem( "-", null);
+		addMenuItem( "Close Concordance Analysis", makeCommand("close", this));
+		addMenuItem( "-", null);
+		addMenuItem( "Display Options...", makeCommand("displayOptions",  this));
+		suppressed = MesquiteThread.isScripting();
+		return true;
+	}
+
+	/*.................................................................................................................*/
+	public String getName() {
+		return "Concordance Analysis";
+	}
+	public String getNameForMenuItem() {
+		return "Concordance Analysis...";
+	}
+	/*.................................................................................................................*/
+	public String getExplanation() {
+		return "Does a concordance analysis using IQ-TREE and ASTRAL-III and displays the results";
+	}
+	/* ................................................................................................................. */
+	public void endJob() {
+		if (operator != null) operator.turnOff();
+		super.endJob();
+	}
+
+	ConcordanceExtra operator;
+	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
+		operator = new ConcordanceExtra(this, treeDisplay);
+		return operator;
+	}
+
+	public boolean queryDisplayOptions(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Concordance Analysis — Display Options",buttonPressed); 
+
+		dialog.addLargeOrSmallTextLabel("Set here relative sizes of pies for IQ-TREE gene, IQ-TREE  site, and ASTRAL quartet factors. Can use percentages, e.g. 100 largest. Largest pie will be drawn on bottom, smallest on top. Zero to hide.");
+		IntegerField sitesIF = dialog.addIntegerField("Sites [IQ-TREE]", pieSizes[SITES], 4, 0, 100);
+		IntegerField genesIF = dialog.addIntegerField("Genes [IQ-TREE]", pieSizes[GENES], 4, 0, 100);
+		IntegerField astralIF = dialog.addIntegerField("Quartets [ASTRAL]", pieSizes[QUARTET], 4, 0, 100);
+		dialog.addHorizontalLine(1);
+
+		IntegerField spotIF = dialog.addIntegerField("Preferred outer pie size (pixels)", preferredSpotSize, 4, 10, 512);
+
+
+		dialog.addBlankLine();
+		dialog.completeAndShowDialog(true);
+		if (buttonPressed.getValue()==0)  {
+			pieSizes[SITES]=sitesIF.getValue();
+			pieSizes[GENES]=genesIF.getValue();
+			pieSizes[QUARTET]=astralIF.getValue();
+			preferredSpotSize = spotIF.getValue();
+		}
+		dialog.dispose();
+		return (buttonPressed.getValue()==0);
+	}
+
+
+	/*.................................................................................................................*/
+	Taxa taxa = null;
+	Tree speciesTree = null;
+	boolean singleMatrix = false;
+	IQTConcordanceResult[] iqtResults;
+	ASTRAL3ConcordanceResult[] a3Results;
+	public void setTree(Tree tree) {
+	}
+
+	void doCalcs(Tree tree){
+		speciesTree = tree;
+		taxa = speciesTree.getTaxa();
+		if (suppressed )
+			return;
+		iqtResults = iqtRunner.doIQTCA(speciesTree, treeSourceTask);
+		a3Results = a3Runner.doASTRAL3(speciesTree, treeSourceTask);
+	}
+	/* ................................................................................................................. */
+	public Snapshot getSnapshot(MesquiteFile file) {
+		Snapshot temp = new Snapshot();
+		temp.addLine("getTreeSource", treeSourceTask);
+		temp.addLine("getIQTRunner", iqtRunner);
+		temp.addLine("getA3Runner", a3Runner);
+		temp.addLine("setSpotDiameter " + preferredSpotSize); 
+		temp.addLine("setSITESDiam " + pieSizes[SITES]); 
+		temp.addLine("setGENESDiam " + pieSizes[GENES]); 
+		temp.addLine("setQUARTETDiam " + pieSizes[QUARTET]); 
+		temp.addLine("desuppress"); 
+		/*if (operator != null){
+			temp.addLine("getOperator");
+			temp.addLine("tell It");
+			Snapshot opSnap = operator.getSnapshot(file);
+			temp.incorporate(opSnap, true);
+			temp.addLine("endTell");
+		}*/
+		return temp;
+	}
+	boolean suppressed = true;
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getPath() + "index.html", false);
+		}
+		else if (checker.compare(this.getClass(), "Closes", null, commandName, "close")) {
+			iQuit();
+		}
+		else if (checker.compare(this.getClass(), "Desuppresses", null, commandName, "desuppress")) {
+			suppressed = false;
+		}
+		else if (checker.compare(this.getClass(), "Calculate", null, commandName, "calculate")) {
+			suppressed = false;
+			doCalcs(speciesTree);
+			operator.update();
+		}
+		else if (checker.compare(this.getClass(), "Sets the diameter of the spots", "[diameter in pixels]", commandName, "setSpotDiameter")) {
+			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
+			if (MesquiteInteger.isCombinable(newDiameter) && newDiameter!=preferredSpotSize) {
+				preferredSpotSize = newDiameter;
+				operator.update();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets the relative diameter of the pies for SITES", "[integer]", commandName, "setSITESDiam")) {
+			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
+			if (MesquiteInteger.isCombinable(newDiameter) && newDiameter!=preferredSpotSize) {
+				pieSizes[SITES] = newDiameter;
+				operator.update();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets the relative diameter of the pies for GENES", "[integer]", commandName, "setGENESDiam")) {
+			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
+			if (MesquiteInteger.isCombinable(newDiameter) && newDiameter!=preferredSpotSize) {
+				pieSizes[GENES] = newDiameter;
+				operator.update();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets the relative diameter of the pies for QUARTET", "[integer]", commandName, "setQUARTETDiam")) {
+			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
+			if (MesquiteInteger.isCombinable(newDiameter) && newDiameter!=preferredSpotSize) {
+				pieSizes[QUARTET] = newDiameter;
+				operator.update();
+			}
+		}
+
+		else if (checker.compare(this.getClass(), "Returns the module that runs the IQ-TREE concordance analysis", null, commandName, "getIQTRunner")) {
+			return iqtRunner;
+		}
+		else if (checker.compare(this.getClass(), "Returns the module that runs the ASTRAL-III concordance analysis", null, commandName, "getA3Runner")) {
+			return a3Runner;
+		}
+		else if (checker.compare(this.getClass(), "Gets the tree source task", null, commandName, "getTreeSource")) {
+			return treeSourceTask;
+		}
+		else if (checker.compare(this.getClass(), "Show display options dialog", "[]", commandName, "displayOptions")) {
+			if (queryDisplayOptions()){
+				operator.update();
+			}
+
+		}
+
+		else
+			return super.doCommand(commandName, arguments, checker);
+		return null;
+	}
+	/* ................................................................................................................. */
+
+
+
+}
+
+
+/* ======================================================================== */
+class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
+	ConcordanceAnalysis module;
+	Color colorConcordant = Color.black;
+	Color colorLeft = new Color(0.7F, 1.0F, 0.0F);
+	Color colorRight = new Color(0.1F, 0.8F, 1.0F);
+	TreeTool concordanceTool;
+	MesquiteTree myTree;
+	ArcLegend legend;
+	public ConcordanceExtra (ConcordanceAnalysis ownerModule, TreeDisplay treeDisplay) {
+		super(ownerModule, treeDisplay);
+		module = ownerModule;
+		concordanceTool = new TreeTool(this, "Concordance Analysis: Focus on Node", ownerModule.getPath(), "concordance.gif", 1,1,"Focus on node in concordance analysis", "This tool sets the focal node of a visualization of a concordance analysis.");
+		concordanceTool.setTouchedCommand(new MesquiteCommand("toggleNode",  this));
+		concordanceTool.setTouchedFieldCommand(new MesquiteCommand("offNode",  this));
+		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).addTool(concordanceTool);
+			if (!MesquiteThread.isScripting())
+				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(concordanceTool);
+
+		}
+		legend = new ArcLegend(treeDisplay);
+		legend.setSize(450, 400);
+		legend.setLocation(50, 50);
+		addPanelPlease(legend);
+		legend.setIntroText("Concordance Analysis");
+		legend.setDetail("");
+		legend.setVisible(true);	
+		update();
+	}
+
+	MesquiteInteger pos = new MesquiteInteger();
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Focus for concordance analysis", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleNode")) {
+			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(nodeFound))
+				return null;
+			if (treeDisplay.getTree().nodeIsTerminal(nodeFound))
+				return null;
+			usingTempFocusNode = false;
+			if (nodeFound == branchHighlighted){ // truning off
+				if (usingTempFocusNode)
+					usingTempFocusNode = false;
+				branchHighlighted = 0;
+			}
+			else {
+				branchHighlighted =nodeFound;
+				usingTempFocusNode = false;
+			}
+			treeDisplay.repaint();
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Focus for concordance analysis", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "offNode")) {
+			branchHighlighted =0;
+			usingTempFocusNode = false;
+			treeDisplay.repaint();
+		}
+		return null;
+	}
+
+	public void update(){
+		String s = "Concordance Analysis";
+		resetPieSequence();
+		if (module.pieSizes[pieSequence[0]]> 0){
+			if (module.pieSizes[pieSequence[1]]==0){
+				s += "\nShowing: " +  module.statNames[pieSequence[0]];
+			}
+			else {
+				s += "\nOuter: " + module.statNames[pieSequence[0]];
+				if (module.pieSizes[pieSequence[2]]==0)
+					s += "\nInner: " + module.statNames[pieSequence[1]];
+				else {
+					s += "\nMiddle " + module.statNames[pieSequence[1]];
+					s += "\nInner: " + module.statNames[pieSequence[2]];
+				}
+			}
+		}
+		legend.setIntroText(s);
+
+		treeDisplay.repaint();
+	}
+
+
+	/*----------------------------------------------------------------*/
+	void drawArcs(Tree tree, int node, Graphics g){
+		if (tree.nodeIsPolytomous(tree.motherOfNode(node)))
+			return;
+		if (module.iqtResults == null ||  node>= module.iqtResults.length ||  module.iqtResults[node] == null)
+			return;
+		double concordant = module.iqtResults[node].sCF;
+		double left = module.iqtResults[node].sDF1;
+		double right = module.iqtResults[node].sDF2;
+		if (!MesquiteDouble.isCombinable(concordant) || !MesquiteDouble.isCombinable(left) || !MesquiteDouble.isCombinable(right))
+			return;
+
+
+		int leftDaughter = tree.firstDaughterOfNode(node);
+		int rightDaughter = tree.nextSisterOfNode(leftDaughter);
+		int cousin = tree.singleSisterOfNode(node);
+		double leftThick = left/(left+right);
+		double rightThick = right/(left+right);
+		if (concordant >0){
+			leftThick = left/(concordant);
+			rightThick = right/(concordant);
+		}
+		Color c = g.getColor();
+		g.setColor(colorLeft);
+		ArcUtils.drawArcNodeToNode( g, treeDisplay,leftDaughter, cousin, 20*leftThick, 0.3F);
+		g.setColor(colorRight);
+		ArcUtils.drawArcNodeToNode( g, treeDisplay,rightDaughter, cousin, 20*rightThick, 0.3F);
+		g.setColor(c);
+		if (right>left){
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorRight, rightThick*1.5, g, true);
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorLeft, leftThick*1.5, g, true);
+		}
+		else {
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorLeft, leftThick*1.5, g, true);
+			ArcUtils.triangleAtNode(treeDisplay, cousin, colorRight, rightThick*1.5, g, true);
+
+		}
+	}
+
+	ColorDistribution getPie(int node, int whatToShow, MesquiteInteger pieCount){
+		//	Debugg.errln("node " + node + " module.results " + module.results);
+		double concordant = 0;
+		double  left = 0;
+		double right = 0;
+		double nothing = 0;
+		if (whatToShow == module.SITES){
+			if (module.iqtResults == null ||  node>= module.iqtResults.length ||  module.iqtResults[node] == null)
+				return null;
+			concordant = module.iqtResults[node].sCF;
+			left = module.iqtResults[node].sDF1;
+			right = module.iqtResults[node].sDF2;
+			nothing =0;
+		}
+		else if (whatToShow == module.GENES){
+			if (module.iqtResults == null ||  node>= module.iqtResults.length ||  module.iqtResults[node] == null)
+				return null;
+			concordant = module.iqtResults[node].gCF;
+			left = module.iqtResults[node].gDF1;
+			right = module.iqtResults[node].gDF2;
+			nothing = 100 - (concordant+left+right);
+		}
+		else if (whatToShow == module.QUARTET){
+			if (module.a3Results == null ||  node>= module.a3Results.length ||  module.a3Results[node] == null)
+				return null;
+			concordant = module.a3Results[node].q1;
+			left = module.a3Results[node].q3;
+			right = module.a3Results[node].q2;
+			nothing = 1.0 - (concordant+left+right);
+		}
+		ColorDistribution pie = new ColorDistribution();
+		if (!(MesquiteDouble.isCombinable(left) || MesquiteDouble.isCombinable(right) || MesquiteDouble.isCombinable(concordant))){
+			pie.setColor(0, ColorDistribution.veryLightGray);
+			pie.setWeight(0, 1);
+		}
+		else if (nothing>0){
+			pie.setColor(0, Color.white);
+			pie.setWeight(0, nothing/2);
+			pie.setColor(1, colorLeft);
+			pie.setWeight(1, left);
+			pie.setColor(2, Color.black);
+			pie.setWeight(2, concordant);
+			pie.setColor(3, colorRight);
+			pie.setWeight(3, right);
+			pie.setColor(4, Color.white);
+			pie.setWeight(4, nothing/2);
+			pieCount.increment();
+		}
+		else  {
+			pie.setColor(0, colorLeft);
+			pie.setWeight(0, left);
+			pie.setColor(1, Color.black);
+			pie.setWeight(1, concordant);
+			pie.setColor(2, colorRight);
+			pie.setWeight(2, right);
+			pieCount.increment();
+		}
+		return pie;
+	}
+	/*----------------------------------------------------------------*/
+
+	/* Possible highlights
+	 * If concordant is in minority, colour by how bad it is, i.e. how unequal compared to highest of two discordant
+	 * If concordant is in majority
+	 *  -- add spot to show how strongly in majority, i.e. how unequal compared to highest of two discordant, as long as p<0.1, e.g.
+	 *  -- colour to show how unequal are two discordant
+	 * 
+	 * */
+
+	void drawPie(Graphics g, int node, ColorDistribution pie, int whichPie, int layer, double x, double y, double dia, double startAngle, double edgeComp){
+		int total = IntegerArray.maximum(module.pieSizes);
+		if (total<=0)
+			return;
+		if (module.pieSizes[whichPie] == 0)
+			return;
+		if (pie == null)
+			return;
+		dia = dia*module.pieSizes[whichPie]/total;
+		GraphicsUtil.drawPie( g, pie, x-dia/2+edgeComp, y-dia/2+edgeComp, dia, startAngle, true, false);
+		Color c = g.getColor();
+		g.setColor(Color.black);
+		if (whichPie == module.SITES){ //no white
+			double narTH = 0.3; 
+
+			if (treeDisplay.isUp()) 
+				GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y-dia/2+1+edgeComp, x+edgeComp, y+edgeComp-1, narTH);
+			else if (treeDisplay.isDown())
+				GraphicsUtil.drawLine((Graphics2D)g, x+edgeComp, y+dia/2-1+edgeComp, x+edgeComp, y+edgeComp+1, narTH);
+			else if (treeDisplay.isRight()) 
+				GraphicsUtil.drawLine((Graphics2D)g, x+dia/2-1+edgeComp, y+edgeComp, x+edgeComp+1, y+edgeComp, narTH);
+			else if (treeDisplay.isLeft())
+				GraphicsUtil.drawLine((Graphics2D)g, x-dia/2+1+edgeComp, y+edgeComp, x+edgeComp, y+edgeComp, narTH);
+		}
+		g.setColor(Color.white);
+		float cTh = 1.4F;
+		if (layer == 0){ //needs overall halo
+			if (branchHighlighted == node && !usingTempFocusNode)
+				cTh = 2.4F;
+			GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh*2F);
+		}
+		else { //needs separating halo
+			cTh = 0.8F;
+			GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh*2F);
+		}
+		g.setColor(Color.black);
+		//drawing black circle
+		cTh = 0.3F;
+		GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh*2F);
+		g.setColor(c);
+	}
+	/*.................................................................................................................*/
+	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
+		if (module.iqtResults ==null || module.a3Results == null)
+			return;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			drawOnTreeRec(tree, d, g);
+		if (tree.withinCollapsedClade(node) && !tree.isLeftmostTerminalOfCollapsedClade(node))
+			return;
+		if (tree.nodeIsPolytomous(node) || tree.nodeIsTerminal(node))
+			return;
+		TreeDrawing drawing = treeDisplay.getTreeDrawing();
+
+		if (branchHighlighted == node){
+			drawArcs( tree,  node,  g);
+		}
+		if (branchHighlighted <=0 || branchHighlighted == node){
+			double x = drawing.x[node];
+			double y = drawing.y[node];
+			double dia = module.preferredSpotSize;
+			if (dia> treeDisplay.getTaxonSpacing()*1.2)
+				dia = treeDisplay.getTaxonSpacing()-1;
+			double edgeComp = drawing.useEdgeWidth()/2.0;
+			double startAngle = 90;
+			if (treeDisplay.isUp())
+				startAngle = 90;
+			else if (treeDisplay.isDown())
+				startAngle = 270;
+			else if (treeDisplay.isRight())
+				startAngle = 0;
+			else if (treeDisplay.isLeft())
+				startAngle = 180;
+			MesquiteInteger pieCount = new MesquiteInteger(0);
+			ColorDistribution pie0 = getPie(node, pieSequence[0], pieCount);
+			ColorDistribution pie1 = getPie(node, pieSequence[1], pieCount);
+			ColorDistribution pie2 = getPie(node, pieSequence[2], pieCount);
+			if (pieCount.getValue() == 0)
+				return;
+			drawPie(g, node, pie0, pieSequence[0], 0, x, y, dia, startAngle, edgeComp);
+			drawPie(g, node, pie1, pieSequence[1], 1, x, y, dia, startAngle, edgeComp);
+			drawPie(g, node, pie2, pieSequence[2], 2, x, y, dia, startAngle, edgeComp);
+
+		}
+	}
+
+	int[] pieSequence = new int[3];
+	void resetPieSequence(){
+		int minSize = IntegerArray.minimum(module.pieSizes);
+		int maxSize = IntegerArray.maximum(module.pieSizes);
+		if (maxSize == module.pieSizes[module.GENES]) { //prefer GENES outermost
+			pieSequence[0] = module.GENES;
+			if (minSize ==  module.pieSizes[module.QUARTET]){ //prefer SITES innermost
+				pieSequence[1] = module.SITES;
+				pieSequence[2] = module.QUARTET;
+			}
+			else {
+				pieSequence[1] = module.QUARTET;
+				pieSequence[2] = module.SITES;
+			}
+
+		}
+		else if  (maxSize == module.pieSizes[module.QUARTET]) { //next prefer ASTRAL outermost
+			pieSequence[0] = module.QUARTET;
+			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
+				pieSequence[1] = module.SITES;
+				pieSequence[2] = module.GENES;
+			}
+			else {
+				pieSequence[1] = module.GENES;
+				pieSequence[2] = module.SITES;
+			}
+		}
+		else {
+			pieSequence[0] = module.SITES;
+			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
+				pieSequence[1] = module.QUARTET;
+				pieSequence[2] = module.GENES;
+			}
+			else {
+				pieSequence[1] = module.GENES;
+				pieSequence[2] = module.QUARTET;
+			}
+		}
+	}
+	/*.................................................................................................................*/
+	public void drawOnTree(Tree tree, int node, Graphics g) {
+		if (module.iqtResults ==null || module.a3Results == null)
+			return;
+
+		resetPieSequence();
+
+		drawOnTreeRec(tree, node, g);
+	}
+	/*.................................................................................................................*/
+	public void printOnTree(Tree tree, int node, Graphics g) {
+		drawOnTree(tree, node, g);
+	}
+
+	/**return a text version of information at node*/
+	public String textAtNode(Tree tree, int node){
+		double gOther = 100.0 - (module.iqtResults[node].gCF  +  module.iqtResults[node].gDF1   +module.iqtResults[node].gDF2 );
+		// WAYNECHECK protect against no result
+		String details = "For Branch:\ngene gCF " + MesquiteDouble.toString4(module.iqtResults[node].gCF)  + ", gDF1 " + MesquiteDouble.toString4(module.iqtResults[node].gDF1)   + ", gDF2 " + MesquiteDouble.toString4(module.iqtResults[node].gDF2) + ", other " + MesquiteDouble.toString4(gOther)
+		+ "\nsite sCF " + MesquiteDouble.toString4(module.iqtResults[node].sCF)  + ", sDF1 " + MesquiteDouble.toString4(module.iqtResults[node].sDF1)   + ", sDF2 " + MesquiteDouble.toString4(module.iqtResults[node].sDF2)
+		+ "\nquartet q1 " + MesquiteDouble.toString4(module.a3Results[node].q1)  + ", q2 " + MesquiteDouble.toString4(module.a3Results[node].q2)   + ", q3 " + MesquiteDouble.toString4(module.a3Results[node].q3)
+		;
+		return details;
+	}
+
+	/**return a text version of any legends or other explanatory information*/
+	public String textForLegend(){
+		return null;
+	}
+
+	public void turnOff() {
+		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(concordanceTool);
+		}
+		removePanelPlease(legend);
+
+		super.turnOff();
+	}
+
+
+	public void setTree(Tree tree) {
+		module.doCalcs(tree);
+	}
+
+	boolean usingTempFocusNode = false;
+	int branchHighlighted = 0;
+	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		String details = textAtNode(tree, N);
+		details += "\n\nArcs show site discordance factors";
+		legend.setDetail(details);
+		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
+			return;
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != concordanceTool)
+			return;
+		if (branchHighlighted != N){
+			branchHighlighted = N;
+			usingTempFocusNode = true;
+			treeDisplay.repaint();
+		}
+	}
+	public void cursorExitBranch(Tree tree, int N, Graphics g) {
+		legend.setDetail("");
+		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
+			return;
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != concordanceTool)
+			return;
+		if (branchHighlighted >0){
+			branchHighlighted = 0;
+			usingTempFocusNode = false;
+			treeDisplay.repaint();
+		}
+	}
+	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		legend.setDetail("");
+		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
+			return;
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != concordanceTool)
+			return;
+		if (branchHighlighted >0){
+			branchHighlighted = 0;
+			usingTempFocusNode = false;
+			treeDisplay.repaint();
+		}
+	}
+
+}

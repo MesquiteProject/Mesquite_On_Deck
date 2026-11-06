@@ -30,18 +30,18 @@ public class ASTRALLiaison {
 	String builtinVersion;
 	String astralPath = ""; 
 	String alternativeManualPath ="";
-	ASTRALFromGeneTrees ownerModule;
-	
+	MesquiteModule ownerModule;
+	boolean multiThreaded = false;
 	String versionCodeName;
 	String versionPublicName;
 	public int numThreads = 1;
 	
-	public ASTRALLiaison(ASTRALFromGeneTrees ownerModule, String versionCodeName, String versionPublicName) {
+	public ASTRALLiaison(MesquiteModule ownerModule, String versionCodeName, String versionPublicName, boolean multiThreaded) {
 		this.ownerModule = ownerModule;
 		this.versionCodeName = versionCodeName;
 		this.versionPublicName = versionPublicName;
+		this.multiThreaded = multiThreaded;
 	}
-	
 	
 	public String getASTRALPath() {
 		return astralPath;
@@ -58,6 +58,8 @@ public class ASTRALLiaison {
 			alternativeManualPath = content;
 		else if ("useBuiltInIfAvailable".equalsIgnoreCase(tag)) 
 			useBuiltInIfAvailable = MesquiteBoolean.fromTrueFalseString(content);
+		else if ("astralPath".equalsIgnoreCase(tag)) 
+			astralPath =content;
 		else if ("numThreads".equalsIgnoreCase(tag)) 
 			numThreads = MesquiteInteger.fromString(content);
 	
@@ -65,11 +67,15 @@ public class ASTRALLiaison {
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
+		StringUtil.appendXMLTag(buffer, 2, "START", "word");  
 		if (!StringUtil.blank(alternativeManualPath))
 			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
+		if (!StringUtil.blank(astralPath))
+			StringUtil.appendXMLTag(buffer, 2, "astralPath", astralPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
-		if (ownerModule.multiThreaded())
+		if (multiThreaded)
 			StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "END", "word");  
 		return buffer.toString();
 	}
 	/*.................................................................................................................*/
@@ -93,7 +99,7 @@ public class ASTRALLiaison {
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
 		
-		if (ownerModule.multiThreaded())
+		if (multiThreaded)
 			threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
 		
 		dialog.addLabel("[This is an early draft of ASTRAL communication.]");
@@ -108,7 +114,7 @@ public class ASTRALLiaison {
 			alternativeManualPath = appChooser.getManualPath(); //for preference writing
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
-			if (ownerModule.multiThreaded())
+			if (multiThreaded)
 			numThreads = threadsField.getValue();
 			ownerModule.storePreferences();
 		}

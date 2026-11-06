@@ -42,23 +42,23 @@ public class IQTConcordanceResult {
 		for (int column = 0; column<headings.length; column++){
 			String heading = headings[column];
 			String cell = row[column];
-			if (heading.equalsIgnoreCase("gCF_N")) gCF_N= MesquiteInteger.fromString(cell);
-			if (heading.equalsIgnoreCase("gDF1_N")) gDF1_N= MesquiteInteger.fromString(cell);
-			if (heading.equalsIgnoreCase("gDF2_N")) gDF2_N= MesquiteInteger.fromString(cell);
-			if (heading.equalsIgnoreCase("gDFP_N")) gDFP_N= MesquiteInteger.fromString(cell);
-			if (heading.equalsIgnoreCase("gN")) gN= MesquiteInteger.fromString(cell);
-			if (heading.equalsIgnoreCase("gCF")) gCF= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("gDF1")) gDF1= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("gDF2")) gDF2= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("gDFP")) gDFP= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("length")) length= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sCF")) sCF= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sCF_N")) sCF_N= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sDF1")) sDF1= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sDF1_N")) sDF1_N= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sDF2")) sDF2= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sDF2_N")) sDF2_N= MesquiteDouble.fromString(cell);
-			if (heading.equalsIgnoreCase("sN")) sN= MesquiteDouble.fromString(cell);
+			if (heading.equalsIgnoreCase("gCF_N")) gCF_N= MesquiteInteger.fromString(cell, "", false, false, true);
+			if (heading.equalsIgnoreCase("gDF1_N")) gDF1_N= MesquiteInteger.fromString(cell, "", false, false, true);
+			if (heading.equalsIgnoreCase("gDF2_N")) gDF2_N= MesquiteInteger.fromString(cell, "", false, false, true);
+			if (heading.equalsIgnoreCase("gDFP_N")) gDFP_N= MesquiteInteger.fromString(cell, "", false, false, true);
+			if (heading.equalsIgnoreCase("gN")) gN= MesquiteInteger.fromString(cell, "", false, false, true);
+			if (heading.equalsIgnoreCase("gCF")) gCF= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("gDF1")) gDF1= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("gDF2")) gDF2= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("gDFP")) gDFP= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("length")) length= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sCF")) sCF= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sCF_N")) sCF_N= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sDF1")) sDF1= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sDF1_N")) sDF1_N= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sDF2")) sDF2= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sDF2_N")) sDF2_N= MesquiteDouble.fromString(cell, false, true);
+			if (heading.equalsIgnoreCase("sN")) sN= MesquiteDouble.fromString(cell, false, true);
 		}
 	}
 

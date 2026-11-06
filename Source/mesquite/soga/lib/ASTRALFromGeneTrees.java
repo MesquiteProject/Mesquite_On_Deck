@@ -36,7 +36,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 		if (treeSourceTask == null)
 			return false;
-		liaison = new ASTRALLiaison(this, getOfficialAppNameInAppInfo(), getProgramNameForDisplay());
+		liaison = new ASTRALLiaison(this, getOfficialAppNameInAppInfo(), getProgramNameForDisplay(), multiThreaded());
 		loadPreferences();
 		namer = new TaxonNamerByContaining();
 		namer.setUseT0(true);

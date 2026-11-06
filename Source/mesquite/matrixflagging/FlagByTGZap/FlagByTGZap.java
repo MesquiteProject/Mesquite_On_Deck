@@ -351,57 +351,8 @@ public class FlagByTGZap extends MatrixFlaggerForTrimming implements ActionListe
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Criteria for TGZap",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		/* ### UPDATE VERSION NUMBER in index.html ### */
-		/*String s = "<h2>TGZap version 0.91</h2>TGZap (Transcriptome-Genome Zap) is a method designed to identify subsequences in transcriptomes that are not homologous with UCE or WGS data, "
-				+"e.g. a second exon that is adjacent in the transcriptome sequences but not in the UCE/WGS data. "
-				+ "<p>When transcriptomes and genomic sequences are aligned together, the transcriptomes will often show well-aligned blocks of another exon"
-				+ " aligned against a ragged flank region in the genomic sequences. TGZap attempts to find such regions."
-				+ "<h3>Definitions and Calculations</h3>"
-				+"TGZap identifies blocks of contiguous sites that have a high level of discordance between trqnscriptomes and genomes. "
-				+"The block discordance is calculated, and if it is above the Block Discordance Threshold, "
-				+"the block's matrix cells within either the genomes or transcriptomes are marked (and trimmed if that is the request)."
-				+"<p>A block's discordance is defined as the per-site average of the individual discordances of the sites."
-				+ "<p>The <strong>discordance at a site</strong> is defined as follows:<ul>"
-				+ "<li>The discordance at a site is the frequency difference if gaps are not considered. "
-				+"If gaps are considered, it is the frequency difference or the weighted gap difference, whichever is greater.</li>"
-				+ "<li>The <strong>frequency difference</strong> at a site is the greater of"
-				+"<ul>"
-				+"<li><strong>Transcriptome-view frequency difference</strong> = the absolute value of the difference in frequency in the dominant transcriptome nucleotide between the transcriptome and genome taxa."
-				+ " Thus, if a proportion 0.8 of the transcriptome taxa have Gs at a site, then that is the dominant nucleotide."
-				+ " If the genome taxa have a proportion 0.2 of Gs, then the site frequency difference is 0.6.</li>"
-				+"<li><strong>Genome-view frequency difference</strong> = the same but in the reverse direction, "
-				+"i.e. the absolute value of the difference in frequency in the dominant genome nucleotide between the genome and transcriptome taxa."
-				+" (Note: this is not considered if using the \"transcriptome regions more conservative\" assumption.)</li>"
-				+"</ul></li>"
-				+ "<li>The <strong>gap difference</strong> is the difference in proportion of gaps in genomes versus transcriptomes. "
-				//+ "This is not the absolute value; it is positive only if there are more gaps among the genome taxa. "
-				+" (If the \"transcriptome regions more conservative\" assumption is used, "
-				+"then gap difference is counted only if the proportion of gaps is greater in the genomes.)</li>"
-				+ "For calculating gap proportions, taxa can be ignored if they have no sequence in the matrix. "
-				+"Note: if you choose to consider gaps, it might be best to use TGZap locus by locus, rather than on the concatenated matrix.</li>"
-				+ "</ul><p>In other words, this is the algorithm to calculate the frequency difference (freqDiff) and gap difference (gapDiff):<ol>"
-				+ "<li>Calculate frequencies of nucleotides and gaps in both transcriptome and genome taxa. "
-				+"For a nucleotide to be counted, the state needs to be unambiguous. Uncertainties/polymorphisms are not considered.</li>"
-				+ "<li>Find the most frequent (= dominant) nucleotide among the transcriptomes. (If two are equal, there is none.)</li>"
-				+ "<li>If there is a dominant transcriptome nucleotide, then calculate transcriptome-vew frequency difference = the absolute value of the difference "
-				+"between the dominant state's frequency in transcriptomes vs. genomes.</li>"
-				+ "<li>If there is no dominant transcriptome nucleotide, the site's transcriptome-view frequency difference is zero.</li>"
-				+ "<li>If the option is chosen to treat transcriptomes and genomes symmetrically, then calculate the genome-view frequency as follows:<ul>"
-				+"<li>Find the most frequent (= dominant) nucleotide among the genomes. (If two are equal, there is none.)</li>"
-				+ "<li>If there is a dominant genome nucleotide, then calculate genome-vew frequency difference = the absolute value of the difference "
-				+"between the dominant state's frequency in transcriptomes vs. genomes.</li>"
-				+ "<li>If there is no dominant genome nucleotide, the site's genome-view frequency difference is zero.</li></ul></li>"
-				+ "<li>These frequency differences are calculated only if there are enough nucleotides to calculate frequencies, "
-				+"among the genomes (# nucleotides at least mg) and (if symmetrical treatment) among the transcriptomes (# nucleotides at least mt). "
-				+"If there are not enough, the site's frequency discordance is zero.</li>"
-				+ "<li>Calculate freqDiff = max (transcriptome-view freq. diff., genome-view freq. diff.).</li>"
-				+ "<li>Calculate the gap proportions difference as gapDiff = abs(proportion(gaps in genomes) - proportion(gaps in transcriptomes)).</li>"
-				+ "<li>The overall discordance of a site is:<ul>"
-				+ "<li>freqDiff if gaps are not considered</li>"
-				+"<li>maximum(freqDiff, gapDiff*relativeWeightOfGaps) if gaps are considered.</li></ul></li>"
-				+ "</ol>";
-
-		dialog.appendToHelpString(s);
-		*/
+		/*ALSO	 put image of example patterns */
+		
 		dialog.setHelpURL(null, getPath() + "index.html");
 	if (taxa != null && !taxa.anySelected()) {
 			dialog.addLargeOrSmallTextLabel("TGZap will calculate discordant blocks only if you have some taxa (rows) selected to indicate which are the transcriptome or genome taxa."

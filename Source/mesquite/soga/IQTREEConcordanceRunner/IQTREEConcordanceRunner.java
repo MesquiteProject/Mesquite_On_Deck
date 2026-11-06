@@ -48,22 +48,18 @@ import mesquite.zephyr.lib.ZephyrUtil;
 
 /* ======================================================================== */
 public class IQTREEConcordanceRunner extends MesquiteModule {  
-	TreeSource treeSourceTask;
 	MatrixSourceCoord characterSourceTask;
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-		if (treeSourceTask == null)
-			return false;
 		characterSourceTask = (MatrixSourceCoord) hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
 		if (characterSourceTask == null)
 			return sorry(getName() + " couldn't start because no source of matrix was obtained.");
 		if (StringUtil.blank(iqTreePath) && !queryOptions())
 			return false;
 			
-		addMenuItem("IQ-TREE...", new MesquiteCommand("chooseIQTree", this));
+		//Debugg.errln add menu item to switch to other copy? addMenuItem("IQ-TREE...", new MesquiteCommand("chooseIQTree", this));
 		return true;
 	}
 
@@ -115,7 +111,6 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
-		temp.addLine("getTreeSource", treeSourceTask);
 		temp.addLine("getMatrixSource", characterSourceTask);
 		return temp;
 	}	
@@ -123,9 +118,6 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Choose the copy of IQ-TREE used", null, commandName, "chooseIQTree")) {
 			queryOptions();
-		}
-		else if (checker.compare(this.getClass(), "Gets the tree source task", null, commandName, "getTreeSource")) {
-			return treeSourceTask;
 		}
 		else if (checker.compare(this.getClass(), "Gets the matrix source task", null, commandName, "getMatrixSource")) {
 			return characterSourceTask;
@@ -146,7 +138,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		return true;
 	}
 	/*.................................................................................................................*/
-	public IQTConcordanceResult[] doIQTCA(Tree speciesTree){
+	public IQTConcordanceResult[] doIQTCA(Tree speciesTree, TreeSource treeSourceTask){
 		Taxa taxa = speciesTree.getTaxa();
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));

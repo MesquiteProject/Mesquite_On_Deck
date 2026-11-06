@@ -51,7 +51,7 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	public boolean loadModule(){
-		return false;
+		return true;
 	}
 	/*@@@@@@@@@@@@@@@@@@@@@@@*/
 	/*.................................................................................................................*/
@@ -290,11 +290,11 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 				}
 			}
 			else 
-				MesquiteFile.showDirectory(rootDir);
+				showSupportDirectory();
 		}
 		if (success2 && !MesquiteTrunk.developmentMode)
 			deleteSupportDirectory(); 
-		//MesquiteFile.showDirectory(rootDir);
+		showSupportDirectory();
 
 	}
 
