@@ -13,12 +13,18 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 package mesquite.soga.lib;
 
+import mesquite.lib.NameReference;
+import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.Tree;
 
 /*====================================*/
 public class ASTRAL3ConcordanceResult {
 	public double q1;
 	public double q2;
 	public double q3;
+	public static NameReference q1NR =  NameReference.getNameReference("q1");
+	public static NameReference q2NR = NameReference.getNameReference("q2");
+	public static NameReference q3NR = NameReference.getNameReference("q3");
 
 	public ASTRAL3ConcordanceResult(){
 	}
@@ -28,6 +34,23 @@ public class ASTRAL3ConcordanceResult {
 	public int getID(){
 		return id;
 	}
+/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static void stampClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {
+		if (node<results.length && results[node]!= null){
+			tree.setAssociatedDouble(q1NR, node, results[node].q1);
+			tree.setAssociatedDouble(q2NR, node, results[node].q2);
+			tree.setAssociatedDouble(q3NR, node, results[node].q3);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			stampClade(tree, d, results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static void stampTree(MesquiteTree tree, ASTRAL3ConcordanceResult[] results) {
+		if (results == null)
+			return;
+		stampClade(tree, tree.getRoot(), results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 
 	public String toString(){
 		return "ASTRAL-III q1 " + q1 + " q2 " + q2 + " q3 " + q3;

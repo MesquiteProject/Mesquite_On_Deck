@@ -15,48 +15,40 @@ package mesquite.soga.ConcordanceAnalysis;
 /*~~  */
 
 
-import java.awt.Checkbox;
+import java.awt.Button;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Label;
-
-import org.apache.commons.math3.stat.inference.ChiSquareTest;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.zip.CRC32;
 
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
-import mesquite.lib.Debugg;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.IntegerField;
-import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
-import mesquite.lib.MesquiteString;
+import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteThread;
-import mesquite.lib.ParseUtil;
+import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
-import mesquite.lib.StringArray;
 import mesquite.lib.duties.TreeSource;
 import mesquite.lib.duties.TreeWindowAssistantSGA;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
-import mesquite.lib.tree.TreeDisplayBkgdExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
-import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
-import mesquite.lib.ui.MesquitePopup;
-import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
-import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.ASTRAL3ConcordanceRunner.ASTRAL3ConcordanceRunner;
 import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
@@ -65,17 +57,21 @@ import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.IQTConcordanceResult;
 
 /* ======================================================================== */
-public class ConcordanceAnalysis extends TreeWindowAssistantSGA {  
+public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements ActionListener {  
 	IQTREEConcordanceRunner iqtRunner;
 	ASTRAL3ConcordanceRunner a3Runner;
 	TreeSource treeSourceTask;
-	// OPTIONS OF WHAT TO SHOW
-	int[] pieSizes = new int[]{84, 50, 100};  //GENES, SITES, ASTRAL sizes
+	final static int GSizeDEFAULT = 84;
+	final static int SSizeDEFAULT = 50;
+	final static int QSizeDEFAULT = 100;
+	final static int SpotSizeDEFAULT = 100;
+
+	int[] pieSizes = new int[]{GSizeDEFAULT, SSizeDEFAULT, QSizeDEFAULT};  //GENES, SITES, ASTRAL sizes
 	static final int GENES = 0;
 	static final int SITES = 1;
 	static final int QUARTET = 2;
 	String[] statNames = new String[]{"genes", "sites", "quartets"};
-	int preferredSpotSize = 100;
+	int preferredSpotSize = SpotSizeDEFAULT;
 
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -93,7 +89,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA {
 		if (treeSourceTask == null)
 			return false;
 		makeMenu("Concordance_Analysis");
-		addMenuItem( "Calculate", makeCommand("calculate",  this));
+		addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 
 		addMenuItem( "-", null);
@@ -113,7 +109,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA {
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Does a concordance analysis using IQ-TREE and ASTRAL-III and displays the results";
+		return "Presents a concordance analysis using IQ-TREE and ASTRAL-III";
 	}
 	/* ................................................................................................................. */
 	public void endJob() {
@@ -127,19 +123,27 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA {
 		return operator;
 	}
 
+	/*.................................................................................................................*/
+	IntegerField genesIF, sitesIF ,  astralIF,  spotIF ;
 	public boolean queryDisplayOptions(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Concordance Analysis — Display Options",buttonPressed); 
 
-		dialog.addLargeOrSmallTextLabel("Set here relative sizes of pies for IQ-TREE gene, IQ-TREE  site, and ASTRAL quartet factors. Can use percentages, e.g. 100 largest. Largest pie will be drawn on bottom, smallest on top. Zero to hide.");
-		IntegerField sitesIF = dialog.addIntegerField("Sites [IQ-TREE]", pieSizes[SITES], 4, 0, 100);
-		IntegerField genesIF = dialog.addIntegerField("Genes [IQ-TREE]", pieSizes[GENES], 4, 0, 100);
-		IntegerField astralIF = dialog.addIntegerField("Quartets [ASTRAL]", pieSizes[QUARTET], 4, 0, 100);
+		dialog.addLargeOrSmallTextLabel("Set here relative sizes of pies for gene,  site, and quartet factors. Can use percentages, e.g. 100 largest.\n\nTo set which is inside and which outside, set" 
+				+" the one desired inside to be smallest, outside to be largest. "
+				+"Zero to hide.");
+		genesIF = dialog.addIntegerField("Genes [IQ-TREE]", pieSizes[GENES], 4, 0, 100);
+		sitesIF = dialog.addIntegerField("Sites [IQ-TREE]", pieSizes[SITES], 4, 0, 100);
+		astralIF = dialog.addIntegerField("Quartets [ASTRAL]", pieSizes[QUARTET], 4, 0, 100);
 		dialog.addHorizontalLine(1);
 
-		IntegerField spotIF = dialog.addIntegerField("Preferred outer pie size (pixels)", preferredSpotSize, 4, 10, 512);
+		spotIF = dialog.addIntegerField("Preferred outer pie size (pixels)", preferredSpotSize, 4, 10, 512);
 
 
+		dialog.addHorizontalLine(1);
+		dialog.addBlankLine();
+		Button useDefaultsButton = dialog.addAListenedButton("Set to Defaults", null, this);
+		useDefaultsButton.setActionCommand("setToDefaults");
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
@@ -152,6 +156,15 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA {
 		return (buttonPressed.getValue()==0);
 	}
 
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("setToDefaults")) {
+			genesIF.setValue(GSizeDEFAULT);
+			sitesIF.setValue(SSizeDEFAULT);
+			astralIF.setValue(QSizeDEFAULT);
+			spotIF.setValue(SpotSizeDEFAULT);
+		} 
+	}
 
 	/*.................................................................................................................*/
 	Taxa taxa = null;
@@ -250,6 +263,10 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA {
 			}
 
 		}
+		else if (checker.compare(this.getClass(), "Stamps currently shown factors into the tree as metadata", "[]", commandName, "stampFactors")) {
+			operator.stampFactors();
+
+		}
 
 		else
 			return super.doCommand(commandName, arguments, checker);
@@ -292,6 +309,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		legend.setVisible(true);	
 		update();
 	}
+	/*----------------------------------------------------------------*/
 
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
@@ -321,31 +339,78 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		}
 		return null;
 	}
+	/*----------------------------------------------------------------*/
 
 	public void update(){
 		String s = "Concordance Analysis";
 		resetPieSequence();
 		if (module.pieSizes[pieSequence[0]]> 0){
+			String outer, middle, inner;
 			if (module.pieSizes[pieSequence[1]]==0){
-				s += "\nShowing: " +  module.statNames[pieSequence[0]];
+				inner = "\nShowing: " +  module.statNames[pieSequence[0]];
+				middle = "";
+				outer = "";
 			}
 			else {
-				s += "\nOuter: " + module.statNames[pieSequence[0]];
-				if (module.pieSizes[pieSequence[2]]==0)
-					s += "\nInner: " + module.statNames[pieSequence[1]];
+				outer = "\nOuter: " + module.statNames[pieSequence[0]];
+				if (module.pieSizes[pieSequence[2]]==0) {
+					inner = "\nInner: " + module.statNames[pieSequence[1]];
+					middle = "";
+				}
 				else {
-					s += "\nMiddle " + module.statNames[pieSequence[1]];
-					s += "\nInner: " + module.statNames[pieSequence[2]];
+					middle = "\nMiddle: " + module.statNames[pieSequence[1]];
+					inner = "\nInner: " + module.statNames[pieSequence[2]];
 				}
 			}
+			s += inner + middle + outer;
 		}
 		legend.setIntroText(s);
-
+		legend.repaint();
 		treeDisplay.repaint();
+	}
+	/*--------------------------------------------------------------------------------------------------------------------------*/
+	int[] pieSequence = new int[3];
+	void resetPieSequence(){
+		int minSize = IntegerArray.minimum(module.pieSizes);
+		int maxSize = IntegerArray.maximum(module.pieSizes);
+		if (maxSize == module.pieSizes[module.GENES]) { //prefer GENES outermost
+			pieSequence[0] = module.GENES;
+			if (minSize ==  module.pieSizes[module.QUARTET]){ //prefer SITES innermost
+				pieSequence[1] = module.SITES;
+				pieSequence[2] = module.QUARTET;
+			}
+			else {
+				pieSequence[1] = module.QUARTET;
+				pieSequence[2] = module.SITES;
+			}
+
+		}
+		else if  (maxSize == module.pieSizes[module.QUARTET]) { //next prefer ASTRAL outermost
+			pieSequence[0] = module.QUARTET;
+			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
+				pieSequence[1] = module.SITES;
+				pieSequence[2] = module.GENES;
+			}
+			else {
+				pieSequence[1] = module.GENES;
+				pieSequence[2] = module.SITES;
+			}
+		}
+		else {
+			pieSequence[0] = module.SITES;
+			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
+				pieSequence[1] = module.QUARTET;
+				pieSequence[2] = module.GENES;
+			}
+			else {
+				pieSequence[1] = module.GENES;
+				pieSequence[2] = module.QUARTET;
+			}
+		}
 	}
 
 
-	/*----------------------------------------------------------------*/
+	/*----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------*/
 	void drawArcs(Tree tree, int node, Graphics g){
 		if (tree.nodeIsPolytomous(tree.motherOfNode(node)))
 			return;
@@ -383,6 +448,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 
 		}
 	}
+	/*----------------------------------------------------------------*/
 
 	ColorDistribution getPie(int node, int whatToShow, MesquiteInteger pieCount){
 		//	Debugg.errln("node " + node + " module.results " + module.results);
@@ -443,16 +509,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		}
 		return pie;
 	}
-	/*----------------------------------------------------------------*/
-
-	/* Possible highlights
-	 * If concordant is in minority, colour by how bad it is, i.e. how unequal compared to highest of two discordant
-	 * If concordant is in majority
-	 *  -- add spot to show how strongly in majority, i.e. how unequal compared to highest of two discordant, as long as p<0.1, e.g.
-	 *  -- colour to show how unequal are two discordant
-	 * 
-	 * */
-
+	/*.................................................................................................................*/
+	/*.................................................................................................................*/
 	void drawPie(Graphics g, int node, ColorDistribution pie, int whichPie, int layer, double x, double y, double dia, double startAngle, double edgeComp){
 		int total = IntegerArray.maximum(module.pieSizes);
 		if (total<=0)
@@ -494,7 +552,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh*2F);
 		g.setColor(c);
 	}
-	/*.................................................................................................................*/
+
+	/*--------------------------------------------------------------------------------------------------*/
 	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
 		if (module.iqtResults ==null || module.a3Results == null)
 			return;
@@ -538,46 +597,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		}
 	}
 
-	int[] pieSequence = new int[3];
-	void resetPieSequence(){
-		int minSize = IntegerArray.minimum(module.pieSizes);
-		int maxSize = IntegerArray.maximum(module.pieSizes);
-		if (maxSize == module.pieSizes[module.GENES]) { //prefer GENES outermost
-			pieSequence[0] = module.GENES;
-			if (minSize ==  module.pieSizes[module.QUARTET]){ //prefer SITES innermost
-				pieSequence[1] = module.SITES;
-				pieSequence[2] = module.QUARTET;
-			}
-			else {
-				pieSequence[1] = module.QUARTET;
-				pieSequence[2] = module.SITES;
-			}
-
-		}
-		else if  (maxSize == module.pieSizes[module.QUARTET]) { //next prefer ASTRAL outermost
-			pieSequence[0] = module.QUARTET;
-			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
-				pieSequence[1] = module.SITES;
-				pieSequence[2] = module.GENES;
-			}
-			else {
-				pieSequence[1] = module.GENES;
-				pieSequence[2] = module.SITES;
-			}
-		}
-		else {
-			pieSequence[0] = module.SITES;
-			if (minSize ==  module.pieSizes[module.GENES]){ //prefer SITES innermost
-				pieSequence[1] = module.QUARTET;
-				pieSequence[2] = module.GENES;
-			}
-			else {
-				pieSequence[1] = module.GENES;
-				pieSequence[2] = module.QUARTET;
-			}
-		}
-	}
-	/*.................................................................................................................*/
+	/*--------------------------------------------------------------------------------------------------*/
 	public void drawOnTree(Tree tree, int node, Graphics g) {
 		if (module.iqtResults ==null || module.a3Results == null)
 			return;
@@ -591,6 +611,9 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		drawOnTree(tree, node, g);
 	}
 
+	/*--------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------*/
+	/*--------------------------------------------------------------------------------------------------*/
 	/**return a text version of information at node*/
 	public String textAtNode(Tree tree, int node){
 		double gOther = 100.0 - (module.iqtResults[node].gCF  +  module.iqtResults[node].gDF1   +module.iqtResults[node].gDF2 );
@@ -601,25 +624,40 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		;
 		return details;
 	}
+	/*.................................................................................................................*/
 
 	/**return a text version of any legends or other explanatory information*/
 	public String textForLegend(){
 		return null;
 	}
+	/*.................................................................................................................*/
+	/*--------------------------------------------------------------------------------------------------*/
 
-	public void turnOff() {
-		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
-			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(concordanceTool);
+	public void stampFactors() { //MOVES
+		if (myTree != null) {
+			IQTConcordanceResult.stampTree(myTree, module.iqtResults);
+			ASTRAL3ConcordanceResult.stampTree(myTree, module.a3Results);
+			myTree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		}
-		removePanelPlease(legend);
-
-		super.turnOff();
 	}
-
+	/*.................................................................................................................*/
+	long previousFormChecksum = 0;
 
 	public void setTree(Tree tree) {
-		module.doCalcs(tree);
+		boolean recalc = true;
+		if (tree != null){ //MOVES
+			java.util.zip.CRC32 crc32 = new CRC32();
+			crc32.reset();
+
+			((MesquiteTree)tree).getFormChecksum(tree.getRoot(), crc32);
+			long checksum = crc32.getValue();
+			recalc = checksum != previousFormChecksum;
+			previousFormChecksum = checksum;
+		}
+		myTree = (MesquiteTree)tree;
+		if (recalc)	module.doCalcs(tree);
 	}
+	/*.................................................................................................................*/
 
 	boolean usingTempFocusNode = false;
 	int branchHighlighted = 0;
@@ -665,5 +703,16 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 			treeDisplay.repaint();
 		}
 	}
+	/*.................................................................................................................*/
+
+	public void turnOff() {
+		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(concordanceTool);
+		}
+		removePanelPlease(legend);
+
+		super.turnOff();
+	}
+
 
 }

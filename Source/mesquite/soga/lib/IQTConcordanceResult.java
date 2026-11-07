@@ -16,7 +16,9 @@ package mesquite.soga.lib;
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.NameReference;
 import mesquite.lib.StringArray;
+import mesquite.lib.tree.MesquiteTree;
 
 /*====================================*/
 public class IQTConcordanceResult {
@@ -67,7 +69,59 @@ public class IQTConcordanceResult {
 	public int getID(){
 		return id;
 	}
-boolean breakLines = false;
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static NameReference gCF_NNR= NameReference.getNameReference("gCF_N");
+	public static NameReference gDF1_NNR= NameReference.getNameReference("gDF1_N");
+	public static NameReference gDF2_NNR= NameReference.getNameReference("gDF2_N");
+	public static NameReference gDFP_NNR= NameReference.getNameReference("gDFP_N");
+	public static NameReference gNNR= NameReference.getNameReference("gN");
+	public static NameReference DOUBLESNR= NameReference.getNameReference("DOUBLES");
+	public static NameReference gCFNR= NameReference.getNameReference("gCF");
+	public static NameReference gDF1NR= NameReference.getNameReference("gDF1");
+	public static NameReference gDF2NR= NameReference.getNameReference("gDF2");
+	public static NameReference gDFPNR= NameReference.getNameReference("gDFP");
+	public static NameReference lengthNR= NameReference.getNameReference("lengthIQT");
+	public static NameReference sCFNR= NameReference.getNameReference("sCF");
+	public static NameReference sCF_NNR= NameReference.getNameReference("sCF_N");
+	public static NameReference sDF1NR= NameReference.getNameReference("sDF1");
+	public static NameReference sDF1_NNR= NameReference.getNameReference("sDF1_N");
+	public static NameReference sDF2NR= NameReference.getNameReference("sDF2");
+	public static NameReference sDF2_NNR= NameReference.getNameReference("sDF2_N");
+	public static NameReference sNNR= NameReference.getNameReference("sN");
+
+	public static void stampClade(MesquiteTree tree, int node, IQTConcordanceResult[] results) {
+		if (node<results.length && results[node]!= null){
+			tree.setAssociatedLong(gCF_NNR, node, results[node].gCF_N);
+			tree.setAssociatedLong(gDF1_NNR, node, results[node].gDF1_N);
+			tree.setAssociatedLong(gDF2_NNR, node, results[node].gDF2_N);
+			tree.setAssociatedLong(gDFP_NNR, node, results[node].gDFP_N);
+			tree.setAssociatedLong(gNNR, node, results[node].gN);
+			tree.setAssociatedDouble(gCFNR, node, results[node].gCF);
+			tree.setAssociatedDouble(gDF1NR, node, results[node].gDF1);
+			tree.setAssociatedDouble(gDF2NR, node, results[node].gDF2);
+			tree.setAssociatedDouble(gDFPNR, node, results[node].gDFP);
+			tree.setAssociatedDouble(lengthNR, node, results[node].length);
+			tree.setAssociatedDouble(sCFNR, node, results[node].sCF);
+			tree.setAssociatedDouble(sCF_NNR, node, results[node].sCF_N);
+			tree.setAssociatedDouble(sDF1NR, node, results[node].sDF1);
+			tree.setAssociatedDouble(sDF1_NNR, node, results[node].sDF1_N);
+			tree.setAssociatedDouble(sDF2NR, node, results[node].sDF2);
+			tree.setAssociatedDouble(sDF2_NNR, node, results[node].sDF2_N);
+			tree.setAssociatedDouble(sNNR, node, results[node].sN);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			stampClade(tree, d, results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static void stampTree(MesquiteTree tree, IQTConcordanceResult[] results) {
+		if (results == null)
+			return;
+		stampClade(tree, tree.getRoot(), results);
+	}
+
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+
+	boolean breakLines = false;
 
 	public String toString(){
 		String s = "IQ-TREE Concordance Analysis result ";

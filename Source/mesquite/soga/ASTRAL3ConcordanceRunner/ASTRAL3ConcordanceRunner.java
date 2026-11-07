@@ -17,22 +17,14 @@ package mesquite.soga.ASTRAL3ConcordanceRunner;
 
 import java.util.Random;
 
-import javax.swing.JLabel;
-
-import mesquite.externalCommunication.lib.AppChooser;
-import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
-import mesquite.lib.MesquiteBoolean;
-import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteFile;
-import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteStringBuffer;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.MesquiteTrunk;
 import mesquite.lib.NameReference;
 import mesquite.lib.ShellScriptUtil;
-import mesquite.lib.Snapshot;
 import mesquite.lib.StringUtil;
 import mesquite.lib.duties.TreeSource;
 import mesquite.lib.taxa.Taxa;
@@ -40,7 +32,6 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
-import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
 import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;

@@ -97,7 +97,7 @@ public void setBackground(Color c){
 		checkSize();
 	}
 	public void legendResized(int widthChange, int heightChange){
-	scrollHeight = scrollText.getHeight() + heightChange;
+		scrollHeight = scrollText.getHeight() + heightChange;
 		scrollText.setSize(scrollText.getWidth()+ widthChange, scrollHeight);
 	}
 
