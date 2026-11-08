@@ -1,0 +1,70 @@
+/* Mesquite source code.  Copyright 1997 and onward, W. Maddison and D. Maddison. 
+
+
+Disclaimer:  The Mesquite source code is lengthy and we are few.  There are no doubt inefficiencies and goofs in this code. 
+The commenting leaves much to be desired. Please approach this source code with the spirit of helping out.
+Perhaps with your help we can be more than a few, and make Mesquite better.
+
+Mesquite is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
+Mesquite's web site is http://mesquiteproject.org
+
+This source code and its compiled class files are free and modifiable under the terms of 
+GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
+ */
+package mesquite.soga.IQTA3CombinedConcordanceInTree;
+/*~~  */
+
+
+import mesquite.lib.Debugg;
+import mesquite.lib.MesquiteLong;
+import mesquite.lib.tree.MesquiteTree;
+import mesquite.lib.tree.Tree;
+import mesquite.soga.lib.ASTRAL3ConcordanceResult;
+import mesquite.soga.lib.ConcordanceSource;
+import mesquite.soga.lib.IQTConcordanceResult;
+
+/* ======================================================================== */
+public class IQTA3CombinedConcordanceInTree extends ConcordanceSource {  
+
+	/*.................................................................................................................*/
+	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		return true;
+	}
+
+	/*.................................................................................................................*/
+	public String getName() {
+		return "Concordance Factors Attached to Tree";
+	}
+	/*.................................................................................................................*/
+	public String getExplanation() {
+		return "Extracts concordance analysis results already attached to the tree";
+	}
+	/*.................................................................................................................*/
+	long previousFormChecksum = 0;
+	/*.................................................................................................................*/
+	public Object[] getConcordanceResults(Tree speciesTree){  //returns the annotated tree
+		//if tree has changed topology since read, should be treated as no longer good
+		MesquiteLong storedChecksum = (MesquiteLong)((MesquiteTree)speciesTree).getAttachment("formChecksum", MesquiteLong.class);
+		long treeChecksum = ((MesquiteTree)speciesTree).getFormChecksum();
+		if (storedChecksum.getValue() != treeChecksum){
+			logln("Concordance analysis results out of date, because tree has changed since they were calculated or stored.");
+			return null;
+		}
+		Object[] results = new Object[2];
+		results[0] = IQTConcordanceResult.retrieveFromTree((MesquiteTree)speciesTree);
+		results[1] = ASTRAL3ConcordanceResult.retrieveFromTree((MesquiteTree)speciesTree);
+		return results;
+	}
+	/*.................................................................................................................*/
+
+	public boolean OKToStampFactors(){
+		return false;
+	}
+
+
+
+
+
+}
+
+

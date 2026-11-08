@@ -34,7 +34,7 @@ public class ASTRAL3ConcordanceResult {
 	public int getID(){
 		return id;
 	}
-/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 	public static void stampClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {
 		if (node<results.length && results[node]!= null){
 			tree.setAssociatedDouble(q1NR, node, results[node].q1);
@@ -49,6 +49,22 @@ public class ASTRAL3ConcordanceResult {
 		if (results == null)
 			return;
 		stampClade(tree, tree.getRoot(), results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static void retrieveFromClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {
+		results[node] = new ASTRAL3ConcordanceResult();
+			results[node].q1 = tree.getAssociatedDouble(q1NR, node);
+			results[node].q2 = tree.getAssociatedDouble(q2NR, node);
+			results[node].q3 = tree.getAssociatedDouble(q3NR, node);
+	
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			retrieveFromClade(tree, d, results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static ASTRAL3ConcordanceResult[] retrieveFromTree(MesquiteTree tree) {
+		ASTRAL3ConcordanceResult[] results = new ASTRAL3ConcordanceResult[tree.getNumNodeSpaces()];
+		retrieveFromClade(tree, tree.getRoot(), results);
+		return results;
 	}
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 

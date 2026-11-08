@@ -25,6 +25,7 @@ import java.util.zip.CRC32;
 
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
+import mesquite.lib.Debugg;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.IntegerField;
 import mesquite.lib.MesquiteCommand;
@@ -32,10 +33,12 @@ import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
+import mesquite.lib.MesquiteLong;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
 import mesquite.lib.duties.TreeSource;
+import mesquite.lib.duties.TreeSourceDefinite;
 import mesquite.lib.duties.TreeWindowAssistantSGA;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
@@ -47,10 +50,10 @@ import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
+import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
-import mesquite.soga.ASTRAL3ConcordanceRunner.ASTRAL3ConcordanceRunner;
-import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
+import mesquite.soga.lib.ConcordanceSource;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
 import mesquite.soga.lib.ArcLegend;
 import mesquite.soga.lib.ArcUtils;
@@ -58,9 +61,8 @@ import mesquite.soga.lib.IQTConcordanceResult;
 
 /* ======================================================================== */
 public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements ActionListener {  
-	IQTREEConcordanceRunner iqtRunner;
-	ASTRAL3ConcordanceRunner a3Runner;
-	TreeSource treeSourceTask;
+	ConcordanceSource concordanceTask;
+
 	final static int GSizeDEFAULT = 84;
 	final static int SSizeDEFAULT = 50;
 	final static int QSizeDEFAULT = 100;
@@ -72,22 +74,21 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	static final int QUARTET = 2;
 	String[] statNames = new String[]{"genes", "sites", "quartets"};
 	int preferredSpotSize = SpotSizeDEFAULT;
-
+	MesquiteMenuItemSpec stampMenuItem;
+	
+	/*
+	 * TO DO
+	 * Have stamp record the topology checksum of the tree (rotation-polarized), so Attached source returns nulls if no longer applies
+	 * */
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
+		if (concordanceTask == null)
+			concordanceTask = (ConcordanceSource)hireEmployee(ConcordanceSource.class, "Source of concordance information");
 
-		if (iqtRunner == null)
-			iqtRunner = (IQTREEConcordanceRunner)hireNamedEmployee(IQTREEConcordanceRunner.class, "#IQTREEConcordanceRunner");
-		if (a3Runner == null)
-			a3Runner = (ASTRAL3ConcordanceRunner)hireNamedEmployee(ASTRAL3ConcordanceRunner.class, "#ASTRAL3ConcordanceRunner");
-
-		if (iqtRunner == null || a3Runner == null) {
+		if (concordanceTask == null) {
 			return sorry(getName() + " couldn't start.");
 		}
-		treeSourceTask= (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
-		if (treeSourceTask == null)
-			return false;
 		makeMenu("Concordance_Analysis");
 		addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
@@ -95,7 +96,10 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		addMenuItem( "-", null);
 		addMenuItem( "Close Concordance Analysis", makeCommand("close", this));
 		addMenuItem( "-", null);
+		addMenuItem( "Source of Concordance Factors...", makeCommand("setConcordanceTask",  this));
 		addMenuItem( "Display Options...", makeCommand("displayOptions",  this));
+		stampMenuItem = addMenuItem( "Stamp Factors onto Tree", makeCommand("stampFactors",  this));
+		stampMenuItem.setEnabled(concordanceTask.OKToStampFactors());
 		suppressed = MesquiteThread.isScripting();
 		return true;
 	}
@@ -180,27 +184,27 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		taxa = speciesTree.getTaxa();
 		if (suppressed )
 			return;
-		iqtResults = iqtRunner.doIQTCA(speciesTree, treeSourceTask);
-		a3Results = a3Runner.doASTRAL3(speciesTree, treeSourceTask);
+		Object[] results = concordanceTask.getConcordanceResults((MesquiteTree)speciesTree);
+		if (results != null){
+			iqtResults =(IQTConcordanceResult[]) results[0];
+			a3Results =(ASTRAL3ConcordanceResult[]) results[1];
+		}
+		else {
+			iqtResults =null;
+			a3Results =null;
+		}
+		operator.update();
 	}
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
-		temp.addLine("getTreeSource", treeSourceTask);
-		temp.addLine("getIQTRunner", iqtRunner);
-		temp.addLine("getA3Runner", a3Runner);
+		temp.addLine("setConcordanceTask", concordanceTask); 
 		temp.addLine("setSpotDiameter " + preferredSpotSize); 
 		temp.addLine("setSITESDiam " + pieSizes[SITES]); 
 		temp.addLine("setGENESDiam " + pieSizes[GENES]); 
 		temp.addLine("setQUARTETDiam " + pieSizes[QUARTET]); 
 		temp.addLine("desuppress"); 
-		/*if (operator != null){
-			temp.addLine("getOperator");
-			temp.addLine("tell It");
-			Snapshot opSnap = operator.getSnapshot(file);
-			temp.incorporate(opSnap, true);
-			temp.addLine("endTell");
-		}*/
+		
 		return temp;
 	}
 	boolean suppressed = true;
@@ -248,14 +252,19 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 			}
 		}
 
-		else if (checker.compare(this.getClass(), "Returns the module that runs the IQ-TREE concordance analysis", null, commandName, "getIQTRunner")) {
-			return iqtRunner;
+		else if (checker.compare(this.getClass(), "Returns the module that gives the IQ-TREE & ASTRAL-III results", null, commandName, "getConcordanceTask")) {
+			return concordanceTask;
 		}
-		else if (checker.compare(this.getClass(), "Returns the module that runs the ASTRAL-III concordance analysis", null, commandName, "getA3Runner")) {
-			return a3Runner;
-		}
-		else if (checker.compare(this.getClass(), "Gets the tree source task", null, commandName, "getTreeSource")) {
-			return treeSourceTask;
+		else 	if (checker.compare(this.getClass(), "Sets the module that gives the IQ-TREE & ASTRAL-III results", "[name of module]", commandName, "setConcordanceTask")) {
+			ConcordanceSource temp = (ConcordanceSource)replaceEmployee(ConcordanceSource.class, arguments, "Source of concordance results", concordanceTask);
+			if (temp !=null){
+				concordanceTask = temp;
+				stampMenuItem.setEnabled(concordanceTask.OKToStampFactors());
+				mesquite.lib.MesquiteTrunk.resetMenuItemEnabling();
+			if (!MesquiteThread.isScripting())
+				parametersChanged();
+				return concordanceTask;
+			}
 		}
 		else if (checker.compare(this.getClass(), "Show display options dialog", "[]", commandName, "displayOptions")) {
 			if (queryDisplayOptions()){
@@ -324,6 +333,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 				if (usingTempFocusNode)
 					usingTempFocusNode = false;
 				branchHighlighted = 0;
+				legend.setDetail("");
 			}
 			else {
 				branchHighlighted =nodeFound;
@@ -335,6 +345,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		else if (checker.compare(this.getClass(), "Focus for concordance analysis", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "offNode")) {
 			branchHighlighted =0;
 			usingTempFocusNode = false;
+			legend.setDetail("");
 			treeDisplay.repaint();
 		}
 		return null;
@@ -343,6 +354,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 
 	public void update(){
 		String s = "Concordance Analysis";
+		branchHighlighted = 0;
+	s += "\n" + module.concordanceTask.getNameAndParameters();
 		resetPieSequence();
 		if (module.pieSizes[pieSequence[0]]> 0){
 			String outer, middle, inner;
@@ -352,13 +365,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 				outer = "";
 			}
 			else {
-				outer = "\nOuter: " + module.statNames[pieSequence[0]];
+				outer = ", Outer: " + module.statNames[pieSequence[0]];
 				if (module.pieSizes[pieSequence[2]]==0) {
 					inner = "\nInner: " + module.statNames[pieSequence[1]];
 					middle = "";
 				}
 				else {
-					middle = "\nMiddle: " + module.statNames[pieSequence[1]];
+					middle = ",  Middle: " + module.statNames[pieSequence[1]];
 					inner = "\nInner: " + module.statNames[pieSequence[2]];
 				}
 			}
@@ -633,43 +646,42 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	/*.................................................................................................................*/
 	/*--------------------------------------------------------------------------------------------------*/
 
-	public void stampFactors() { //MOVES
-		if (myTree != null) {
+	public void stampFactors() { 
+		if (myTree != null  && module.concordanceTask.OKToStampFactors()) {
 			IQTConcordanceResult.stampTree(myTree, module.iqtResults);
 			ASTRAL3ConcordanceResult.stampTree(myTree, module.a3Results);
+			long checksum = myTree.getFormChecksum();
+			myTree.detachObjectOfName("formChecksum");
+			myTree.attach(new MesquiteLong("formChecksum", checksum));
 			myTree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		}
 	}
 	/*.................................................................................................................*/
-	long previousFormChecksum = 0;
 
 	public void setTree(Tree tree) {
-		boolean recalc = true;
-		if (tree != null){ //MOVES
-			java.util.zip.CRC32 crc32 = new CRC32();
-			crc32.reset();
 
-			((MesquiteTree)tree).getFormChecksum(tree.getRoot(), crc32);
-			long checksum = crc32.getValue();
-			recalc = checksum != previousFormChecksum;
-			previousFormChecksum = checksum;
-		}
 		myTree = (MesquiteTree)tree;
-		if (recalc)	module.doCalcs(tree);
+		module.doCalcs(tree);
 	}
 	/*.................................................................................................................*/
 
 	boolean usingTempFocusNode = false;
 	int branchHighlighted = 0;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
+			String details = textAtNode(tree, branchHighlighted);
+			details += "\n\nArcs show site discordance factors";
+			legend.setDetail(details);
+			return;
+		}
 		String details = textAtNode(tree, N);
+		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
+		if (currentTool != concordanceTool) {
+			legend.setDetail(details);
+			return;
+		}
 		details += "\n\nArcs show site discordance factors";
 		legend.setDetail(details);
-		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
-			return;
-		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
-		if (currentTool != concordanceTool)
-			return;
 		if (branchHighlighted != N){
 			branchHighlighted = N;
 			usingTempFocusNode = true;
@@ -677,9 +689,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		}
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
-		legend.setDetail("");
-		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
+		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
+			String details = textAtNode(tree, branchHighlighted);
+			details += "\n\nArcs show site discordance factors";
+			legend.setDetail(details);
 			return;
+		}
+		legend.setDetail("");
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;
@@ -691,9 +707,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	}
 	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
-		legend.setDetail("");
-		if (!usingTempFocusNode && branchHighlighted>0) //one is really designated
+		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
+			String details = textAtNode(tree, branchHighlighted);
+			details += "\n\nArcs show site discordance factors";
+			legend.setDetail(details);
 			return;
+		}
+		legend.setDetail("");
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;

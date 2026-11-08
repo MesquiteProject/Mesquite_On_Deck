@@ -40,6 +40,8 @@ public class IQTConcordanceResult {
 	public double sDF2_N;
 	public double sN;
 
+	public IQTConcordanceResult(){
+	}
 	public IQTConcordanceResult(String[] row, String[] headings){
 		for (int column = 0; column<headings.length; column++){
 			String heading = headings[column];
@@ -120,6 +122,36 @@ public class IQTConcordanceResult {
 	}
 
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static void retrieveFromClade(MesquiteTree tree, int node, IQTConcordanceResult[] results) {
+		results[node] = new IQTConcordanceResult();
+			results[node].gCF_N = (int)tree.getAssociatedLong(gCF_NNR, node);
+			results[node].gDF1_N = (int)tree.getAssociatedLong(gDF1_NNR, node);
+			results[node].gDF2_N = (int)tree.getAssociatedLong(gDF2_NNR, node);
+			results[node].gDFP_N = (int)tree.getAssociatedLong(gDFP_NNR, node);
+			results[node].gN = (int)tree.getAssociatedLong(gNNR, node);
+			results[node].gCF = tree.getAssociatedDouble(gCFNR, node);
+			results[node].gDF1 = tree.getAssociatedDouble(gDF1NR, node);
+			results[node].gDF2 = tree.getAssociatedDouble(gDF2NR, node);
+			results[node].gDFP = tree.getAssociatedDouble(gDFPNR, node);
+			results[node].length = tree.getAssociatedDouble(lengthNR, node);
+			results[node].sCF = tree.getAssociatedDouble(sCFNR, node);
+			results[node].sCF_N = tree.getAssociatedDouble(sCF_NNR, node);
+			results[node].sDF1 = tree.getAssociatedDouble(sDF1NR, node);
+			results[node].sDF1_N = tree.getAssociatedDouble(sDF1_NNR, node);
+			results[node].sDF2 = tree.getAssociatedDouble(sDF2NR, node);
+			results[node].sDF2_N = tree.getAssociatedDouble(sDF2_NNR, node);
+			results[node].sN = tree.getAssociatedDouble(sNNR, node);
+			
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
+			retrieveFromClade(tree, d, results);
+	}
+	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
+	public static IQTConcordanceResult[] retrieveFromTree(MesquiteTree tree) {
+		IQTConcordanceResult[] results = new IQTConcordanceResult[tree.getNumNodeSpaces()];
+		retrieveFromClade(tree, tree.getRoot(), results);
+		return results;
+	}
 
 	boolean breakLines = false;
 

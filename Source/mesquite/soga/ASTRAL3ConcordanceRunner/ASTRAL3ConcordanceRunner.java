@@ -37,7 +37,7 @@ import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
 
 /* ======================================================================== */
-public class ASTRAL3ConcordanceRunner extends MesquiteModule implements SpeciesTreeGeneTreeAnalysis {  
+public class ASTRAL3ConcordanceRunner extends MesquiteModule {  
 	ASTRALLiaison liaison;
 
 	/*.................................................................................................................*/
