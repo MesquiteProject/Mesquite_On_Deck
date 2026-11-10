@@ -206,8 +206,11 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 		return "Gene Trees Matching Quartet";
 	}
 
-
-
+	public String getParameters(){
+		if (treeSourceTask == null)
+		return null;
+		return treeSourceTask.getParameters();
+	}
 }
 
 

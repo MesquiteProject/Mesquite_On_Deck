@@ -356,7 +356,8 @@ class DsuiteSearchOperator extends ArcOperator {
 	public DsuiteSearchOperator(DsuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		resetLegend(null, true, false);
+		legend.setQueryURL(module.getPath() + "index.html");
+		resetLegend(true, false);
 	}
 
 	public String getNameForCommands() {
@@ -370,10 +371,13 @@ class DsuiteSearchOperator extends ArcOperator {
 	public boolean usesHidden(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
-	public String getLegendHeading() {
-		if (module == null)
-			return "module null";
-		return "Dsuite Survey for Introgression Signal using the ABBA-BABA test";
+	public void prepareLegendIntro() {
+		legend.setTitleText("Dsuite Survey using ABBA-BABA test on biallelic sites");
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
+		legend.setShowingText(getSignalExplanation());
 	}
 
 	public String getSignalExplanation() {
@@ -407,6 +411,24 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 	}
 
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Results returned", "[success or failure]", commandName, "resultsReturned")) {
+			String s= parser.getFirstToken(arguments);
+			if (s.equals("success"))
+				harvestDsuiteResults();
+			else {
+				legend.setScrollText( "Calculations failed.");
+
+				refresh();
+				if (progIndicator!= null)
+					progIndicator.goAway();
+			}
+
+		}
+		else
+			return super.doCommand(commandName, arguments, checker);
+		return null;
+	}
 
 
 
@@ -476,19 +498,8 @@ class DsuiteSearchOperator extends ArcOperator {
 			return f4Ratio;
 		}
 
-		/*	void setFocalTaxa(int[] ft) {
-			for (int i = 0; i<5; i++)
-				focalTaxa[i] = ft[i];
-		}
 
-		void setFactors(MesquiteInteger[] fs) {
-			if (fs == null)
-				return;
-			factors[0] = fs[0].getValue();
-			factors[1] = fs[1].getValue();
-			factors[2] = fs[2].getValue();
-		}
-		 */
+		
 		public String summary() {
 			String s = "";
 
@@ -565,7 +576,8 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 		calculationPending = true;
 		ordinalShown = -1;
-
+		legend.setScrollText("Calculations in progress");
+		resetLegend(true, true);
 		int num = numTerminals();
 		prepareSignalArcs(myTree);
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
@@ -575,30 +587,21 @@ class DsuiteSearchOperator extends ArcOperator {
 		stopped = false;
 		startTime = System.currentTimeMillis();
 		MCategoricalDistribution matrix = (MCategoricalDistribution)module.characterSourceTask.getCurrentMatrix(myTree.getTaxa());
+		DNAData data = (DNAData)matrix.getParentData();
+		matrixName = data.getName();
 		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
 		int outgroupTaxon = myTree.taxonNumberOfNode(outgroupNode);
 		//Save VCF file
-		module.dsuiteRunner.runDsuite((DNAData)matrix.getParentData(), myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this));
+		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"Dsuite calculations starting", "", 3, false);
+		progIndicator.toFront();
+
+		progIndicator.start();
+		module.dsuiteRunner.runDsuite(data, myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this), progIndicator);
 	}
 	long startTime = 0;
-	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		if (checker.compare(this.getClass(), "Results returned", "[success or failure]", commandName, "resultsReturned")) {
-			String s= parser.getFirstToken(arguments);
-			if (s.equals("success"))
-				harvestDsuiteResults();
-			else {
-				calculationsSummaryLegendMessage = "Calculations failed.";
+	String matrixName = "";
 
-				refresh();
-				if (progIndicator!= null)
-					progIndicator.goAway();
-			}
-
-		}
-		else
-			return super.doCommand(commandName, arguments, checker);
-		return null;
-	}
+	
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
 		Vector alarms = (Vector)signalArcs.getValue(node); 
 		if (alarms != null) {
@@ -615,6 +618,7 @@ class DsuiteSearchOperator extends ArcOperator {
 	}
 
 	void harvestDsuiteResults(){
+		legend.setScrollText("Calculations done");
 		DsuiteResult[] grr = module.dsuiteRunner.getDsuiteResults();
 		module.logln("Time used by Dsuite " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.logln("Processing results");
@@ -651,7 +655,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		}*/
 		calculationPending = false;
 		calculationsStale = false;
-		resetLegend(null, true, true);
+		resetLegend(true, true);
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
@@ -668,12 +672,9 @@ class DsuiteSearchOperator extends ArcOperator {
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
 				+ "\nOrange internal branches show relative strength of signal for introgression in a quartets"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		calculationsSummaryLegendMessage = cSLM;
-
+		legend.setScrollText(cSLM);
+		legend.setNodesSetText(myTree);
+		legend.setParamsText("Matrix: " + matrixName);
 		refresh();
 		if (progIndicator!= null)
 			progIndicator.goAway();

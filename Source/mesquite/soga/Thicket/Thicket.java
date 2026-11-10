@@ -382,6 +382,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			atManager.registerToListen(this);
 		legend = new TreeDisplayLegendSimpleText(treeDisplay);
 		legend.setSize(600, 400);
+	//	legend.setQueryURL(module.getPath() + "index.html");
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);

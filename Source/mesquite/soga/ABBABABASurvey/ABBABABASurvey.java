@@ -457,17 +457,28 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		if (numThreads < 0)
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
-		resetLegend(null, true, false);
+		legend.setQueryURL(module.getPath() + "index.html");
+
+		resetLegend(true, false);
 	}
 	public  String getNameForCommands() {
 		return "ABBA-BABA";
 	}
-	public  String getLegendHeading() {
-		if (module == null)
-			return "module null";
-		if (module == null)
-			return "module.calculatorTask";
-		return "ABBA-BABA Survey for Introgression Signal \nDiscordance assessed by: " + module.calculatorTask.getNameAndParameters();
+	public  void prepareLegendIntro() {
+		legend.setTitleText("ABBA-BABA Survey for Introgression Signal");
+		legend.setShowingText("");
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
+		if (module != null && module.calculatorTask != null){
+			legend.setShowingText("Discordance assessed by: " + module.calculatorTask.getName());
+			if (!StringUtil.blank(module.calculatorTask.getParameters()))
+					legend.setParamsText(module.calculatorTask.getParameters());
+			else
+				legend.setParamsText("");
+
+		}
 	}
 	public String getSignalExplanation(){
 		return "\nSignal measured by " + metricExplanation();
@@ -1074,7 +1085,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			legend.setLocation(50, 20);
 			firstShow = false;
 		}
-		resetLegend("Calculations underway", true, false);
+		legend.setScrollText("Calculations in progress");
+		resetLegend(true, false);
 		calculationPending = true;
 		highestPValueAlarmRegardlessWhetherPasses = 0;
 		highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
@@ -1215,17 +1227,12 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
 				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (ArcUtils.anyDesignatedNodes(myTree, outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (ArcUtils.anyDesignatedNodes(myTree, excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (ArcUtils.anyDesignatedNodes(myTree, excludeNR))
-			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
-		calculationsSummaryLegendMessage = cSLM;
+		legend.setNodesSetText(myTree);
+		legend.setScrollText(cSLM);
 		if (refresh)
 			refresh();
 		else
-			resetLegend(null, true, false);
+			resetLegend( true, false);
 
 	}
 

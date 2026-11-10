@@ -73,7 +73,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	protected boolean verbose = false;
 	protected boolean turnedOff = false;
-	protected ArcLegend legend;
+	protected SogaLegend legend;
 	protected ProgressIndicator progIndicator;
 	//int numThreads = 4;
 	//	public TreeTool focusCladeTool, focusTipTool, outgroupTool, excludeTool, hideTool;
@@ -110,10 +110,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		//module = ownerModule;
-		legend = new ArcLegend(treeDisplay);
+		legend = new SogaLegend(treeDisplay, ownerModule, this);
 		legend.setSize(450, 400);
 		legend.setLocation(50, 50);
-		resetLegend(null, false, false);
+		resetLegend( false, false);
 		addPanelPlease(legend);
 		legend.setVisible(true);	
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
@@ -132,7 +132,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
-	public abstract String getLegendHeading(); //e.g. 	"ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
+	public abstract void prepareLegendIntro(); //e.g. 	"ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
 	public abstract String getSignalExplanation(); //e.g. 	"\nSignal measured by " + metricExplanation();
 
 	public abstract boolean canDistinguishBidirectional();
@@ -153,7 +153,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
 		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		resetSelectSubmenu();
-		resetLegend(null, false, false);
+		legend.setNodesSetText(myTree);
+
+		resetLegend(false, false);
 		treeDisplay.repaint();
 		ignoreSetTree = false;
 	}
@@ -685,7 +687,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		highestArcToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		highestToOtherPolarity.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		resultsShown = false;
-		visibleArcsMessage = "";
+	 if (!calculationPending && !calculationsStale)
+	 		legend.setScrollText("");
+		
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		boolean drawSomething = !calculationPending && !calculationsStale && signalArcs != null;
@@ -767,9 +771,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 							g.setColor(arcR.getColor());
 						ArcUtils.drawArcNodeToNode( g, treeDisplay,arcR.donatingNode, arcR.receivingNode, edgeWidth*2*widthContrast(aD), 0.3F);
 					}
-					visibleArcsMessage = arcR.getOrdinalMessage(ordinalShown);
+					legend.setScrollText(arcR.getOrdinalMessage(ordinalShown));
 					g.setColor(cc);
-					resetLegend(null, false, false);
+					resetLegend(false, false);
 				}
 
 			}
@@ -919,7 +923,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 							}
 						}
 					}
-					visibleArcsMessage = Integer.toString(numAlarmsInContext) + " show a threshold-passing signal in the chosen context (focusing on";
+					String visibleArcsMessage = Integer.toString(numAlarmsInContext) + " show a threshold-passing signal in the chosen context (focusing on";
 					if (nodeFocussedDisplay){
 						visibleArcsMessage += " taxon " + tree.getTaxa().getTaxonName(taxonOfNode(tipFocusNode));
 						if (cladeFocussedDisplay)
@@ -928,10 +932,11 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					if (cladeFocussedDisplay)
 						visibleArcsMessage += " clade of orange spot";
 					visibleArcsMessage += ")";
+					legend.setScrollText(visibleArcsMessage);
 				}
 
 				g.setColor(cc);
-				resetLegend(null, false, false);
+				resetLegend(false, false);
 			}
 		}
 	}
@@ -1070,71 +1075,34 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	}
 
 	/* ................................................................................................................. */
-	protected String calculationsUnderwayLegendMessage;
-	protected String calculationsSummaryLegendMessage;
-	protected String visibleArcsMessage;
+//	protected String calculationsUnderwayLegendMessage;
+//	protected String calculationsSummaryLegendMessage;
+//	protected String visibleArcsMessage;
 	protected String previousLegendText = "";
 	/*We know ordinal is on because ordinal < 0
 	// we know calculations are pending or stale becuase of calculationPending or calculationsState
 	// basicLegendMessage tells us what is the calculations.
 	 * */
-	protected void resetLegend(String specialMessage, boolean force, boolean repaintTreeDisplay){
-		String introString = "";
-		String scrollString = "";
-		introString = getLegendHeading();
-
+	protected void resetLegend(boolean force, boolean repaintTreeDisplay){
+		prepareLegendIntro();
+		
 		if (calculationPending){
-			introString += "\n---\nCalculations in progress.";
-			if (!StringUtil.blank(specialMessage)) {
-				scrollString += specialMessage;
-			}
-			if (!StringUtil.blank(calculationsUnderwayLegendMessage)) {
-				if (!StringUtil.blank(scrollString))
-					scrollString += "\n---\n";
-
-				scrollString += calculationsUnderwayLegendMessage;
-			}		
+	
 			legend.setBackground(ColorDistribution.veryVeryLightGray);
 		}
 		else if (calculationsStale){
-			introString += "\n---\nCalculations need to be done. ";
 			boolean exDesig = usesExcluded() &&ArcUtils.anyDesignatedNodes(myTree, excludeNR);
 			boolean outgroupsDesig = usesOutgroups() && ArcUtils.anyDesignatedNodes(myTree, outgroupNR);
-			if (outgroupsDesig)
-				scrollString += "The violet spots indicate taxa designated as outgroups. If desired, change this using the Outgroup tool.\n";
-			else if (usesOutgroups())
-				scrollString += "Designate taxa as outgroups if desired using the Outgroup tool.\n";
-
-			if (exDesig)
-				scrollString += "The X's indicate taxa excluded from the calculations. If desired, change this using the Exclude tool.\n";
-			else if (usesExcluded())
-				scrollString += "Designate excluded taxa using the Exclude tool if desired.\n";
-			if (!outgroupsDesig && !exDesig && ( usesExcluded() ||  usesOutgroups()))
-				scrollString += " Then, choose Calculate from the menu.\n";
+			String scrollString = "Calculations needed. Select Calculate in menu. \n\n";
+			scrollString += "Use the tools shown below to designate nodes and terminal taxa in various ways to control the calculations and the display.";
+			previousLegendText = scrollString;
+			legend.setScrollText(scrollString);
 			legend.setBackground(ColorDistribution.veryVeryLightGray);
 		}
 		else {
-			String signalExplanation = getSignalExplanation();
-			if (signalExplanation != null)
-				introString += signalExplanation; 
-			if (!StringUtil.blank(specialMessage)) 
-				scrollString += specialMessage;
-
-			if (!StringUtil.blank(visibleArcsMessage))
-				scrollString += visibleArcsMessage;
-			if (!StringUtil.blank(calculationsSummaryLegendMessage)) {
-				if (!StringUtil.blank(scrollString))
-					scrollString += "\n---\n";
-
-				scrollString += calculationsSummaryLegendMessage;
-			}
 			legend.setBackground(Color.white);
 		}
-		if (!force && previousLegendText.equals(scrollString))
-			return;
-		previousLegendText = scrollString;
-		legend.setIntroText(introString);
-		legend.setDetail(scrollString);
+
 		legend.checkSize();
 		legend.adjustLocation();
 		legend.repaint();
@@ -1144,19 +1112,23 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 	protected boolean okToShowFocus(Tree tree, int node){
 		if (!usesOutgroups() && ArcUtils.isDesignatedNode(myTree, node, outgroupNR)){
-			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.", false, true);
+			legend.setScrollText("\n- - -\nNo signal can be inferred at this branch because it is designated as an outgroup.");
+			resetLegend( false, true);
 			return false;
 		}
 		else if (!usesOutgroups() && ArcUtils.allDesignatedTips((MesquiteTree)tree, node, outgroupNR)){
-			resetLegend("\n- - -\nThere are no calculated signals in this region because all are designated as outgroups.", false, true);
+			legend.setScrollText("\n- - -\nThere are no calculated signals in this region because all are designated as outgroups.");
+			resetLegend( false, true);
 			return false;
 		}
 		else if (!usesExcluded() && ArcUtils.isDesignatedNode(myTree, node, excludeNR)){
-			resetLegend("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.", false, true);
+			legend.setScrollText("\n- - -\nNo signal can be inferred at this branch because it is excluded from the calculations.");
+			resetLegend( false, true);
 			return false;
 		}
 		else if (!usesExcluded() && ArcUtils.allDesignatedTips((MesquiteTree)tree, node, excludeNR)){
-			resetLegend("\n- - -\nThere are no calculated signals in this region because all are excluded from the calculations.", false, true);
+			legend.setScrollText("\n- - -\nThere are no calculated signals in this region because all are excluded from the calculations.");
+			resetLegend( false, true);
 			return false;
 		}
 		return true;
@@ -1164,7 +1136,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected void detailsToLegend(){
 		String legendMessage = "";
 		if (calculationPending || calculationsStale){
-			resetLegend("Calculations not done", false, true);
+			legend.setScrollText("Calculations not done");
+			resetLegend( false, true);
 			return;
 		}
 		int cladeFocusNode =getFocalClade();
@@ -1214,8 +1187,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			else if (numSetsAsExchangeable != null)
 				legendMessage += "\nIn " + (countVisible) + " sets or quartets out of " + (numSetsAsExchangeable[tipFocusNode]) +" involving this focal taxon (cyan spot), there is signal of introgression with another.";
 		}
-
-		resetLegend(legendMessage, false, true);
+		legend.setScrollText(legendMessage);
+		resetLegend( false, true);
 		//treeDisplay.repaint();
 	}
 
@@ -1452,7 +1425,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public void refresh() {
 		if (turnedOff)
 			return;
-		resetLegend(null, false, false);
+		resetLegend( false, false);
 		treeDisplay.redoCalculations(88129);
 		treeDisplay.repaint();
 	}

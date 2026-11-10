@@ -47,7 +47,7 @@ import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
-import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 

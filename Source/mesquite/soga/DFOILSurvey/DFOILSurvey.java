@@ -59,7 +59,7 @@ import mesquite.lib.ui.RadioButtons;
 import mesquite.lib.ui.StringInABox;
 import mesquite.soga.DFOILRunner.DFOILRunner;
 import mesquite.soga.lib.AB5Calculator;
-import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.ArcUtils;
@@ -406,7 +406,7 @@ class DFOILSearchOperator extends ArcOperator {
 	public DFOILSearchOperator(DFOILSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		resetLegend(null, true, false);
+		resetLegend( true, false);
 	}
 
 	public String getNameForCommands() {
@@ -420,12 +420,15 @@ class DFOILSearchOperator extends ArcOperator {
 	public boolean usesHidden(){ return false; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
-	public String getLegendHeading() {
-		if (module == null)
-			return "module null";
-		if (module == null)
-			return "module.calculatorTask";
-		return "D-FOIL Survey for Introgression Signal \nDiscordance assessed by: " + module.calculatorTask.getNameAndParameters();
+	public  void prepareLegendIntro() {
+		legend.setTitleText("D-FOIL Survey for Introgression Signal");
+		legend.setShowingText("");
+		if (module != null && module.calculatorTask != null)
+			legend.setShowingText("Discordance assessed by: " + module.calculatorTask.getNameAndParameters());
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
 	}
 
 	public String getSignalExplanation() {
@@ -1010,9 +1013,9 @@ class DFOILSearchOperator extends ArcOperator {
 		stopped = progIndicator.isAborted();
 		if (stopped){
 			calculationPending = false;
-			calculationsUnderwayLegendMessage = "";
 			progIndicator.goAway();
-			resetLegend("Calculations stopped", true, true);
+			legend.setScrollText("Calculations stopped");
+			resetLegend( true, true);
 			return;
 		}
 
@@ -1020,8 +1023,8 @@ class DFOILSearchOperator extends ArcOperator {
 		progIndicator.setTotalValue(totalValidSets);
 		progIndicator.setText("2 — Assessing patterns for the " + totalValidSets + " quintets.");
 		module.logln("Second phase: assessing patterns for the " + totalValidSets + " quintets.");
-		calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidSets + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
-		resetLegend(null, true, true);
+		legend.setScrollText( "Currently assessing patterns for " + totalValidSets + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.");
+		resetLegend(true, true);
 
 
 		//=========== ASSESSING ===========
@@ -1039,8 +1042,8 @@ class DFOILSearchOperator extends ArcOperator {
 			if (quintetsDone % 100 == 0) {
 				progIndicator.setText(MesquiteDouble.toStringDigitsSpecified(quintetsDone*100.0/totalValidSets, 1) + "% assessed of " + totalValidSets + " quintets");
 				progIndicator.setCurrentValue(quintetsDone);
-				calculationsUnderwayLegendMessage = "Currently assessing patterns for " + totalValidSets + " quintets. Patterns assessed for " + quintetsDone + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
-				resetLegend(null, true, true);
+				legend.setScrollText("Currently assessing patterns for " + totalValidSets + " quintets. Patterns assessed for " + quintetsDone + " quintets.\nResults will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.");
+				resetLegend( true, true);
 			}
 			pqt.factors = module.calculatorTask.getAB5Counts(myTree.getTaxa(),  pqt.focalTaxa,  null);
 			String quintetName = "\nq";
@@ -1057,8 +1060,8 @@ class DFOILSearchOperator extends ArcOperator {
 		progIndicator.goAway();
 		if (stopped){
 			calculationPending = false;
-			calculationsUnderwayLegendMessage = "";
-			resetLegend("Calculations stopped", true, true);
+			legend.setScrollText("Calculations stopped");
+			resetLegend(true, true);
 			return;
 		}
 		//=========== SENDING to DFOIL ===========
@@ -1067,8 +1070,8 @@ class DFOILSearchOperator extends ArcOperator {
 		module.logln("Third phase: sending patterns to D-FOIL for calculations");
 		progIndicator.toFront();
 		progIndicator.start();
-		calculationsUnderwayLegendMessage = "Quintet patterns assessed. Now sending to D-FOIL for calculations. Results will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.";
-		resetLegend(null, true, true);
+		legend.setScrollText("Quintet patterns assessed. Now sending to D-FOIL for calculations. Results will be displayed when D-FOIL is finished. Please keep this file open to be able to see the results.");
+		resetLegend(true, true);
 		ownerModule.logln("Total number of quintets that are valid for D-FOIL calculations: " + totalValidSets + ".");
 
 		currentFocals = null;
@@ -1083,7 +1086,7 @@ class DFOILSearchOperator extends ArcOperator {
 			if (s.equals("success"))
 				harvestDFOILResults();
 			else {
-				calculationsSummaryLegendMessage = "Calculations failed.";
+				legend.setScrollText("Calculations failed.");
 
 				refresh();
 				if (progIndicator!= null)
@@ -1164,7 +1167,7 @@ class DFOILSearchOperator extends ArcOperator {
 		}*/
 		calculationPending = false;
 		calculationsStale = false;
-		resetLegend(null, true, true);
+		resetLegend(true, true);
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (numSignals>0)
@@ -1181,11 +1184,8 @@ class DFOILSearchOperator extends ArcOperator {
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
 				+ "\nOrange internal branches show relative strength of signal for introgression in a quintet"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		calculationsSummaryLegendMessage = cSLM;
+		legend.setParamsText(cSLM);
+		legend.setNodesSetText(myTree);
 
 		refresh();
 		if (progIndicator!= null)

@@ -36,6 +36,7 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.taxa.Taxon;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 import mesquite.molec.ExportVCF.ExportVCF;
 import mesquite.soga.lib.ArcUtils;
@@ -197,7 +198,7 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 	String rootDir;
 	boolean useT0Names = false;
 	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
-	public boolean runDsuite(DNAData data, MesquiteTree tree, int outgroupTaxon, String pathToFiles, MesquiteCommand returnedCommand){
+	public boolean runDsuite(DNAData data, MesquiteTree tree, int outgroupTaxon, String pathToFiles, MesquiteCommand returnedCommand, ProgressIndicator progIndicator){
 		results = null;
 		if (MesquiteFile.fileExists(dsuiteDirectory)){
 			if (StringUtil.blank(dsuiteDirectory)){
@@ -242,13 +243,15 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		MesquiteFile.putFileContents(rootDir+"tree.txt", sTDescription,false, false);
 		
 		
-			
+		if (progIndicator != null) progIndicator.setText("Exporting matrix to VCF format");
 		//Save VCF file
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(data.getNumTaxa()*(20));
 		int[] taxaToIncludeInVCF = simpleTree.getTerminalTaxa(simpleTree.getRoot());
 		exporter.composeMatrix((DNAData)data, outputBuffer, taxaToIncludeInVCF, namer, true);  //Write only for taxa in tree and non-excluded!
 		MesquiteFile.putFileContents(rootDir+"data.vcf", outputBuffer,false, false);
 		
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Exporting SETS file");
 		//Save SETS file
 		StringBuffer setsB = new StringBuffer(taxa.getNumTaxa());
 		for (int it = 0; it<taxa.getNumTaxa(); it++){ 
@@ -260,6 +263,8 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 
 		String script = "";
 
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Running Dsuite");
 		script += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		if (!dsuiteDirectory.endsWith(MesquiteFile.fileSeparator))
 			dsuiteDirectory += MesquiteFile.fileSeparator;
@@ -277,10 +282,10 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		String scriptPath = rootDir + "script.txt";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
+		if (progIndicator != null) progIndicator.setText("Running Dsuite", true, true);
 
 		logln("Sending VCF file and species tree to Dsuite for analysis.");
-		showSupportDirectory();
-		thread = new DsuiteThread(this, scriptPath);
+		thread = new DsuiteThread(this, scriptPath, progIndicator);
 		thread.start(); 
 		return true;
 	}
@@ -290,10 +295,14 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 
 	DsuiteResult[] results;
 
-	void resultsReturned(){
+	void resultsReturned(ProgressIndicator progIndicator){
+		if (progIndicator != null) progIndicator.increment();
 		if (thread.status == -1){
-			logln("Dsuite calculations failed.");
-		}
+			logln("Dsuite calculations failed; thread result:" + thread.result);
+			if (progIndicator != null) progIndicator.setText("Dsuite calculations failed");
+	}
+		else 		if (progIndicator != null) progIndicator.setText("Dsuite calculations finished; harvesting results");
+		
 		String outputFilePath = rootDir+"sets_tree.txt";
 		if (MesquiteFile.fileExists(outputFilePath)){
 			logln("Dsuite done; harvesting results.");
@@ -313,6 +322,7 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 					results[i-1] = new DsuiteResult(dsResults[i], taxa, outgroup, useT0Names);
 				}
 			}
+			progIndicator.goAway();
 			returnedCommand.doItMainThread("success", null, this);
 		}
 		else {
@@ -326,18 +336,20 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 
 class DsuiteThread extends Thread {
 	DsuiteRunner module; String scriptPath;
+	ProgressIndicator progIndicator;
 	int status = 1;
-	public DsuiteThread(DsuiteRunner module, String scriptPath){
-		this.module = module; this.scriptPath = scriptPath;
+	int result = 1;
+	public DsuiteThread(DsuiteRunner module, String scriptPath, ProgressIndicator progIndicator){
+		this.module = module; this.scriptPath = scriptPath; this.progIndicator = progIndicator;
 	}
 
 	public void run(){
-		int result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
+		result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else
 			status = -1;
-		module.resultsReturned();
+		module.resultsReturned(progIndicator);
 	}
 }
 

@@ -133,6 +133,11 @@ public class ABBABABABySNPs extends ABBABABACalculator {
 			return getName() + " [" + matrixName + "]";
 		return getName();
 	}
+	public String getParameters() {
+		if (!StringUtil.blank(matrixName))
+			return "Matrix: " + matrixName ;
+		return null;
+	}
 
 
 }

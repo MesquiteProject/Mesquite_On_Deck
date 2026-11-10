@@ -318,7 +318,8 @@ class DAFTOperator extends ArcOperator   {
 		legend.setSize(350, 250);
 		legend.setScrollHeight(100);
 		module = ownerModule;
-		resetLegend(null, true, false);
+		legend.setQueryURL(module.getPath() + "index.html");
+		resetLegend(true, false);
 
 	}
 
@@ -332,12 +333,13 @@ class DAFTOperator extends ArcOperator   {
 	public  String getNameForCommands() {
 		return "DAFT";
 	}
-	public  String getLegendHeading() {
-		if (module == null)
-			return "module null";
-		if (module == null)
-			return "module.calculatorTask";
-		return "DAFT Survey for Introgression Signal";
+	public  void prepareLegendIntro() {
+		legend.setTitleText("DAFT Survey for Introgression Signal");
+		legend.setShowingText(getSignalExplanation());
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
 	}
 	public String getSignalExplanation(){
 		return ""; //\nSignal measured by " + metricExplanation();
@@ -376,8 +378,8 @@ class DAFTOperator extends ArcOperator   {
 			else {
 				calculationPending = false;
 				calculationsStale = false;
-				resetLegend(null, true, true);
-				calculationsSummaryLegendMessage = "Calculations failed. Please check log for details.";
+				legend.setScrollText("Calculations failed. Please check log for details.");
+				resetLegend(true, true);
 			}
 
 
@@ -541,8 +543,8 @@ class DAFTOperator extends ArcOperator   {
 
 		calculationPending = true;
 
-		calculationsUnderwayLegendMessage = "Calculations underway. Results will be displayed when DAFT is finished. Please keep this file open to be able to see the results.";
-		resetLegend(null, true, true);
+		legend.setScrollText( "Calculations in progress. Results will be displayed when DAFT is finished. Please keep this file open to be able to see the results.");
+		resetLegend(true, true);
 		startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		MesquiteTree speciesTree = myTree;
@@ -608,7 +610,7 @@ class DAFTOperator extends ArcOperator   {
 		*/
 		calculationPending = false;
 		calculationsStale = false;
-		resetLegend(null, true, true);
+		resetLegend(true, true);
 
 		resetReport();
 		//============================================================
@@ -629,7 +631,8 @@ class DAFTOperator extends ArcOperator   {
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
 		cSLM += "\n---\n";
-		calculationsSummaryLegendMessage = cSLM;
+		legend.setParamsText(cSLM);
+		legend.setNodesSetText(myTree);
 		refresh();
 	}
 

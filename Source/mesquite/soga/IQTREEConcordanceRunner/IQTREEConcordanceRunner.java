@@ -42,6 +42,7 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.lib.IQTConcordanceResult;
 import mesquite.soga.lib.IQTREEUtils;
 import mesquite.zephyr.lib.ZephyrUtil;
@@ -137,8 +138,14 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		}
 		return true;
 	}
+	
 	/*.................................................................................................................*/
-	public IQTConcordanceResult[] doIQTCA(Tree speciesTree, TreeSource treeSourceTask){
+	public String getParametersText(){
+		return "Using --scf option (parsimony) in IQ-TREE";
+	}
+
+	/*.................................................................................................................*/
+	public IQTConcordanceResult[] doIQTCA(Tree speciesTree, TreeSource treeSourceTask, ProgressIndicator progIndicator){
 		Taxa taxa = speciesTree.getTaxa();
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
@@ -149,6 +156,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (matrix == null)
 			return null;
 		DNAData data = (DNAData)matrix.getParentData();
+		if (progIndicator != null) progIndicator.setText("Writing trees for IQ-TREE");
+		if (progIndicator != null) progIndicator.toFront();
 		//getting gene trees
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		MesquiteTree clone = new MesquiteTree(taxa);
@@ -172,6 +181,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		outputBuffer.append(";");
 		MesquiteFile.putFileContents(rootDir + speciesTreeFileName, outputBuffer,false);
 
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Cloning matrix for IQ-TREE");
 		//write matrix to file
 		CategoricalData useData = data;
 		boolean dataIsCloned = false;
@@ -184,9 +195,15 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 				}
 			}
 		}
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Writing matrix for IQ-TREE");
+		if (progIndicator != null) progIndicator.toFront();
 		String matrixFileName = unique+"matrix.nex";
 		ZephyrUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
 
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Running IQ-TREE");
+		if (progIndicator != null) progIndicator.toFront();
 		//building script
 		String scriptPath = rootDir + "iqtreeScript" + unique + ".bat";
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
@@ -198,20 +215,23 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		logln(".");
 		boolean success2 = false;
+		if (progIndicator != null) 	progIndicator.increment();
 		if (success){
+			/* ######### HARVESTING ############################## */
+			if (progIndicator != null) progIndicator.setText("Harvesting results from IQ-TREE");
 			IQTConcordanceResult[] results = new IQTConcordanceResult[speciesTree.getNumNodeSpaces()];
-			logln("IQ-Tree finished; harvesting results.");
-			String outputPath = rootDir + "out" + unique + ".cf.branch";
-			if (!MesquiteFile.fileExists(outputPath) && !MesquiteTrunk.developmentMode) {
+			logln("IQ-TREE finished; harvesting results.");
+			String outputBranchFilePath = rootDir + "out" + unique + ".cf.branch";
+			if (!MesquiteFile.fileExists(outputBranchFilePath) && !MesquiteTrunk.developmentMode) {
 				deleteSupportDirectory();
 			}
-			MesquiteFile outputFile = new MesquiteFile();
-			outputFile.setPath(outputPath);
+			MesquiteFile outputBranchFile = new MesquiteFile();
+			outputBranchFile.setPath(outputBranchFilePath);
 			success2 = false;
-			if (outputFile.openReading()) {
+			if (outputBranchFile.openReading()) {
 				SimpleNamesTaxonNamer taxonNamer = new SimpleNamesTaxonNamer();
-				TreeVector trees = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, taxonNamer, "@newickDialect.IQTREE", "IQTREE");
-				outputFile.closeReading();
+				TreeVector trees = TreeUtil.readNewickTreeFile(outputBranchFile, null, taxa, true, true, taxonNamer, "@newickDialect.IQTREE", "IQTREE");
+				outputBranchFile.closeReading();
 				if (trees != null) {
 					//MesquiteFile file = getProject().getHomeFile();
 					//trees.addToFile(file,getProject(),(TreesManager)findElementManager(TreeVector.class));
@@ -231,8 +251,11 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 						alert("The .stat file was not found. In order to read the IQ-TREE concordance analysis output properly, please read in the .branch file, and make sure the corresponding .stat file is in the same directory with it.");
 				}
 			}
-			logln("IQ-TREE results harvested.");
+			/* ######################################### HARVESTED */
+			if (progIndicator != null) progIndicator.increment();
 			if (success2){
+				logln("IQ-TREE results harvested.");
+				if (progIndicator != null) progIndicator.setText("IQ-Tree finished and results harvested.");
 				if (!MesquiteTrunk.developmentMode)
 					deleteSupportDirectory(); 
 				if (dataIsCloned)
@@ -243,6 +266,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 				alert("Something went wrong with running IQ-TREE");
 				showSupportDirectory();
 			}
+			if (progIndicator != null) progIndicator.increment();
 		}
 		else {
 		alert("Something went wrong with running IQ-TREE");

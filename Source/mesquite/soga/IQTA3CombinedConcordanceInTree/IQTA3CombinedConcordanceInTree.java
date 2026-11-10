@@ -37,18 +37,21 @@ public class IQTA3CombinedConcordanceInTree extends ConcordanceSource {
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Extracts concordance analysis results already attached to the tree";
+		return "Extracts concordance analysis results already attached (stapled) to the tree";
 	}
 	/*.................................................................................................................*/
 	long previousFormChecksum = 0;
 	/*.................................................................................................................*/
 	public Object[] getConcordanceResults(Tree speciesTree){  //returns the annotated tree
 		//if tree has changed topology since read, should be treated as no longer good
-		MesquiteLong storedChecksum = (MesquiteLong)((MesquiteTree)speciesTree).getAttachment("formChecksum", MesquiteLong.class);
+		MesquiteLong storedChecksum = (MesquiteLong)((MesquiteTree)speciesTree).getAttachment("formChecksumIQTA3", MesquiteLong.class);
 		long treeChecksum = ((MesquiteTree)speciesTree).getFormChecksum();
-		if (storedChecksum.getValue() != treeChecksum){
+		if (storedChecksum != null && storedChecksum.getValue() != treeChecksum){
 			logln("Concordance analysis results out of date, because tree has changed since they were calculated or stored.");
 			return null;
+		}
+		if (storedChecksum == null){
+			logln("Warning: The tree does not have IQTA3 checksum stored. This puts the concordance analysis results at risk of being out of date, because the tree may have changed since they were calculated or stored.");
 		}
 		Object[] results = new Object[2];
 		results[0] = IQTConcordanceResult.retrieveFromTree((MesquiteTree)speciesTree);

@@ -330,7 +330,7 @@ class GhostParserOperator extends ArcOperator   {
 	public GhostParserOperator(GhostParserSurvey ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		resetLegend(null, true, false);
+		resetLegend( true, false);
 
 	}
 	public boolean usesOutgroups(){ return true; }
@@ -344,12 +344,13 @@ class GhostParserOperator extends ArcOperator   {
 	public  String getNameForCommands() {
 		return "GhostParser";
 	}
-	public  String getLegendHeading() {
-		if (module == null)
-			return "module null";
-		if (module == null)
-			return "module.calculatorTask";
-		return "GhostParser Survey for Introgression Signal";
+	public  void prepareLegendIntro() {
+		legend.setTitleText("GhostParser Survey for Introgression Signal");
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
+		legend.setShowingText(getSignalExplanation());
 	}
 	public String getSignalExplanation(){
 		return ""; //\nSignal measured by " + metricExplanation();
@@ -758,8 +759,8 @@ class GhostParserOperator extends ArcOperator   {
 		ownerModule.logln("Total number of valid triplets: " + totalValidSets + "; total number of triplets among included taxa: " + allTripletsOfIncluded);
 		calculationPending = true;
 
-		calculationsUnderwayLegendMessage = "Calculations underway. Results will be displayed when GhostParser is finished. Please keep this file open to be able to see the results.";
-		resetLegend(null, true, true);
+		legend.setScrollText("Calculations in progress. Results will be displayed when GhostParser is finished. Please keep this file open to be able to see the results.");
+		resetLegend(true, true);
 		 startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		MesquiteTree speciesTree = myTree;
@@ -831,7 +832,7 @@ class GhostParserOperator extends ArcOperator   {
 		module.logln("Calculations done.");
 		calculationPending = false;
 		calculationsStale = false;
-		resetLegend(null, true, true);
+		resetLegend(true, true);
 		
 		resetReport();
 		//summarizeQuartets((Vector)alarmQuartets.getValue(12), "In CSLM"); 
@@ -857,13 +858,8 @@ class GhostParserOperator extends ArcOperator   {
 		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
 				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
 				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		if (anyDesignatedNodes(outgroupNR))
-			cSLM += "\nViolet spots show taxa designated as outgroups.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nX's show taxa excluded from the calculations.";
-		if (anyDesignatedNodes(excludeNR))
-			cSLM += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
-		calculationsSummaryLegendMessage = cSLM;
+		legend.setScrollText( cSLM);
+		legend.setNodesSetText(myTree);
 		refresh();
 	}
 

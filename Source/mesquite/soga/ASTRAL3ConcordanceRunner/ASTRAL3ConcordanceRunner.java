@@ -32,6 +32,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
 import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
@@ -49,7 +50,6 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 				return false;
 			storePreferences();
 		}
-		Debugg.errln("!!!!!!!!!!!!!!!!!!LIAISON " + liaison.getASTRALPath());
 
 
 	//	addMenuItem("ASTRAL 3...", new MesquiteCommand("chooseASTRAL", this));
@@ -73,7 +73,6 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 		if (liaison != null)
 			liaison.processSingleXMLPreference(tag, content);
 
-		Debugg.errln(">>>>>>>>>LIAISON " + liaison.getASTRALPath());
 
 		super.processSingleXMLPreference(tag, content);
 	}
@@ -163,7 +162,7 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 
 
 	/*.................................................................................................................*/
-	public ASTRAL3ConcordanceResult[] doASTRAL3(Tree speciesTree, TreeSource treeSourceTask){  //returns the annotated tree
+	public ASTRAL3ConcordanceResult[] doASTRAL3(Tree speciesTree, TreeSource treeSourceTask, ProgressIndicator progIndicator){  //returns the annotated tree
 		Taxa taxa = speciesTree.getTaxa();
 		if (StringUtil.blank(liaison.getASTRALPath())){
 			if (!liaison.queryOptions())
@@ -177,6 +176,8 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 
+		if (progIndicator != null) progIndicator.setText("Writing trees for ASTRAL=III");
+		if (progIndicator != null) progIndicator.toFront();
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		for (int itr = 0; itr<numGTrees; itr++) {
 			MesquiteTree geneTree = (MesquiteTree)treeSourceTask.getTree(taxa, itr);
@@ -191,53 +192,65 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 		outputBuffer.append(StringUtil.lineEnding());
 		MesquiteFile.putFileContents(rootDir + unique+"species.tre", outputBuffer,false);
 		String scriptPath = rootDir + "astralScipt" + unique + ".bat";
-		String outputPath = rootDir + unique + "output.tre";
+		String outputTreFilePath = rootDir + unique + "output.tre";
 
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		String command ="java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath());
 		command += " -q " + unique+"species.tre" + " -i " +  unique+"genes.tre" + " -t 2 -o " + unique + "output.tre ";
-		System.err.println("@ASTRAL script: " + command);
+		//System.err.println("@ASTRAL script: " + command);
 		script +=  command + " 2> " +unique + "Astral.log" + "\n";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		logln("Sending gene trees to ASTRAL for analysis.");
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Running ASTRAL=III");
+		if (progIndicator != null) progIndicator.toFront();
 		boolean success = ShellScriptUtil.shellScriptNoError ==ShellScriptUtil.executeAndWaitForShell(scriptPath);
+		if (progIndicator != null) progIndicator.increment();
 		if (success){
-			logln("ASTRAL finished; harvesting results.");
-			if (!MesquiteFile.fileExists(outputPath) && !MesquiteTrunk.developmentMode) {
-				showSupportDirectory();
+			if (progIndicator != null) progIndicator.setText("Harvesting results from ASTRAL-III");
+			if (!MesquiteFile.fileExists(outputTreFilePath)) {
+				logln("ASTRAL results not found.");
+				if (!MesquiteTrunk.developmentMode)
+					showSupportDirectory();
 				return null;
 			}
-			MesquiteFile outputFile = new MesquiteFile();
-			outputFile.setPath(outputPath);
+			logln("Harvesting results from ASTRAL-III.");
+			MesquiteFile outputTreFile = new MesquiteFile();
+			outputTreFile.setPath(outputTreFilePath);
 
 			TreeVector treeVector = null;
-			if (outputFile.openReading()) {
-				treeVector = TreeUtil.readNewickTreeFile(outputFile, null, taxa, true, true, null, "@newickDialect.ASTRAL", "ASTRAL");
+			if (outputTreFile.openReading()) {
+				/* ######### HARVESTING ############################## */
+				if (progIndicator != null) progIndicator.increment();
+				if (progIndicator != null) progIndicator.setText("Harvesting results from ASTRAL-III");
+				treeVector = TreeUtil.readNewickTreeFile(outputTreFile, null, taxa, true, true, null, "@newickDialect.ASTRAL", "ASTRAL");
 				if (treeVector == null){
-					outputFile.closeReading();
+					outputTreFile.closeReading();
 					showSupportDirectory();
-					logln("No ASTRAL results recovered from file " + outputFile);
+					logln("No ASTRAL results recovered from file " + outputTreFile);
 					return null;
 				}
 				else if (treeVector.size()>1){
-					outputFile.closeReading();
+					outputTreFile.closeReading();
 					showSupportDirectory();
 					logln("ASTRAL returned multiple trees, whichit shouldn't have");
 					return null;
 				}
-				outputFile.closeReading();
+				outputTreFile.closeReading();
 				MesquiteTree treeFromAstral = (MesquiteTree)treeVector.getTree(0);
 				int[] nodeCorrespondences = TreeUtil.getNodeCorrespondenceWithOther(treeFromAstral, speciesTree);
 				ASTRAL3ConcordanceResult[] results = new ASTRAL3ConcordanceResult[speciesTree.getNumNodeSpaces()];
 
 				parseStats(treeFromAstral, treeFromAstral.getRoot(), nodeCorrespondences, results);
 
+				/* ######################################### HARVESTED */
 
 				logln("ASTRAL results harvested.");
 
 				if (!MesquiteTrunk.developmentMode)
 					deleteSupportDirectory(); 
+				if (progIndicator != null) progIndicator.increment();
 
 				return results;
 			}

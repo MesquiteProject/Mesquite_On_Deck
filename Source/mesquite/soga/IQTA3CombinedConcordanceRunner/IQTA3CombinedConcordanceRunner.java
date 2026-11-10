@@ -20,9 +20,11 @@ import java.util.zip.CRC32;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.Snapshot;
+import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.TreeSource;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.ASTRAL3ConcordanceRunner.ASTRAL3ConcordanceRunner;
 import mesquite.soga.IQTREEConcordanceRunner.IQTREEConcordanceRunner;
 import mesquite.soga.lib.ConcordanceSource;
@@ -84,20 +86,27 @@ public class IQTA3CombinedConcordanceRunner extends ConcordanceSource {
 	Object[] previousResults;
 	/*.................................................................................................................*/
 	public Object[] getConcordanceResults(Tree speciesTree){  //returns the annotated tree
-		java.util.zip.CRC32 crc32 = new CRC32();
-		crc32.reset();
-		((MesquiteTree)speciesTree).getFormChecksum(speciesTree.getRoot(), crc32);
-		long checksum = crc32.getValue();
+		long checksum = ((MesquiteTree)speciesTree).getFormChecksum();
 		boolean recalc = (previousResults == null) || (checksum != previousFormChecksum);
 		previousFormChecksum = checksum;
 
 		if (recalc){
 			Object[] results = new Object[2];
-			results[0] = iqtRunner.doIQTCA(speciesTree, treeSourceTask);
-			results[1] = a3Runner.doASTRAL3(speciesTree, treeSourceTask);
+			ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"Doing concordance analysis via IQ-TREE and ASTRAL-III", "", 10, true);
+			progIndicator.start();
+			progIndicator.toFront();
+			results[0] = iqtRunner.doIQTCA(speciesTree, treeSourceTask, progIndicator); //6 increments here
+			progIndicator.toFront();
+			results[1] = a3Runner.doASTRAL3(speciesTree, treeSourceTask, progIndicator); //4 increments here
 			previousResults = results;
-		}
+			progIndicator.goAway();
+			progIndicator = null;
+	}
 		return previousResults;
+	}
+	/*.................................................................................................................*/
+	public String getParametersText(){
+		return iqtRunner.getParametersText();
 	}
 	/*.................................................................................................................*/
 

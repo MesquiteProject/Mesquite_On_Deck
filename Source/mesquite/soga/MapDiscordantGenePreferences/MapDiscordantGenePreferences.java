@@ -56,7 +56,7 @@ import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 
-import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcRecord;
 import mesquite.soga.lib.ArcToolsClient;
@@ -664,13 +664,14 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		module = ownerModule;
 		//	legend = new ArcLegend(treeDisplay);
 		//	legend.setSize(600, 400);
-		resetLegend();
+		legend.setQueryURL(module.getPath() + "index.html");
+		resetLegend(true, false);
 		addPanelPlease(legend);
 		//	legend.setScrollHeight(150);
 		//	legend.setVisible(true);
 		sunIn = MesquiteImage.getImage(ownerModule.getPath() + "sunIn.gif", true);
 		sunOut = MesquiteImage.getImage(ownerModule.getPath() + "sunOut.gif", true);
-		
+
 		signalAnchoredByReceiving = false;
 	}
 
@@ -687,14 +688,29 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		return null;
 	}
 
-	public String getLegendHeading() {
-		return getHeader();
-	}
+	public void prepareLegendIntro() {
+		legend.setTitleText("MapDiscordantGenePrefs: How many genes prefer branch moves?");
+		if (module == null)
+			return;
+		if (module.scoreTask != null)
+			legend.setShowingText("Criterion to assess branch move: " + module.scoreTask.getName());
+		String s = "Signal strength measured by ";
+		if (module.signalStrengthMeasure == module.SHOW_GENECOUNT){
+			s += " the number of genes that prefer a branch move.";
+		}
+		else if (module.signalStrengthMeasure == module.SHOW_CHI2){
+			s += " the log of the Chi squared statistic (for/against).";
+		}
+		legend.setParamsText(s);
+		if (calculationPending)
+			legend.setScrollText("Calculations in progress");
+		else if (calculationsStale)
+			legend.setScrollText("Calculations needed. Select Calculate in menu");
 
-	public String getSignalExplanation() {
-		// TODO Auto-generated method stub
-		return null;
 	}
+public String getSignalExplanation(){
+	return "";
+}
 	public boolean canDistinguishBidirectional() {
 		return false;
 	}
@@ -725,7 +741,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 
 	/*-----------------------*/
-	String getHeader(){ //SOGATODO
+	/*String getHeader(){ //SOGATODO
 		String s = null;
 		s = "MapDiscordantGenePrefs: Mapping how many genes prefer branch moves in the species tree.";
 		if (module == null)
@@ -743,6 +759,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 		return s;
 	}
+	*/
 	public void resetSelectSubmenu(){
 		if (ordinalShown<0 || myTree == null){
 			module.nextLowerMmis.setName("Show Highest Signal");
@@ -759,36 +776,12 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		}
 	}
 	/* ................................................................................................................. */
-	void resetLegend(){
-		resetLegend(null, true, false);
-		/*String s = getHeader();
-
-		if (!StringUtil.blank(legendMessage)){
-			s += "\n" + legendMessage;
-			legend.setBackground(ColorDistribution.veryVeryLightGray);
-		}
-		else
-			legend.setBackground(Color.white);
-		s += "\n\n";
-		legend.setIntroText(s);
-		legend.checkSize();*/
-	}
-	/* ................................................................................................................. */
-	void resetLegend(String sm){
-		resetLegend(sm, true, false);
-		/*{
-		legendMessage = sm;
-		String s = getHeader();
-
-		if (!StringUtil.blank(legendMessage)){
-			s += "\n---\n" + legendMessage;
-			legend.setBackground(ColorDistribution.veryVeryLightGray);
-		}
-		else
-			legend.setBackground(Color.white);
-		legend.setIntroText(s);
-		legend.checkSize();
-		legend.repaint();*/
+	void resetScrollTextAndLegend(String scrollText){
+		Debugg.errln("score task " + module.scoreTask);
+		if (module.scoreTask != null)
+			legend.setShowingText(((MesquiteModule)module.scoreTask).getNameAndParameters());
+		legend.setScrollText(scrollText);
+		resetLegend(true, false);
 	}
 	/* ................................................................................................................. */
 
@@ -1092,7 +1085,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	/* ................................................................................................................. */
 	public void refresh() {
 		if (calculationsStale){
-			resetLegend("The calculations need to be done. After using the Sun and Set Locked tools if desired, select \"Calculate\" from the menu.");
+			resetScrollTextAndLegend("The calculations need to be done. After using the Sun and Set Locked tools if desired, select \"Calculate\" from the menu.");
 		}
 		treeDisplay.redoCalculations(88129);
 		treeDisplay.repaint();
@@ -1100,34 +1093,34 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	boolean okToDoFullSearch = true;
 	boolean ready(){
 		if (myTree == null){
-			resetLegend("There is no tree");
+			resetScrollTextAndLegend("There is no tree");
 			return false;
 		}
 		if (module.scoreTask == null){
-			resetLegend("Not ready -- no score task");
+			resetScrollTextAndLegend("Not ready -- no score task");
 			return false;
 		}
 		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.TREE && module.geneTreeSource == null){
-			resetLegend("Not ready --  no gene tree source");
+			resetScrollTextAndLegend("Not ready --  no gene tree source");
 			return false;
 		}
 		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.ALIGNMENT && module.getNumberOfMatrices(myTree.getTaxa()) == 0){
-			resetLegend("Not ready -- no source of matrices");
+			resetScrollTextAndLegend("Not ready -- no source of matrices");
 			return false;
 		}
 		if (module.scoreTask.getObjectUsed() == GeneScoreOfTree.SITEPARTITION && module.getNumberOfMatricesAndGroups(myTree.getTaxa()) == 0){
-			resetLegend("Not ready -- no source of matrices");
+			resetScrollTextAndLegend("Not ready -- no source of matrices");
 			return false;
 		}
 		if (!okToDoFullSearch){
 			sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
 			if (sunNode <0){
-				resetLegend("You must select exactly one branch using the branch attraction tool (sunshine).");
+				resetScrollTextAndLegend("You must select exactly one branch using the branch attraction tool (sunshine).");
 				return false;
 			}
 		}
 		if (!module.ready){
-			resetLegend("The module says it's not ready");
+			resetScrollTextAndLegend("The module says it's not ready");
 			return false;
 		}
 		return true;
@@ -1302,11 +1295,11 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		module.logln("MapDiscordantGenePrefs counting permitted branch moves");
 		totalAlternatives = countTotalAlternatives(); //totalAttractableBranches(myTree, myTree.getRoot(), chosenBranch);
 		module.logln("" + totalAlternatives + " permitted branch moves found; now to be assessed.");
-		String s = "Calculations underway";
+		String s = "Calculations in progress";
 		if (totalAlternatives != 0)
 			s += " " + totalAlternatives;
 		s += " branch moves";
-		resetLegend(s);
+		resetScrollTextAndLegend(s);
 		long pInt = totalAlternatives*2;
 		if (pInt < 500)
 			pInt = 500;
@@ -1342,7 +1335,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		s = "Done " + parallelizer.getTotalCalculated();
 		if (totalAlternatives != 0)
 			s += " of " + totalAlternatives;
-		resetLegend("");
+		resetScrollTextAndLegend("");
 
 		gatherSignals(myTree, myTree.getRoot()); //uses signalArcs
 
@@ -1593,7 +1586,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	/*\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\=\*/
 	public ParallelParams doFirstCalculation_Parallel(int firstItem, Parallelizer parallelizer, MesquiteInteger resultCode){
 		if (verbose) System.err.println("@ doFirstParallelCalculation 1 ");
-		resetLegend("Calculations underway.");
+		resetScrollTextAndLegend("Calculations in progress.");
 
 		calculationPending = true;
 		sunNode = ArcUtils.findSingleDesignatedNode(myTree, sunBranchNR);
@@ -1759,7 +1752,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		String s = "Branch moves examined: " + parallelizer.getTotalCalculated();
 		if (totalAlternatives != 0)
 			s += " of " + totalAlternatives;
-		resetLegend(s);
+		resetScrollTextAndLegend(s);
 		if (progIndicator != null){
 			progIndicator.setCurrentValue(soFar);
 			if ((myCountOfCalculated +1) % 100 == 0  && myCountOfCalculated < 150)  //one bump to front
@@ -1982,7 +1975,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 	/**to inform TreeDisplayExtra that cursor has just entered branch N*/
 	public void cursorEnterBranch(Tree tree, int N, Graphics g){
 		if (calculationsStale){
-			resetLegend("Details cannot be given, because calculations need to be done. After choosing a branch, select Calculate from menu.");
+			resetScrollTextAndLegend("Details cannot be given, because calculations need to be done. After choosing a branch, select Calculate from menu.");
 			return;
 		}
 		if (branchPreferenceForMoved == null || N >= branchPreferenceForMoved.length)
@@ -1992,14 +1985,23 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		String report = getReportOnBranch(tree, sunNode, N);
 		if (!StringUtil.blank(report)){
 			module.logln(report);
-			legend.setDetail(report);
+			legend.setScrollText(report);
 		}
 
 	}
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 	/**to inform TreeDisplayExtra that cursor has just exited branch N*/
 	public void cursorExitBranch(Tree tree, int N, Graphics g){
-		legend.setDetail("");
+		if (!calculationsStale)
+			legend.setScrollText("");
+		//	resetLegend("Among all branches, maximum value of number of gene trees preferring a move: " + branchPreferenceForMoved.maximum());
+
+	}
+	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	/**to inform TreeDisplayExtra that cursor has just exited branch N*/
+	public void cursorMove(Tree tree, Graphics g){
+		if (!calculationsStale)
+		legend.setScrollText("");
 		//	resetLegend("Among all branches, maximum value of number of gene trees preferring a move: " + branchPreferenceForMoved.maximum());
 
 	}

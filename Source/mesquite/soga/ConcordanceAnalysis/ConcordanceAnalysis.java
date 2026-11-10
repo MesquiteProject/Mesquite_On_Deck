@@ -55,7 +55,7 @@ import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.soga.lib.ConcordanceSource;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
-import mesquite.soga.lib.ArcLegend;
+import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.IQTConcordanceResult;
 
@@ -90,15 +90,13 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 			return sorry(getName() + " couldn't start.");
 		}
 		makeMenu("Concordance_Analysis");
-		addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
+	//	addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
-
-		addMenuItem( "-", null);
+		addMenuItem( "Source of Concordance Factors...", makeCommand("setConcordanceTask",  this));
 		addMenuItem( "Close Concordance Analysis", makeCommand("close", this));
 		addMenuItem( "-", null);
-		addMenuItem( "Source of Concordance Factors...", makeCommand("setConcordanceTask",  this));
 		addMenuItem( "Display Options...", makeCommand("displayOptions",  this));
-		stampMenuItem = addMenuItem( "Stamp Factors onto Tree", makeCommand("stampFactors",  this));
+		stampMenuItem = addMenuItem( "Staple Factors to Tree", makeCommand("stapleFactors",  this));
 		stampMenuItem.setEnabled(concordanceTask.OKToStampFactors());
 		suppressed = MesquiteThread.isScripting();
 		return true;
@@ -171,6 +169,10 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	}
 
 	/*.................................................................................................................*/
+	public String getParamsText(){
+		return concordanceTask.getParametersText();
+	}
+	/*.................................................................................................................*/
 	Taxa taxa = null;
 	Tree speciesTree = null;
 	boolean singleMatrix = false;
@@ -218,11 +220,11 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		else if (checker.compare(this.getClass(), "Desuppresses", null, commandName, "desuppress")) {
 			suppressed = false;
 		}
-		else if (checker.compare(this.getClass(), "Calculate", null, commandName, "calculate")) {
+		/*else if (checker.compare(this.getClass(), "Calculate", null, commandName, "calculate")) {
 			suppressed = false;
 			doCalcs(speciesTree);
 			operator.update();
-		}
+		}*/
 		else if (checker.compare(this.getClass(), "Sets the diameter of the spots", "[diameter in pixels]", commandName, "setSpotDiameter")) {
 			int newDiameter= MesquiteInteger.fromFirstToken(arguments, new MesquiteInteger(0));
 			if (MesquiteInteger.isCombinable(newDiameter) && newDiameter!=preferredSpotSize) {
@@ -262,6 +264,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 				stampMenuItem.setEnabled(concordanceTask.OKToStampFactors());
 				mesquite.lib.MesquiteTrunk.resetMenuItemEnabling();
 			if (!MesquiteThread.isScripting())
+				operator.update();
 				parametersChanged();
 				return concordanceTask;
 			}
@@ -272,8 +275,8 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 			}
 
 		}
-		else if (checker.compare(this.getClass(), "Stamps currently shown factors into the tree as metadata", "[]", commandName, "stampFactors")) {
-			operator.stampFactors();
+		else if (checker.compare(this.getClass(), "Staples currently shown factors to the tree as metadata", "[]", commandName, "stapleFactors")) {
+			operator.stapleFactors();
 
 		}
 
@@ -296,7 +299,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	Color colorRight = new Color(0.1F, 0.8F, 1.0F);
 	TreeTool concordanceTool;
 	MesquiteTree myTree;
-	ArcLegend legend;
+	SogaLegend legend;
 	public ConcordanceExtra (ConcordanceAnalysis ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
@@ -309,12 +312,14 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(concordanceTool);
 
 		}
-		legend = new ArcLegend(treeDisplay);
+		legend = new SogaLegend(treeDisplay, module, this);
 		legend.setSize(450, 400);
 		legend.setLocation(50, 50);
 		addPanelPlease(legend);
-		legend.setIntroText("Concordance Analysis");
-		legend.setDetail("");
+		legend.setTitleText("Concordance Analysis");
+		legend.setShowingText("");
+		legend.setScrollText("");
+		legend.setQueryURL(module.getPath() + "index.html");
 		legend.setVisible(true);	
 		update();
 	}
@@ -333,7 +338,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 				if (usingTempFocusNode)
 					usingTempFocusNode = false;
 				branchHighlighted = 0;
-				legend.setDetail("");
+				legend.setScrollText("");
 			}
 			else {
 				branchHighlighted =nodeFound;
@@ -345,7 +350,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		else if (checker.compare(this.getClass(), "Focus for concordance analysis", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "offNode")) {
 			branchHighlighted =0;
 			usingTempFocusNode = false;
-			legend.setDetail("");
+			legend.setScrollText("");
 			treeDisplay.repaint();
 		}
 		return null;
@@ -353,14 +358,14 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	/*----------------------------------------------------------------*/
 
 	public void update(){
-		String s = "Concordance Analysis";
+		String s = "Showing: ";
 		branchHighlighted = 0;
-	s += "\n" + module.concordanceTask.getNameAndParameters();
+	s += module.concordanceTask.getNameAndParameters();
 		resetPieSequence();
 		if (module.pieSizes[pieSequence[0]]> 0){
 			String outer, middle, inner;
 			if (module.pieSizes[pieSequence[1]]==0){
-				inner = "\nShowing: " +  module.statNames[pieSequence[0]];
+				inner = "\nPie: " +  module.statNames[pieSequence[0]];
 				middle = "";
 				outer = "";
 			}
@@ -377,7 +382,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 			}
 			s += inner + middle + outer;
 		}
-		legend.setIntroText(s);
+		legend.setShowingText(s);
+		legend.setParamsText(module.getParamsText());
 		legend.repaint();
 		treeDisplay.repaint();
 	}
@@ -646,13 +652,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	/*.................................................................................................................*/
 	/*--------------------------------------------------------------------------------------------------*/
 
-	public void stampFactors() { 
+	public void stapleFactors() { 
 		if (myTree != null  && module.concordanceTask.OKToStampFactors()) {
 			IQTConcordanceResult.stampTree(myTree, module.iqtResults);
 			ASTRAL3ConcordanceResult.stampTree(myTree, module.a3Results);
 			long checksum = myTree.getFormChecksum();
-			myTree.detachObjectOfName("formChecksum");
-			myTree.attach(new MesquiteLong("formChecksum", checksum));
+			myTree.detachObjectOfName("formChecksumIQTA3");
+			myTree.attach(new MesquiteLong("formChecksumIQTA3", checksum));
 			myTree.notifyListeners(this, new Notification(MesquiteListener.ASSOCIATED_CHANGED));
 		}
 	}
@@ -671,17 +677,17 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
 			details += "\n\nArcs show site discordance factors";
-			legend.setDetail(details);
+			legend.setScrollText(details);
 			return;
 		}
 		String details = textAtNode(tree, N);
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool) {
-			legend.setDetail(details);
+			legend.setScrollText(details);
 			return;
 		}
 		details += "\n\nArcs show site discordance factors";
-		legend.setDetail(details);
+		legend.setScrollText(details);
 		if (branchHighlighted != N){
 			branchHighlighted = N;
 			usingTempFocusNode = true;
@@ -692,10 +698,10 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
 			details += "\n\nArcs show site discordance factors";
-			legend.setDetail(details);
+			legend.setScrollText(details);
 			return;
 		}
-		legend.setDetail("");
+		legend.setScrollText("");
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;
@@ -710,10 +716,10 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
 			details += "\n\nArcs show site discordance factors";
-			legend.setDetail(details);
+			legend.setScrollText(details);
 			return;
 		}
-		legend.setDetail("");
+		legend.setScrollText("");
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;

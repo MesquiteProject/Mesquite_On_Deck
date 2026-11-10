@@ -38,6 +38,10 @@ public abstract class ConcordanceSource extends MesquiteModule  {
 	public boolean OKToStampFactors(){
 		return true;
 	}
+	
+	public String getParametersText(){
+		return "";
+	}
 
 }
 
