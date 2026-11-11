@@ -28,6 +28,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDisplayLegend;
+import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MQTextArea;
 import mesquite.lib.ui.MesquiteFrame;
 import mesquite.lib.ui.MesquiteImage;
@@ -43,7 +44,6 @@ public class SogaLegend extends TreeDisplayLegend {
 	StringInABox paramsText;
 	MQTextArea scrollText;
 	StringInABox nodesSetText;
-	//StringInABox printText;
 	protected int scrollHeight = 200; //make it enlargeable!
 	static int rightBuffer = 8;
 	static int leftBuffer = 4;
@@ -52,9 +52,12 @@ public class SogaLegend extends TreeDisplayLegend {
 	String queryURL = "";
 	MesquiteModule ownerModule;
 	TreeDisplayExtra extra;
-
+	Font legendFont;
 	public SogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, TreeDisplayExtra extra) {
-		super(treeDisplay,200, 64);
+		this(treeDisplay, ownerModule, extra, 400, 64, 200);
+	}
+	public SogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, TreeDisplayExtra extra, int width, int height, int scrollTextHeight) {
+		super(treeDisplay,width, height);
 		setVisible(false);
 		this.ownerModule = ownerModule;
 		this.extra = extra;
@@ -62,19 +65,27 @@ public class SogaLegend extends TreeDisplayLegend {
 		setOffsetX(50);
 		setOffsetY(0);
 		setLayout(null);
+		legendWidth = width;
+		legendHeight = height;
 		setSize(legendWidth, legendHeight);
 		int titleFontSize = MesquiteInteger.maximum(MesquiteFrame.resourcesFontSize, 14);
 		titleText = new StringInABox("", new Font("SansSerif", Font.BOLD, titleFontSize), legendWidth-leftBuffer-rightBuffer  -16);
 		int showingFontSize = MesquiteInteger.maximum(MesquiteFrame.resourcesFontSize, 12);
-		showingText = new StringInABox("", new Font("SansSerif", Font.PLAIN, showingFontSize), legendWidth-leftBuffer-rightBuffer);
-		paramsText = new StringInABox("", new Font("SansSerif", Font.PLAIN, showingFontSize), legendWidth-leftBuffer-rightBuffer);
-		nodesSetText = new StringInABox("", new Font("SansSerif", Font.PLAIN, showingFontSize), legendWidth-leftBuffer-rightBuffer);
-		nodesSetText.setString("Sorry, not connected to tree");
-		scrollText = new MQTextArea("", 3, 3, TextArea.SCROLLBARS_VERTICAL_ONLY);
-		scrollText.setFont(new Font("SansSerif", Font.PLAIN, showingFontSize));
-		scrollText.setLocation(leftBuffer, 4);
-		scrollText.setSize(legendWidth-leftBuffer-rightBuffer, scrollHeight);
-		add(scrollText);
+		legendFont = new Font("SansSerif", Font.PLAIN, showingFontSize);
+		showingText = new StringInABox("", new Font("SansSerif", Font.BOLD, showingFontSize), legendWidth-leftBuffer-rightBuffer);
+		paramsText = new StringInABox("", legendFont, legendWidth-leftBuffer-rightBuffer);
+		nodesSetText = new StringInABox("", legendFont, legendWidth-leftBuffer-rightBuffer);
+		nodesSetText.setString("");
+		if ( scrollTextHeight >0){
+			scrollHeight = scrollTextHeight;
+			scrollText = new MQTextArea("", 3, 3, TextArea.SCROLLBARS_VERTICAL_ONLY);
+			scrollText.setFont(new Font("SansSerif", Font.PLAIN, showingFontSize));
+			scrollText.setLocation(leftBuffer, 4);
+			scrollText.setSize(legendWidth-leftBuffer-rightBuffer, scrollHeight);
+			add(scrollText);
+		}
+		else
+			scrollHeight = 0;
 		query = MesquiteImage.getImage(MesquiteModule.getRootImageDirectoryPath() + "query.gif"); 
 		MesquiteModule arcToolManager = ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
 		excludeGIF = MesquiteImage.getImage(arcToolManager.getPath() + "exclude.gif"); 
@@ -89,77 +100,109 @@ public class SogaLegend extends TreeDisplayLegend {
 
 	public void setBackground(Color c){
 		super.setBackground(c);
-		scrollText.setBackground(c);
+		if (scrollText != null) scrollText.setBackground(c);
 	}
 	public void setScrollHeight(int scrollHeight){
 		this.scrollHeight = scrollHeight;
 	}
+	int topOfTools = 0;
 	public void checkSize(){
 		int boxRequest = titleText.getHeight();
 		boxRequest += showingText.getHeight();
 		boxRequest += paramsText.getHeight();
-		if (extraUsesArcTools)
-			boxRequest += 20;
 		if (boxRequest<16)
 			boxRequest = 16;
-		scrollText.setLocation(4, boxRequest+16);
-		scrollText.setSize(getWidth()-8, scrollHeight);
+		topOfTools = boxRequest + 16;
+		if (scrollText != null){
+			scrollText.setLocation(4, boxRequest+16);
+			scrollText.setSize(getWidth()-8, scrollHeight);
+			topOfTools +=  scrollHeight;
+		}
+		if (extraUsesArcTools)
+			boxRequest += 20;
 		boxRequest += nodesSetText.getHeight();
 
-		setSize(getWidth(), boxRequest +scrollHeight+16+8+20); //extra 20 is for tools at bottom
+		setSize(getWidth(), boxRequest +scrollHeight+16+8); //extra 20 is for tools at bottom
 	}
-	
+
 	public void paint(Graphics g){
 		//g.setColor(Color.gray);
 		g.drawRect(0, 0, legendWidth-1, legendHeight-1);
 		print(g);
 		g.drawImage(query, legendWidth-18, 2, this);
+		GraphicsUtil.drawLine(g, 8, titleText.getHeight() + 4, legendWidth -8, titleText.getHeight()+4, 0.25);
 		if (extraUsesArcTools){
+			if (scrollText == null)
+				g.drawLine(8, topOfTools - 4, legendWidth -8, topOfTools - 4);
 			ArcToolsClient atc = (ArcToolsClient)extra;
+			Font f = g.getFont();
 			int yoffset = 2; int incX = 24;
-			int bottomOfScroll = scrollText.getBounds().y + scrollText.getHeight();
-			g.drawString("Use these tools: ", 4,  bottomOfScroll+16);
+			int left = 4;
 			FontMetrics fm = g.getFontMetrics();
-			int left = fm.stringWidth("Use these tools: ") + 8 - incX;
+			boolean calcTools = false;
+			if (atc.usesOutgroups() || atc.usesExcluded() || atc.usesLock()) {
+				g.setFont(legendFont);
+				fm = g.getFontMetrics();
+				g.drawString("Tools to affect calculations: ", left,  topOfTools+16);
+				left+= fm.stringWidth("Tools to affect calculations: ")-incX;
+				calcTools = true;
+			}
 			if (atc.usesOutgroups())
-				g.drawImage(outgroupGIF, left+=incX, bottomOfScroll +yoffset, this);
+				g.drawImage(outgroupGIF, left+=incX, topOfTools +yoffset, this);
 			if (atc.usesExcluded())
-				g.drawImage(excludeGIF, left+=incX, bottomOfScroll +yoffset, this);
+				g.drawImage(excludeGIF, left+=incX, topOfTools +yoffset, this);
 			if (atc.usesLock())
-				g.drawImage(lockGIF, left+=incX, bottomOfScroll +yoffset, this);
-			if (atc.usesFocalNode())
-				g.drawImage(focalNodeGIF, left+=incX, bottomOfScroll +yoffset, this);
-			if (atc.usesFocalClade())
-				g.drawImage(focalCladeGIF, left+=incX, bottomOfScroll +yoffset, this);
+				g.drawImage(lockGIF, left+=incX, topOfTools +yoffset, this);
+			if (atc.permitFocalNode() || atc.permitFocalClade() || atc.usesHighlights()|| atc.permitHidden()){
+				g.setFont(legendFont);
+				if (!calcTools)
+					left = 4;
+					else
+						left += incX+8;
+				g.drawString("Tools for display: ", left,  topOfTools+16);
+				fm = g.getFontMetrics();
+				//left+= fm.stringWidth("Tools for display: ")- incX - incX/2;
+				left+= fm.stringWidth("Tools for display: ")-incX;
+			}
+			if (atc.permitFocalNode())
+				g.drawImage(focalNodeGIF, left+=incX, topOfTools +yoffset, this);
+			if (atc.permitFocalClade())
+				g.drawImage(focalCladeGIF, left+=incX, topOfTools +yoffset, this);
+			if (atc.permitHidden())
+				g.drawImage(hideGIF, left+=incX, topOfTools +yoffset, this);
 			if (atc.usesHighlights())
-				g.drawImage(highlightGIF, left+=incX, bottomOfScroll +yoffset, this);
-			if (atc.usesHidden())
-				g.drawImage(hideGIF, left+=incX, bottomOfScroll +yoffset, this);
-			
+				g.drawImage(highlightGIF, left+=incX, topOfTools +yoffset, this);
+			g.setFont(f);
 		}
 	}
 	public void print(Graphics g){
+		boolean diagnose = false;
 		titleText.setWidth(legendWidth-leftBuffer -rightBuffer);
 		int top = 2;
 		titleText.draw(g, leftBuffer,top);
 		top += titleText.getHeight();
-		g.setColor(Color.blue);
+		if (diagnose) g.setColor(Color.blue);
 		showingText.setWidth(legendWidth-leftBuffer -rightBuffer);
 		showingText.draw(g,  leftBuffer,top);
+		if (diagnose) g.drawRect(2, top, legendWidth,  showingText.getHeight());
 		top += showingText.getHeight();
-		g.setColor(Color.red);
+		if (diagnose) g.setColor(Color.red);
 		paramsText.setWidth(legendWidth-leftBuffer -rightBuffer);
 		paramsText.draw(g,  leftBuffer,top);
-		g.setColor(Color.black);
-		int bottomOfScroll = scrollText.getBounds().y + scrollText.getHeight();
+		topOfTools = top+ paramsText.getHeight()+16;
+		if (scrollText != null)
+			topOfTools += scrollHeight;
+			
+		if (diagnose) g.drawRect(2, top, legendWidth,  paramsText.getHeight());
+		if (diagnose) g.setColor(Color.black);
 
 		nodesSetText.setWidth(legendWidth-leftBuffer -rightBuffer);
-		nodesSetText.draw(g,  leftBuffer,bottomOfScroll + 22);
+		nodesSetText.draw(g,  leftBuffer,topOfTools + 22);
 	}
 	public void mouseClicked(int modifiers, int x, int y, MesquiteTool tool) {
-			if (!StringUtil.blank(queryURL) && x >legendWidth-19 && y<18)
-				ownerModule.showWebPage(queryURL, false);
-}
+		if (!StringUtil.blank(queryURL) && x >legendWidth-19 && y<18)
+			ownerModule.showWebPage(queryURL, false);
+	}
 
 	public void setTitleText(String s){
 		if (StringUtil.blank(s))
@@ -181,31 +224,33 @@ public class SogaLegend extends TreeDisplayLegend {
 	}
 	int countSST = 0;
 	public void setScrollText(String s){
-		if (countSST++ < 20)
-		 Debugg.errStackTrace();
+		if (scrollText == null)
+			ownerModule.logln("Attempt to set scroll text, but there is no scroll!");
+		else{
 			scrollText.setText(s);
-		scrollText.setCaretPosition(0);
+			scrollText.setCaretPosition(0);
+		}
 		checkSize();
 	}
-	
+
 	public void setNodesSetText(MesquiteTree tree){
 		String s ="";
 		if (extraUsesArcTools){
 			ArcToolsClient atc = (ArcToolsClient)extra;
-		if (atc.usesOutgroups() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.outgroupNR))
-			s += "\nViolet spots show taxa designated as outgroups.";
-		if (atc.usesExcluded() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.excludeNR))
-			s += "\nX's show taxa excluded from the calculations.";
-		if (atc.usesHidden() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.hiddenNR))
-			s += "\nSmall grey spots show taxa hidden from the display, though they are included in the calculations.";
-		if (atc.usesLock() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.lockedNR))
-			s += "\nGrey squares show locked nodes.";
-		if (atc.usesFocalClade() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.focalCladeNR))
-			s += "\nOrange spot shows focal clade.";
-		if (atc.usesFocalNode() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.focalNodeNR))
-			s += "\nOrange spot shows focal node.";
-		if (atc.usesHighlights() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.highlightTipsNR))
-			s += "\nCyan spots show highlighted tips.";
+			if (atc.usesOutgroups() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.outgroupNR))
+				s += "\nViolet spots show taxa designated as outgroups in the calculations.";
+			if (atc.usesExcluded() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.excludeNR))
+				s += "\nX's show taxa excluded from the calculations.";
+			if (atc.usesLock() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.lockedNR))
+				s += "\nGray squares show nodes locked in the calculations.";
+			if (atc.permitHidden() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.hiddenNR))
+				s += "\nGray spots hide taxa from the display, though they are included in the calculations.";
+			if (atc.permitFocalClade() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.focalCladeNR))
+				s += "\nOrange triangle filters display to results concerning that clade.";
+			if (atc.permitFocalNode() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.focalNodeNR))
+				s += "\nOrange spot filters diplay to results concerning that node.";
+			if (atc.usesHighlights() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.highlightTipsNR))
+				s += "\nCyan spots show tips highlighted in the display.";
 		}
 		nodesSetText.setString(s);
 		nodesSetText.setWidth(legendWidth-leftBuffer -rightBuffer);
@@ -217,8 +262,10 @@ public class SogaLegend extends TreeDisplayLegend {
 	}
 
 	public void legendResized(int widthChange, int heightChange){
-		scrollHeight = scrollText.getHeight() + heightChange;
-		scrollText.setSize(scrollText.getWidth()+ widthChange, scrollHeight);
+		if (scrollText != null){
+			scrollHeight = scrollText.getHeight() + heightChange;
+			scrollText.setSize(scrollText.getWidth()+ widthChange, scrollHeight);
+		}
 	}
 
 }

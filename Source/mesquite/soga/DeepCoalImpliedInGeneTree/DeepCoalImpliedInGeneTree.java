@@ -60,6 +60,7 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 	}
 	public void initialize(Tree t1, Tree t2) {
 	}
+	
 /*	void updateTaxaAssociation(Taxa taxa){
 		if (association != null && association.getContainingTaxa() == taxa && association.getContainedTaxa() == taxa){
 			boolean matching = true;
@@ -139,9 +140,6 @@ public class DeepCoalImpliedInGeneTree extends DistanceBetween2Trees implements 
 		return true;
 	}
 	public boolean requestPrimaryChoice(){
-		return false;
-	}
-	public boolean usesFocalNode(){
 		return false;
 	}
 	/*.................................................................................................................*/

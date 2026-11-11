@@ -85,8 +85,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	protected int ordinalShown = -1;
 	protected int highestOrdinal = -1;
 
-	protected int widthContrast = 2;
-	protected int colorContrast = 0;
+	protected int widthContrast = 3; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+
+	protected int colorContrast = 2; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
+
+
+	
 	boolean rescaleWidthsWithinClade = false;
 	boolean restrictArcsWithinFocalClade = false;
 	boolean scaleToSpecified = false;
@@ -108,11 +112,15 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 
 
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay) {
+		this(ownerModule, treeDisplay, 450, 64, 200);
+	}
+	
+	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay, int legendWidth, int legendHeight, int scrollTextHeight) {
 		super(ownerModule, treeDisplay);
 		//module = ownerModule;
-		legend = new SogaLegend(treeDisplay, ownerModule, this);
-		legend.setSize(450, 400);
-		legend.setLocation(50, 50);
+		legend = new SogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
+		//legend.setSize(450, 300);
+		//legend.setLocation(50, 50);
 		resetLegend( false, false);
 		addPanelPlease(legend);
 		legend.setVisible(true);	
@@ -130,7 +138,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		focalNodeNR = ArcUtils.focalNodeNR;
 		lockedNR = ArcUtils.lockedNR;
 	}
-
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
 	public abstract void prepareLegendIntro(); //e.g. 	"ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
 	public abstract String getSignalExplanation(); //e.g. 	"\nSignal measured by " + metricExplanation();
@@ -150,8 +157,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public void changed(NameReference whatChangedNR, boolean live) {
 		if ((whatChangedNR.equals(excludeNR) && usesExcluded()) || (whatChangedNR.equals(outgroupNR) && usesOutgroups()) || (whatChangedNR.equals(lockedNR) && usesLock()))
 			calculationsStale = true;
-		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
-		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
+		cladeFocussedDisplay = permitFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		nodeFocussedDisplay = permitFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		resetSelectSubmenu();
 		legend.setNodesSetText(myTree);
 
@@ -159,13 +166,13 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		treeDisplay.repaint();
 		ignoreSetTree = false;
 	}
-	public boolean respondsLive(){ return true; }
+	public boolean focalRespondsLive(){ return true; }
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalNode(){ return true; }
-	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalNode(){ return true; }
+	public boolean permitFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return true; }
-	public boolean usesHidden(){ return true; }
+	public boolean permitHidden(){ return true; }
 	public boolean usesLock(){ return false; }
 	public boolean usesHighlights(){ return false; }
 	public boolean permitFocalNodeAsInternal(){return true;}
@@ -361,7 +368,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			ArcRecord qR = (ArcRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getSignalLevel()>0){
+			if (qR != null && qR.getSignalLevel()>0 && showableArc(qR, -1, -1, false, false, true)){
 				highestOrdinal++;
 				if (qR.conclusion != ArcRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
@@ -372,6 +379,18 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			}
 		}
 	}
+	
+	/* .------------------------------------------------ */
+	public void listSignalsToErr(int donatingNode, int receivingNode, boolean onlyShowable){
+		for (int i=0; i<arcsHighestToLowest.size(); i++) {
+			ArcRecord qR = (ArcRecord)arcsHighestToLowest.elementAt(i);
+			if (qR != null && (!onlyShowable || (qR.getSignalLevel()>0 && showableArc(qR, -1, -1, false, false, true)))){
+				if (qR.donatingNode == donatingNode && qR.receivingNode == receivingNode)
+					System.err.println(qR.toString());
+			}
+		}
+	}
+
 	/* ##################################################################################################################. */
 	/* ................................................................................................................. */
 	ColorDistribution colorNeutral = new ColorDistribution(Color.lightGray);
@@ -411,8 +430,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		if (turnedOff)
 			return;
 		terminalNodes = myTree.getTerminalNodes(myTree.getRoot()); //not all methods use tips, but for those that do, a premade list of tips is provided
-		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
-		nodeFocussedDisplay = usesFocalNode() &&  ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
+		cladeFocussedDisplay = permitFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		nodeFocussedDisplay = permitFocalNode() &&  ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		calculationsStale = true;
 		refresh();
 	}
@@ -494,7 +513,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return false;
 		//pureDisplayContext disables global and countClade context
 		if (pureDisplayContext){
-			if (usesHidden() && (ArcUtils.isDesignatedNode(myTree, arcR.receivingNode, hiddenNR) || ArcUtils.isDesignatedNode(myTree,arcR.donatingNode, hiddenNR)))
+			if (permitHidden() && (ArcUtils.isDesignatedNode(myTree, arcR.receivingNode, hiddenNR) || ArcUtils.isDesignatedNode(myTree,arcR.donatingNode, hiddenNR)))
 				return false;
 			if (canDistinguishPolarized() && !showUnpolarized && arcR.conclusion == ArcRecord.introgressionUnpolarized)
 				return false;
@@ -678,8 +697,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		myTree = (MesquiteTree)tree;
 		if (!MesquiteTree.OK(tree)) 
 			return;
-		cladeFocussedDisplay = usesFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
-		nodeFocussedDisplay = usesFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
+		cladeFocussedDisplay = permitFocalClade() && ArcUtils.anyDesignatedNodes(myTree, focalCladeNR);
+		nodeFocussedDisplay = permitFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		int cladeFocusNode = getFocalClade();
 		int tipFocusNode = getFocalNode();
 		highestToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
@@ -1353,7 +1372,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		Checkbox restrictArcsCB=null;
 		Checkbox rescaleWidthsCB=null;
 		boolean somethingToDo = false;
-		if (usesFocalClade()){
+		if (permitFocalClade()){
 			dialog.addLabel("When a clade is in focus:");
 			restrictArcsCB = dialog.addCheckBox("Show signal only when contained within focal clade", restrictArcsWithinFocalClade);
 			rescaleWidthsCB = dialog.addCheckBox("Rescale arc widths to maximum within clade", rescaleWidthsWithinClade);

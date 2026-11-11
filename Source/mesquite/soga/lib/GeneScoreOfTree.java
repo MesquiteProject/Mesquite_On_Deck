@@ -32,8 +32,6 @@ public interface GeneScoreOfTree   {
 
  	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString);
-	
-	public boolean usesFocalNode();
 	public boolean largerIsBetter();
 	public String getName();
 }

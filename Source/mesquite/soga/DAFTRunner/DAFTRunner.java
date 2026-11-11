@@ -30,9 +30,11 @@ import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 import mesquite.soga.lib.ArcQuartetRecord;
 import mesquite.soga.lib.DAFTResult;
+import mesquite.soga.lib.SogaLegend;
 
 /* ======================================================================== */
 public class DAFTRunner extends MesquiteModule {  
@@ -139,7 +141,7 @@ public class DAFTRunner extends MesquiteModule {
 	long startTime = 0;
 
 	/* returns file path to results of DAFT */
-	public boolean runDAFT(MesquiteTree speciesTree, MesquiteCommand returnedCommand){
+	public boolean runDAFT(MesquiteTree speciesTree, MesquiteCommand returnedCommand, ProgressIndicator progIndicator, SogaLegend legend){
 		if (speciesTree == null)
 			return false;
 		this.speciesTree = speciesTree;
@@ -183,15 +185,15 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		supportPath = rootDir;// + unique;
 		MesquiteFile.clearDirectory(supportPath);
 
-		//MesquiteFile.deleteFile(supportPath + "DAFT.log");
-		//MesquiteFile.deleteFile(supportPath + "DAFTcorrected.log");
-		//MesquiteFile.deleteFile(supportPath + "DAFTdirection.log");
-		//MesquiteFile.deleteFile(supportPath + "DAFTdirection_corrected.log");
+		if (progIndicator != null) progIndicator.setText("Writing gene trees");
 		int useableTrees = 0;
 		int unuseableTrees = 0;
 		//Writing file of gene trees
 		treeSourceTask.setPreferredTaxa(taxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(taxa);
+		legend.setParamsText(treeSourceTask.getParameters());
+		legend.repaint();
+		if (progIndicator != null) progIndicator.toFront();
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(numGTrees*taxa.getNumTaxa()*10);
 		boolean useCSVtree = false;
 		if (useCSVtree)
@@ -284,15 +286,21 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		script += command + " --output \"fromMesquite_corrected\" --direction 0 --correct 1 " +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected-error.log") + "\n";
 		script += command + " --output \"fromMesquite_direction\" --direction 1 --correct 0" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection-error.log") + "\n";
 		//script += command + " --output \"fromMesquite_direction_corrected\" --direction 1 --correct 1" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected-error.log") + "\n";
+		logln("Script used to run DAFT:\n-----------------------------------------------------");
+		logln(script);
+		logln("-----------------------------------------------------");
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
+		if (progIndicator != null) progIndicator.toFront();
+		if (progIndicator != null) progIndicator.increment();
+		if (progIndicator != null) progIndicator.setText("Starting DAFT");
 
-		showSupportDirectory();
+		//showSupportDirectory();
 		DAFTinProgress	= true;
 		thread = new DAFTThread(this, scriptPath);
 		thread.start();
-		DAFTLogMonitorThread monitorThread = new DAFTLogMonitorThread(this, supportPath);
+		DAFTLogMonitorThread monitorThread = new DAFTLogMonitorThread(this, supportPath, progIndicator);
 		monitorThread.start();
 
 		//TEMP
@@ -594,8 +602,9 @@ class DAFTLogMonitorThread extends Thread {
 	long recordedDirectionLogSize = 0;
 	boolean directionCorrectedReported = false;
 	long recordedDirectionCorrectedLogSize = 0;
-	public DAFTLogMonitorThread(DAFTRunner module, String supportPath){
-		this.module = module; this.supportPath = supportPath;
+	ProgressIndicator progIndicator;
+	public DAFTLogMonitorThread(DAFTRunner module, String supportPath, ProgressIndicator progIndicator){
+		this.module = module; this.supportPath = supportPath; this.progIndicator = progIndicator;
 	}
 
 	public void run(){
@@ -605,12 +614,16 @@ class DAFTLogMonitorThread extends Thread {
 				if (!testReported){
 					if (MesquiteFile.fileExists(supportPath + "DAFT.log")){
 						module.logln("Basic DAFT test starting");
+						if (progIndicator!= null) progIndicator.increment();
+						if (progIndicator!= null) progIndicator.setText("Basic DAFT test in progress");
 						testReported = true;
 					}
 				}
 				else if ( !testCorrectedReported){
 					if (MesquiteFile.fileExists(supportPath + "DAFTcorrected.log")){
 						module.logln("...corrected DAFT test starting");
+						if (progIndicator!= null) progIndicator.increment();
+						if (progIndicator!= null) progIndicator.setText("Corrected DAFT test in progress");
 						testCorrectedReported = true;
 					}
 				}
@@ -621,6 +634,8 @@ class DAFTLogMonitorThread extends Thread {
 					if (MesquiteFile.fileExists(supportPath + "DAFTdirection.log") && (!directionReported || currentDirectionLogSize>recordedDirectionLogSize)){
 						if (!directionReported){
 							module.logln("DAFT direction starting");
+							if (progIndicator!= null) progIndicator.increment();
+							if (progIndicator!= null) progIndicator.setText("DAFT direction in progress");
 							directionReported = true;
 						}
 						else module.log(".");
@@ -630,6 +645,8 @@ class DAFTLogMonitorThread extends Thread {
 					else if (MesquiteFile.fileExists(supportPath + "DAFTdirection_corrected.log") && (!directionCorrectedReported || currentDirectionCorrectedLogSize>recordedDirectionCorrectedLogSize)){
 						if (!directionCorrectedReported){
 							module.logln("\n...corrected DAFT direction starting");
+							if (progIndicator!= null) progIndicator.increment();
+							if (progIndicator!= null) progIndicator.setText("Corrected DAFT direction in progress");
 							directionCorrectedReported = true;
 						}
 						else module.log(".");
@@ -638,8 +655,11 @@ class DAFTLogMonitorThread extends Thread {
 				}
 			}
 			catch (Exception e){
+				if (progIndicator!= null) progIndicator.goAway();
+
 			}
 		}
+		if (progIndicator!= null) progIndicator.goAway();
 
 	}
 }

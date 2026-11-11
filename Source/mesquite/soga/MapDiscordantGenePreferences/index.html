@@ -20,16 +20,12 @@ This is a non-statistical visualization to explore signals of introgression. The
 <li><strong>Deep Coalescences implied in Gene Tree</strong> &#8212; Counts the number of deep coalescences (W. Maddison 1997) for the gene tree within the species tree, using the calculations of the Coalesce package of Mesquite. The gene tree is considered as unrooted, without branch lengths, and any polytomies are auto-resolved to minimize deep coalescences. This calculation can be slow. </li>
 </ul></p>
 
-<p> <strong>Broad Survey versus Chosen Branch</strong> &#8212; By default, the visualization surveys all allowable branch moves (subject to the restrictions mentioned below) and summarizes the results. However, the calculations can be restricted to branch moves involving a single branch, if the Sun tool (<img src="attraction.gif">) is used to designated a Chosen Branch</p>Here are two screenshots showing results without and with a chosen branch. The chosen branch is marked orange and has a yellow spot with red triangles. The triangles point toward the node if the calculations have focused on the chosen branch receiving introgression, away from the node if donation.</p>
-<img src="withoutChosenBranch.jpg" width="45%">
-<img src="withChosenBranch.jpg" width="45%">
 
 <p> <strong>Introgression Distance Restrictions</strong> &#8212; Signals of introgression are explored by comparing the current species tree to alternatives by moving branches one at a time, and surveying the gene matrices or gene trees for whether they prefer the current tree or the alternative tree.
 <ul><li>To avoid signals from incomplete lineage sorting, one can prohibit moves to or from the aunt of the a node.</li>
 <li>To avoid supposing an extinct ghost branch that donated genes to a later relative, moves to an ancestor can be prohibit.</li>
 <li>To focus on introgression to/from different distances, other nearby branch moves in the species tree can be prohibited. An MRCA closeness setting of C prohibits moves if either the donor or recipient node is within C nodes of their most recent common ancestor (MRCA).</li>
 </ul>
-<p> <strong>Donate or Receive when Chosen Branch Designated</strong> &#8212; If the Sun tool (<img src="attraction.gif">) has been used to mark a Chosen branch, the calculations then concentrate only on that branch when considering the possibility of genes being donated to or received from other branches. This option determines whether the focus is on receiving or donating.
 
 <p> <strong>Gene Counting Style</strong>&#8212; The signal strength has two options, either the number of genes showing a preference for the alternative species tree, or the log chi-square of the current versus alternative preferences. The latter is only pseudo-statistical, designed to emphasize situations where many genes prefer the alternative, and where the alternative is preferred relatively well compared to the current species tree. It calculates the logarithm of the chi-squared of the observed numbers of genes preferring the alternative tree versus the current tree against the expectation of almost full preference for the current tree. Thus the value is higher if there are 500 vs. 1000 genes for the alternative versus the current than if there were 300 vs. 1000 because the former has a larger group of discordant genes, and if there were 500 vs. 1000 than if there were 300 vs. 600 because the former has a larger sample size. </p>
 
@@ -43,11 +39,12 @@ This is a non-statistical visualization to explore signals of introgression. The
 
 <hr>
 <h4>Tools in tool palette</h4>
-<ul><li>The <strong>Set Excluded tool</strong> (<img src="../ArcToolManager/exclude.gif">) marks taxa and their clades as excluded from branch moves,  although those taxa remain included in the assessment of the fit between genes and the species tree. If taxon exclusion is changed, the calculations need to be redone.</li>
+<ul><li>The <strong>Set Locked tool</strong> (<img src="../ArcToolManager/lock.gif">) marks nodes as excluded from branch moves,  although those nodes remain included in the assessment of the fit between genes and the species tree. If node locking is changed, the calculations need to be redone.</li>
 
-<li>The <strong>Focus on Clade tool</strong> (<img src="../ArcToolManager/focalClade.gif">) filters the results to show only those signals that involve the clade selected by this tool. The clade selected will be marked by a large simple orange spot at its most recent common ancestor.  This filtering does not require calculations to be redone.</li>
+<li>The <strong>Focus on Node tool</strong> (<img src="../ArcToolManager/focalNode.gif">) filters the results to show only those signals that involve the node selected by this tool. The node selected will be marked by a large simple orange spot at its most recent common ancestor.  This filtering does not require calculations to be redone.</li>
+<li>The <strong>Focus on Clade tool</strong> (<img src="../ArcToolManager/focalClade.gif">) filters the results to show only those signals that involve the clade selected by this tool. The clade selected will be marked by a large simple orange triangle at its most recent common ancestor.  This filtering does not require calculations to be redone.</li>
 
-<li>The <strong>Sun tool</strong> (<img src="attraction.gif">) marks a branch as the Chosen branch. The calculations then concentrate on genes that might have been received by that branch from other branches of the species tree, or donated by that branch to other branches. The results of designating a Chosen branch are similar to using the Focus on Clade tool, but more details are given, and the calculations are faster. Whether to focus on receiving or donating is determined by the option chosen below. If this option is changed, the calculations need to be redone.</li>
+
 </ul>
 <hr>
 

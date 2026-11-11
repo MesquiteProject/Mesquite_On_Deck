@@ -180,10 +180,10 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		highlightTool.setTouchedCommand(new MesquiteCommand("touchHighlightNode",  this));
 	}
 	/*-----------------------------------------*/
-	boolean anyRespondLive(){
+	boolean anyFocalRespondLive(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
-			if (client.respondsLive())
+			if (client.focalRespondsLive())
 				return true;
 		}
 		return false;
@@ -199,7 +199,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	boolean anyUseFocalClade(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
-			if (client.usesFocalClade())
+			if (client.permitFocalClade())
 				return true;
 		}
 		return false;
@@ -223,7 +223,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	boolean anyUseFocalNode(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
-			if (client.usesFocalNode())
+			if (client.permitFocalNode())
 				return true;
 		}
 		return false;
@@ -239,7 +239,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	boolean anyUseHidden(){
 		for (int i = 0; i<module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
-			if (client.usesHidden())
+			if (client.permitHidden())
 				return true;
 		}
 		return false;
@@ -292,6 +292,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	public void notifyDesignationChange(NameReference nr){
 		notifyDesignationChange(nr, false);
 	}
+
 	public void notifyDesignationChange(NameReference nr, boolean live){
 		for (int i= 0; i< module.clients.size(); i++){
 			ArcToolsClient client = (ArcToolsClient)module.clients.elementAt(i);
@@ -344,11 +345,11 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 				return null;
 			if (!okToShowFocus(displayTree(), nodeFound) || (!anyPermitFocalCladeAsTip()&& displayTree().nodeIsTerminal(nodeFound)))
 				return null;
-			if (nodeFound == cladeFocusNode){ //find cladeFocusNode myself
-				if (usingTempFocusNode)
-					usingTempFocusNode = false;
+			if (nodeFound == cladeFocusNode){ //found cladeFocusNode itself, therefore turn off
+				if (usingTempFocusClade)
+					usingTempFocusClade = false;
 				else
-					ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+					ArcUtils.deDesignateAll(displayTree(), focalCladeNR);
 			}
 			else {
 				ArcUtils.deDesignateAll(displayTree(), focalCladeNR);
@@ -391,10 +392,14 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			if (treeDisplay.getTree() == null || !MesquiteInteger.isCombinable(taxonFound))
 				return null;
 			int nodeFound = nodeOfTaxon(taxonFound);
-			if (!okToShowFocus(displayTree(), nodeFound) || !treeDisplay.getTree().nodeIsTerminal(nodeFound))
+			if (!okToShowFocus(displayTree(), nodeFound))
 				return null;
-			if (nodeFound == nodeFocusNode)
-				ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+			if (nodeFound == nodeFocusNode) {
+				if (usingTempFocusNode)
+					usingTempFocusNode = false;
+				else
+					ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
+			}
 			else {
 				ArcUtils.deDesignateAll(displayTree(), focalNodeNR);
 				ArcUtils.designateNode(displayTree(), nodeFound, true, focalNodeNR);
@@ -825,7 +830,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		if (tree.withinCollapsedClade(node))
 			return;
 		if (showCladeFocus && node == cladeFocusNode)
-			ArcUtils.spotAtNode(treeDisplay, cladeFocusNode, Color.orange, g, 0.7, 0, Color.red);
+			ArcUtils.triangleAtNode(treeDisplay, cladeFocusNode, Color.orange, 2.5, g, true);
 
 		if (showNodeFocus && node == nodeFocusNode)
 			ArcUtils.spotAtNode(treeDisplay, nodeFocusNode, ColorDistribution.strongOrange, g, 0.7, 0, Color.red);
@@ -883,11 +888,13 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	}
 
 	void cursorEnter(Tree tree, int N){
-		if (!anyRespondLive())
-		return;
+		if (!anyFocalRespondLive())
+			return;
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool == focusNodeTool){
-			if (!usingTempFocusNode && getFocalNode((MesquiteTree)tree)>0)
+			if (usingTempFocusNode && getFocalNode((MesquiteTree)tree)==N) //already here
+				return;
+			if (!usingTempFocusNode && getFocalNode((MesquiteTree)tree)>0) //set for a node
 				return;
 			if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalNodeAsInternal() && !tree.nodeIsTerminal(N)))
 				return;
@@ -898,7 +905,9 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			notifyDesignationChange(focalNodeNR, true);	
 		}
 		else if (currentTool == focusCladeTool){
-			if (!usingTempFocusClade && getFocalClade((MesquiteTree)tree)>0)
+			if (usingTempFocusClade && getFocalClade((MesquiteTree)tree)==N) //already here
+				return;
+			if (!usingTempFocusClade && getFocalClade((MesquiteTree)tree)>0)  //set for a clade
 				return;
 			if (!okToShowFocus((MesquiteTree)tree, N) || (!anyPermitFocalCladeAsTip() && tree.nodeIsTerminal(N)))
 				return;
@@ -910,7 +919,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 	}
 	void cursorExit(Tree tree){
-		if (!anyRespondLive())
+		if (!anyFocalRespondLive())
 		return;
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool == focusNodeTool){
@@ -934,6 +943,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	boolean usingTempFocusNode = false;
 	boolean usingTempFocusClade = false;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		
 		cursorEnter(tree, N);
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {

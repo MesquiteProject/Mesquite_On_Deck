@@ -47,7 +47,9 @@ public class NumConcordantSNPsInPartition extends MesquiteModule implements Gene
 	public Class getDutyClass() {
 		return NumConcordantSNPsInPartition.class;
 	}
-  	
+	public void setVerbose(boolean v){
+	}
+
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
@@ -84,9 +86,6 @@ int count = 0;
 	}
 	public boolean requestPrimaryChoice(){
 		return true;
-	}
-	public boolean usesFocalNode(){
-		return false;
 	}
 
 	public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?

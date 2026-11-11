@@ -439,6 +439,12 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 		//	operator.setTree(tree);
 
 	}
+	
+	/** Returns a String containing the URL for this module */
+	public String getURLString(){
+		return getPath() + "index.html";
+	}
+
 }
 
 /* ======================================================================== */
@@ -457,9 +463,11 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		if (numThreads < 0)
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
-		legend.setQueryURL(module.getPath() + "index.html");
+		legend.setQueryURL(module.getURLString());
 
 		resetLegend(true, false);
+		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 	}
 	public  String getNameForCommands() {
 		return "ABBA-BABA";
@@ -472,7 +480,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		else if (calculationsStale)
 			legend.setScrollText("Calculations needed. Select Calculate in menu");
 		if (module != null && module.calculatorTask != null){
-			legend.setShowingText("Discordance assessed by: " + module.calculatorTask.getName());
+			legend.setShowingText("Counting: " + module.calculatorTask.getName());
 			if (!StringUtil.blank(module.calculatorTask.getParameters()))
 					legend.setParamsText(module.calculatorTask.getParameters());
 			else
@@ -494,10 +502,13 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalNode(){ return true; }
-	public boolean usesFocalClade(){ return true; }
+	public boolean usesLock(){ return false; }
+	public boolean usesHighlights(){ return false; }
+	
+	public boolean permitFocalNode(){ return true; }
+	public boolean permitFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
-	public boolean usesHidden(){ return true; }
+	public boolean permitHidden(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
 	void setNumThreads(int n){
@@ -1158,6 +1169,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		module.logln("Time used for ABBA-BABA survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.okToReuse = true;
 		numCompleted = totalValidSets;
+		processSignalArcs(myTree);
 		if (module.saveAllQuartets){
 			String path = MesquiteFile.composePath(module.getProject().getHomeDirectoryName(), module.getProject().getHomeFileName() + "_ABBA-BABA-Quartets.txt");  
 			MesquiteStringBuffer msb = new MesquiteStringBuffer();

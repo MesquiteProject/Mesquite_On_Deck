@@ -46,6 +46,8 @@ public class NumConcordantSNPsInLocus extends MesquiteModule implements GeneScor
 		return NumConcordantSNPsInLocus.class;
 	}
   	
+	public void setVerbose(boolean v){
+	}
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
@@ -80,9 +82,6 @@ public class NumConcordantSNPsInLocus extends MesquiteModule implements GeneScor
 	}
 	public boolean requestPrimaryChoice(){
 		return true;
-	}
-	public boolean usesFocalNode(){
-		return false;
 	}
 
 	public boolean isPrerelease(){  //needs to be something other than just parsimony informative?!?!?

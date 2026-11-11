@@ -38,6 +38,7 @@ import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.DAFTRunner.DAFTRunner;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
@@ -202,7 +203,7 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		}
 
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
-			showWebPage(getPath() + "index.html", false);
+			showWebPage(getURLString(),  false);
 		}
 		else if (checker.compare(this.getClass(), "Returns the DAFT runner module", null, commandName, "getRunner")) {
 			return daftRunner;
@@ -304,8 +305,13 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		//let this happen via tree display extra
 		//if (operator != null)
 		//	operator.setTree(tree);
-
 	}
+	
+	/** Returns a String containing the URL for this module */
+	public String getURLString(){
+		return getPath() + "index.html";
+	}
+
 }
 
 /* ======================================================================== */
@@ -318,16 +324,18 @@ class DAFTOperator extends ArcOperator   {
 		legend.setSize(350, 250);
 		legend.setScrollHeight(100);
 		module = ownerModule;
-		legend.setQueryURL(module.getPath() + "index.html");
+		legend.setQueryURL(module.getURLString());
 		resetLegend(true, false);
+		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 
 	}
 
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return false; }
-	public boolean usesFocalNode(){ return true; }
-	public boolean usesFocalClade(){ return true; }
-	public boolean usesHidden(){ return true; }
+	public boolean permitFocalNode(){ return true; }
+	public boolean permitFocalClade(){ return true; }
+	public boolean permitHidden(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return true;}
 
 	public  String getNameForCommands() {
@@ -544,12 +552,21 @@ class DAFTOperator extends ArcOperator   {
 		calculationPending = true;
 
 		legend.setScrollText( "Calculations in progress. Results will be displayed when DAFT is finished. Please keep this file open to be able to see the results.");
+		legend.setParamsText("\n");
 		resetLegend(true, true);
 		startTime = System.currentTimeMillis();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		MesquiteTree speciesTree = myTree;
+		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"DAFT", "", 5, false);
+		progIndicator.toFront();
 
-		module.daftRunner.runDAFT(speciesTree, new MesquiteCommand("resultsReturned", this));
+		progIndicator.start();
+
+		boolean started = module.daftRunner.runDAFT(speciesTree, new MesquiteCommand("resultsReturned", this), progIndicator, legend);
+		if (!started){
+			progIndicator.goAway();
+			progIndicator = null;
+		}
 	}
 	/*+##################################################+*/
 
@@ -630,7 +647,6 @@ class DAFTOperator extends ArcOperator   {
 			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
-		cSLM += "\n---\n";
 		legend.setParamsText(cSLM);
 		legend.setNodesSetText(myTree);
 		refresh();

@@ -414,10 +414,10 @@ class DFOILSearchOperator extends ArcOperator {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalNode(){ return false; }
-	public boolean usesFocalClade(){ return false; }
+	public boolean permitFocalNode(){ return false; }
+	public boolean permitFocalClade(){ return false; }
 	public boolean permitFocalCladeAsTip(){ return false; }
-	public boolean usesHidden(){ return false; }
+	public boolean permitHidden(){ return false; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public  void prepareLegendIntro() {

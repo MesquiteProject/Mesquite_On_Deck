@@ -92,7 +92,7 @@ public class IQTA3CombinedConcordanceRunner extends ConcordanceSource {
 
 		if (recalc){
 			Object[] results = new Object[2];
-			ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"Doing concordance analysis via IQ-TREE and ASTRAL-III", "", 10, true);
+			ProgressIndicator progIndicator = new ProgressIndicator(getProject(),"Concordance analysis via IQ-TREE and ASTRAL-III", "", 10, true);
 			progIndicator.start();
 			progIndicator.toFront();
 			results[0] = iqtRunner.doIQTCA(speciesTree, treeSourceTask, progIndicator); //6 increments here

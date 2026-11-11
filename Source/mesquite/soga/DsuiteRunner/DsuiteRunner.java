@@ -279,6 +279,9 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		
 				+ " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "Plot.log") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "PlotERROR.log") + "\n";
 		script += "open " + StringUtil.protectFilePathForCommandLine(rootDir + "fbranch.png");
+		logln("Script used to run Dsuite:\n-----------------------------------------------------");
+		logln(script);
+		logln("-----------------------------------------------------");
 		String scriptPath = rootDir + "script.txt";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
@@ -344,7 +347,8 @@ class DsuiteThread extends Thread {
 	}
 
 	public void run(){
-		result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
+		if (progIndicator != null) progIndicator.toFront();
+			result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

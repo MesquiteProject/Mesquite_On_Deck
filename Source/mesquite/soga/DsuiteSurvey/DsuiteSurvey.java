@@ -203,7 +203,7 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 			operator.refresh();
 		}
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
-			showWebPage(getPath() + "index.html", false);
+			showWebPage(getURLString(),  false);
 		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "getOperator")) {
 			return operator;
@@ -344,8 +344,13 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		// let this happen via tree display extra
 		// if (operator != null)
 		// operator.setTree(tree);
-
 	}
+	
+	/** Returns a String containing the URL for this module */
+	public String getURLString(){
+		return getPath() + "index.html";
+	}
+
 }
 
 /* ======================================================================== */
@@ -356,8 +361,10 @@ class DsuiteSearchOperator extends ArcOperator {
 	public DsuiteSearchOperator(DsuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
-		legend.setQueryURL(module.getPath() + "index.html");
+		legend.setQueryURL(module.getURLString());
 		resetLegend(true, false);
+		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 	}
 
 	public String getNameForCommands() {
@@ -365,10 +372,10 @@ class DsuiteSearchOperator extends ArcOperator {
 	}
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return true; }
-	public boolean usesFocalNode(){ return true; }
-	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalNode(){ return true; }
+	public boolean permitFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
-	public boolean usesHidden(){ return true; }
+	public boolean permitHidden(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public void prepareLegendIntro() {
@@ -570,10 +577,20 @@ class DsuiteSearchOperator extends ArcOperator {
 		totalValidSets = 0;
 		if (module.suppressed)
 			return;
+		
 		if (firstShow) {
-			legend.setLocation(50, 20);
+			//legend.setLocation(50, 20);
 			firstShow = false;
 		}
+		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
+		if (outgroupNode <0){
+			if (outgroupNode == -1)
+				module.discreetAlert("You need to have one outgroup taxon specified using the outgroup tool (the violet spot).");
+			else
+				module.discreetAlert("You need to have exactly one outgroup taxon specified using the outgroup tool (the violet spot).");
+			return;
+		}
+		
 		calculationPending = true;
 		ordinalShown = -1;
 		legend.setScrollText("Calculations in progress");
@@ -589,12 +606,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		MCategoricalDistribution matrix = (MCategoricalDistribution)module.characterSourceTask.getCurrentMatrix(myTree.getTaxa());
 		DNAData data = (DNAData)matrix.getParentData();
 		matrixName = data.getName();
-		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
+		legend.setParamsText("Matrix: " + matrixName);
+		resetLegend(true, false);
 		int outgroupTaxon = myTree.taxonNumberOfNode(outgroupNode);
 		//Save VCF file
-		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"Dsuite calculations starting", "", 3, false);
+		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"Dsuite", "", 3, false);
 		progIndicator.toFront();
-
 		progIndicator.start();
 		module.dsuiteRunner.runDsuite(data, myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this), progIndicator);
 	}

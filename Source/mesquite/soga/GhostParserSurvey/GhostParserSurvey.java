@@ -36,6 +36,7 @@ import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
+import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.GhostParserRunner.GhostParserRunner;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcQuartetRecord;
@@ -74,7 +75,7 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", makeCommand("recalculate", this));
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
-		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 		addMenuItem( "-", null);
 		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
 		addMenuItem( "-", null);
@@ -198,6 +199,9 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "desuppress")) {
 			suppressed = false;
 		}
+		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
+			showWebPage(getURLString(),  false);
+		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
 			if (!operator.isReady()){
 				alert("You need to designate one outgroup (and only one outgroup) using the outgroup tool.");
@@ -318,8 +322,13 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		//let this happen via tree display extra
 		//if (operator != null)
 		//	operator.setTree(tree);
-
 	}
+	
+	/** Returns a String containing the URL for this module */
+	public String getURLString(){
+		return getPath() + "index.html";
+	}
+
 }
 
 /* ======================================================================== */
@@ -328,17 +337,21 @@ class GhostParserOperator extends ArcOperator   {
 	GhostParserSurvey module;
 
 	public GhostParserOperator(GhostParserSurvey ownerModule, TreeDisplay treeDisplay) {
-		super(ownerModule, treeDisplay);
+		super(ownerModule, treeDisplay, 400, 500, 150);
 		module = ownerModule;
+		legend.setQueryURL(module.getURLString());
 		resetLegend( true, false);
+		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 
 	}
+	
 	public boolean usesOutgroups(){ return true; }
 	public boolean usesExcluded(){ return false; }
-	public boolean usesFocalNode(){ return true; }
-	public boolean usesFocalClade(){ return true; }
+	public boolean permitFocalNode(){ return true; }
+	public boolean permitFocalClade(){ return true; }
 	public boolean permitFocalCladeAsTip(){ return false; }
-	public boolean usesHidden(){ return true; }
+	public boolean permitHidden(){ return true; }
 	public boolean permitFocalNodeAsInternal(){return false;}
 
 	public  String getNameForCommands() {
@@ -716,9 +729,11 @@ class GhostParserOperator extends ArcOperator   {
 			return;
 		int num = numTerminals();
 		int outgroupNode = ArcUtils.findOutgroupNode(myTree, myTree.getRoot());
-		if (outgroupNode<0){
-			module.alert("You need to designated exactly one outgroup using the outgroup tool.");
-			//System.err.println("Outgroup not designated ");
+		if (outgroupNode <0){
+			if (outgroupNode == -1)
+				module.discreetAlert("You need to have one outgroup taxon specified using the outgroup tool (the violet spot).");
+			else
+				module.discreetAlert("You need to have exactly one outgroup taxon specified using the outgroup tool (the violet spot).");
 			return;
 		}
 		calculationsInProgress = true;
@@ -741,6 +756,9 @@ class GhostParserOperator extends ArcOperator   {
 		}
 		PTT pqt = new PTT();  //to receive details of triplet
 
+		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"GhostParser", "", 3, false);
+		progIndicator.toFront();
+		progIndicator.start();
 
 		totalValidSets = 0;
 		allTripletsOfIncluded = 0;
@@ -758,6 +776,8 @@ class GhostParserOperator extends ArcOperator   {
 
 		ownerModule.logln("Total number of valid triplets: " + totalValidSets + "; total number of triplets among included taxa: " + allTripletsOfIncluded);
 		calculationPending = true;
+		progIndicator.increment();
+		progIndicator.setText("Starting GhostParser", true, true);
 
 		legend.setScrollText("Calculations in progress. Results will be displayed when GhostParser is finished. Please keep this file open to be able to see the results.");
 		resetLegend(true, true);
@@ -768,7 +788,10 @@ class GhostParserOperator extends ArcOperator   {
 		for (int i = 0; i<tripletsV.size(); i++)
 			triplets[i] = (int[])tripletsV.elementAt(i);
 
-		module.ghostRunner.runGhostParser(speciesTree, triplets, outgroupTaxon, new MesquiteCommand("resultsReturned", this));
+		boolean started = module.ghostRunner.runGhostParser(speciesTree, triplets, outgroupTaxon, new MesquiteCommand("resultsReturned", this), progIndicator, legend);
+		
+		if (!started)
+			progIndicator.goAway();
 	}
 	/*+##################################################+*/
 

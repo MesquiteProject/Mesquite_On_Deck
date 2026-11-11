@@ -25,16 +25,16 @@ public interface ArcToolsClient {
 	public void aboutToChange(NameReference nr, boolean live); 
 	
 	
-	public boolean respondsLive();
 	public boolean usesOutgroups();
 	public boolean usesExcluded();
-	public boolean usesFocalNode();
-	public boolean usesFocalClade();
-	public boolean permitFocalCladeAsTip();
-	public boolean permitFocalNodeAsInternal();
-	public boolean usesHidden();
 	public boolean usesLock();
 	public boolean usesHighlights();
+	public boolean focalRespondsLive();
+	public boolean permitFocalNode();
+	public boolean permitFocalClade();
+	public boolean permitFocalCladeAsTip();
+	public boolean permitFocalNodeAsInternal();
+	public boolean permitHidden();
 	
 	public TreeDisplayExtra getOperator();
 

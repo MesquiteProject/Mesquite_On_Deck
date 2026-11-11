@@ -10,18 +10,19 @@ Mesquite's web site is http://mesquiteproject.org
 
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
-*/
+ */
 package mesquite.soga.SharedPartitionsWithGeneTree;
 
 import mesquite.categ.lib.MolecularData;
 import mesquite.lib.CommandChecker;
+import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Snapshot;
-import mesquite.lib.duties.DistanceBetween2Trees;
+import mesquite.lib.duties.NumberFor2Trees;
 import mesquite.lib.tree.Tree;
 import mesquite.soga.lib.GeneScoreOfTree;
 import mesquite.treefarm.SharedPartitions2Trees.SharedPartitions2Trees;
@@ -32,15 +33,15 @@ import mesquite.treefarm.SharedPartitions2Trees.SharedPartitions2Trees;
 /* ======================================================================== */
 /**A wrapper class for SharedPartitions2Trees to serve as a number for a tree and a gene.*/
 public class SharedPartitionsWithGeneTree extends MesquiteModule implements GeneScoreOfTree {
-	DistanceBetween2Trees sharedPartitionsTask;
+	NumberFor2Trees sharedPartitionsTask;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
-		sharedPartitionsTask = (DistanceBetween2Trees)hireNamedEmployee(DistanceBetween2Trees.class, "#SharedPartitions2Trees");
+		sharedPartitionsTask = (NumberFor2Trees)hireNamedEmployee(NumberFor2Trees.class, "#SharedPartitions2Trees");
 		if (sharedPartitionsTask == null)
-		return sorry("Sorry, shared partitions module not found");
+			return sorry("Sorry, shared partitions module not found");
 		return true;
 	}
 
-   	
+
 	public int getObjectUsed(){
 		return TREE;
 	}
@@ -50,7 +51,7 @@ public class SharedPartitionsWithGeneTree extends MesquiteModule implements Gene
 		temp.addLine("sharedPartitionsTask", sharedPartitionsTask);
 		return temp;
 	}
-	
+
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Gets employee", null, commandName, "sharedPartitionsTask")) {
@@ -60,31 +61,29 @@ public class SharedPartitionsWithGeneTree extends MesquiteModule implements Gene
 			return  super.doCommand(commandName, arguments, checker);
 	}
 
+
 	/*NOTE: This requires the tree t1 to be of the same taxa block as the gene tree or matrix, i.e. be a concat tree, NOT a containing species tree
-	*/
+	 */
 	//gene is either a tree or a matrix
 	public void calculateNumberForGene(Tree t1, Object gene, int focalNodeInTargetTree, MesquiteNumber result, MesquiteString resultString){
 		sharedPartitionsTask.calculateNumber(t1, (Tree)gene, result, resultString);
 	}
-	
+
 	public boolean largerIsBetter(){
 		return true;
 	}
 	public boolean requestPrimaryChoice(){
 		return true;
 	}
-	public boolean usesFocalNode(){
-	return false;
-	}
 	/*.................................................................................................................*/
-	 public String getName() {
-	return "Shared Partitions with Gene Tree";
-	 }
+	public String getName() {
+		return "Shared Partitions with Gene Tree";
+	}
 
 
-	 public Class getDutyClass() {
+	public Class getDutyClass() {
 		return SharedPartitionsWithGeneTree.class;
-	 }
+	}
 
 
 }

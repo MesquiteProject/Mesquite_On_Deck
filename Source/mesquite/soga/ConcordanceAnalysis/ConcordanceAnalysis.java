@@ -212,7 +212,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	boolean suppressed = true;
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
-			showWebPage(getPath() + "index.html", false);
+			showWebPage(getURLString(),  false);
 		}
 		else if (checker.compare(this.getClass(), "Closes", null, commandName, "close")) {
 			iQuit();
@@ -286,6 +286,10 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	}
 	/* ................................................................................................................. */
 
+	/** Returns a String containing the URL for this module */
+	public String getURLString(){
+		return getPath() + "index.html";
+	}
 
 
 }
@@ -319,7 +323,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		legend.setTitleText("Concordance Analysis");
 		legend.setShowingText("");
 		legend.setScrollText("");
-		legend.setQueryURL(module.getPath() + "index.html");
+		legend.setQueryURL(module.getURLString());
 		legend.setVisible(true);	
 		update();
 	}
@@ -591,7 +595,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 			double x = drawing.x[node];
 			double y = drawing.y[node];
 			double dia = module.preferredSpotSize;
-			if (dia> treeDisplay.getTaxonSpacing()*1.2)
+			if (branchHighlighted == 0 && dia> treeDisplay.getTaxonSpacing()*1.2)
 				dia = treeDisplay.getTaxonSpacing()-1;
 			double edgeComp = drawing.useEdgeWidth()/2.0;
 			double startAngle = 90;

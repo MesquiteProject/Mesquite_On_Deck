@@ -490,65 +490,67 @@ public class ArcUtils {
 		double x = treeDisplay.getTreeDrawing().x[node];
 		double y = treeDisplay.getTreeDrawing().y[node];
 		Path2D.Double poly = new Path2D.Double();
-		double triangleSize = treeDisplay.getTreeDrawing().getEdgeWidth()/1.5*sizeBoost;
+		double triangleSize = treeDisplay.getTreeDrawing().getEdgeWidth()*sizeBoost;
+		int triangleOffset = (int)(triangleSize/2);
+		int pShift = treeDisplay.getTreeDrawing().getEdgeWidth()/2;
 		if (treeDisplay.isUp()){
-			x += triangleSize/4;
+			x +=  pShift;
 			if (!triangleRootward ){
-				poly.moveTo(x-triangleSize,y-basicArcOffset);
-				poly.lineTo(x+triangleSize*2,y-basicArcOffset);
-				poly.lineTo(x+triangleSize*0.5, y-triangleSize*2-basicArcOffset);
-				poly.lineTo(x-triangleSize,y-basicArcOffset);
+				poly.moveTo(x-triangleSize,y-triangleOffset);
+				poly.lineTo(x+triangleSize,y-triangleOffset);
+				poly.lineTo(x, y-triangleSize-triangleOffset);
+				poly.lineTo(x-triangleSize,y-triangleOffset);
 			}
 			else {
-				poly.moveTo(x-triangleSize,y-basicArcOffset);
-				poly.lineTo(x+triangleSize*2,y-basicArcOffset);
-				poly.lineTo(x+triangleSize*0.5, y+triangleSize*2-basicArcOffset);
-				poly.lineTo(x-triangleSize,y-basicArcOffset);
+				poly.moveTo(x-triangleSize,y-triangleOffset);
+				poly.lineTo(x+triangleSize,y-triangleOffset);
+				poly.lineTo(x, y+triangleSize-triangleOffset);
+				poly.lineTo(x-triangleSize,y-triangleOffset);
 			}
 		}
 		else if (treeDisplay.isDown()){
-			x += triangleSize/4;
+			x += pShift;
 			if (triangleRootward ){
-				poly.moveTo(x-triangleSize,y+basicArcOffset);
-				poly.lineTo(x+triangleSize*2,y+basicArcOffset);
-				poly.lineTo(x+triangleSize*0.5, y-triangleSize*2+basicArcOffset);
-				poly.lineTo(x-triangleSize,y+basicArcOffset);
+				poly.moveTo(x-triangleSize,y+triangleOffset);
+				poly.lineTo(x+triangleSize,y+triangleOffset);
+				poly.lineTo(x, y-triangleSize+triangleOffset);
+				poly.lineTo(x-triangleSize,y+triangleOffset);
 			}
 			else {
-				poly.moveTo(x-triangleSize,y+basicArcOffset);
-				poly.lineTo(x+triangleSize*2,y+basicArcOffset);
-				poly.lineTo(x+triangleSize*0.5, y+triangleSize*2+basicArcOffset);
-				poly.lineTo(x-triangleSize,y+basicArcOffset);
+				poly.moveTo(x-triangleSize,y+triangleOffset);
+				poly.lineTo(x+triangleSize,y+triangleOffset);
+				poly.lineTo(x, y+triangleSize+triangleOffset);
+				poly.lineTo(x-triangleSize,y+triangleOffset);
 			}
 		}
 		else if (treeDisplay.isRight()){
-			y += triangleSize/4;
+			y += pShift;
 			if (!triangleRootward){
-				poly.moveTo(x+basicArcOffset,y-triangleSize);
-				poly.lineTo(x+basicArcOffset,y+triangleSize*2);
-				poly.lineTo(x+triangleSize*2+basicArcOffset, y+triangleSize*0.5);
-				poly.lineTo(x+basicArcOffset,y-triangleSize);
+				poly.moveTo(x+triangleOffset,y-triangleSize);
+				poly.lineTo(x+triangleOffset,y+triangleSize);
+				poly.lineTo(x+triangleSize+triangleOffset, y);
+				poly.lineTo(x+triangleOffset,y-triangleSize);
 			}
 			else {
-				poly.moveTo(x+basicArcOffset,y-triangleSize);
-				poly.lineTo(x+basicArcOffset,y+triangleSize*2);
-				poly.lineTo(x-triangleSize*2+basicArcOffset, y+triangleSize*0.5);
-				poly.lineTo(x+basicArcOffset,y-triangleSize);
+				poly.moveTo(x+triangleOffset,y-triangleSize);
+				poly.lineTo(x+triangleOffset,y+triangleSize);
+				poly.lineTo(x-triangleSize+triangleOffset, y);
+				poly.lineTo(x+triangleOffset,y-triangleSize);
 			}
 		}
 		else if (treeDisplay.isLeft()){
-			y += triangleSize/4;
+			y += pShift;
 			if (triangleRootward){
-				poly.moveTo(x-basicArcOffset,y-triangleSize);
-				poly.lineTo(x-basicArcOffset,y+triangleSize*2);
-				poly.lineTo(x+triangleSize*2-basicArcOffset, y+triangleSize*0.5);
-				poly.lineTo(x-basicArcOffset,y-triangleSize);
+				poly.moveTo(x-triangleOffset,y-triangleSize);
+				poly.lineTo(x-triangleOffset,y+triangleSize);
+				poly.lineTo(x+triangleSize-triangleOffset, y);
+				poly.lineTo(x-triangleOffset,y-triangleSize);
 			}
 			else {
-				poly.moveTo(x-basicArcOffset,y-triangleSize);
-				poly.lineTo(x-basicArcOffset,y+triangleSize*2);
-				poly.lineTo(x-triangleSize*2-basicArcOffset, y+triangleSize*0.5);
-				poly.lineTo(x-basicArcOffset,y-triangleSize);
+				poly.moveTo(x-triangleOffset,y-triangleSize);
+				poly.lineTo(x-triangleOffset,y+triangleSize);
+				poly.lineTo(x-triangleSize-triangleOffset, y);
+				poly.lineTo(x-triangleOffset,y-triangleSize);
 			}
 		}
 		GraphicsUtil.fillTransparentPolygon ((Graphics2D)g, poly, color, -1);
