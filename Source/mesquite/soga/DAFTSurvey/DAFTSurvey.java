@@ -14,27 +14,33 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.DAFTSurvey;
 /*~~  */
 
-import java.applet.*;
-
-
-import java.util.*;
+import java.awt.Checkbox;
+import java.awt.event.KeyEvent;
+import java.util.Vector;
 
 import org.apache.commons.math3.distribution.NormalDistribution;
 
-import java.awt.*;
-import java.awt.event.KeyEvent;
-import java.awt.geom.Path2D;
-
-import mesquite.categ.lib.CategoricalState;
-import mesquite.lib.*;
-import mesquite.lib.characters.*;
-import mesquite.lib.characters.CharacterData;
-import mesquite.lib.duties.*;
+import mesquite.lib.CommandChecker;
+import mesquite.lib.Debugg;
+import mesquite.lib.MesquiteBoolean;
+import mesquite.lib.MesquiteCommand;
+import mesquite.lib.MesquiteDouble;
+import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteInteger;
+import mesquite.lib.MesquiteMessage;
+import mesquite.lib.MesquiteModule;
+import mesquite.lib.MesquiteThread;
+import mesquite.lib.MesquiteTimer;
+import mesquite.lib.MesquiteTrunk;
+import mesquite.lib.Notification;
+import mesquite.lib.Snapshot;
+import mesquite.lib.StringArray;
+import mesquite.lib.StringUtil;
+import mesquite.lib.duties.TreeWindowAssistantISGA;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
-import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
@@ -54,9 +60,12 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 
 	DAFTOperator operator = null;
 	DAFTRunner daftRunner;
+	MesquiteCommand calculateCommand;
 	boolean suppressed = true;  //until script is done, or options answered
 	int lastTouched = 0;
 	double pValueThreshold = 0.05;
+	boolean showFolderAfter = false;
+	boolean useVisibleFolder = false;
 
 	MesquiteMenuItemSpec nextLowerMmis;
 	/* ................................................................................................................. */
@@ -69,23 +78,25 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		if (daftRunner == null) {
 			return sorry(getName() + " couldn't start.");
 		}
-		/*if (!MesquiteThread.isScripting()) {
-			if (!queryCalculations())
+		if (!MesquiteThread.isScripting()) {
+			if (!queryCalculations()){
+				Debugg.errln("no query");
 				return false;
+			}
 		}
 
-		 */
 
-		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", makeCommand("recalculate", this));
+
+		calculateCommand = makeCommand("recalculate", this);
+		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", calculateCommand);
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+		addMenuItem("DAFT Survey Options...", new MesquiteCommand("queryCalculations", this));
 
 		addMenuItem( "-", null);
 		addMenuItem( "Close DAFT Survey", makeCommand("close", this));
-		addMenuItem( "-", null);
-		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem( "-", null);
 		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
@@ -127,58 +138,53 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
-		if (!MesquiteThread.isScripting())
-			queryCalculations();
 		operator = new DAFTOperator(this, treeDisplay);
 		return operator;
 	}
 	/*.................................................................................................................*/
 
-	boolean queryPValue(){
+
+
+	boolean queryCalculations(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
-
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "DAFT Settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		DoubleField thresholdField = dialog.addDoubleField("P-value threshold (alpha) to be counted as significant signal", pValueThreshold, 10, 0, 0.5);
-		//	Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
-		//IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
-		//	;
-		dialog.addHorizontalLine(1);
-		//dialog.setHelpURL(null, getPath() + "index.html");
 
+		Checkbox useVisibleFolderCB = dialog.addCheckBox("Make visible the folder containing analysis files", useVisibleFolder);
+		Checkbox showFolderAfterCB = dialog.addCheckBox("Show analysis folder after completion", showFolderAfter);
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			pValueThreshold = thresholdField.getValue();
-			//	alarmToShow = rb.getValue();
-			//	showOnlyBonferroni = bonferroniCB.getState();
-			//	minimumSampleSizeDiscordance = minSampleSize.getValue();
+			useVisibleFolder = useVisibleFolderCB.getState();
+			showFolderAfter = showFolderAfterCB.getState();
 			storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	boolean queryCalculations(){
-		return true; 
-
-	}
 	/*.................................................................................................................*/
 
-	/*.................................................................................................................*
-	public String preparePreferencesForXML () {
+	/* ................................................................................................................. */
+	public String preparePreferencesForXML() {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "useVisibleFolder", useVisibleFolder);
+		StringUtil.appendXMLTag(buffer, 2, "showFolderAfter", showFolderAfter);
 		return buffer.toString();
 	}
-	/*.................................................................................................................*
-	public void processSingleXMLPreference (String tag, String content) {
-		if ("numThreads".equalsIgnoreCase(tag))
-			numThreads = MesquiteInteger.fromString(content);
-	}
 
+	/* ................................................................................................................. */
+	public void processSingleXMLPreference(String tag, String content) {
+		if ("showFolderAfter".equalsIgnoreCase(tag))
+			showFolderAfter = MesquiteBoolean.fromTrueFalseString(content);
+		if ("useVisibleFolder".equalsIgnoreCase(tag))
+			useVisibleFolder = MesquiteBoolean.fromTrueFalseString(content);
+	}
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
 		temp.addLine("getRunner", daftRunner);
+		temp.addLine("useVisibleFolder " + useVisibleFolder);
+		temp.addLine("showFolderAfter " + showFolderAfter);
 		if (operator != null){
 			temp.addLine("getOperator");
 			temp.addLine("tell It");
@@ -208,11 +214,23 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Returns the DAFT runner module", null, commandName, "getRunner")) {
 			return daftRunner;
 		}
-		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
+		else if (checker.compare(this.getClass(), "Shows folder.", "[true or false]", commandName, "showFolderAfter")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != showFolderAfter) {
+				showFolderAfter = temp;
+			}
+		}
+		else if (checker.compare(this.getClass(), "Uses a visible folder.", "[true or false]", commandName, "useVisibleFolder")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != useVisibleFolder) {
+				useVisibleFolder = temp;
+			}
+		}
+	else if (checker.compare(this.getClass(), "Queries calculations settings", null, commandName, "queryCalculations")) {
 			double oldPThresh = pValueThreshold;
 			//boolean oldBF = showOnlyBonferroni;;
 			//int oldSampleSize = minimumSampleSizeDiscordance;
-			if (queryPValue()){
+			if (queryCalculations()){
 				if (!MesquiteThread.isScripting()){
 					if (oldPThresh != pValueThreshold) // || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
 						//operator.doCalcs();
@@ -247,6 +265,7 @@ public class DAFTSurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
 			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
+					operator.reprocessSignalArcs();
 					operator.refresh();
 				}
 			}
@@ -320,14 +339,15 @@ class DAFTOperator extends ArcOperator   {
 	DAFTSurvey module;
 
 	public DAFTOperator(DAFTSurvey ownerModule, TreeDisplay treeDisplay) {
-		super(ownerModule, treeDisplay);
+		super(ownerModule, treeDisplay, 350, 80, 150);
 		legend.setSize(350, 250);
 		legend.setScrollHeight(100);
 		module = ownerModule;
 		legend.setQueryURL(module.getURLString());
+		legend.setCalculateCommand(module.calculateCommand);
 		resetLegend(true, false);
-		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
-		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
+		widthContrast = 1; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
+		colorContrast = 0; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
 
 	}
 
@@ -381,11 +401,14 @@ class DAFTOperator extends ArcOperator   {
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Results returned", "[success or failure]", commandName, "resultsReturned")) {
 			String s= parser.getFirstToken(arguments);
-			if (s.equals("success"))
+			if (s.equals("success")){
 				harvestDAFTResults();
-			else {
 				calculationPending = false;
 				calculationsStale = false;
+			}
+			else {
+				calculationPending = false;
+				calculationsStale = true;
 				legend.setScrollText("Calculations failed. Please check log for details.");
 				resetLegend(true, true);
 			}
@@ -441,6 +464,8 @@ class DAFTOperator extends ArcOperator   {
 				return 1.0;
 			double p = 2*normal.cumulativeProbability(z);
 			return p;
+		}
+		public void resetConclusion(){
 		}
 		public boolean showable(){
 			double p = pValue();
@@ -562,7 +587,7 @@ class DAFTOperator extends ArcOperator   {
 
 		progIndicator.start();
 
-		boolean started = module.daftRunner.runDAFT(speciesTree, new MesquiteCommand("resultsReturned", this), progIndicator, legend);
+		boolean started = module.daftRunner.runDAFT(speciesTree, new MesquiteCommand("resultsReturned", this), module.useVisibleFolder, module.showFolderAfter, progIndicator, legend);
 		if (!started){
 			progIndicator.goAway();
 			progIndicator = null;
@@ -592,62 +617,37 @@ class DAFTOperator extends ArcOperator   {
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
 
-		processSignalArcs(myTree);
+		processSignalArcsForDisplay(myTree);
 
-/*arcsHighestToLowest.removeAllElements();
-		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)signalArcs.getValue(terminalNodes[i]); 
-			if (alarms != null) {
-				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-					DAFTFocusRecord qRecord = (DAFTFocusRecord)alarms.elementAt(k);
-					if (qRecord.receivingNode == terminalNodes[i]){
-						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
-					}
-				}
-			}
-		}
-
-		double[]xPos = treeDisplay.getTreeDrawing().x;
-		double[]yPos = treeDisplay.getTreeDrawing().y;
-
-		longestArc = 0;
-		highestOrdinal = 0;
-		for (int i=0; i<arcsHighestToLowest.size(); i++) {
-			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getSignalLevel()>0){
-				highestOrdinal++;
-				if (qR.conclusion != ArcQuartetRecord.ghostIntrogression){
-					if (treeDisplay.isUp() || treeDisplay.isDown())
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
-					else
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
-				}
-			}
-		}
-		*/
 		calculationPending = false;
 		calculationsStale = false;
+		resetReport();
 		resetLegend(true, true);
 
-		resetReport();
 		//============================================================
 
 		if (System.currentTimeMillis() - startTime > 60000)
 			MesquiteMessage.beep();
 
 	}
-
-	public void resetReport(){
+	public String getDefaultScrollText(){
+		if (calculationsStale)
+			return "Calculations need to be done. Select Calculate in menu.";
+		else if (calculationPending)
+			return "Calculations in progress.";
 		highestOrdinal = getCountAcceptableSignals();
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
 		if (highestOrdinal>0)
-			cSLM += " " + highestOrdinal + " signals found exceeding the set thresholds.";
+			cSLM += "" + highestOrdinal + " signals found exceeding the set thresholds.";
 		if (arcsHighestToLowest.size()>0){
 			DAFTFocusRecord qR = (DAFTFocusRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
-		legend.setParamsText(cSLM);
+		return cSLM;
+	}
+	public void resetReport(){
+		legend.setScrollText(getDefaultScrollText());
 		legend.setNodesSetText(myTree);
 		refresh();
 	}

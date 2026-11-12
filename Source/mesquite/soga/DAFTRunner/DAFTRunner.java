@@ -15,6 +15,9 @@ package mesquite.soga.DAFTRunner;
 /*~~  */
 
 
+import java.awt.Button;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -37,7 +40,7 @@ import mesquite.soga.lib.DAFTResult;
 import mesquite.soga.lib.SogaLegend;
 
 /* ======================================================================== */
-public class DAFTRunner extends MesquiteModule {  
+public class DAFTRunner extends MesquiteModule implements ActionListener {  
 	TreeSource treeSourceTask;
 	//String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
 	String daftPath = "";
@@ -50,35 +53,48 @@ public class DAFTRunner extends MesquiteModule {
 			return false;
 		loadPreferences();
 
-		addMenuItem("DAFT Settings...", new MesquiteCommand("queryCalculations", this));
+		addMenuItem("DAFT Location...", new MesquiteCommand("querySettings", this));
 		if (StringUtil.blank(daftPath))
-			if (queryCalculations())
+			if (!querySettings())
 				return false;
 		return true;
 	}
 	/*.................................................................................................................*/
 
-	boolean queryCalculations(){
+
+	
+	SingleLineTextField daftDirField;
+	boolean querySettings(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "DAFT settings",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
-		// SingleLineTextField pathAddF = dialog.addTextField ("Additions to PATH", pathAdditions, 30, true);
-		// SingleLineTextField ghostDirF = dialog.addTextField ("Directory of DAFT", ghostDirectory, 30, true);
-		SingleLineTextField daftPathF = dialog.addTextField ("DAFT Path", daftPath, 30, true);
-		//		IntegerField thrF = dialog.addIntegerField("Number of threads:", numThreads, 3);
+		daftDirField = dialog.addTextField ("Folder with DAFT", daftPath, 60, true);
+		Button programBrowseButton = dialog.addAListenedButton("Browse...",null, this);
+		programBrowseButton.setActionCommand("programBrowse");
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			//	pathAdditions = pathAddF.getText();
-			daftPath = daftPathF.getText();
-			//int temp = thrF.getValue();
-			//	if (temp >0 && temp < 100)
-			//		numThreads  = temp;
+			daftPath = daftDirField.getText();
+			if (!daftPath.endsWith(MesquiteFile.fileSeparator))
+				daftPath += MesquiteFile.fileSeparator;
+
 			storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
+	/*.................................................................................................................*/
+	public void actionPerformed(ActionEvent e) {
+		if (e.getActionCommand().equalsIgnoreCase("programBrowse")) {
+			String daftDirectoryTemp = MesquiteFile.chooseDirectory("Choose folder with DAFT:", daftPath);
+			if (!StringUtil.blank(daftDirectoryTemp)) {
+				daftPath = daftDirectoryTemp;
+				if (daftDirField != null)
+					daftDirField.setText(daftPath);
+			}
+		} 
+	}
+
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -104,8 +120,8 @@ public class DAFTRunner extends MesquiteModule {
 	/* ................................................................................................................. */
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 
-		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
-			if (queryCalculations()){
+		if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "querySettings")) {
+			if (querySettings()){
 				parametersChanged();
 			}
 		}
@@ -136,12 +152,14 @@ public class DAFTRunner extends MesquiteModule {
 	ExternalProcessManager externalProcessManager;
 	DAFTThread thread;
 	MesquiteCommand returnedCommand;
-	String supportPath;
+	String rootDir;
+	String visibleFolder = "";
+	boolean showFolderAfter = false;
 	MesquiteTree speciesTree;
 	long startTime = 0;
 
 	/* returns file path to results of DAFT */
-	public boolean runDAFT(MesquiteTree speciesTree, MesquiteCommand returnedCommand, ProgressIndicator progIndicator, SogaLegend legend){
+	public boolean runDAFT(MesquiteTree speciesTree, MesquiteCommand returnedCommand, boolean moveToVisibleFolder, boolean showFolderAfter, ProgressIndicator progIndicator, SogaLegend legend){
 		if (speciesTree == null)
 			return false;
 		this.speciesTree = speciesTree;
@@ -149,16 +167,21 @@ public class DAFTRunner extends MesquiteModule {
 			logln("The species/concatenated tree must be dichotomously branching");
 			return false;
 		}
-		if (MesquiteFile.fileExists(daftPath)){
-			if (StringUtil.blank(daftPath)){
-				alert("The path to DAFT is not set. Please use the DAFT Settings menu item.");
+		if (StringUtil.blank(daftPath) || daftPath.length()<4 || !MesquiteFile.fileOrDirectoryExists(daftPath)){
+			if (!querySettings())
+				return false;
+			if (StringUtil.blank(daftPath) || daftPath.length()<4){
+				alert("The path to DAFT is not set. Please use the DAFT Location menu item.");
+				return false;
 			}
-			else
-				alert("The path to DAFT appears to be set incorrectly. Please use the DAFT Settings menu item.");
+			else if ( !MesquiteFile.fileOrDirectoryExists(daftPath)){
+				alert("The path to DAFT appears to be set incorrectly. Please use the DAFT Location menu item.");
 			return false;
+			}
 		}
+	
 		results = null;
-
+		this.showFolderAfter = showFolderAfter;
 		/*	if (!PythonUtil.python3Available())
 			PythonUtil.pythonSettings(this);
 		if (!PythonUtil.python3Available())
@@ -174,7 +197,9 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		 */
 		this.returnedCommand = returnedCommand;
 		Taxa taxa = speciesTree.getTaxa();
-		String rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
+		rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
+		if (moveToVisibleFolder)
+			visibleFolder = MesquiteFileUtil.createDirectoryForFiles(this, MesquiteFileUtil.BESIDE_HOME_FILE, "DAFTAnalysis", "-");
 		String unique = MesquiteFile.massageStringToFilePathSafe(MesquiteTrunk.getUniqueIDBase() + Math.abs((new Random(System.currentTimeMillis())).nextInt()));
 
 		/*/TEMP ======
@@ -182,8 +207,8 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		unique = "";
 		//==============*/
 		startTime = System.currentTimeMillis();
-		supportPath = rootDir;// + unique;
-		MesquiteFile.clearDirectory(supportPath);
+
+		MesquiteFile.clearDirectory(rootDir);
 
 		if (progIndicator != null) progIndicator.setText("Writing gene trees");
 		int useableTrees = 0;
@@ -252,7 +277,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 			logln("No useable gene trees were found.");
 			return false;
 		}
-		MesquiteFile.putFileContents(supportPath+"genes.tre", outputBuffer,false);
+		MesquiteFile.putFileContents(rootDir+"genes.tre", outputBuffer,false);
 
 		//Writing file with the species tree
 		String spTree = "\"" + getTreeString(speciesTree) +  ";\"";
@@ -263,32 +288,38 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 
 		String script = "#!/bin/bash\n";
 
-		//	String pathAdditions = "/usr/local/bin:/opt/anaconda3/bin/";
-		//	if (!StringUtil.blank(pathAdditions))
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite/"));
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_corrected/"));
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_direction/"));
 		MesquiteFile.deleteDirectory(MesquiteFile.composePath(daftPath, "DAFT_results_fromMesquite_direction_corrected/"));
 
 
+		// ##### COMMANDS ##################
 		script += ShellScriptUtil.getChangeDirectoryCommand(daftPath) + "\n";
-		//script += "echo $PATH > path.log\n";
-		//String pythonCommand = "python"; //PythonUtil.python3Path;
 		String command = "daft-test ";
-		String argumentFilePath = supportPath;
+		String argumentFilePath = rootDir;
 		command += " --sp " + spTree;
 		command += " --gt " + StringUtil.protectFilePathForCommandLine(argumentFilePath+"genes.tre");
 		command += " --verbose 1 ";
 		command += " --sibling 1 ";
 		command += " --excel 1 ";
 		command += " --mesquite 1 ";
+		// #### daft-test  --sp [species tree as newick string] --gt [file with gene trees] --verbose 1  --sibling 1  --excel 1  --mesquite 1  --output "fromMesquite" --direction 0  1> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFT.log' 2> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFT-error.log'
 		script += command + " --output \"fromMesquite\" --direction 0 " + " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFT-error.log") + "\n";
+		// #### daft-test  --sp [species tree as newick string] --gt [file with gene trees] --verbose 1  --sibling 1  --excel 1  --mesquite 1  --output "fromMesquite_corrected" --direction 0 --correct 1  1> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFTcorrected.log' 2> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFTcorrected-error.log'
 		script += command + " --output \"fromMesquite_corrected\" --direction 0 --correct 1 " +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTcorrected-error.log") + "\n";
+		// #### daft-test  --sp [species tree as newick string] --gt [file with gene trees] --verbose 1  --sibling 1  --excel 1  --mesquite 1  --output "fromMesquite_direction" --direction 1 --correct 0 1> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFTdirection.log' 2> '/Users/wmaddisn/Mesquite_Support_Files/Mesquite_Prefs/temp/temp01a1d0f72fc7/DAFTRunner1943/DAFTdirection-error.log'
 		script += command + " --output \"fromMesquite_direction\" --direction 1 --correct 0" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection-error.log") + "\n";
+		// ############################
+
+		
 		//script += command + " --output \"fromMesquite_direction_corrected\" --direction 1 --correct 1" +  " 1> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected.log") + " 2> " +StringUtil.protectFilePathForCommandLine(argumentFilePath + "DAFTdirection_corrected-error.log") + "\n";
-		logln("Script used to run DAFT:\n-----------------------------------------------------");
+		boolean showScript = false;
+		if (showScript){
+			logln("Script used to run DAFT:\n-----------------------------------------------------");
 		logln(script);
 		logln("-----------------------------------------------------");
+		}
 		String scriptPath = rootDir + "DAFTScript" + unique + ".bat";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
@@ -300,7 +331,7 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 		DAFTinProgress	= true;
 		thread = new DAFTThread(this, scriptPath);
 		thread.start();
-		DAFTLogMonitorThread monitorThread = new DAFTLogMonitorThread(this, supportPath, progIndicator);
+		DAFTLogMonitorThread monitorThread = new DAFTLogMonitorThread(this, rootDir, progIndicator);
 		monitorThread.start();
 
 		//TEMP
@@ -547,6 +578,13 @@ python3 /Users/wmaddisn/git/DAFT/DAFT_Significance.py \
 			}
 			//  =============================== Done STORING THE CONFIRMED RESULTS
 
+			if (!StringUtil.blank(visibleFolder)){
+				MesquiteFile.moveContentsOfDirectory(rootDir, visibleFolder);
+				if (showFolderAfter)
+					MesquiteFile.showDirectory(visibleFolder);
+			}
+			else if (showFolderAfter) 
+				showSupportDirectory();
 			returnedCommand.doItMainThread("success", null, this);
 
 		}
@@ -575,7 +613,6 @@ class DAFTThread extends Thread {
 	public void run(){
 		if (true){
 			long timeStarted = System.currentTimeMillis();
-			//int result = ShellScriptUtil.executeAndWaitForShell(scriptBashPath);
 
 			int result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptBashPath);
 			if (result == ShellScriptUtil.shellScriptNoError)

@@ -21,9 +21,11 @@ import java.awt.event.ActionListener;
 
 import mesquite.categ.lib.DNAData;
 import mesquite.lib.CommandChecker;
+import mesquite.lib.Debugg;
 import mesquite.lib.ExternalProcessManager;
 import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteFileUtil;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteStringBuffer;
@@ -51,7 +53,7 @@ public class DsuiteRunner extends MesquiteModule implements ActionListener {
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		loadPreferences();
-		addMenuItem("Dsuite Settings...", new MesquiteCommand("querySettings", this));
+		addMenuItem("Dsuite Location...", new MesquiteCommand("querySettings", this));
 		if (exporter == null)
 			exporter = (ExportVCF)hireNamedEmployee(ExportVCF.class, "#ExportVCF");
 		if (exporter == null) {
@@ -154,42 +156,42 @@ public class DsuiteRunner extends MesquiteModule implements ActionListener {
 		}
 	}
 	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
-//	public void writeTreeByTaxonNamer(int node, StringBuffer treeDescription, boolean associatedUseComments, TaxonNamer taxonNamer) {
-//	public boolean readTree(String TreeDescription, TaxonNamer namer) {
-class DsuiteTaxonNamer extends BasicTaxonNamer {
-	int outgroup=-1;
-	boolean useT0 = false;
-	boolean simplifyNames = false;
-	public DsuiteTaxonNamer(int outgroup, boolean useT0, boolean simplifyNames){
-		this.outgroup = outgroup;
-		this.useT0 = useT0;
-		this.simplifyNames = simplifyNames;
-	}
-	public String getNameToUse(Taxon taxon){
-		if (taxon.getIndex() == outgroup)
-			return "Outgroup";
-		if (useT0)
-			return "t" + taxon.getIndex();
-		if (simplifyNames)
-			return StringUtil.simplifyCutBlanksUnderscores(taxon.getName());
+	//	public void writeTreeByTaxonNamer(int node, StringBuffer treeDescription, boolean associatedUseComments, TaxonNamer taxonNamer) {
+	//	public boolean readTree(String TreeDescription, TaxonNamer namer) {
+	class DsuiteTaxonNamer extends BasicTaxonNamer {
+		int outgroup=-1;
+		boolean useT0 = false;
+		boolean simplifyNames = false;
+		public DsuiteTaxonNamer(int outgroup, boolean useT0, boolean simplifyNames){
+			this.outgroup = outgroup;
+			this.useT0 = useT0;
+			this.simplifyNames = simplifyNames;
+		}
+		public String getNameToUse(Taxon taxon){
+			if (taxon.getIndex() == outgroup)
+				return "Outgroup";
+			if (useT0)
+				return "t" + taxon.getIndex();
+			if (simplifyNames)
+				return StringUtil.simplifyCutBlanksUnderscores(taxon.getName());
 
-			
-		return taxon.getName(); 
-	}
-	public String getNameToUse(Taxa taxa, int it){
-		if (it == outgroup)
-			return "Outgroup";
-		if (useT0)
-			return "t" + it;
-		if (simplifyNames)
-			return StringUtil.simplifyCutBlanksUnderscores(taxa.getTaxonName(it));
-		return taxa.getTaxonName(it);
-	}
 
-}
-/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+			return taxon.getName(); 
+		}
+		public String getNameToUse(Taxa taxa, int it){
+			if (it == outgroup)
+				return "Outgroup";
+			if (useT0)
+				return "t" + it;
+			if (simplifyNames)
+				return StringUtil.simplifyCutBlanksUnderscores(taxa.getTaxonName(it));
+			return taxa.getTaxonName(it);
+		}
 
-//	NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
+	}
+	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
+	//	NameReference excludeNR = NameReference.getNameReference("IntrTestExcl");
 
 	ExternalProcessManager externalProcessManager;
 	DsuiteThread thread;
@@ -197,16 +199,22 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 	//	String uniquePath;
 	String rootDir;
 	boolean useT0Names = false;
+	boolean showFolder = false;
+	String visibleFolder = "";
 	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
-	public boolean runDsuite(DNAData data, MesquiteTree tree, int outgroupTaxon, String pathToFiles, MesquiteCommand returnedCommand, ProgressIndicator progIndicator){
+	public boolean runDsuite(DNAData data, MesquiteTree tree, int outgroupTaxon, String pathToFiles, boolean openFChart, boolean moveToVisibleFolder, boolean showFolderAfter, MesquiteCommand returnedCommand, ProgressIndicator progIndicator){
 		results = null;
-		if (MesquiteFile.fileExists(dsuiteDirectory)){
-			if (StringUtil.blank(dsuiteDirectory)){
-				alert("The path to Dsuite is not set. Please use the Dsuite Settings menu item.");
+		if (StringUtil.blank(dsuiteDirectory) || dsuiteDirectory.length()<4 || !MesquiteFile.fileOrDirectoryExists(dsuiteDirectory)){
+			if (!querySettings())
+				return false;
+		if (StringUtil.blank(dsuiteDirectory) || dsuiteDirectory.length()<4){
+				alert("The path to Dsuite is not set. Please use the Dsuite Location menu item.");
+				return false;
+		}
+			else if ( !MesquiteFile.fileOrDirectoryExists(dsuiteDirectory)) {
+				alert("The path to Dsuite appears to be set incorrectly. Please use the Dsuite Location menu item.");
+			
 			}
-			else
-			alert("The path to Dsuite appears to be set incorrectly. Please use the Dsuite Settings menu item.");
-			return false;
 		}
 		/*	if (!PythonUtil.python3Available())
 			PythonUtil.pythonSettings(this);
@@ -216,9 +224,11 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		taxa = tree.getTaxa();
 
 		this.returnedCommand = returnedCommand;
-		
 
+		if (moveToVisibleFolder)
+			visibleFolder = MesquiteFileUtil.createDirectoryForFiles(this, MesquiteFileUtil.BESIDE_HOME_FILE, "DsuiteAnalysis", "-");
 		rootDir = createSupportDirectory() + MesquiteFile.fileSeparator;  
+		showFolder = showFolderAfter;
 		MesquiteFile.clearDirectory(rootDir);
 		boolean[] includeTaxonOrNot = tree.getTerminalTaxaAsBooleans(tree.getRoot()); 
 		MesquiteTree simpleTree = tree.cloneTree(); 
@@ -226,11 +236,9 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		int outgroupNode = ArcUtils.findOutgroupNode(simpleTree, simpleTree.getRoot());
 		if (outgroupNode<0 || simpleTree.getAssociatedBit(ArcUtils.excludeNR, outgroupNode)){
 			alert("You need to designated exactly one outgroup using the outgroup tool.");
-			//System.err.println("Outgroup not designated ");
-			//logln("Outgroup not designated ");
 			return false;
 		}		
-		
+
 		outgroup = simpleTree.taxonNumberOfNode(outgroupNode);
 		DsuiteTaxonNamer namer = new DsuiteTaxonNamer(outgroup, useT0Names, true);
 		//Save tree file
@@ -241,15 +249,15 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		simpleTree.deassignAllBranchLengths(false);
 		String sTDescription = simpleTree.writeTreeWithNamer(namer, true, false);
 		MesquiteFile.putFileContents(rootDir+"tree.txt", sTDescription,false, false);
-		
-		
+
+
 		if (progIndicator != null) progIndicator.setText("Exporting matrix to VCF format");
 		//Save VCF file
 		MesquiteStringBuffer outputBuffer = new MesquiteStringBuffer(data.getNumTaxa()*(20));
 		int[] taxaToIncludeInVCF = simpleTree.getTerminalTaxa(simpleTree.getRoot());
 		exporter.composeMatrix((DNAData)data, outputBuffer, taxaToIncludeInVCF, namer, true);  //Write only for taxa in tree and non-excluded!
 		MesquiteFile.putFileContents(rootDir+"data.vcf", outputBuffer,false, false);
-		
+
 		if (progIndicator != null) progIndicator.increment();
 		if (progIndicator != null) progIndicator.setText("Exporting SETS file");
 		//Save SETS file
@@ -268,20 +276,37 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		script += ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		if (!dsuiteDirectory.endsWith(MesquiteFile.fileSeparator))
 			dsuiteDirectory += MesquiteFile.fileSeparator;
+		if (MesquiteFile.fileExists(dsuiteDirectory))
+			Debugg.errln("NO DSUITE!");
+		
+		// ##### COMMANDS ##################
+		// #### Dsuite Dtrios --tree=species.tre alignment.vcf sets.txt
 		String arguments = StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "Dsuite");
 		arguments += " Dtrios --tree=tree.txt data.vcf sets.txt";
-
 		script += arguments + " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "DtriosStdOut.txt") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "Dtrios.log") + "\n";
+
+		// #### Dsuite Fbranch tree.txt sets_tree.txt > Fbranch.txt
 		script += StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "Dsuite") + " Fbranch tree.txt sets_tree.txt > Fbranch.txt"  
 				+ " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "Fbranch.log") + "\n";
-		script += "which python3 > whichPythonIsBeingUsed.txt\n";
+
+		script += "which python3 > whichPythonIsBeingUsed.txt\n";  //for diagnosis, in case something goes wrong, to learn which python is being used
+
+		// #### python3 ../utils/dtools.py Fbranch.txt tree.txt		
 		script += "python3 " + StringUtil.protectFilePathForCommandLine(dsuiteDirectory + "utils/dtools.py") + " Fbranch.txt tree.txt "
-		
 				+ " 1> " +StringUtil.protectFilePathForCommandLine(rootDir + "Plot.log") + " 2> " +StringUtil.protectFilePathForCommandLine(rootDir + "PlotERROR.log") + "\n";
-		script += "open " + StringUtil.protectFilePathForCommandLine(rootDir + "fbranch.png");
+
+		// #### open fbranch.png		
+		if (openFChart)
+			script += "open " + StringUtil.protectFilePathForCommandLine(rootDir + "fbranch.png");
+		// ############################
+
+
+		boolean showScript = false;
+		if (showScript){
 		logln("Script used to run Dsuite:\n-----------------------------------------------------");
 		logln(script);
 		logln("-----------------------------------------------------");
+		}
 		String scriptPath = rootDir + "script.txt";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 
@@ -303,9 +328,10 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 		if (thread.status == -1){
 			logln("Dsuite calculations failed; thread result:" + thread.result);
 			if (progIndicator != null) progIndicator.setText("Dsuite calculations failed");
-	}
-		else 		if (progIndicator != null) progIndicator.setText("Dsuite calculations finished; harvesting results");
-		
+			if (progIndicator != null) progIndicator.goAway();
+		}
+		else if (progIndicator != null) progIndicator.setText("Dsuite calculations finished; harvesting results");
+
 		String outputFilePath = rootDir+"sets_tree.txt";
 		if (MesquiteFile.fileExists(outputFilePath)){
 			logln("Dsuite done; harvesting results.");
@@ -326,11 +352,18 @@ class DsuiteTaxonNamer extends BasicTaxonNamer {
 				}
 			}
 			progIndicator.goAway();
+			if (!StringUtil.blank(visibleFolder)){
+				MesquiteFile.moveContentsOfDirectory(rootDir, visibleFolder);
+				if (showFolder)
+					MesquiteFile.showDirectory(visibleFolder);
+			}
+			else if (showFolder) 
+				showSupportDirectory();
 			returnedCommand.doItMainThread("success", null, this);
 		}
 		else {
 			logln("Dsuite problems.");
-			showSupportDirectory();
+			MesquiteFile.showDirectory(rootDir);
 			returnedCommand.doItMainThread("failure", null, this);
 		}
 	}
@@ -348,7 +381,7 @@ class DsuiteThread extends Thread {
 
 	public void run(){
 		if (progIndicator != null) progIndicator.toFront();
-			result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
+		result = ShellScriptUtil.executeAndWaitForScriptInExplicitDefaultShell(scriptPath);
 		if (result == ShellScriptUtil.shellScriptNoError)
 			status = 0;
 		else

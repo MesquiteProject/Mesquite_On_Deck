@@ -19,6 +19,7 @@ import java.awt.Button;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.zip.CRC32;
@@ -34,6 +35,7 @@ import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteLong;
+import mesquite.lib.MesquiteModule;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
@@ -50,11 +52,14 @@ import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
+import mesquite.lib.ui.MesquiteImage;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.soga.lib.ConcordanceSource;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
+import mesquite.soga.lib.ArcOperator;
+import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.IQTConcordanceResult;
@@ -93,6 +98,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	//	addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 		addMenuItem( "Source of Concordance Factors...", makeCommand("setConcordanceTask",  this));
+		addMenuItem( "-", null);
 		addMenuItem( "Close Concordance Analysis", makeCommand("close", this));
 		addMenuItem( "-", null);
 		addMenuItem( "Display Options...", makeCommand("displayOptions",  this));
@@ -316,8 +322,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(concordanceTool);
 
 		}
-		legend = new SogaLegend(treeDisplay, module, this);
-		legend.setSize(450, 400);
+		legend = new CASogaLegend(treeDisplay, module, this, 350, 400, 100);
 		legend.setLocation(50, 50);
 		addPanelPlease(legend);
 		legend.setTitleText("Concordance Analysis");
@@ -327,8 +332,11 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		legend.setVisible(true);	
 		update();
 	}
-	/*----------------------------------------------------------------*/
-
+	/*----------------------------------------------------------------*
+	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){
+		return new CASogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
+	}
+	*/
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Focus for concordance analysis", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleNode")) {
@@ -743,6 +751,25 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 
 		super.turnOff();
 	}
+}
 
+class CASogaLegend extends SogaLegend {
+	Image concordanceGIF;
+	public CASogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, TreeDisplayExtra extra, int width, int height, int scrollTextHeight) {
+		super(treeDisplay, ownerModule, extra, width, height, scrollTextHeight);
+		concordanceGIF = MesquiteImage.getImage(ownerModule.getPath() + "concordance.gif"); 
+	}
+	public boolean usesExtraDisplayTools(){
+		return true;
+	}
+	public boolean usesExtraCalculationTools(){
+		return false;
+	}
+	public int drawDisplayTools(Graphics g, int left, int y, int incX){
+		left = super.drawDisplayTools(g, left, y, incX);
+			g.drawImage(concordanceGIF, left+=incX, y, this);
+		return left;
+	}
 
 }
+

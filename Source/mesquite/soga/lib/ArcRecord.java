@@ -104,6 +104,7 @@ public abstract class ArcRecord {
 			return arcUnpolarizedColor;
 		return Color.gray;
 	}
+	public abstract void resetConclusion();
 	public abstract boolean showable();
 	public abstract double getSignalLevel();
 

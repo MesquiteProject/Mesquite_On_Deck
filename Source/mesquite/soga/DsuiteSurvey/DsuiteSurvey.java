@@ -14,6 +14,8 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.DsuiteSurvey;
 /*~~  */
 
+import java.awt.Checkbox;
+import java.awt.Label;
 import java.awt.event.KeyEvent;
 import java.util.Vector;
 
@@ -24,6 +26,7 @@ import mesquite.categ.lib.MCategoricalDistribution;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
 import mesquite.lib.IntegerArray;
+import mesquite.lib.IntegerField;
 import mesquite.lib.MesquiteBoolean;
 import mesquite.lib.MesquiteCommand;
 import mesquite.lib.MesquiteDouble;
@@ -46,6 +49,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
@@ -69,13 +73,19 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 	MesquiteString calcTaskName;
 	int lastTouched = 0;
 	boolean okToReuse = true;
+	MesquiteCommand calculateCommand;
 	MatrixSourceCoord characterSourceTask;
 	// OPTIONS
 	int numThreads = 1;
 	double pThreshold = 0.05;
-	int alarmToShow; // = ArcQuartetRecord.SHOW_PVALUE;
+	int kParam = 20;
+	static final int NegLogPValue = 0;
+	static final int f4Ratio = 1;
+	int toShow = NegLogPValue;
 
-	boolean showOnlyBonferroni = false;
+	boolean showFBranchChart = false;
+	boolean showFolderAfter = false;
+	boolean useVisibleFolder = false;
 
 	MesquiteMenuItemSpec mmSelectSignal, mmSelectConcordant, nextLowerMmis;
 	String supportDirectory = null;
@@ -93,17 +103,22 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		if (characterSourceTask == null) {
 			return sorry(getName() + " couldn't start because no source of characters was obtained.");
 		}
+		if (!MesquiteThread.isScripting()){
+			if (!queryOptions(null, null))
+				return false;
+		}
+		calculateCommand = makeCommand("recalculate", this);
 
-		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", makeCommand("recalculate", this));
+		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", calculateCommand);
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+		addMenuItem("Dsuite Survey Options...", new MesquiteCommand("queryOptions", this));
 
 		addMenuItem("-", null);
 		addMenuItem("Close Dsuite Survey", makeCommand("close", this));
 
 
-		//	addMenuItem("Calculation Options...", new MesquiteCommand("queryCalculations", this));
 		addMenuItem("-", null);
 		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
@@ -130,48 +145,64 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		operator = new DsuiteSearchOperator(this, treeDisplay, numThreads);
 		return operator;
 	}
-	/* ................................................................................................................. *
+	/* ................................................................................................................. */
 
-	boolean queryCalculations() {
+	boolean queryOptions(MesquiteBoolean recalcNeeded, MesquiteBoolean reArcNeeded) {
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(), "Search for discordant gene signals", buttonPressed); // MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(), "Dsuite options", buttonPressed); 
 		MesquiteInteger mi = new MesquiteInteger(4);
-
-		dialog.addLabel("Highlight discordance signalled by:");
-		RadioButtons rb = dialog.addRadioButtons(new String[] { "P-value for D-FOIL asymmetry", "Discordance asymmetry score", "Discordant signal outweighs concordant" }, alarmToShow);
+		dialog.addLabel("Dsuite calculation options");
+		IntegerField kField = dialog.addIntegerField("Number of Jackknife blocks (=k; def. 20)", kParam, 5, 1, 99999);
+		Checkbox showFBranchCB = dialog.addCheckBox("Show Fbranch chart", showFBranchChart);
 		dialog.addHorizontalLine(1);
-		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
-		Checkbox bonferroniCB = dialog.addCheckBox("If P-value, use Bonferroni correction", showOnlyBonferroni);
-		dialog.addHorizontalLine(1);
+		dialog.addLabel("Display options");
+		dialog.addLabel("Show signal strength by:", Label.LEFT);
+		RadioButtons rb = dialog.addRadioButtons(new String[]{"-log P-value","f4 ratio"},toShow);
+		DoubleField pField = dialog.addDoubleField("P-value threshold (alpha)", pThreshold, 5, 0, 1);
 
-		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+		dialog.addHorizontalLine(1);
+		//Note: should work directly in visible folder, but it's not executing (ProcessBuilder result 126) in DsuiteRunner
+		Checkbox useVisibleFolderCB = dialog.addCheckBox("Make visible the folder containing analysis files", useVisibleFolder);
+		Checkbox showFolderAfterCB = dialog.addCheckBox("Show analysis folder after completion", showFolderAfter);
+		dialog.addBlankLine();
+
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue() == 0) {
-			numThreads = threadsField.getValue();
-			binomialThreshold = thresholdField.getValue();
-			alarmToShow = rb.getValue();
-			showOnlyBonferroni = bonferroniCB.getState();
-
+			showFBranchChart = showFBranchCB.getState();
+			showFolderAfter = showFolderAfterCB.getState();
+			useVisibleFolder = useVisibleFolderCB.getState();
+			if (recalcNeeded != null && kParam != kField.getValue())
+				recalcNeeded.setValue(true);
+			kParam = kField.getValue();
+			if (reArcNeeded != null && pThreshold != pField.getValue())
+				reArcNeeded.setValue(true);
+			pThreshold = pField.getValue();
+			toShow = rb.getValue();
 			storePreferences();
-			suppressed = false;
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue() == 0);
 	}
 
 	/* ................................................................................................................. */
-	/* ................................................................................................................. *
+	/* ................................................................................................................. */
 	public String preparePreferencesForXML() {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);
+		StringUtil.appendXMLTag(buffer, 2, "showFBranchChart", showFBranchChart);
+		StringUtil.appendXMLTag(buffer, 2, "useVisibleFolder", useVisibleFolder);
+		StringUtil.appendXMLTag(buffer, 2, "showFolderAfter", showFolderAfter);
 		return buffer.toString();
 	}
 
-	/* ................................................................................................................. *
+	/* ................................................................................................................. */
 	public void processSingleXMLPreference(String tag, String content) {
-		if ("numThreads".equalsIgnoreCase(tag))
-			numThreads = MesquiteInteger.fromString(content);
+		if ("showFBranchChart".equalsIgnoreCase(tag))
+			showFBranchChart = MesquiteBoolean.fromTrueFalseString(content);
+		if ("showFolderAfter".equalsIgnoreCase(tag))
+			showFolderAfter = MesquiteBoolean.fromTrueFalseString(content);
+		if ("useVisibleFolder".equalsIgnoreCase(tag))
+			useVisibleFolder = MesquiteBoolean.fromTrueFalseString(content);
 	}
 
 	/* ................................................................................................................. */
@@ -179,7 +210,10 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		Snapshot temp = new Snapshot();
 		temp.addLine("getMatrixSource", characterSourceTask);
 		temp.addLine("pThreshold " + pThreshold);
-		temp.addLine("alarmToCalculate " + alarmToShow);
+		temp.addLine("kParam " + kParam);
+		temp.addLine("showFBranchChart " + showFBranchChart);
+		temp.addLine("useVisibleFolder " + useVisibleFolder);
+		temp.addLine("showFolderAfter " + showFolderAfter);
 		if (operator != null) {
 			temp.addLine("getOperator");
 			temp.addLine("tell It");
@@ -199,6 +233,8 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		}
 		else if (checker.compare(this.getClass(), "Undoes suppression of calculations when scripting", null, commandName, "recalculate")) {
 			suppressed = false;
+			if (operator == null)
+				return null;
 			operator.doCalcs();
 			operator.refresh();
 		}
@@ -215,17 +251,7 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
 		}
-		/*else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryCalculations")) {
-			double oldBinomThresh = binomialThreshold;
-			int oldAlarmToCalc = alarmToShow;
-			if (queryCalculations()) {
-				if (!MesquiteThread.isScripting()) {
-					if (oldBinomThresh != binomialThreshold || oldAlarmToCalc != alarmToShow)
-						operator.doCalcs();
-					operator.refresh();
-				}
-			}
-		}*/
+
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "queryContrast")) {
 			if (operator.queryContrast()) {
 				if (!MesquiteThread.isScripting()) {
@@ -236,6 +262,20 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
 			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
+					operator.reprocessSignalArcs();
+					operator.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Queries options for calculations", null, commandName, "queryOptions")) {
+			MesquiteBoolean recalc = new MesquiteBoolean(false);
+			MesquiteBoolean reArc = new MesquiteBoolean(false);
+			if (queryOptions(recalc, reArc)){
+				if (!MesquiteThread.isScripting()){
+					if (recalc.getValue())
+						operator.doCalcs();
+					else if (reArc.getValue())
+						operator.reprocessSignalArcs();
 					operator.refresh();
 				}
 			}
@@ -250,40 +290,48 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 			else
 				MesquiteFile.putFileContentsQuery("Save signals to file", signals, false);
 		}
-		else if (checker.compare(this.getClass(), "Shows next lower alarm", null, commandName, "nextLower")) {
+		else if (checker.compare(this.getClass(), "Shows next lower signal", null, commandName, "nextLower")) {
 			operator.nextLower();
 		}
-		else if (checker.compare(this.getClass(), "Show all alarms", null, commandName, "showAll")) {
+		else if (checker.compare(this.getClass(), "Show all signal", null, commandName, "showAll")) {
 			operator.showAll();
 		}
-		else if (checker.compare(this.getClass(), "Sets which alarm to calculate.", "[integer]", commandName, "alarmToCalculate")) {
-			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+		else if (checker.compare(this.getClass(), "Shows the FBranch chart when done.", "[true or false]", commandName, "showFBranchChart")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != showFBranchChart) {
+				showFBranchChart = temp;
+			}
+		}
+		else if (checker.compare(this.getClass(), "Shows folder.", "[true or false]", commandName, "showFolderAfter")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != showFolderAfter) {
+				showFolderAfter = temp;
+			}
+		}
+		else if (checker.compare(this.getClass(), "Uses a visible folder.", "[true or false]", commandName, "useVisibleFolder")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != useVisibleFolder) {
+				useVisibleFolder = temp;
+			}
+		}
+
+		else if (checker.compare(this.getClass(), "Sets k parameter.", "[integer]", commandName, "kParam")) {
+			parser.setString(arguments);
+			int s = MesquiteInteger.fromString(parser);
 			if (MesquiteInteger.isCombinable(s)) {
-				alarmToShow = s;
+				kParam = s;
 				if (!MesquiteThread.isScripting()) {
 					operator.doCalcs();
 					operator.refresh();
 				}
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets the Bonferroni filter for display.", "[true or false]", commandName, "showOnlyBonferroni")) {
-			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
-			if (temp != showOnlyBonferroni) {
-				showOnlyBonferroni = temp;
-				showOnlyBonferroni = false; //Debugg.println
-				if (!MesquiteThread.isScripting()) {
-					operator.refresh();
-				}
-			}
-		}
-
 		else if (checker.compare(this.getClass(), "Sets p value threshold.", "[decimal]", commandName, "pThreshold")) {
 			parser.setString(arguments);
 			double s = MesquiteDouble.fromString(parser);
 			if (MesquiteDouble.isCombinable(s)) {
 				pThreshold = s;
 				if (!MesquiteThread.isScripting()) {
-					operator.doCalcs();
 					operator.refresh();
 				}
 			}
@@ -345,7 +393,7 @@ public class DsuiteSurvey extends TreeWindowAssistantISGA {
 		// if (operator != null)
 		// operator.setTree(tree);
 	}
-	
+
 	/** Returns a String containing the URL for this module */
 	public String getURLString(){
 		return getPath() + "index.html";
@@ -359,9 +407,10 @@ class DsuiteSearchOperator extends ArcOperator {
 	DsuiteSurvey module;
 
 	public DsuiteSearchOperator(DsuiteSurvey ownerModule, TreeDisplay treeDisplay, int numThreads) {
-		super(ownerModule, treeDisplay);
+		super(ownerModule, treeDisplay, 400, 200, 100);
 		module = ownerModule;
 		legend.setQueryURL(module.getURLString());
+		legend.setCalculateCommand(module.calculateCommand);
 		resetLegend(true, false);
 		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
 		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
@@ -392,7 +441,7 @@ class DsuiteSearchOperator extends ArcOperator {
 	}
 
 	public boolean canDistinguishPolarized() {
-		return true;
+		return false;
 	}
 	public boolean canDistinguishBidirectional() {
 		return false;
@@ -448,7 +497,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		public double Dstatistic, ZScore, pValue, f4Ratio;
 		int BBAA, ABBA, BABA;
 		public int p1, p2, p3;
-		boolean significantByDsuite = false;
+		//boolean significantByDsuite = false;
 		DsuiteResult result;
 		/*from Malinski et al.: "The
 		site patterns are ordered such that the pattern BBAA refers to P1
@@ -480,9 +529,8 @@ class DsuiteSearchOperator extends ArcOperator {
 			this.forkNode = 0;
 			this.tipRecord = tipRecord;
 			this.storedAtNode = storedAtNode;
-			if (result.pValue<module.pThreshold)
-				conclusion = ArcQuartetRecord.introgressionUnpolarized;
-			significantByDsuite = result.hasSignalByDsuite();
+			resetConclusion();
+			//significantByDsuite = result.hasSignalByDsuite();
 		}
 
 		public ArcQuartetRecord getClone(){
@@ -495,22 +543,27 @@ class DsuiteSearchOperator extends ArcOperator {
 			this.passesGlobalBonferroni = passesGlobalBonferroni;
 		}
 		 */
+		public void resetConclusion(){
+			if (result.pValue<module.pThreshold)
+				conclusion = ArcQuartetRecord.introgressionUnpolarized;
+			else
+				conclusion = ArcQuartetRecord.noIntrogressionFound;
+		}
 		public boolean showable(){
-		return significantByDsuite;  //choose ourselves!
+			return pValue < module.pThreshold;  
 		}
 		public double getSignalLevel(){
-			if (!significantByDsuite)
-				return 0;
-		//	return -Math.log10(pValue);
+			if (module.toShow == module.NegLogPValue)
+				return -Math.log10(pValue);
 			return f4Ratio;
 		}
 
 
-		
+
 		public String summary() {
 			String s = "";
 
-		//	s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
+			//	s += " " + metricExplanationVeryShort() + ": " + metricValueToString(getSignalLevel());
 			s += "\nP-value: " + MesquiteDouble.toString4(pValue) + " (-log10 P = " + MesquiteDouble.toString4(-Math.log10(pValue)) + ")";
 			s += "\nf4 ratio: " + MesquiteDouble.toString4(f4Ratio);
 			s += "\nDiscordance imbalance: " + ABBA +" vs " + BABA + " (vs. " + BBAA + ")";
@@ -557,12 +610,17 @@ class DsuiteSearchOperator extends ArcOperator {
 
 	/* ................................................................................................................. */
 	String metricExplanation() {
-		return "-Log10 p Value";
+		
+		if (module == null || module.toShow == module.NegLogPValue)
+			return "-Log10 p Value";
+		return "f4 Ratio";
 	}
 
 	/* ................................................................................................................. */
 	String metricExplanationVeryShort() {
-		return "-Log10 p Value";
+		if (module.toShow == module.NegLogPValue)
+			return "-Log10 p Value";
+		return "f4 Ratio";
 	}
 
 	String metricValueToString(double value) {
@@ -577,7 +635,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		totalValidSets = 0;
 		if (module.suppressed)
 			return;
-		
+
 		if (firstShow) {
 			//legend.setLocation(50, 20);
 			firstShow = false;
@@ -590,7 +648,7 @@ class DsuiteSearchOperator extends ArcOperator {
 				module.discreetAlert("You need to have exactly one outgroup taxon specified using the outgroup tool (the violet spot).");
 			return;
 		}
-		
+
 		calculationPending = true;
 		ordinalShown = -1;
 		legend.setScrollText("Calculations in progress");
@@ -600,7 +658,7 @@ class DsuiteSearchOperator extends ArcOperator {
 		ArcUtils.designateInternals(myTree, myTree.getRoot(), excludeNR); // mark clades as entirely excluded to speed recursion
 
 		startTime = System.currentTimeMillis();
-	
+
 		stopped = false;
 		startTime = System.currentTimeMillis();
 		MCategoricalDistribution matrix = (MCategoricalDistribution)module.characterSourceTask.getCurrentMatrix(myTree.getTaxa());
@@ -613,12 +671,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		ProgressIndicator progIndicator = new ProgressIndicator(ownerModule.getProject(),"Dsuite", "", 3, false);
 		progIndicator.toFront();
 		progIndicator.start();
-		module.dsuiteRunner.runDsuite(data, myTree, outgroupTaxon, module.supportDirectory, new MesquiteCommand("resultsReturned", this), progIndicator);
+		module.dsuiteRunner.runDsuite(data, myTree, outgroupTaxon, module.supportDirectory, module.showFBranchChart, module.useVisibleFolder, module.showFolderAfter, new MesquiteCommand("resultsReturned", this), progIndicator);
 	}
 	long startTime = 0;
 	String matrixName = "";
 
-	
+
 	private void harvestSignals(MesquiteTree tree, int node) { // returns bits of focal taxa in clade
 		Vector alarms = (Vector)signalArcs.getValue(node); 
 		if (alarms != null) {
@@ -634,12 +692,12 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 	}
 
+	int numSignals = 0;
 	void harvestDsuiteResults(){
 		legend.setScrollText("Calculations done");
 		DsuiteResult[] grr = module.dsuiteRunner.getDsuiteResults();
 		module.logln("Time used by Dsuite " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.logln("Processing results");
-		int numSignals = 0;
 		if (grr == null || grr.length<1){
 			module.logln("No results obtained");
 		}
@@ -647,7 +705,7 @@ class DsuiteSearchOperator extends ArcOperator {
 			totalValidSets = grr.length;
 			for (int i = 1; i< grr.length; i++){
 				DsuiteResult result = grr[i];
-				if (result.hasSignalByDsuite()) {
+				if (result.pValue < 0.05) {
 					registerSignal(result);
 					numSignals++;
 				}
@@ -655,41 +713,24 @@ class DsuiteSearchOperator extends ArcOperator {
 		}
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
-		processSignalArcs(myTree);
-		//arcsHighestToLowest.removeAllElements();
-		//harvestSignals(myTree, myTree.getRoot());
-
+		processSignalArcsForDisplay(myTree);
 		
-/*
+
+		/*
 		longestArc = 0;
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(i);
 			if (qR != null && qR.getSignalLevel()>0){
 				highestOrdinal++;
-				
+
 			}
 		}*/
 		calculationPending = false;
 		calculationsStale = false;
 		resetLegend(true, true);
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
-		String cSLM = "";
-		if (numSignals>0)
-			cSLM += "Signal found in " + numSignals + " out of " + totalValidSets + " total quartets.";
-		else
-			cSLM += "No signals found in the " + totalValidSets + " total quartets.";
-		if (arcsHighestToLowest.size()>0){
-			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(0);
-			cSLM += "\nHighest signal overall: " + qR.summary();
-		}
-		cSLM += "\n---\n";
-		if (!anyDesignatedNodes(outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
-		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
-				+ "\nOrange internal branches show relative strength of signal for introgression in a quartets"
-				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		legend.setScrollText(cSLM);
+		resetDefaultScrollText();
 		legend.setNodesSetText(myTree);
 		legend.setParamsText("Matrix: " + matrixName);
 		refresh();
@@ -700,11 +741,38 @@ class DsuiteSearchOperator extends ArcOperator {
 			MesquiteMessage.beep();
 
 	}
+	public String getDefaultScrollText(){
+		if (calculationsStale)
+			return "Calculations need to be done. Select Calculate in menu.";
+		else if (calculationPending)
+			return "Calculations in progress.";
+		String cSLM = "";
+		if (numSignals>0){
+			cSLM += "Signal found in " + numSignals + " out of " + totalValidSets + " total quartets.";
+			cSLM += "\n" + (highestOrdinal) + " of these signals pass the various filters to be shown now.";
+		}
+		else
+			cSLM += "No signals found in the " + totalValidSets + " total quartets.";
+		if (arcsHighestToLowest.size()>0){
+			DsuiteQtetRecord qR = (DsuiteQtetRecord)arcsHighestToLowest.elementAt(0);
+			cSLM += "\nHighest signal overall: " + qR.summary();
+		}
+
+		return cSLM;
+	}
+
+	void resetDefaultScrollText(){
+		legend.setScrollText(getDefaultScrollText());
+		resetLegend(true, false);
+	}
+	public void processSignalArcsForDisplay(Tree tree){
+		
+		super.processSignalArcsForDisplay(tree);
+		resetDefaultScrollText();
+	}
 
 	/* ................................................................................................................. */
-	public void registerSignal(DsuiteResult result){  
-		if (result.hasSignalByDsuite()){
-
+	void registerSignal(DsuiteResult result){  
 			int fromNode = myTree.nodeOfTaxonNumber(result.p3); //p3 is one of the participants for sure
 			DsuiteQtetRecord  tipRecordDonor = new DsuiteQtetRecord(result, true, fromNode);
 			tipRecordDonor.donatingNode = fromNode;
@@ -717,14 +785,14 @@ class DsuiteSearchOperator extends ArcOperator {
 			tipRecordDonor.receivingNode = toNode;
 			tipRecordRecip.donatingNode = fromNode;
 			insertElementInDescendingOrder((Vector)signalArcs.getValue(toNode), tipRecordRecip);  //recipient
-		}
-
 	}
 
 	protected boolean showableArc(ArcQuartetRecord qRecord, int cladeFocusNode, int tipFocusNode, boolean global, boolean countCladeContext, boolean pureDisplayContext) {
 		return super.showableArc(qRecord, cladeFocusNode, tipFocusNode, global, countCladeContext, pureDisplayContext);
 	}
-
+	public void refresh(){
+		super.refresh();
+	}
 	/*-----------------------------------------*/
 	public void turnOff() {
 		super.turnOff();

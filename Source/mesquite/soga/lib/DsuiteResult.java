@@ -82,12 +82,13 @@ p1 p1 p3 Z p f4 BBAA ABBA BABA
 	}
 
 
-	public boolean hasSignalByDsuite(){
+	/*public boolean hasSignalByDsuite(){
 		return hasSignalBySetAlpha();
 	}
 	public boolean hasSignalBySetAlpha(){
 		return pValue < basicThreshold; 
 	}
+	*/
 
 
 	public String toString(){

@@ -196,10 +196,22 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 
 
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
+		
+		// ##### COMMANDS ##################
+		// #### java -jar astral.jar -q [file with species tree] -i [file with gene trees] -t 2 -o [name of output file with annotated species tree]
 		String command ="java -jar " +StringUtil.protectFilePath(liaison.getASTRALPath());
 		command += " -q " + unique+"species.tre" + " -i " +  unique+"genes.tre" + " -t 2 -o " + unique + "output.tre ";
-		//System.err.println("@ASTRAL script: " + command);
+		// ############################
+
 		script +=  command + " 2> " +unique + "Astral.log" + "\n";
+
+		boolean showScript = false;
+		if (showScript){
+		logln("Script used to run ASTRAL-III:\n-----------------------------------------------------");
+		logln(script);
+		logln("-----------------------------------------------------");
+		}
+
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		logln("Sending gene trees to ASTRAL for analysis.");
 		if (progIndicator != null) progIndicator.increment();

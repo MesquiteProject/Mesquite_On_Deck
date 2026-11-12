@@ -104,6 +104,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	GeneScoreOfTree scoreTask;
 	GenePrefBranchMoveMapExtra qSExtra;
 	boolean ready = true;
+	MesquiteCommand calculateCommand;
 
 	//calculationsOptions
 	int numThreads = 2;
@@ -127,13 +128,11 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	public boolean startJob(String arguments, Object condition, boolean hiredByName){
 		loadPreferences();
 		makeMenu("MapDiscordantGenePrefs");
-		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", new MesquiteCommand("recalculate", this)); 
+		calculateCommand = makeCommand("recalculate", this);
+		MesquiteMenuItemSpec mmis = addMenuItem("Calculate", calculateCommand); 
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
-		addMenuSeparator();
-		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
-		addMenuSeparator();
 		ctC = makeCommand("setDistance",  this);
 		if (!MesquiteThread.isScripting()){
 			CommandRecord cr = MesquiteThread.getCurrentCommandRecord();
@@ -141,7 +140,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			geneTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 			matrixGroupSource = (MatrixSourceCoord)hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);  //what if not found?
 			MesquiteThread.setCurrentCommandRecord(cr);
-			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Score of each gene's fit to species tree");
+			scoreTask = (GeneScoreOfTree)hireEmployee(GeneScoreOfTree.class, "Metric of gene's preference for species tree");
 			if (scoreTask == null)
 				return sorry("Sorry, no score module was found");
 			((MesquiteModule)scoreTask).setUseMenubar(false);
@@ -158,11 +157,13 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Score for Gene's fit to Species Tree", ctC, GeneScoreOfTree.class);
 			mss.setSelected(scoreTaskName);
 		}
-
 		addMenuItem("Introgression Distance Restrictions...", new MesquiteCommand("queryBranchMovesAllowed", this));
 		//addMenuItem("Donate or Receive When Chosen Branch Designated...", new MesquiteCommand("querySunMode", this));
 		addMenuItem("Gene Counting Style...", new MesquiteCommand("queryCountStyle", this));
 		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
+		addMenuSeparator();
+		addMenuItem( "Close MapDiscordantGenePrefs", makeCommand("closeAttracted",  this));
+
 		addMenuSeparator();
 		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
 		nextLowerMmis = addMenuItem("Show Highest Signal", new MesquiteCommand("nextLower", this));
@@ -697,6 +698,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		module = ownerModule;
 
 
+		legend.setCalculateCommand(module.calculateCommand);
 		legend.setQueryURL(module.getURLString());
 		resetLegend(true, false);
 		addPanelPlease(legend);
@@ -1185,6 +1187,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			pR.donatingNode = donatingNode;
 			return pR;
 		}
+		public void resetConclusion(){
+		}
 
 		public boolean showable() {
 			return signal>showThreshold;
@@ -1201,8 +1205,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 		}
 
 		public String getOrdinalMessage(int ordinalShown) {
-			// TODO Auto-generated method stub
-			return null;
+			return toString();
 		}
 	}
 	/* ................................................................................................................. */
@@ -1381,7 +1384,7 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 		gatherSignals(myTree, myTree.getRoot()); //uses signalArcs
 
-		processSignalArcs(myTree);		
+		processSignalArcsForDisplay(myTree);		
 		
 
 		treeDisplay.repaint();

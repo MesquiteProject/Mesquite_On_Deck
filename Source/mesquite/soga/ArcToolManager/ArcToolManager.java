@@ -500,8 +500,11 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Locked in introgression survey", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchLockNode")) {
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(branchFound)){
-				//ArcUtils.designateNode(displayTree(), branchFound, !ArcUtils.isDesignatedNode(displayTree(), branchFound, lockedNR), lockedNR); //toggle outgroup
-				//notifyDesignationChange(lockedNR);
+				if (displayTree().nodeIsTerminal(branchFound)){
+					ArcUtils.flipDesignationNode(displayTree(), branchFound, lockedNR);
+					notifyDesignationChange(lockedNR);
+				}
+				else {
 				int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
 				int y= MesquiteInteger.fromString(arguments, pos);
 				MesquitePopup popup = new MesquitePopup(treeDisplay);
@@ -518,6 +521,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 				popup.addItem("Add to locked", new MesquiteCommand("addUnCladeToLocked", this), Integer.toString(branchFound));
 				popup.addItem("Remove from locked", new MesquiteCommand("removeUnCladeAsLocked", this),  Integer.toString(branchFound));
 				popup.showPopup(x, y);
+				}
 			}
 		}
 		else if (checker.compare(this.getClass(), "Adds taxa in clade among those locked", "[node number]", commandName, "addCladeToLocked")) {

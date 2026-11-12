@@ -54,7 +54,9 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 	boolean suppressed = true;  //until script is done, or options answered
 	int lastTouched = 0;
 	double pValueThreshold = 0.01;
-
+	boolean showFolderAfter = false;
+	boolean useVisibleFolder = false;
+	MesquiteCommand calculateCommand;
 	MesquiteMenuItemSpec nextLowerMmis;
 	/* ................................................................................................................. */
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
@@ -65,21 +67,19 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		if (ghostRunner == null) {
 			return sorry(getName() + " couldn't start.");
 		}
-		/*if (!MesquiteThread.isScripting()) {
+		if (!MesquiteThread.isScripting()) {
 			if (!queryCalculations())
 				return false;
 		}
+		calculateCommand = makeCommand("recalculate", this);
 
-		 */
-
-		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", makeCommand("recalculate", this));
+		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", calculateCommand);
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
+		addMenuItem("GhostParser Survey Options...", new MesquiteCommand("queryOptions", this));
 		addMenuItem( "-", null);
 		addMenuItem( "Close GhostParser Survey", makeCommand("close", this));
-		addMenuItem( "-", null);
-		addMenuItem("P-Value Threshold...", new MesquiteCommand("queryPValue", this));
 		addMenuItem( "-", null);
 		addMenuItem("Contrast & Color of Signals...", new MesquiteCommand("queryContrast", this));
 		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
@@ -109,81 +109,52 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 
 	/* ................................................................................................................. */
 	public TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {  //ONE ONLY
-		if (!MesquiteThread.isScripting())
-			queryCalculations();
 		operator = new GhostParserOperator(this, treeDisplay);
 		return operator;
 	}
 	/*.................................................................................................................*/
-	boolean queryPValue(){
-		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
-		
-		DoubleField thresholdField = dialog.addDoubleField("P-value threshold (alpha) to be counted as significant signal", pValueThreshold, 10, 0, 0.5);
-	//	Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
-		//IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
-	//	;
-		dialog.addHorizontalLine(1);
-		//dialog.setHelpURL(null, getPath() + "index.html");
 
+	boolean queryCalculations(){
+		MesquiteInteger buttonPressed = new MesquiteInteger(1);
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "GhostParser",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+	
+		DoubleField thresholdField = dialog.addDoubleField("P-value threshold (alpha) to be counted as significant signal", pValueThreshold, 10, 0, 0.5);
+
+		Checkbox useVisibleFolderCB = dialog.addCheckBox("Make visible the folder containing analysis files", useVisibleFolder);
+		Checkbox showFolderAfterCB = dialog.addCheckBox("Show analysis folder after completion", showFolderAfter);
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
+			useVisibleFolder = useVisibleFolderCB.getState();
+			showFolderAfter = showFolderAfterCB.getState();
 			pValueThreshold = thresholdField.getValue();
-			//	alarmToShow = rb.getValue();
-		//	showOnlyBonferroni = bonferroniCB.getState();
-		//	minimumSampleSizeDiscordance = minSampleSize.getValue();
 			storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-
-	boolean queryCalculations(){
-		return true; 
-		/*MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Search for discordant gene signals",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
-
-		dialog.addLabel("Highlight discordance signalled by:");
-		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry","Discordant signal outweighs concordant"},alarmToCalculate);
-		dialog.addHorizontalLine(1);
-		DoubleField thresholdField = dialog.addDoubleField("If P-value, threshold to trigger alarm (alpha)", binomialThreshold, 10, 0, 0.5);
-		Checkbox bonferroniCB = dialog.addCheckBox("If P-value, use Bonferroni correction", showOnlyBonferroni);
-		dialog.addHorizontalLine(1);
-
-		IntegerField threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
-
-		dialog.completeAndShowDialog(true);
-		if (buttonPressed.getValue()==0)  {
-			numThreads = threadsField.getValue();
-			binomialThreshold = thresholdField.getValue();
-			alarmToCalculate = rb.getValue();
-			showOnlyBonferroni = bonferroniCB.getState();
-			storePreferences();
-			suppressed = false;
-		}
-		dialog.dispose();
-		return (buttonPressed.getValue()==0);*/
-	}
 	/*.................................................................................................................*/
 
-	/*.................................................................................................................*
-	public String preparePreferencesForXML () {
+	/* ................................................................................................................. */
+	public String preparePreferencesForXML() {
 		StringBuffer buffer = new StringBuffer(200);
-		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
+		StringUtil.appendXMLTag(buffer, 2, "useVisibleFolder", useVisibleFolder);
+		StringUtil.appendXMLTag(buffer, 2, "showFolderAfter", showFolderAfter);
 		return buffer.toString();
 	}
-	/*.................................................................................................................*
-	public void processSingleXMLPreference (String tag, String content) {
-		if ("numThreads".equalsIgnoreCase(tag))
-			numThreads = MesquiteInteger.fromString(content);
-	}
 
+	/* ................................................................................................................. */
+	public void processSingleXMLPreference(String tag, String content) {
+		if ("showFolderAfter".equalsIgnoreCase(tag))
+			showFolderAfter = MesquiteBoolean.fromTrueFalseString(content);
+		if ("useVisibleFolder".equalsIgnoreCase(tag))
+			useVisibleFolder = MesquiteBoolean.fromTrueFalseString(content);
+	}
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
 		temp.addLine("getRunner", ghostRunner);
+		temp.addLine("useVisibleFolder " + useVisibleFolder);
+		temp.addLine("showFolderAfter " + showFolderAfter);
 		if (operator != null){
 			temp.addLine("getOperator");
 			temp.addLine("tell It");
@@ -214,16 +185,27 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 			operator.refresh();
 		}
 
-		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
+		else if (checker.compare(this.getClass(), "Queries options", null, commandName, "queryOptions")) {
 			double oldPThresh = pValueThreshold;
-			//boolean oldBF = showOnlyBonferroni;;
-			//int oldSampleSize = minimumSampleSizeDiscordance;
-			if (queryPValue()){
+			if (queryCalculations()){
 				if (!MesquiteThread.isScripting()){
-					if (oldPThresh != pValueThreshold) // || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
-						//operator.doCalcs();
+					if (oldPThresh != pValueThreshold){ // || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
 						operator.resetReport();
+						operator.refresh();
+					}
 				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Shows folder.", "[true or false]", commandName, "showFolderAfter")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != showFolderAfter) {
+				showFolderAfter = temp;
+			}
+		}
+		else if (checker.compare(this.getClass(), "Uses a visible folder.", "[true or false]", commandName, "useVisibleFolder")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != useVisibleFolder) {
+				useVisibleFolder = temp;
 			}
 		}
 		else if (checker.compare(this.getClass(), "Returns the GhostParser runner module", null, commandName, "getRunner")) {
@@ -256,6 +238,7 @@ public class GhostParserSurvey extends TreeWindowAssistantISGA {
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
 			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
+					operator.reprocessSignalArcs();
 					operator.refresh();
 				}
 			}
@@ -340,6 +323,7 @@ class GhostParserOperator extends ArcOperator   {
 		super(ownerModule, treeDisplay, 400, 500, 150);
 		module = ownerModule;
 		legend.setQueryURL(module.getURLString());
+		legend.setCalculateCommand(module.calculateCommand);
 		resetLegend( true, false);
 		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
 		colorContrast = 3; //"None", "Softened — √s", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^5", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))"},colorContrast);
@@ -516,7 +500,9 @@ class GhostParserOperator extends ArcOperator   {
 			clone.donatingNode = nodeOfTaxon(result.Taxon_C);
 			return clone;
 			}
-			
+		public void resetConclusion(){
+		}
+
 		public boolean showable(){
 			double alarm = pValueNegLog10;
 			if (!MesquiteDouble.isCombinable(alarm))
@@ -788,7 +774,7 @@ class GhostParserOperator extends ArcOperator   {
 		for (int i = 0; i<tripletsV.size(); i++)
 			triplets[i] = (int[])tripletsV.elementAt(i);
 
-		boolean started = module.ghostRunner.runGhostParser(speciesTree, triplets, outgroupTaxon, new MesquiteCommand("resultsReturned", this), progIndicator, legend);
+		boolean started = module.ghostRunner.runGhostParser(speciesTree, triplets, outgroupTaxon, new MesquiteCommand("resultsReturned", this), module.useVisibleFolder, module.showFolderAfter, progIndicator, legend);
 		
 		if (!started)
 			progIndicator.goAway();
@@ -817,41 +803,8 @@ class GhostParserOperator extends ArcOperator   {
 		module.logln("" + numSignals + " signals registered");
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 
-		processSignalArcs(myTree);
-/*
+		processSignalArcsForDisplay(myTree);
 
-		arcsHighestToLowest.removeAllElements();
-		for (int i = 0; i< numTerminals(); i++){  //find all highest arcs between terminal nodes
-			Vector alarms = (Vector)signalArcs.getValue(terminalNodes[i]); 
-			if (alarms != null) {
-				for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
-					GPQuartetRecord qRecord = (GPQuartetRecord)alarms.elementAt(k);
-					if (qRecord.receivingNode == terminalNodes[i]){
-						insertElementInDescendingOrder(arcsHighestToLowest, qRecord);
-					}
-				}
-			}
-		}
-
-		double[]xPos = treeDisplay.getTreeDrawing().x;
-		double[]yPos = treeDisplay.getTreeDrawing().y;
-
-		module.logln("Signals sorted.");
-		longestArc = 0;
-		highestOrdinal = 0;
-		for (int i=0; i<arcsHighestToLowest.size(); i++) {
-			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getSignalLevel()>0){
-				highestOrdinal++;
-				if (qR.result.conclusion != ArcQuartetRecord.ghostIntrogression){
-					if (treeDisplay.isUp() || treeDisplay.isDown())
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(xPos[qR.receivingNode]- xPos[qR.donatingNode]));
-					else
-						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
-				}
-			}
-		}
-		*/
 		module.logln("Calculations done.");
 		calculationPending = false;
 		calculationsStale = false;
@@ -865,7 +818,11 @@ class GhostParserOperator extends ArcOperator   {
 			MesquiteMessage.beep();
 
 	}
-	public void resetReport(){
+	public String getDefaultScrollText(){
+		if (calculationsStale)
+			return "Calculations need to be done. Select Calculate in menu.";
+		else if (calculationPending)
+			return "Calculations in progress.";
 		highestOrdinal = getCountAcceptableSignals();
 		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
 		String cSLM = "";
@@ -875,13 +832,12 @@ class GhostParserOperator extends ArcOperator   {
 			GPQuartetRecord qR = (GPQuartetRecord)arcsHighestToLowest.elementAt(0);
 			cSLM += "\nHighest signal overall: " + qR.summary();
 		}
-		cSLM += "\n---\n";
-		if (!anyDesignatedNodes(outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
-		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
-				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
-				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
-		legend.setScrollText( cSLM);
+
+		return cSLM;
+	}
+
+	public void resetReport(){
+				legend.setScrollText( getDefaultScrollText());
 		legend.setNodesSetText(myTree);
 		refresh();
 	}

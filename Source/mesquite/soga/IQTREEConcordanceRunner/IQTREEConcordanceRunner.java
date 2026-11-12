@@ -206,9 +206,22 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (progIndicator != null) progIndicator.toFront();
 		//building script
 		String scriptPath = rootDir + "iqtreeScript" + unique + ".bat";
+		
+		// ##### COMMANDS ##################
+		// #### iqtree3 -t [file with species tree] --gcf [file with gene trees] -s [file with concatenated matrix] --scf 100 --prefix [output file prefix]
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		script += iqTreePath + " -t " + rootDir + speciesTreeFileName +" --gcf " + geneTreeFileName + " -s " + matrixFileName +" --scf 100 --prefix out"+ unique;
 		script +=  " 2> " +unique + "IQTree.log" + "\n";
+		// ############################
+
+		boolean showScript = false;
+		if (showScript){
+		logln("Script used to run IQ-TREE:\n-----------------------------------------------------");
+		logln(script);
+		logln("-----------------------------------------------------");
+		}
+
+		
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		//running script
 		log("Sending information to IQ-TREE for concordance analysis");

@@ -90,6 +90,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 	boolean suppressed = true;  //until script is done, or options answered
 	MesquiteCommand ctC;
 	MesquiteString calcTaskName;
+	MesquiteCommand calculateCommand;
 	int lastTouched = 0;
 	boolean okToReuse = true;
 	boolean saveAllQuartets = true; //have UI toggle
@@ -110,28 +111,29 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 			return sorry(getName() + " couldn't start because no calculator was obtained.");
 		}
 		if (!MesquiteThread.isScripting()) {
-			if (!queryPValue())
+			if (!queryThresholds())
 				return false;
 		}
-		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", makeCommand("recalculate", this));
+		calculateCommand = makeCommand("recalculate", this);
+		MesquiteMenuItemSpec mmis = addMenuItem( "Calculate", calculateCommand);
 		mmis.setShortcut(KeyEvent.VK_R); // all
 		mmis.setShortcutNeedsShift(true);
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
-
-		addMenuItem( "-", null);
-		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
-		addMenuItem( "-", null);
 		ctC = makeCommand("setCalculator",  this);
 		calculatorTask.setHiringCommand(ctC);
 		calcTaskName = new MesquiteString(calculatorTask.getName());
 
 		if (numModulesAvailable(ABBABABACalculator.class)>1) {
-			MesquiteSubmenuSpec mss = addSubmenu(null, "Counting of Discordant Patterns", ctC, ABBABABACalculator.class);
+			MesquiteSubmenuSpec mss = addSubmenu(null, "Metric for Counting Discordant Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
 		}
 
+		addMenuItem( "-", null);
+		addMenuItem( "Close ABBA-BABA Survey", makeCommand("close", this));
+		addMenuItem( "-", null);
 
-		addMenuItem("P-Value Thresholds...", new MesquiteCommand("queryPValue", this));
+
+		addMenuItem("Set Thresholds...", new MesquiteCommand("queryThresholds", this));
 		addMenuItem("Number of Calculation Threads...", new MesquiteCommand("queryThreads", this));
 		addMenuItem( "-", null);
 		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
@@ -183,9 +185,9 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 	}
 	/*.................................................................................................................*/
 
-	boolean queryPValue(){
+	boolean queryThresholds(){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "P-value threshold",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Thresholds for display",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 		/*
 		dialog.addLabel("Highlight discordance signalled by:");
@@ -299,11 +301,11 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 		else if (checker.compare(this.getClass(), "Here just to eat up commands to thread employees", null, commandName, "getEmployee")) {
 			return null;
 		}
-		else if (checker.compare(this.getClass(), "Queries P value", null, commandName, "queryPValue")) {
+		else if (checker.compare(this.getClass(), "Sets thresholds", null, commandName, "queryThresholds")) {
 			double oldBinomThresh = binomialThreshold;
 			boolean oldBF = showOnlyBonferroni;;
 			int oldSampleSize = minimumSampleSizeDiscordance;
-			if (queryPValue()){
+			if (queryThresholds()){
 				operator.setNumThreads(numThreads);
 				if (!MesquiteThread.isScripting()){
 					if (oldBinomThresh != binomialThreshold || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)
@@ -327,6 +329,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
 			if (operator.querySignalShow()){
 				if (!MesquiteThread.isScripting()){
+					operator.reprocessSignalArcs();
 					operator.resetReport(true);
 				}
 			}
@@ -464,6 +467,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			this.numThreads = 1;
 		parallelizer = new Parallelizer(this, numThreads);
 		legend.setQueryURL(module.getURLString());
+		legend.setCalculateCommand(module.calculateCommand);
 
 		resetLegend(true, false);
 		widthContrast = 2; //"None", "Proportional — s", "Medium — s^2", "High — s^3", "Very high — s^4", "Exponential — 2^(10*(s-1))", "Exponential high — 2^(100*(s-1))", "11"},widthContrast);
@@ -696,6 +700,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			return clone;
 		}
 
+		public void resetConclusion(){
+		}
 		public boolean showable(){
 			if (factors[0]+factors[1] < module.minimumSampleSizeDiscordance)
 				return false;
@@ -1169,7 +1175,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		module.logln("Time used for ABBA-BABA survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.okToReuse = true;
 		numCompleted = totalValidSets;
-		processSignalArcs(myTree);
+		processSignalArcsForDisplay(myTree);
 		if (module.saveAllQuartets){
 			String path = MesquiteFile.composePath(module.getProject().getHomeDirectoryName(), module.getProject().getHomeFileName() + "_ABBA-BABA-Quartets.txt");  
 			MesquiteStringBuffer msb = new MesquiteStringBuffer();
@@ -1196,29 +1202,23 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			MesquiteMessage.beep();
 	}
 	
-	
-	public void resetReport(boolean refresh){
-		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
+	public String getDefaultScrollText(){
+		if (calculationsStale)
+			return "Calculations need to be done. Select Calculate in menu.";
+		else if (calculationPending)
+			return "Calculations in progress.";
 		String cSLM = "";
 		highestOrdinal = getCountAcceptableSignals();
 		if (numCompleted < totalValidSets)
-			cSLM = "\n---\nINCOMPLETE SURVEY. " + numCompleted + " of " +  totalValidSets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
+			cSLM = "INCOMPLETE SURVEY. " + numCompleted + " of " +  totalValidSets + " total appropriate quartets examined. Quartets using tips toward the right side of the tree will be underrepresented.";
 		else
-			cSLM = "\n" + (highestOrdinal) + " quartets in the tree show minimal signal of introgression, out of " + totalValidSets + " total quartets.";
+			cSLM = "" + (highestOrdinal) + " quartets in the tree show minimal signal of introgression, out of " + totalValidSets + " total quartets.";
 		cSLM += "\nSignals required to have P < " + MesquiteDouble.toString4(module.binomialThreshold);
 		if (module.showOnlyBonferroni)
 			cSLM += ", pass the Bonferroni correction,";
 		cSLM += " and have a sample size at least " + module.minimumSampleSizeDiscordance + " total discordant gene patterns.\n";
 		if (highestOrdinal <1) {
-			//double highestAsymmScoreAlarmRegardlessWhetherPasses = 0;
-			//double highestDiscordDominanceAlarmRegardlessWhetherPasses = 0;
-			//if (module.alarmToShow == ABBABABAQuartetRecord.SHOW_PVALUE)
 			cSLM += "\nHighest signal found: " + MesquiteBigDecimal.toStringFromLog10(-highestPValueAlarmRegardlessWhetherPasses);
-			/*	else if (module.alarmToShow == ABBABABAQuartetRecord.SHOW_ASYMMSCORE)	
-				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified( highestAsymmScoreAlarmRegardlessWhetherPasses, 5);
-			else if (module.alarmToShow == ABBABABAQuartetRecord.SHOW_DISCORDDOM)	
-				cSLM += "\nHighest signal found: " + MesquiteDouble.toStringDigitsSpecified( highestDiscordDominanceAlarmRegardlessWhetherPasses, 5);*/
-
 		}
 		//	if (module.alarmToShow == ABBABABAQuartetRecord.SHOW_PVALUE)
 		cSLM += " (The signal in " + totalQuartetsPassingGlobalBonferroni + " of these quartets is strong enough to be still significant under a Bonferroni correction for the total number of quartet comparisons, given the alpha chosen in P-Value Threshold.)";
@@ -1233,14 +1233,13 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		else 
 			cSLM += "ON (only signals passing corrected alpha shown)";
 		//	}
-		cSLM += "\n---\n";
-		if (!ArcUtils.anyDesignatedNodes(myTree, outgroupNR))
-			cSLM += "\nSelect taxa in order to indicate the quartets' potential outgroup taxon"; 
-		cSLM += "\nBlue terminal branches show relative strength of signal for introgression to or from taxon."
-				+ "\nOrange internal branches show relative strength of signal for introgression in a quartet"
-				+" involving a descendant taxon of the branch, and some taxon outside the clade.";
+		return cSLM;
+	}
+	public void resetReport(boolean refresh){
+		//========== PREPARING GENERAL LEGEND MESSAGE REPORTING CALCULATIONS ==========
+
 		legend.setNodesSetText(myTree);
-		legend.setScrollText(cSLM);
+		legend.setScrollText(getDefaultScrollText());
 		if (refresh)
 			refresh();
 		else
@@ -1303,6 +1302,8 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		getNextParallelItemAndReserve(pp, parallelizer);
 		//currentFocals = getNextFocalTipNodes(null, first_pqt, false);
 		calculateSignal(first_pqt, false);
+		if (progIndicator != null)
+			progIndicator.toFront();
 		//numCompleted++;  //first one is not recorded!
 		totalQuartetsPassingGlobalBonferroni = 0;
 		parallelizer.setItemStatus(firstItem, Parallelizer.SUCCESS);

@@ -118,9 +118,8 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	public ArcOperator(MesquiteModule ownerModule, TreeDisplay treeDisplay, int legendWidth, int legendHeight, int scrollTextHeight) {
 		super(ownerModule, treeDisplay);
 		//module = ownerModule;
-		legend = new SogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
-		//legend.setSize(450, 300);
-		//legend.setLocation(50, 50);
+		legend = getSogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
+
 		resetLegend( false, false);
 		addPanelPlease(legend);
 		legend.setVisible(true);	
@@ -137,6 +136,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		focalCladeNR = ArcUtils.focalCladeNR;
 		focalNodeNR = ArcUtils.focalNodeNR;
 		lockedNR = ArcUtils.lockedNR;
+	}
+	//can be overridden if an enhanced version needed
+	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){
+		return new SogaLegend(treeDisplay, ownerModule, operator, legendWidth, legendHeight, scrollTextHeight);
 	}
 	public abstract String getNameForCommands(); //e.g. 	"ABBA-BABA"
 	public abstract void prepareLegendIntro(); //e.g. 	"ABBA-BABA Search for Introgression Signal \nMeasure of discordance: " + module.calculatorTask.getNameAndParameters();
@@ -161,7 +164,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		nodeFocussedDisplay = permitFocalNode() && ArcUtils.anyDesignatedNodes(myTree, focalNodeNR);
 		resetSelectSubmenu();
 		legend.setNodesSetText(myTree);
-
+		legend.setScrollText(getDefaultScrollText());
 		resetLegend(false, false);
 		treeDisplay.repaint();
 		ignoreSetTree = false;
@@ -357,7 +360,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 	}
 	/* .------------------------------------------------ */
-	public void processSignalArcs(Tree tree){
+	public void processSignalArcsForDisplay(Tree tree){
 		arcsHighestToLowest.removeAllElements();
 		harvestSignals(tree, tree.getRoot());
 
@@ -368,7 +371,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		highestOrdinal = 0;
 		for (int i=0; i<arcsHighestToLowest.size(); i++) {
 			ArcRecord qR = (ArcRecord)arcsHighestToLowest.elementAt(i);
-			if (qR != null && qR.getSignalLevel()>0 && showableArc(qR, -1, -1, false, false, true)){
+			
+			if (qR != null){
+				qR.resetConclusion();
+				if (qR.showable() && showableArc(qR, -1, -1, false, false, true)){
 				highestOrdinal++;
 				if (qR.conclusion != ArcRecord.ghostIntrogression){
 					if (treeDisplay.isUp() || treeDisplay.isDown())
@@ -376,6 +382,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 					else
 						longestArc = MesquiteDouble.maximum(longestArc, Math.abs(yPos[qR.receivingNode]- yPos[qR.donatingNode]));
 				}
+			}
 			}
 		}
 	}
@@ -417,9 +424,66 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	 * -- call prepareSignalArcs early
 	 * -- to generate ArcRecord's, one for each arc signal
 	 * -- to record ArcRecords in a vector at each node, in signalArcs
-	 * -- call processSignalArcs
+	 * -- call processSignalArcs -- Even though this is display-centric!!  WAYNECHECK: is this entangling display and storage?
 	 * */
 	public abstract void doCalcs();
+
+	public String getDefaultScrollText(){
+		if (calculationsStale)
+			return "Calculations need to be done. Select Calculate in menu.";
+		else if (calculationPending)
+			return "Calculations in progress.";
+		String legendMessage = "";
+		int cladeFocusNode =getFocalClade();
+		int tipFocusNode = getFocalNode();
+		if (numCompleted < totalValidSets)
+			legendMessage += "INCOMPLETE SEARCH. Not all appropriate sets or quartets examined. Sets or quartets using tips toward the right side of the tree will be underrepresented.\n---\n";
+
+		if (getFocalClade()>=0) {
+			int countTotalInContext = 0;
+			double maxAlarmContext = 0;
+			for (int i = 0; i< arcsHighestToLowest.size(); i++){ //this has only one copy of each quartet record
+				ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(i);
+				if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, true)){
+					countTotalInContext++;
+					if (arcR.getSignalLevel() > maxAlarmContext) 
+						maxAlarmContext = arcR.getSignalLevel();
+				}
+			}
+			if (restrictArcsWithinFocalClade){
+				legendMessage += "Only signals shown are those whose suggested introgression partners are both within the focal clade. (See Display Options, \"Show signal only when contained within focal clade.)\"\n";
+				legendMessage += "\n" + countTotalInContext + " quartets show a signal of introgression involving two taxa within the focal clade\n";
+			}
+			else
+				legendMessage += "\n" + countTotalInContext + " quartets show a signal of introgression involving a taxon within the focal clade\n";
+		}
+
+		if (tipFocusNode>=0) {
+			Object obj = signalArcs.getValue(tipFocusNode);
+			int countVisible = 0;
+			if (obj != null){
+				Vector alarmArcsAtHighlightNode = (Vector)obj;
+				if (alarmArcsAtHighlightNode.size()>0){
+					double maxAlarm = 0;
+
+					for (int i = 0; i< alarmArcsAtHighlightNode.size(); i++){
+						ArcRecord arcR = (ArcRecord)alarmArcsAtHighlightNode.elementAt(i);
+						if ((arcR.receivingNode == tipFocusNode || arcR.donatingNode == tipFocusNode) && showableArc(arcR,cladeFocusNode, tipFocusNode,  false, false)){ 
+							countVisible++;
+							if (arcR.getSignalLevel() > maxAlarm) 
+								maxAlarm = arcR.getSignalLevel();
+						}
+					}		
+				}
+			}
+			else if (getFocalClade()>=0)
+				legendMessage += "\nIn " + (countVisible) + " sets or quartets within the focal clade involving this focal taxon (cyan spot), there is signal of introgression with another.";
+			else if (numSetsAsExchangeable != null)
+				legendMessage += "\nIn " + (countVisible) + " sets or quartets out of " + (numSetsAsExchangeable[tipFocusNode]) +" involving this focal taxon (cyan spot), there is signal of introgression with another.";
+		}
+return legendMessage;
+		
+	}
 
 	/* ................................................................................................................. */
 	public void setTree(Tree tree) {
@@ -706,8 +770,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		highestArcToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		highestToOtherPolarity.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		resultsShown = false;
-	 if (!calculationPending && !calculationsStale)
-	 		legend.setScrollText("");
+	if (!calculationPending && !calculationsStale){
+		legend.setScrollText(getDefaultScrollText());
+		resetLegend(true, false);
+	}
 		
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
@@ -810,7 +876,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 				int node = tree.getRoot();
 				while (node>0){  //show all highest arcs
 					if (tree.isAncestor(contextCladeForDrawing, node)) {
-						Vector alarms = (Vector)signalArcs.getValue(node); //look only at alarming quartets of terminal node i
+						Vector alarms = (Vector)signalArcs.getValue(node); //look only at signals of terminal node i
 						if (alarms != null) {
 
 							//******************* AMONG ARCS SHARING SAME DONATING+RECEIVING, FIND HIGHEST SIGNAL. WILL DRAW ONLY THAT ONE *********************
@@ -1107,7 +1173,7 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		
 		if (calculationPending){
 	
-			legend.setBackground(ColorDistribution.veryVeryLightGray);
+			legend.setLegendBackground(ColorDistribution.veryLightYellow);
 		}
 		else if (calculationsStale){
 			boolean exDesig = usesExcluded() &&ArcUtils.anyDesignatedNodes(myTree, excludeNR);
@@ -1116,10 +1182,10 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			scrollString += "Use the tools shown below to designate nodes and terminal taxa in various ways to control the calculations and the display.";
 			previousLegendText = scrollString;
 			legend.setScrollText(scrollString);
-			legend.setBackground(ColorDistribution.veryVeryLightGray);
+			legend.setLegendBackground(ColorDistribution.veryLightYellow);
 		}
 		else {
-			legend.setBackground(Color.white);
+			legend.setLegendBackground(Color.white);
 		}
 
 		legend.checkSize();
@@ -1151,64 +1217,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			return false;
 		}
 		return true;
-	}
-	protected void detailsToLegend(){
-		String legendMessage = "";
-		if (calculationPending || calculationsStale){
-			legend.setScrollText("Calculations not done");
-			resetLegend( false, true);
-			return;
-		}
-		int cladeFocusNode =getFocalClade();
-		int tipFocusNode = getFocalNode();
-		if (numCompleted < totalValidSets)
-			legendMessage += "INCOMPLETE SEARCH. Not all appropriate sets or quartets examined. Sets or quartets using tips toward the right side of the tree will be underrepresented.\n---\n";
-
-		if (getFocalClade()>=0) {
-			int countTotalInContext = 0;
-			double maxAlarmContext = 0;
-			for (int i = 0; i< arcsHighestToLowest.size(); i++){ //this has only one copy of each quartet record
-				ArcRecord arcR = (ArcRecord)arcsHighestToLowest.elementAt(i);
-				if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, true)){
-					countTotalInContext++;
-					if (arcR.getSignalLevel() > maxAlarmContext) 
-						maxAlarmContext = arcR.getSignalLevel();
-				}
-			}
-			if (restrictArcsWithinFocalClade){
-				legendMessage += "Only signals shown are those whose suggested introgression partners are both within the focal clade. (See Display Options, \"Show signal only when contained within focal clade.)\"\n";
-				legendMessage += "\n" + countTotalInContext + " quartets show a signal of introgression involving two taxa within the focal clade\n";
-			}
-			else
-				legendMessage += "\n" + countTotalInContext + " quartets show a signal of introgression involving a taxon within the focal clade\n";
-		}
-
-		if (tipFocusNode>=0) {
-			Object obj = signalArcs.getValue(tipFocusNode);
-			int countVisible = 0;
-			if (obj != null){
-				Vector alarmArcsAtHighlightNode = (Vector)obj;
-				if (alarmArcsAtHighlightNode.size()>0){
-					double maxAlarm = 0;
-
-					for (int i = 0; i< alarmArcsAtHighlightNode.size(); i++){
-						ArcRecord arcR = (ArcRecord)alarmArcsAtHighlightNode.elementAt(i);
-						if ((arcR.receivingNode == tipFocusNode || arcR.donatingNode == tipFocusNode) && showableArc(arcR,cladeFocusNode, tipFocusNode,  false, false)){ 
-							countVisible++;
-							if (arcR.getSignalLevel() > maxAlarm) 
-								maxAlarm = arcR.getSignalLevel();
-						}
-					}		
-				}
-			}
-			else if (getFocalClade()>=0)
-				legendMessage += "\nIn " + (countVisible) + " sets or quartets within the focal clade involving this focal taxon (cyan spot), there is signal of introgression with another.";
-			else if (numSetsAsExchangeable != null)
-				legendMessage += "\nIn " + (countVisible) + " sets or quartets out of " + (numSetsAsExchangeable[tipFocusNode]) +" involving this focal taxon (cyan spot), there is signal of introgression with another.";
-		}
-		legend.setScrollText(legendMessage);
-		resetLegend( false, true);
-		//treeDisplay.repaint();
 	}
 
 	/* ................................................................................................................. */
@@ -1379,8 +1387,6 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 			dialog.addHorizontalLine(1);
 			somethingToDo = true;
 		}
-		Checkbox fallToAncestorCB = null;
-		DoubleField ancestorCollapseThresholdF = null;
 		boolean polarityChoices = (canDistinguishPolarized() || canDistinguishBidirectional() || canDistinguishGhost());
 
 		Checkbox[] row = null;
@@ -1438,6 +1444,12 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	/*-----------------------------------------*/
 	public boolean requestTraceMode(){
 		return true;
+	}
+	/* ................................................................................................................. */
+	public void reprocessSignalArcs() {
+		if (turnedOff)
+			return;
+		processSignalArcsForDisplay(myTree);
 	}
 
 	/* ................................................................................................................. */

@@ -8,13 +8,14 @@
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
 <h2> Dsuite Survey </h2>
-This visualization uses Dsuite (Malinsky et al. 2020) to diagnose signals of introgression across a species tree, using an ABBA-BABA approach. If you use this visualization in a publication, please cite Dsuite, as visualized by Mesquite's Soga package.</p>
+This visualization uses Dsuite (Malinsky et al. 2021, https://github.com/millanek/Dsuite) to diagnose signals of introgression across a species tree, using an ABBA-BABA approach. If you use this visualization in a publication, please cite Dsuite, as visualized by Mesquite's Soga package.</p>
 <p>The numbers obtained by Dsuite are different from those obtained by Mesquite's built-in SNP-based ABBA-BABA survey for two primary reasons. First, Dsuite pays attention only to sites that are bi-allelic (that have just two states) across the sample. Mesquite counts additional sites if a particular quartet of taxa has a clear BBAA, ABBA, or BABA pattern among the quartet members, even if taxa outside the quartet have additional states. Second, Dsuite does the standard jackknife resampling as a test of signficance, which corrects for non-independence of alleles, while Mesquite's single-alignment test does an approximate test based on a binomial distribution.</p>
 
-
+Blue terminal branches show relative strength of signal for introgression to or from taxon. Orange internal branches show relative strength of signal for introgression in a quartets involving a descendant taxon of the branch, and some taxon outside the clade.
 
 <hr>
+Malinsky, M., Matschiner, M. and Svardal, H. (2021) Dsuite ‐ fast D‐statistics and related admixture evidence from VCF files. Molecular Ecology Resources 21, 584–595. doi: https://doi.org/10.1111/1755-0998.13265
 
-
+https://github.com/millanek/Dsuite
 </body>
 </html>
