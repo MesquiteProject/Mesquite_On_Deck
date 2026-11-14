@@ -839,8 +839,9 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		if (showNodeFocus && node == nodeFocusNode)
 			ArcUtils.spotAtNode(treeDisplay, nodeFocusNode, ColorDistribution.strongOrange, g, 0.7, 0, Color.red);
 
-		if (showHighlighted && ArcUtils.isDesignatedNode(tree, node, highlightNR))
-			ArcUtils.spotAtNode(treeDisplay, node, Color.cyan, g, 0.7, 0, Color.blue);
+		if (showHighlighted && ArcUtils.isDesignatedNode(tree, node, highlightNR)){
+			ArcUtils.spotAtNode(treeDisplay, node, Color.cyan, g, 0.7, 0, Color.blue, 1.5F);
+		}
 		if (tree.nodeIsTerminal(node)){
 			if (showOutgroups && ArcUtils.isDesignatedNode(tree, node, outgroupNR)) 
 				ArcUtils.spotAtNode(treeDisplay, node, colorViolet, g, 0.9, 0.677);

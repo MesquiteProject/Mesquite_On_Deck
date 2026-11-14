@@ -111,7 +111,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 			return sorry(getName() + " couldn't start because no calculator was obtained.");
 		}
 		if (!MesquiteThread.isScripting()) {
-			if (!queryThresholds())
+			if (!queryThresholds(true))
 				return false;
 		}
 		calculateCommand = makeCommand("recalculate", this);
@@ -185,10 +185,12 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 	}
 	/*.................................................................................................................*/
 
-	boolean queryThresholds(){
+	boolean queryThresholds(boolean startup){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Thresholds for display",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
-		MesquiteInteger mi = new MesquiteInteger(4);
+		String title = "Thresholds for display";
+		if (startup)
+			title = "ABBA-BABA options";
+		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  title,buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		/*
 		dialog.addLabel("Highlight discordance signalled by:");
 		RadioButtons rb = dialog.addRadioButtons(new String[]{"P-value for ABBA-BABA discordance asymmetry", "Discordance asymmetry score", "Discordant signal outweighs concordant"},alarmToShow);
@@ -202,7 +204,10 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 		DoubleField thresholdField = dialog.addDoubleField("Threshold for signal (alpha)", binomialThreshold, 10, 0, 0.5);
 		Checkbox bonferroniCB = dialog.addCheckBox("Use Bonferroni correction", showOnlyBonferroni);
 		IntegerField minSampleSize = dialog.addIntegerField("Minimum sample size of discordant patterns", minimumSampleSizeDiscordance, 10, 0, 9999999);
-		;
+		IntegerField threadsField = null;
+		if (startup)
+			threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+
 		dialog.addHorizontalLine(1);
 		dialog.setHelpURL(null, getPath() + "index.html");
 
@@ -212,6 +217,9 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 			//	alarmToShow = rb.getValue();
 			showOnlyBonferroni = bonferroniCB.getState();
 			minimumSampleSizeDiscordance = minSampleSize.getValue();
+			if (startup){
+				numThreads = threadsField.getValue();
+			}
 			storePreferences();
 			suppressed = false;
 		}
@@ -306,7 +314,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 			double oldBinomThresh = binomialThreshold;
 			boolean oldBF = showOnlyBonferroni;;
 			int oldSampleSize = minimumSampleSizeDiscordance;
-			if (queryThresholds()){
+			if (queryThresholds(false)){
 				operator.setNumThreads(numThreads);
 				if (!MesquiteThread.isScripting()){
 					if (oldBinomThresh != binomialThreshold || oldBF != showOnlyBonferroni || oldSampleSize != minimumSampleSizeDiscordance)

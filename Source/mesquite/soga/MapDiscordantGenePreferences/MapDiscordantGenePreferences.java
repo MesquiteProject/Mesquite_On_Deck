@@ -157,6 +157,10 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Score for Gene's fit to Species Tree", ctC, GeneScoreOfTree.class);
 			mss.setSelected(scoreTaskName);
 		}
+		if (!MesquiteThread.isScripting()){
+			if (!queryBranchMovesAllowed(true))
+			return false;
+		}
 		addMenuItem("Introgression Distance Restrictions...", new MesquiteCommand("queryBranchMovesAllowed", this));
 		//addMenuItem("Donate or Receive When Chosen Branch Designated...", new MesquiteCommand("querySunMode", this));
 		addMenuItem("Gene Counting Style...", new MesquiteCommand("queryCountStyle", this));
@@ -296,13 +300,18 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 	}
 	/*.................................................................................................................*/
 
-	boolean queryBranchMovesAllowed(){
+	boolean queryBranchMovesAllowed(boolean startup){
 		MesquiteInteger buttonPressed = new MesquiteInteger(1);
-		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), "Introgression distance restrictions",buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
+		String title = "";
+		if (startup)
+			title = "MapDiscordantGenePrefs Options";
+		ExtensibleDialog dialog = new ExtensibleDialog(module.containerOfModule(), title,buttonPressed);  //MesquiteTrunk.mesquiteTrunk.containerOfModule()
 		MesquiteInteger mi = new MesquiteInteger(4);
 
 		dialog.addLargeOrSmallTextLabel("To focus on introgression to/from different distances, some branch moves in the species tree can be prohibited. "
-				+ "\n\nAn MRCA closeness setting of C prohibits moves if either the donor or recipient node is within C nodes of their most recent common ancestor (MRCA).\n\n[Defaults: Yes for aunt, yes for ancestor, 0 for MRCA]");
+				+ "\n\nAn MRCA closeness setting of C prohibits moves if either the donor or recipient node is within C nodes of their most recent common ancestor (MRCA)."
+				+"\n\n[Defaults: Yes for aunt, yes for ancestor, 0 for MRCA]"
+				+"\n\nFor explanation touch on link below.");
 		Checkbox prohibitAuntCB = dialog.addCheckBox("Prohibit moves to/from aunt node to avoid signal from ILS", prohibitMoveToFromAunt);
 		//	dialog.addLabel("(Such a move preference can come from ILS and not introgression)");
 		Checkbox prohibitAncCB = dialog.addCheckBox("Prohibit moves to ancestor", prohibitMoveToAncestor);
@@ -311,10 +320,12 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		dialog.addHorizontalLine(1);
 		dialog.addBlankLine();
 		dialog.setHelpURL(null, getPath() + "index.html");
-		dialog.addLabel("NOTE: The calculate will not start automatically. You will need to choose Calculate from the menu.", Label.LEFT);
-		dialog.addBlankLine();
-		dialog.addHorizontalLine(1);
-		dialog.addLabel("For explanation touch on link below", Label.LEFT);
+		IntegerField threadsField = null;
+		if (startup){
+			threadsField = dialog.addIntegerField("Number of parallel calculations (threads)", numThreads, 4, 1, 256);
+			dialog.addLabel("NOTE: The calculate will not start automatically. You will need to choose Calculate from the menu.", Label.LEFT);
+			dialog.addHorizontalLine(1);
+		}
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			if (qSExtra != null && (mrcaProximityForbidden != prohibitDistanceF.getValue() || prohibitMoveToFromAunt != prohibitAuntCB.getState() || prohibitMoveToAncestor != prohibitAncCB.getState()))
@@ -322,6 +333,9 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 			mrcaProximityForbidden = prohibitDistanceF.getValue();
 			prohibitMoveToFromAunt = prohibitAuntCB.getState();
 			prohibitMoveToAncestor = prohibitAncCB.getState();
+			if (startup){
+				numThreads = threadsField.getValue();
+			}
 			storePreferences();
 		}
 		dialog.dispose();
@@ -471,7 +485,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 		}
 
 		else if (checker.compare(this.getClass(), "Query branch moves allowed", "[]", commandName, "queryBranchMovesAllowed")) {
-			if (queryBranchMovesAllowed()){
+			if (queryBranchMovesAllowed(false)){
 				qSExtra.resetForTree();
 				parametersChanged();
 			}

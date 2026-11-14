@@ -410,6 +410,9 @@ public class ArcUtils {
 
 	}
 	public static void spotAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g, double sizeAdjustment, double sizeOfPaleCenter, Color rim){
+		spotAtNode(treeDisplay, node, color, g, sizeAdjustment, sizeOfPaleCenter, rim, 0.5F);
+	}
+	public static void spotAtNode(TreeDisplay treeDisplay, int node, Color color, Graphics g, double sizeAdjustment, double sizeOfPaleCenter, Color rim, float rimThickness){
 		if (!treeDisplay.getTree().isAncestor(treeDisplay.getTreeDrawing().getDrawnRoot(), node))
 			return;
 		double spotSize = treeDisplay.getTaxonSpacing()*sizeAdjustment; 
@@ -430,8 +433,8 @@ public class ArcUtils {
 		}
 		if (rim != null) {
 			Color c = g.getColor();
-			g.setColor(Color.black);
-			GraphicsUtil.drawOval( g, x-spotSize/2, y-spotSize/2, spotSize,spotSize, 0.5F);
+			g.setColor(rim);
+			GraphicsUtil.drawOval( g, x-spotSize/2, y-spotSize/2, spotSize,spotSize, rimThickness);
 			g.setColor(c);
 		}
 		
