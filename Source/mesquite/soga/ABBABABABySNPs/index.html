@@ -8,14 +8,27 @@
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
 <h2>ABBA-BABA calculations: SNP Quartet Patterns in Concatenated Matrix</h2>
-For a quartet of taxa M, N, O, and P, this module calculates the numbers of SNPs in a single matrix that support the three resolutions: M,N versus O,P; M,O versus N,P; and M,P versus N,O. The SNPs are found by looking through the matrix with those four specific taxa in mind, and thus what is considered a SNP for one quartet might not be a SNP for a different set of four taxa.
+For a quartet of taxa M, N, O, and P, this module calculates the numbers of SNPs in a single matrix that support the 
+three resolutions: M,N versus O,P; M,O versus N,P; and M,P versus N,O. The SNPs are found by looking through 
+the matrix with those four specific taxa in mind, and thus what is considered a SNP for one quartet 
+might not be a SNP for a different set of four taxa.
 <p>
-A SNP is counted as favouring a resolution of the quartet M,N versus O,P if M and N share a nucleotide, O and P share a nucelotide, but neither M nor N share any nucleotides with O or P. Thus, the following patterns count as supporting M,N versus O,P:<br>
-<img src="support.jpg" height = "120"><br>The first column is straightforward: M and N share nucleotide A, distinct from the G shared by O and P. The second column is more obscure. The Y code means "C or T", which means that O and P can be interpreted as sharing a state (either C or T) that is distinct from what M and N have (A). That is, there are states shared by O and P, there are states shared by M and N, and no states are shared by O or P with M or N. The third column supports M, N versus O, P because O and P implicitly share a C (since Y = C or T). The fourth column likewise supports M,N versus O,P because R = A or G but Y = C or T.
+A SNP is counted as favouring a resolution of the quartet M,N versus O,P if M and N share a nucleotide, 
+O and P share a nucelotide, but neither M nor N share any nucleotides with O or P. 
+Thus, the following patterns count as supporting M,N versus O,P:<br>
+<img src="support.jpg" height = "120"><br>The first column is straightforward: 
+M and N share nucleotide A, distinct from the G shared by O and P. The second column is more obscure. 
+The Y code means "C or T", which means that O and P can be interpreted as sharing a state (either C or T) 
+that is distinct from what M and N have (A). That is, there are states shared by O and P, 
+there are states shared by M and N, and no states are shared by O or P with M or N. 
+The third column supports M, N versus O, P because O and P implicitly share a C (since Y = C or T). 
+The fourth column likewise supports M,N versus O,P because R = A or G but Y = C or T.
 </p>
 <p>
 Using similar logic, the following count as supporting an alternative resolution:<br><img src="against.jpg" height = "120"></p>
-<p>The following are neutral (i.e. they have no preferred resolution):<br><img src="neutral.jpg" height = "120"><br>The first column has G as an autapomorphy. In the second column, R implies A as a possiblity, and hence all four taxa share a state. The third column has A as an autapomorphy.
+<p>The following are neutral (i.e. they have no preferred resolution):
+	<br><img src="neutral.jpg" height = "120"><br>The first column has G as an autapomorphy. 
+	In the second column, R implies A as a possiblity, and hence all four taxa share a state. The third column has A as an autapomorphy.
 <p>
 <hr>
 

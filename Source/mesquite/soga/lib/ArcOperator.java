@@ -101,6 +101,9 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 	boolean showBidirectional = true;
 	boolean showGhost = true;
 
+	double percentileThreshold = 0.95;
+	boolean filterByPercentile = false;
+	double percentileSignalThreshold = 0;
 
 
 	protected boolean cladeFocussedDisplay = false;
@@ -360,10 +363,18 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		}
 	}
 	/* .------------------------------------------------ */
+
 	public void processSignalArcsForDisplay(Tree tree){
 		arcsHighestToLowest.removeAllElements();
 		harvestSignals(tree, tree.getRoot());
-
+		percentileSignalThreshold = 0;
+		if (filterByPercentile){
+			int numArcs = arcsHighestToLowest.size();
+		for (int i = numArcs-1; i>numArcs*(1-percentileThreshold); i--){
+			ArcRecord qR = (ArcRecord)arcsHighestToLowest.elementAt(i);
+			percentileSignalThreshold = qR.getSignalLevel();
+		}
+		}
 		double[]xPos = treeDisplay.getTreeDrawing().x;
 		double[]yPos = treeDisplay.getTreeDrawing().y;
 
@@ -885,7 +896,7 @@ return legendMessage;
 							for (int k = 0; k<alarms.size(); k++){  //Finding the biggest too or from each to each other
 								ArcRecord arcR = (ArcRecord)alarms.elementAt(k);
 								g.setColor(arcR.getColor());
-								if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, false, true)){
+								if (showableArc(arcR, cladeFocusNode, tipFocusNode, false, false, true) && (!filterByPercentile || arcR.getSignalLevel()>percentileSignalThreshold)){
 									/* Counting total signals in context is complex, because a signal could be counted twice
 										if both donating and receiving are within the visible context, but we can't simply divide by 2,
 										because some have only donating or receiving witin the visible context. Thus, need to keep track of quartet identities already counted.
@@ -1323,6 +1334,23 @@ return legendMessage;
 				}
 			}
 		}		
+		else if (checker.compare(this.getClass(), "Sets whether to filter by percentile.", "[true or false]", commandName, "filterByPercentile")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != filterByPercentile){
+				filterByPercentile = temp; 
+				if (!MesquiteThread.isScripting())
+					refresh();
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets percentile threshold.", "[double]", commandName, "percentileThreshold")) {
+			double s = MesquiteDouble.fromString(arguments);
+			if (MesquiteDouble.isCombinable(s)){
+				percentileThreshold = s; 
+				if (!MesquiteThread.isScripting()){
+					refresh();
+				}
+			}
+		}		
 		return null;
 	}
 	/* ................................................................................................................. */
@@ -1333,6 +1361,9 @@ return legendMessage;
 		temp.addLine("widthContrast " + widthContrast);
 		temp.addLine("scaleToSpecified " + scaleToSpecified);
 		temp.addLine("specifiedScale " + specifiedScale);
+		temp.addLine("percentileThreshold " + percentileThreshold);
+		temp.addLine("filterByPercentile " + filterByPercentile);
+
 		temp.addLine("scaleToGlobal " + scaleToGlobal);
 		temp.addLine("rescaleWidthsWithinClade " + rescaleWidthsWithinClade);
 		temp.addLine("restrictArcsWithinFocalClade " + restrictArcsWithinFocalClade);
@@ -1388,6 +1419,10 @@ return legendMessage;
 			somethingToDo = true;
 		}
 		boolean polarityChoices = (canDistinguishPolarized() || canDistinguishBidirectional() || canDistinguishGhost());
+		Checkbox percentileCB = dialog.addCheckBox("Show only highest percentile signals", filterByPercentile);
+		DoubleField percentileField = dialog.addDoubleField("Percentile", percentileThreshold, 5, 0, 100);
+		dialog.addLabelSmallText("If you put the number 95, only the top 5% of the signals will be shown");
+		dialog.addHorizontalLine(1);
 
 		Checkbox[] row = null;
 		if (polarityChoices){
@@ -1411,6 +1446,8 @@ return legendMessage;
 				restrictArcsWithinFocalClade = restrictArcsCB.getState();
 				rescaleWidthsWithinClade = rescaleWidthsCB.getState();
 			}
+			percentileThreshold = percentileField.getValue();
+			filterByPercentile = percentileCB.getState();
 			if (polarityChoices){
 				showUnpolarized = row[0].getState();
 				showPolarized = row[1].getState();

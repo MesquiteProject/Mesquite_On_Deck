@@ -16,6 +16,7 @@ package mesquite.soga.Thicket;
 
 import java.awt.AlphaComposite;
 import java.awt.Checkbox;
+import java.awt.Choice;
 import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Graphics;
@@ -64,6 +65,9 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 	boolean showOnTop = false;  //disabled as can't be turned on
 	double proximityEmphasis = 2.0;
 	boolean hideUnhighlighted = false;
+	int whichColorNeutral = 2;
+	int whichColorHighlighted = 14;
+	int whichColorSister = 16;
 
 	// ##########  Control over recalculation and repainting #############
 	boolean suppressed = false;
@@ -167,6 +171,12 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 		dialog.addLabel("Line style:", Label.LEFT);
 		RadioButtons rb = dialog.addRadioButtons(new String[] { "Choose line style automatically", "Use curved lines (best if branch lengths)", "Use straight lines" }, lineStyle);
 		dialog.addHorizontalLine(1);
+		String[] colorNames = ColorDistribution.standardColorNames.getStrings();
+		//gray 2, lightGray 3, 14 blue , 16 magenta
+		dialog.addLabel("Color:", Label.LEFT);
+		Choice colorsNeutral = dialog.addPopUpMenu("       of neutral lineages", colorNames, whichColorNeutral);
+		Choice colorsHighlighted = dialog.addPopUpMenu("of highlighted lineages", colorNames, whichColorHighlighted);
+		Choice colorsSister = dialog.addPopUpMenu("of sister to highlighted", colorNames, whichColorSister);
 		Checkbox hideUnhighlightedCB = dialog.addCheckBox("If there are highlights, hide neutrals", hideUnhighlighted);
 
 		dialog.addBlankLine();
@@ -175,6 +185,9 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 			lineStyle = rb.getValue();
 			proximityEmphasis = proxEmphDF.getValue();
 			hideUnhighlighted = hideUnhighlightedCB.getState();
+			whichColorNeutral = colorsNeutral.getSelectedIndex();
+			whichColorHighlighted = colorsHighlighted.getSelectedIndex();
+			whichColorSister = colorsSister.getSelectedIndex();
 			if (startup){
 				calculateAutomatically.setValue(recalcCB.getState());
 				renderOffscreen = offscreenCB.getState();
@@ -236,6 +249,9 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 		Snapshot temp = new Snapshot();
 		temp.addLine("getTreeSource", extraTreeSource);
 		temp.addLine("lineStyle " + lineStyle);
+		temp.addLine("whichColorNeutral " + whichColorNeutral);
+		temp.addLine("whichColorHighlighted " + whichColorHighlighted);
+		temp.addLine("whichColorSister " + whichColorSister);
 		//temp.addLine("showOnTop " + showOnTop);
 		temp.addLine("proximityEmphasis " + proximityEmphasis);
 		temp.addLine("hideUnhighlighted " + hideUnhighlighted);
@@ -330,6 +346,36 @@ public class Thicket extends TreeWindowAssistantSGA { //SHOULD BE ONE TREE ONLY
 		}
 		else if (checker.compare(this.getClass(), "Show all alarms", null, commandName, "showAll")) {
 			thicketExtra.showAll();
+		}
+		else if (checker.compare(this.getClass(), "Sets which color to use for neutral lineages.", "[integer]", commandName, "whichColorNeutral")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)) {
+				whichColorNeutral = s;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets which color to use for highlighted lineages.", "[integer]", commandName, "whichColorHighlighted")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)) {
+				whichColorHighlighted = s;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets which color to use for sister to highlighted lineages.", "[integer]", commandName, "whichColorSister")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)) {
+				whichColorSister = s;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}
 		}
 		else if (checker.compare(this.getClass(), "Sets which line style to use.", "[integer]", commandName, "lineStyle")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
@@ -1049,7 +1095,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 							if (highlightedLineage(geneTree, rD, speciesTree, rpkg)){ //d == nodeOfTaxonInGeneTree || geneTree.isAncestor(d, nodeOfTaxonInGeneTree)){
 								if (mode == -1 || mode == 1 || mode == 2){ // Highlighted. Draw BLUE
 									Color c = g.getColor();
-									g.setColor(Color.blue);
+									g.setColor(colorHighlighted);
 									drawBranch(g, rpkg.gx[node], rpkg.gy[node], rpkg.gx[rD], rpkg.gy[rD], focalThickness);
 									g.setColor(c);
 								}
@@ -1074,9 +1120,9 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 										mother = geneTree.motherOfNode(mother);
 									}
 								}
-								if (inSister){// In sister to blue. Draw MAGENTA
+								if (inSister){// In sister to blue. Draw MAGENTA by default
 									Color c = g.getColor();
-									g.setColor(Color.magenta);
+									g.setColor(colorSister);
 									drawBranch(g, rpkg.gx[node], rpkg.gy[node], rpkg.gx[rD], rpkg.gy[rD], focalThickness);
 									g.setColor(c);
 								}
@@ -1180,9 +1226,13 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 
 
 	/*....##############################################################################....*/
+Color colorNeutral, colorHighlighted, colorSister, colorNeutralSoft;
 
 	void placeAndDrawGeneTree(Taxa taxa, MesquiteTree speciesTree, int drawnSpeciesRoot, MesquiteTree geneTree, Graphics g, boolean singleTree, RenderingPackage rpkg){
-
+		colorNeutral = ColorDistribution.getStandardColor(module.whichColorNeutral);
+		colorHighlighted = ColorDistribution.getStandardColor(module.whichColorHighlighted);
+		colorSister = ColorDistribution.getStandardColor(module.whichColorSister);
+		colorNeutralSoft = ColorDistribution.brighter(colorNeutral, 0.3);
 
 		//then using current tip places, do simply draw down diagonal tree
 		resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
@@ -1204,11 +1254,11 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			}
 			//Draws gene tree. If mode is -1, draws everything; mode 0, draws green. Mode 1, just blue and magenta, mode 2, just blue, mode 3, just magenta
 			if (rpkg.highlightedTipsInSpeciesTree==null){
-				g.setColor(Color.gray);
+				g.setColor(colorNeutral);
 				drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, blueDistance, -1);
 			}
 			else {
-				g.setColor(Color.lightGray);
+				g.setColor(colorNeutralSoft);
 				if (module.hideUnhighlighted && rpkg.highlightedTipsInSpeciesTree!=null ){
 					drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, blueDistance, 1);
 				}
@@ -1303,9 +1353,19 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		else {
 			if (module.renderOffscreen){
 				//Debugg.errln("draw thicketImage at " + rpkg.left + " " + rpkg.top);
-				((Graphics2D)g).setComposite(AlphaComposite.SrcOver); 
-				g.setClip(null);
+				Composite ccomp = ColorDistribution.getComposite(g);
+				Graphics2D g2d = (Graphics2D)g;
+				g2d.setComposite(AlphaComposite.Src); 
+		        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+				g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+		        g2d.setClip(null);
+			/*	Color cc = g.getColor();
+				g.setColor(treeDisplay.getBackground());
+				g.fillRect(rpkg.left, rpkg.top, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top);
+				g.setColor(cc);*/
 				g.drawImage(thicketImage, rpkg.left, rpkg.top, treeDisplay);
+				((Graphics2D)g).setComposite(ccomp);
 			}
 			else {
 				//	Debugg.errln("direct 88888888888");
@@ -1565,18 +1625,21 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		long directDrawTime = System.currentTimeMillis() - startTime;
 		//Debugg.errln("### direct " + directDrawTime);
 
-		if (result <0)
+	/*	if (result <0)
 			Debugg.errln("draw result " + result);
-		else if (result == 1 && thicketImage != null){
+		else */ if (result == 1 && thicketImage != null){
 			//	Debugg.errln("!!!! from thicketImage " + thicketImage.hashCode());
 			g.setClip(null);
 			RenderingPackage rpkg = new RenderingPackage();
 			setBounds(rpkg, true);
 			Composite composite = ColorDistribution.getComposite(g);
 			((Graphics2D)g).setComposite(AlphaComposite.SrcOver); 
+			((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			((Graphics2D)g).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+	        ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 			g.drawImage(thicketImage, rpkg.left, rpkg.top, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, treeDisplay);
 			ColorDistribution.setComposite(g, composite);		
-		}
+	}
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {

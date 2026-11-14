@@ -170,6 +170,7 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 
 		addMenuSeparator();
 		addMenuItem("Contrast of Width and Color...", new MesquiteCommand("queryContrast", this));
+		addMenuItem("Signal Filters...", new MesquiteCommand("querySignalShow", this));
 		nextLowerMmis = addMenuItem("Show Highest Signal", new MesquiteCommand("nextLower", this));
 		nextLowerMmis.setShortcut(KeyEvent.VK_CLOSE_BRACKET); // right
 		MesquiteMenuItemSpec nextHigherMmis = addMenuItem("Next Higher Signal", new MesquiteCommand("nextHigher", this));
@@ -496,6 +497,14 @@ public class MapDiscordantGenePreferences extends TreeWindowAssistantISGA {  //S
 				parametersChanged();
 			}
 		}*/
+		else if (checker.compare(this.getClass(), "Queries options for display", null, commandName, "querySignalShow")) {
+			if (qSExtra.querySignalShow()){
+				if (!MesquiteThread.isScripting()){
+					qSExtra.reprocessSignalArcs();
+					qSExtra.refresh();
+				}
+			}
+		}
 		else if (checker.compare(this.getClass(), "Query number of threads", "[]", commandName, "queryThreads")) {
 			if (queryThreads()){
 			}
@@ -1685,7 +1694,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 			for (int i = 0; i<numNodeSpaces; i++)
 				for (int k = 0; k< numGenes; k++)
 					genesPreferringBranchMoved[m][i][k] = false;
-
+if (progIndicator != null)
+	progIndicator.toFront();
 		module.logln("Setting up calculations");
 		//	repaintTree();
 		if (verbose) System.err.println("@ doFirstParallelCalculation 2");
@@ -1707,6 +1717,8 @@ class GenePrefBranchMoveMapExtra extends ArcOperator implements Parallelizable, 
 
 		if (verbose) System.err.println("@ doFirstParallelCalculation 3");
 		module.logln("Starting first assessment of a possible branch move.");
+		if (progIndicator != null)
+			progIndicator.toFront();
 		//now calculating happiness with first alternative tree
 		parallelizer.setItemStatus(firstItem, Parallelizer.BEINGCALCULATED);  //prob not necessary
 		int result = doItemCalculation_Parallel(firstItem, pp, parallelizer);
