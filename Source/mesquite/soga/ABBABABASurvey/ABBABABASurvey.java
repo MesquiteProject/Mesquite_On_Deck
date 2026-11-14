@@ -234,7 +234,8 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 		}
 		dialog.dispose();
 		return buttonPressed.getValue()==0;
-	}	/*.................................................................................................................*/
+	}	
+	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
 		StringUtil.appendXMLTag(buffer, 2, "numThreads", numThreads);  
@@ -1102,6 +1103,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			legend.setLocation(50, 20);
 			firstShow = false;
 		}
+		stopped = false;
 		legend.setScrollText("Calculations in progress");
 		resetLegend(true, false);
 		calculationPending = true;
@@ -1116,7 +1118,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 			return;
 		int num = numTerminals();
 		allQtets.removeAllElements();
-		
+		Debugg.errln("doCalcs0");
 		
 		prepareSignalArcs(myTree);
 		
@@ -1131,6 +1133,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		PQT pqt = new PQT();  //Object to store details of quartet
 		pqt.ID = 1;
 		pqt.quartetTips = null;
+		Debugg.errln("doCalcs1");
 
 
 		if (numSetsAsExchangeable == null || numSetsAsExchangeable.length != myTree.getNumNodeSpaces()){
@@ -1158,6 +1161,7 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 
 		ownerModule.logln("Total number of valid quartets: " + totalValidSets + "; total number of quartets among included taxa: " + allQuartetsOfIncluded);
 
+		Debugg.errln("doCalcs2");
 
 		currentFocals = null;
 		first_pqt.quartetTips = new boolean[numTerminals()];
@@ -1169,9 +1173,11 @@ class ABBABABASurveyOperator extends ArcOperator implements Parallelizable   {
 		parallelizer.setProgressIndicator(progIndicator);
 		stopped = false;
 		long startTime = System.currentTimeMillis();
+		Debugg.errln("doCalcs3");
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 		parallelizer.go();
 		/*+++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+		Debugg.errln("doCalcs4");
 		module.logln("Time used for ABBA-BABA survey " + MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startTime));
 		module.okToReuse = true;
 		numCompleted = totalValidSets;

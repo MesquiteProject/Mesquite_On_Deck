@@ -15,6 +15,7 @@ package mesquite.soga.SimpleTreeRotateToMatch;
 /*~~  */
 
 import mesquite.lib.*;
+import mesquite.lib.parallel.Parallelizable;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;

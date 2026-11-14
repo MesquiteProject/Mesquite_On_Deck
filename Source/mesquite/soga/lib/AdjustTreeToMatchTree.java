@@ -14,13 +14,14 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.lib;
 
 import mesquite.lib.*;
+import mesquite.lib.duties.ParallelizableModule;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 
 
 /* ======================================================================== */
 /** This abstract class is for modules to rotate one tree to best match another, e.g. for TangleGrams */
-public abstract class AdjustTreeToMatchTree extends MesquiteModule  {
+public abstract class AdjustTreeToMatchTree extends MesquiteModule implements ParallelizableModule  {
 	
    	 public Class getDutyClass() {
    	 	return AdjustTreeToMatchTree.class;
