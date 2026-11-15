@@ -237,7 +237,7 @@ public class IQTREEConcordanceTEMP extends TreeWindowAssistantSGA implements Act
 		Debugg.errln("tree is complete");
 
 		String matrixFileName = unique+"matrix.nex";
-		ZephyrUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
+		NEXUSFileUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
 
 		//building script
 		String scriptPath = rootDir + "iqtreeScript" + unique + ".bat";

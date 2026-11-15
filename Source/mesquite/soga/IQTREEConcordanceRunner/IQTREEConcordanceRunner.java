@@ -199,7 +199,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (progIndicator != null) progIndicator.setText("Writing matrix for IQ-TREE");
 		if (progIndicator != null) progIndicator.toFront();
 		String matrixFileName = unique+"matrix.nex";
-		ZephyrUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
+		NEXUSFileUtil.writeNEXUSFile(taxa, rootDir,matrixFileName, rootDir, useData, true, true, false, false, false, false, false);
 
 		if (progIndicator != null) progIndicator.increment();
 		if (progIndicator != null) progIndicator.setText("Running IQ-TREE");
