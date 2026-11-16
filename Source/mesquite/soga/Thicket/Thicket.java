@@ -1304,8 +1304,11 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, -1);
 			}
 			else {
-				g.setColor(colorNeutralSoft);
-				if (module.hideUnhighlighted && rpkg.highlightedTipsInSpeciesTree!=null ){
+				if (treeShown>=0)
+					g.setColor(colorNeutral); //just one tree, a bit stronger
+				else
+					g.setColor(colorNeutralSoft);
+				if (module.hideUnhighlighted){
 					drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, 1);
 				}
 				else {
@@ -1363,7 +1366,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		//anyExcluded = ArcUtils.anyDesignatedNodes((MesquiteTree)speciesTree, excludeNR);
 		Composite composite = ColorDistribution.getComposite(g);
 		if (treeShown>=0){
-			ColorDistribution.setComposite(g, ColorDistribution.alphaComposite2);
+			ColorDistribution.setComposite(g, ColorDistribution.alphaComposite5);
 			focalThickness = 6;
 			rootDaughterThickness = 4;
 			outerThickness = 2;
@@ -1726,6 +1729,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	public void showAll(){
 		treeShown = -1;
 		resetShowIndividual();
+		renderThicket();
 		refresh();
 	}
 	public void prevTree(){
