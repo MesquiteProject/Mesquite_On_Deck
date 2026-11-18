@@ -25,8 +25,10 @@ import mesquite.soga.lib.SogaUtil;
 
 /* ======================================================================== */
 public class RerootToMatchTPCSS extends RerootTreeToMatchTree {  
+	SogaUtil sogaUtil;
 	/*.................................................................................................................*/
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
+		sogaUtil = new SogaUtil();
 		return true;
 	}
 
@@ -45,7 +47,7 @@ public class RerootToMatchTPCSS extends RerootTreeToMatchTree {
 		String name = toBeAdjusted.getName();
 		if (toBeAdjusted == null || baseTree == null)
 		return false;
-		SogaUtil.rerootToMatchByTPCSS(toBeAdjusted, baseTree, false, false);
+		sogaUtil.rerootToMatchByTPCSS(toBeAdjusted, baseTree, false, false);
 		toBeAdjusted.setName(name + " [rerooted to match " + baseTree.getName() + "]");
 		return true;
 	}

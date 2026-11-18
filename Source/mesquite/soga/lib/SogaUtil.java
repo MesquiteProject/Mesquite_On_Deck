@@ -20,6 +20,8 @@ import mesquite.lib.Debugg;
 import mesquite.lib.Integer2DArray;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.MesquiteInteger;
+import mesquite.lib.Short2DArray;
+import mesquite.lib.ShortArray;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.ui.ColorDistribution;
@@ -35,14 +37,14 @@ public class SogaUtil {
 	 * This also offers an unrooted tree to tree metric that may be less sensitive than shared partitions to a single taxon moving broadly.
 	 * */
 
-	static int pairAlreadyFoundDescendants(Tree tree, int node, int[][][] taxonPairCladeSizesDown, int i, int k){
+	static short pairAlreadyFoundDescendants(Tree tree, int node, short[][][] taxonPairCladeSizesDown, int i, int k){
 		for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
 			if (taxonPairCladeSizesDown[daughter][i][k]>0)
 				return taxonPairCladeSizesDown[daughter][i][k];
 		}
 		return 0;
 	}
-	static int pairAlreadyFoundRelatives(Tree tree, int node, int[][][] taxonPairCladeSizesDown, int[][][] taxonPairCladeSizesUp, int i, int k){
+	static short pairAlreadyFoundRelatives(Tree tree, int node, short[][][] taxonPairCladeSizesDown, short[][][] taxonPairCladeSizesUp, int i, int k){
 		for (int sister = tree.firstDaughterOfNode(tree.motherOfNode(node)); tree.nodeExists(sister); sister = tree.nextSisterOfNode(sister)) {
 			if (sister != node){
 				if (taxonPairCladeSizesDown[sister][i][k]>0)
@@ -57,7 +59,7 @@ public class SogaUtil {
 		return 0;
 	}
 	/*.............................................................................................................*/
-	static void taxonPairsDownPass(Tree tree, int node, int[] cladeSizeDown, boolean[][] taxonPresenceDown, int[][][] taxonPairCladeSizesDown){
+	static void taxonPairsDownPass(Tree tree, int node, int[] cladeSizeDown, boolean[][] taxonPresenceDown, short[][][] taxonPairCladeSizesDown){
 		if (tree.nodeIsTerminal(node)){
 			int taxon = tree.taxonNumberOfNode(node);
 			taxonPresenceDown[node][taxon] = true;
@@ -66,7 +68,7 @@ public class SogaUtil {
 		}
 		else  {
 			Bits.allFalse(taxonPresenceDown[node]); //just in case somewhat forgot to zero it in advance
-			IntegerArray.zeroArray(taxonPairCladeSizesDown[node]); //just in case somewhat forgot to zero it in advance
+			ShortArray.zeroArray(taxonPairCladeSizesDown[node]); //just in case somewhat forgot to zero it in advance
 			cladeSizeDown[node] = 0;
 			for (int daughter = tree.firstDaughterOfNode(node); tree.nodeExists(daughter); daughter = tree.nextSisterOfNode(daughter)) {
 				taxonPairsDownPass(tree, daughter, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
@@ -81,9 +83,9 @@ public class SogaUtil {
 					for (int k = 0; k < numTaxa; k++){  //USE TRIANGLE INSTEAD
 						if (taxonPresenceDown[node][k]){ //tk is present
 							//both ti and tk are present. 
-							int cS = pairAlreadyFoundDescendants(tree, node, taxonPairCladeSizesDown, i, k);
+							short cS = pairAlreadyFoundDescendants(tree, node, taxonPairCladeSizesDown, i, k);
 							if (cS == 0)
-								cS = cladeSizeDown[node];
+								cS = (short)cladeSizeDown[node];
 							taxonPairCladeSizesDown[node][i][k] = cS;
 
 						}
@@ -93,17 +95,17 @@ public class SogaUtil {
 	}
 
 	/*.............................................................................................................*/
-	static void taxonPairsUpPass(Tree tree, int node, int[] cladeSizeUp, boolean[][] taxonPresenceUp, int[][][] taxonPairCladeSizesUp, int[] cladeSizeDown, boolean[][] taxonPresenceDown, int[][][] taxonPairCladeSizesDown){
+	static void taxonPairsUpPass(Tree tree, int node, int[] cladeSizeUp, boolean[][] taxonPresenceUp, short[][][] taxonPairCladeSizesUp, int[] cladeSizeDown, boolean[][] taxonPresenceDown, short[][][] taxonPairCladeSizesDown){
 		Bits.allFalse(taxonPresenceUp[node]); //just in case somewhat forgot to zero it in advance
-		IntegerArray.zeroArray(taxonPairCladeSizesUp[node]); //just in case somewhat forgot to zero it in advance
+		ShortArray.zeroArray(taxonPairCladeSizesUp[node]); //just in case somewhat forgot to zero it in advance
 		cladeSizeUp[node] = 0;
-			// accumulate down information from sisters
-			for (int sister = tree.firstDaughterOfNode(tree.motherOfNode(node)); tree.nodeExists(sister); sister = tree.nextSisterOfNode(sister)) {
-				if (sister != node){
-					cladeSizeUp[node] += cladeSizeDown[sister];
-					Bits.unionInto(taxonPresenceUp[node], taxonPresenceDown[sister]);
-				}
+		// accumulate down information from sisters
+		for (int sister = tree.firstDaughterOfNode(tree.motherOfNode(node)); tree.nodeExists(sister); sister = tree.nextSisterOfNode(sister)) {
+			if (sister != node){
+				cladeSizeUp[node] += cladeSizeDown[sister];
+				Bits.unionInto(taxonPresenceUp[node], taxonPresenceDown[sister]);
 			}
+		}
 
 		//get up information from ancestor
 		if (node != tree.getRoot()){ 
@@ -121,10 +123,10 @@ public class SogaUtil {
 				for (int k = 0; k < numTaxa; k++){  //USE TRIANGLE INSTEAD
 					if (taxonPresenceUp[node][k]){ //tk is present
 						//both ti and tk are present. 
-						int cS = pairAlreadyFoundRelatives(tree, node, taxonPairCladeSizesDown, taxonPairCladeSizesUp, i, k);
+						short cS = pairAlreadyFoundRelatives(tree, node, taxonPairCladeSizesDown, taxonPairCladeSizesUp, i, k);
 						//if (node == 10) Debugg.errln("cS up " + cS);
 						if (cS == 0)
-							cS = cladeSizeUp[node];
+							cS = (short)cladeSizeUp[node];
 						taxonPairCladeSizesUp[node][i][k] = cS;
 
 					}
@@ -136,7 +138,7 @@ public class SogaUtil {
 
 	}
 
-	static boolean[] findBestRerootings(Tree baseTree, int[][][] taxonPairCladeSizesDownBASE, int[][][] taxonPairCladeSizesUpBASE, int[][] taxonPairCladeSizesDownTARGET, MesquiteInteger score){
+	static boolean[] findBestRerootings(Tree baseTree, short[][][] taxonPairCladeSizesDownBASE, short[][][] taxonPairCladeSizesUpBASE, short[][] taxonPairCladeSizesDownTARGET, MesquiteInteger score){
 		//TARGET is just down at root
 		int bestCount = MesquiteInteger.unassigned;
 		boolean[] bestNodes = new boolean[baseTree.getNumNodeSpaces()];
@@ -161,7 +163,7 @@ public class SogaUtil {
 
 				}
 			}
-		//	Debugg.errln(">>>> reroot tBR at " + rerootNode + " sumDiff " + sumDifferencesMRCACladeSizes);
+			//	Debugg.errln(">>>> reroot tBR at " + rerootNode + " sumDiff " + sumDifferencesMRCACladeSizes);
 			if (!MesquiteInteger.isCombinable(bestCount) || sumDifferencesMRCACladeSizes<bestCount){
 				bestCount = sumDifferencesMRCACladeSizes;
 				Bits.allFalse(bestNodes);
@@ -177,52 +179,98 @@ public class SogaUtil {
 		return bestNodes;
 
 	}
-	
-	public static int getTreeDistanceByTPCSS(MesquiteTree toBeRerooted, Tree targetTree){
+
+	int[] cladeSizeDown, cladeSizeUp, cladeSizeDownTARGET;
+	boolean[][] taxonPresenceDown, taxonPresenceUp, taxonPresenceDownTARGET;
+	short[][][] taxonPairCladeSizesDown, taxonPairCladeSizesUp, taxonPairCladeSizesDownTARGET;
+
+	public int getTreeDistanceByTPCSS(MesquiteTree toBeRerooted, Tree targetTree){
 		int numTaxa = toBeRerooted.getTaxa().getNumTaxa();
 		int numNodesBase = toBeRerooted.getNumNodeSpaces();
 		int baseRoot = toBeRerooted.getRoot();
-		int[] cladeSizeDown = new int[numNodesBase];
-		boolean[][] taxonPresenceDown = new boolean[numNodesBase][numTaxa];
-		int[][][] taxonPairCladeSizesDown = new int[numNodesBase][numTaxa][numTaxa];
-		taxonPairsDownPass(toBeRerooted, baseRoot, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
-
-		int[] cladeSizeUp = new int[numNodesBase];
-		boolean[][] taxonPresenceUp = new boolean[numNodesBase][numTaxa];
-		int[][][] taxonPairCladeSizesUp = new int[numNodesBase][numTaxa][numTaxa];
-
-		taxonPairsUpPass(toBeRerooted, baseRoot, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
 		int numNodesTarget = targetTree.getNumNodeSpaces();
 		int targetRoot = targetTree.getRoot();
-		int[] cladeSizeDownTARGET = new int[numNodesTarget];
-		boolean[][] taxonPresenceDownTARGET = new boolean[numNodesTarget][numTaxa];
-		int[][][] taxonPairCladeSizesDownTARGET = new int[numNodesTarget][numTaxa][numTaxa];
+
+		if (cladeSizeDown == null || cladeSizeDown.length < numNodesBase){
+			cladeSizeDown = new int[numNodesBase];
+			cladeSizeUp = new int[numNodesBase];
+			cladeSizeDownTARGET = new int[numNodesBase];
+		}
+		else {
+			IntegerArray.zeroArray(cladeSizeDown);
+			IntegerArray.zeroArray(cladeSizeUp);
+			IntegerArray.zeroArray(cladeSizeDownTARGET);
+		}
+		if (taxonPresenceDown == null || taxonPresenceDown.length < numNodesBase || taxonPresenceDown[0].length < numTaxa){
+			taxonPresenceDown = new boolean[numNodesBase][numTaxa];
+			taxonPresenceUp = new boolean[numNodesBase][numTaxa];
+			taxonPresenceDownTARGET = new boolean[numNodesTarget][numTaxa];
+			taxonPairCladeSizesDown = new short[numNodesBase][numTaxa][numTaxa];
+			taxonPairCladeSizesUp = new short[numNodesBase][numTaxa][numTaxa];
+			taxonPairCladeSizesDownTARGET = new short[numNodesTarget][numTaxa][numTaxa];
+		}
+		else {
+			Bits.allFalse(taxonPresenceDown);
+			Bits.allFalse(taxonPresenceUp);
+			Bits.allFalse(taxonPresenceDownTARGET);
+			ShortArray.zeroArray(taxonPairCladeSizesDown);
+			ShortArray.zeroArray(taxonPairCladeSizesUp);
+			ShortArray.zeroArray(taxonPairCladeSizesDownTARGET);
+		}
+		
+
+		taxonPairsDownPass(toBeRerooted, baseRoot, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+
+
+		taxonPairsUpPass(toBeRerooted, baseRoot, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+
+
 		taxonPairsDownPass(targetTree, targetRoot, cladeSizeDownTARGET, taxonPresenceDownTARGET, taxonPairCladeSizesDownTARGET);
 
 		MesquiteInteger score = new MesquiteInteger();
 		boolean[] rerootingNodes = findBestRerootings(toBeRerooted, taxonPairCladeSizesDown, taxonPairCladeSizesUp, taxonPairCladeSizesDownTARGET[targetRoot], score);	
 		return score.getValue();
-		}
-	
-	public static boolean rerootToMatchByTPCSS(MesquiteTree toBeRerooted, Tree targetTree, boolean acceptEqual, boolean notify){
+	}
+
+	public boolean rerootToMatchByTPCSS(MesquiteTree toBeRerooted, Tree targetTree, boolean acceptEqual, boolean notify){
 		int numTaxa = toBeRerooted.getTaxa().getNumTaxa();
 		int numNodesBase = toBeRerooted.getNumNodeSpaces();
 		int baseRoot = toBeRerooted.getRoot();
-		int[] cladeSizeDown = new int[numNodesBase];
-		boolean[][] taxonPresenceDown = new boolean[numNodesBase][numTaxa];
-		int[][][] taxonPairCladeSizesDown = new int[numNodesBase][numTaxa][numTaxa];
-		taxonPairsDownPass(toBeRerooted, baseRoot, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
-
-		int[] cladeSizeUp = new int[numNodesBase];
-		boolean[][] taxonPresenceUp = new boolean[numNodesBase][numTaxa];
-		int[][][] taxonPairCladeSizesUp = new int[numNodesBase][numTaxa][numTaxa];
-
-		taxonPairsUpPass(toBeRerooted, baseRoot, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
 		int numNodesTarget = targetTree.getNumNodeSpaces();
 		int targetRoot = targetTree.getRoot();
-		int[] cladeSizeDownTARGET = new int[numNodesTarget];
-		boolean[][] taxonPresenceDownTARGET = new boolean[numNodesTarget][numTaxa];
-		int[][][] taxonPairCladeSizesDownTARGET = new int[numNodesTarget][numTaxa][numTaxa];
+		if (cladeSizeDown == null || cladeSizeDown.length < numNodesBase){
+			cladeSizeDown = new int[numNodesBase];
+			cladeSizeUp = new int[numNodesBase];
+			cladeSizeDownTARGET = new int[numNodesBase];
+		}
+		else {
+			IntegerArray.zeroArray(cladeSizeDown);
+			IntegerArray.zeroArray(cladeSizeUp);
+			IntegerArray.zeroArray(cladeSizeDownTARGET);
+		}
+		if (taxonPresenceDown == null || taxonPresenceDown.length < numNodesBase || taxonPresenceDown[0].length < numTaxa){
+		Debugg.errln("numTaxa " + numTaxa + "  numNodesBase " + numNodesBase + " numNodesTarget " + numNodesTarget);
+			taxonPresenceDown = new boolean[numNodesBase][numTaxa];
+			taxonPresenceUp = new boolean[numNodesBase][numTaxa];
+			taxonPresenceDownTARGET = new boolean[numNodesTarget][numTaxa];
+			taxonPairCladeSizesDown = new short[numNodesBase][numTaxa][numTaxa];
+			taxonPairCladeSizesUp = new short[numNodesBase][numTaxa][numTaxa];
+			taxonPairCladeSizesDownTARGET = new short[numNodesTarget][numTaxa][numTaxa];
+	}
+		else {
+			Bits.allFalse(taxonPresenceDown);
+			Bits.allFalse(taxonPresenceUp);
+			Bits.allFalse(taxonPresenceDownTARGET);
+			ShortArray.zeroArray(taxonPairCladeSizesDown);
+			ShortArray.zeroArray(taxonPairCladeSizesUp);
+			ShortArray.zeroArray(taxonPairCladeSizesDownTARGET);
+		}
+		//Debugg.errln("taxonPairCladeSizesDownREADY " + taxonPairCladeSizesDown + "  numNodesBase " + numNodesBase);
+		taxonPairsDownPass(toBeRerooted, baseRoot, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+
+
+		taxonPairsUpPass(toBeRerooted, baseRoot, cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
+
 		taxonPairsDownPass(targetTree, targetRoot, cladeSizeDownTARGET, taxonPresenceDownTARGET, taxonPairCladeSizesDownTARGET);
 
 		MesquiteInteger score = new MesquiteInteger();
@@ -233,7 +281,7 @@ public class SogaUtil {
 
 		for (int i = 0; i<rerootingNodes.length; i++){
 			if (rerootingNodes[i]){
-			//	Debugg.errln("rerooting at " + i);
+				//	Debugg.errln("rerooting at " + i);
 				int best = i;
 				if (best != toBeRerooted.getRoot() && (toBeRerooted.motherOfNode(best)!= toBeRerooted.getRoot())){
 					toBeRerooted.reroot(best, toBeRerooted.getRoot(), notify);  
@@ -254,23 +302,23 @@ public class SogaUtil {
 		int baseRoot = baseTree.getRoot();
 		int[] cladeSizeDown = new int[numNodes];
 		boolean[][] taxonPresenceDown = new boolean[numNodes][numTaxa];
-		int[][][] taxonPairCladeSizesDown = new int[numNodes][numTaxa][numTaxa];
+		short[][][] taxonPairCladeSizesDown = new short[numNodes][numTaxa][numTaxa];
 		taxonPairsDownPass(baseTree, baseTree.getRoot(), cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
 
 		Debugg.errln("============");
 		Debugg.errln("total taxa " + cladeSizeDown[baseRoot]);
 		Debugg.errln("Down Taxon presence " + Bits.toString(taxonPresenceDown[baseRoot]));
-		Debugg.errln("taxonPairCladeSizesDown " + Integer2DArray.toString(taxonPairCladeSizesDown[baseRoot]));
+		Debugg.errln("taxonPairCladeSizesDown " + Short2DArray.toString(taxonPairCladeSizesDown[baseRoot]));
 
 		int[] cladeSizeUp = new int[numNodes];
 		boolean[][] taxonPresenceUp = new boolean[numNodes][numTaxa];
-		int[][][] taxonPairCladeSizesUp = new int[numNodes][numTaxa][numTaxa];
+		short[][][] taxonPairCladeSizesUp = new short[numNodes][numTaxa][numTaxa];
 
 		taxonPairsUpPass(baseTree, baseTree.getRoot(), cladeSizeUp, taxonPresenceUp, taxonPairCladeSizesUp, cladeSizeDown, taxonPresenceDown, taxonPairCladeSizesDown);
 		Debugg.errln("total relatives " + cladeSizeUp[10]);
 		Debugg.errln("Up Taxon presence 10 " + Bits.toString(taxonPresenceUp[10]));
-		Debugg.errln("taxonPairCladeSizesUp 10 " + Integer2DArray.toString(taxonPairCladeSizesUp[10]));
-		
+		Debugg.errln("taxonPairCladeSizesUp 10 " + Short2DArray.toString(taxonPairCladeSizesUp[10]));
+
 
 	}
 
