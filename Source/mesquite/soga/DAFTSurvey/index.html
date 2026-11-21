@@ -7,12 +7,77 @@
 
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
-<h2> DAFT Survey </h2>
+
+<h2>DAFT Survey</h2>
+
 This visualization uses DAFT (Mishra et al. in press) to diagnose signals of introgression across a species tree. If you use this visualization in a publication, please cite DAFT, as visualized by Mesquite's Soga package.</p>
+Reference: Mishra SR, Pomar-Pallarès L, Lanfear R, Hahn MW. 2026. New approaches to detecting and characterizing introgression in large species trees. bioRxiv 2026.05.30.728990; doi: https://doi.org/10.64898/2026.05.30.728990
 
 
+<h4>Installation of DAFT</h4>
+<ul>
+<li>Follow the installation instructions for DAFT.</li>
+<li>This will result in a DAFT folder that will include the files DAFT_Test.py and DAFT_Direction.py and the subfolders build, daft, DAFT_utils. </li>
+<li>When you first start DAFT Survey Mesquite, or later, you need to specify where is this folder. While DAFT Survey is running, you can change the specification using the DAFT Location menu item.</li>
+</ul>
+
+<h4>Citation</h4>
+<ul>
+<li>If you use this module in a paper, you must cite the DAFT paper.</li>
+<li>If you use Mesquite's visualization of DAFT results in a paper, you should also cite Mesquite, e.g., "Introgression was explored using DAFT (Mishra et al. 2026), visualized by Mesquite's DAFT Survey module in the Soga package (Maddison & Maddison 2027)."</li>
+</ul>
+<hr>
+<h3>Usage</h3>
+<h4>Input required for calculations</h4>
+<ol>
+<li><strong>One taxa block</strong>. This does <strong>not</strong> yet handle bilevel data, i.e., where there are two separate taxa blocks, one for species and one for genes, with a Taxa Association linking them.</li>
+<li>A tree window showing a proposed <strong>species tree</strong>. The tree used for DAFT Survey will be as shown in the tree window. If you want to exclude clades or taxa, you don't need to exclude them from the file; you only need to cut them out of the visible tree in the tree window. Use the scissor tool (remember Option/Alt-scissor cuts out the portion below the clade). Gene trees will be automatically trimmed during the analysis to exclude taxa that aren't in the visible species tree.</li>
+<li>A tree block of <strong>rooted gene trees</strong>, each representing a locus. The gene trees' <strong>rooting must be consistent with the species tree</strong>. That is, the split at the root of the gene tree must have the same taxa on one side (or a subset) as the species tree, and likewise on the other side of the split. Gene trees that don't satisfy this will be ignored. To maximize the number of concordant gene trees, it is useful to trim the species tree to include only a single outgroup — otherwise, gene trees that fail to put the outgroups together will be discarded. To root gene trees, you can select the outgroup taxa (e.g. in the List of Taxa window) and then in the List of Trees window select <strong>Utilities &gt;Alter Trees&gt;Root tree with selected taxa as outgroups</strong>.</li>
+<li>Unlike other similar surveys for introgression in the Soga package of Mesquite, the DAFT survey does not use designations of outgroups, or excluded or locked taxa.</li>
+
+</ol>
+
+<h4>Using DAFT Survey</h4>
+<ul>
+<li>Starting DAFT Survey<ul><li>Start a tree window showing the species tree.</li><li>Choose DAFT Survey in <strong>Analysis:Tree&gt;Introgression Analysis &amp; Visualization</strong></li>
+<li>The first time you run DAFT Survey, Mesquite will ask you to indicate where DAFT is. See above regarding installation.</li>
+<li>Mesquite will ask you for the alpha value, i.e. the <strong>P-value</strong> considered significant.</li>
+<li>Calculations are normally done hidden in Mesquite_Support_Files/Mesquite_Prefs/temp, but you can ask for Mesquite to move them into a visible folder after the calculations, by choosing "Make visible the folder containing analysis files"</li>
+<li>For debugging purposes, you make want Mesquite to automatically show you the analysis folder. Choose "Show analysis folder after completion"</li>
+</li></ul>
+
+
+<li>When DAFT Survey first starts, it will show you a legend and the DAFT_Survey menu will appear, but the calculations will not yet be done. This allows you to make sure the settings are correct before it begins.<div style="text-align: center;">
+<img src="initial.jpg" width = "30%"></div></li>
+<li>To start the calculations, choose the <strong>Calculate</strong> menu item</li>
+<li>As with other Soga modules, DAFT survey uses some cursors to highlight or hide the results concerning particular nodes or clades. See <a href= "../ArcToolManager/index.html">this page</a>. Some of the tools shown on that page do not apply to DAFT Survey. You can see which ones apply to DAFT survey in the DAFT Survey legend.</li>
+</ul>
 
 <hr>
+<h3>Interpretation</h3>
+
+The most important guide to interpreting DAFT results is the original paper describing DAFT by Mishra et al.
+<h4>Overall visualization</h4>
+<p>When DAFT's calculations are Complete, Mesquite displays signals of introgression by arcs between the two branches between which introgression may have occurred. Many arcs may be shown, but this does not necessarily mean that there were many instances of introgression. Each arc represents the result of one statistical test for a particular set of branches. A single event of past introgression can cause a signal that persists in its descendants, and so multiple tests come up positive, even though there was only a single event. Please refer to the the original Mishra et al. paper. Here are the results from Gante dataset used as an example in DAFT:</p><p><div style="text-align: center;"><img src="results.jpg" width = "50%"></div>.
+</p>
+<p>These arcs can be shown thicker or thinner, and darker and lighter, depending on the strength of the signal, using the Contrast & Color of Signals menu item. See <a href= "../ArcToolManager/index.html">this page</a> for information about graphical options.</p> 
+
+<hr style="width: 80%; margin: auto;">
+
+<h4>Focusing on, or hiding, the results for a branch or clade</h4>
+
+You can focus on the results concerning a single branch or clade by using the focal node tool (<img src = "../ArcToolManager/focalNode.gif">) or the focal clade tool (<img src = "../ArcToolManager/focalClade.gif">). You can hide results concerning a node using the hide tool (<img src = "../ArcToolManager/hide.gif">). Here, the focal clade tool is being used to restrict the visualization to those signals concerning the taxon Ma:<p><div style="text-align: center;"><img src="focalNode.jpg" width = "50%"></div>
+<p>The focal node and focal clade tools work "live". That is, the focus is shown merely by holding the cursor over the target. However, if you want to hold the focus even after the cursor moves away, touch on the branch with the tool. The hide tool works by touching a taxon.</p>
+<hr style="width: 80%; margin: auto;">
+
+<h4>Looking at individual signals</h4>
+To scroll through individual signals, from the the strongest to the weakest (but still significant), use the "Highest signal" menu item (CTRL or CMD ]). Keep hitting ] to move forward to weaker signals, [ to move back to stronger, and shift-(CTRL or CMD)-A to show all signals again. Here is a single signal shown. EXPLAIN SPOTS.<p><div style="text-align: center;"><img src="single.jpg" width = "50%"></div>
+</p>
+<hr style="width: 80%; margin: auto;">
+
+<h4>Graphical display and tools</h4>
+<p>This page <a href= "../ArcToolManager/index.html">this page</a> discusses display options and tools used in this and similar visualizations.</p> 
+
 
 
 </body>

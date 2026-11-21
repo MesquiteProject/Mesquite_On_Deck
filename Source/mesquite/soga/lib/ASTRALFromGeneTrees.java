@@ -58,7 +58,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	protected abstract String executionArguments(String geneTreesPath, String outputPath);
 	
 	protected String getTreeString(MesquiteTree geneTree, Taxa speciesTaxa){
-		return geneTree.writeTreeByT0Names(true);
+		return geneTree.writeTreeByT0Names(true) + ";";
 	}
 	protected abstract Taxa getGeneTaxa(Taxa speciesTaxa);
 	protected void writeExtraFiles(String pathStart, Taxa speciesTaxa, Taxa geneTaxa){

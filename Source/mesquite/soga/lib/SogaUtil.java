@@ -249,7 +249,6 @@ public class SogaUtil {
 			IntegerArray.zeroArray(cladeSizeDownTARGET);
 		}
 		if (taxonPresenceDown == null || taxonPresenceDown.length < numNodesBase || taxonPresenceDown[0].length < numTaxa){
-		Debugg.errln("numTaxa " + numTaxa + "  numNodesBase " + numNodesBase + " numNodesTarget " + numNodesTarget);
 			taxonPresenceDown = new boolean[numNodesBase][numTaxa];
 			taxonPresenceUp = new boolean[numNodesBase][numTaxa];
 			taxonPresenceDownTARGET = new boolean[numNodesTarget][numTaxa];
