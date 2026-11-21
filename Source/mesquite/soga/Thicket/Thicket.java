@@ -49,6 +49,7 @@ import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteImage;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
+import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.QueryDialogs;
 import mesquite.lib.ui.RadioButtons;
@@ -71,9 +72,11 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 	boolean showOnTop = false;  //disabled as can't be turned on
 	double proximityEmphasis = 2.0;
 	boolean hideUnhighlighted = false;
+	boolean showSisterhoodSpots = true;
 	int whichColorNeutral = 2;
 	int whichColorHighlighted = 14;
 	int whichColorSister = 16;
+	int whichColorAltSister = 7;
 
 	// ##########  Control over recalculation and repainting #############
 	boolean suppressed = false;
@@ -182,20 +185,29 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		String[] colorNames = ColorDistribution.standardColorNames.getStrings();
 		//gray 2, lightGray 3, 14 blue , 16 magenta
 		dialog.addLabel("Color:", Label.LEFT);
-		Choice colorsNeutral = dialog.addPopUpMenu("       of neutral lineages", colorNames, whichColorNeutral);
-		Choice colorsHighlighted = dialog.addPopUpMenu("of highlighted lineages", colorNames, whichColorHighlighted);
-		Choice colorsSister = dialog.addPopUpMenu("of sister to highlighted", colorNames, whichColorSister);
-		Checkbox hideUnhighlightedCB = dialog.addCheckBox("If there are highlights, hide neutrals", hideUnhighlighted);
+		Choice colorsNeutral = dialog.addPopUpMenu("                    of neutral lineages", colorNames, whichColorNeutral);
+		Choice colorsHighlighted = dialog.addPopUpMenu("             of highlighted lineages", colorNames, whichColorHighlighted);
+		Choice colorsSister = dialog.addPopUpMenu("             of sister to highlighted", colorNames, whichColorSister);
+		Choice colorsAltSister = dialog.addPopUpMenu("of marked sister to highlighted", colorNames, whichColorAltSister);
+		dialog.addBlankLine();
+		dialog.addHorizontalLine(1);
+		dialog.addLabel("If there are highlighted taxa:", Label.LEFT);
+		Checkbox[] highlightCBs = dialog.addCheckboxRow( new String[] {"Show spots for sisterhood frequency", "Hide neutral lineages"}, 
+				new boolean[] {showSisterhoodSpots, hideUnhighlighted});
 
+		dialog.addHorizontalLine(1);
+		dialog.addBlankLine();
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			lineStyle = rb.getValue();
 			proximityEmphasis = proxEmphDF.getValue();
-			hideUnhighlighted = hideUnhighlightedCB.getState();
+			hideUnhighlighted = highlightCBs[1].getState();
+			showSisterhoodSpots = highlightCBs[0].getState();
 			whichColorNeutral = colorsNeutral.getSelectedIndex();
 			whichColorHighlighted = colorsHighlighted.getSelectedIndex();
 			whichColorSister = colorsSister.getSelectedIndex();
+			whichColorAltSister = colorsAltSister.getSelectedIndex();
 			if (startup){
 
 				calculateAutomatically.setValue(cbr[0].getState());
@@ -263,10 +275,14 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		temp.addLine("whichColorNeutral " + whichColorNeutral);
 		temp.addLine("whichColorHighlighted " + whichColorHighlighted);
 		temp.addLine("whichColorSister " + whichColorSister);
+		temp.addLine("whichColorAltSister " + whichColorAltSister);
 		//temp.addLine("showOnTop " + showOnTop);
 		temp.addLine("proximityEmphasis " + proximityEmphasis);
 		temp.addLine("hideUnhighlighted " + hideUnhighlighted);
+		temp.addLine("showSisterhoodSpots " + showSisterhoodSpots);
 		temp.addLine("calculateAutomatically " + calculateAutomatically.getValue());
+		if (thicketExtra != null && ((MesquiteWindow)containerOfModule()).getCurrentTool() == thicketExtra.altSisterTool)
+			temp.addLine("setAltSisterAsCurrentTool");
 		temp.addLine("redrawAutomatically " + redrawAutomatically);
 		temp.addLine("desuppress");
 		return temp;
@@ -300,10 +316,19 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 				thicketExtra.refresh();
 			}
 		}
-		else if (checker.compare(this.getClass(), "Sets whether to hide the unhighlighted", "[double]", commandName, "hideUnhighlighted")) {
+		else if (checker.compare(this.getClass(), "Sets whether to hide the unhighlighted", "[true or false]", commandName, "hideUnhighlighted")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
 			if (temp != hideUnhighlighted) {
 				hideUnhighlighted = temp;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}		}
+		else if (checker.compare(this.getClass(), "Sets whether to show spots for the frequency of sisterhood", "[true or false]", commandName, "showSisterhoodSpots")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != showSisterhoodSpots) {
+				showSisterhoodSpots = temp;
 				if (!MesquiteThread.isScripting()) {
 					thicketExtra.commandedToDraw = true;
 					thicketExtra.refresh();
@@ -388,6 +413,16 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 				}
 			}
 		}
+		else if (checker.compare(this.getClass(), "Sets which color to use for marked sister to highlighted lineages.", "[integer]", commandName, "whichColorAltSister")) {
+			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
+			if (MesquiteInteger.isCombinable(s)) {
+				whichColorAltSister = s;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}
+		}
 		else if (checker.compare(this.getClass(), "Sets which line style to use.", "[integer]", commandName, "lineStyle")) {
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)) {
@@ -397,6 +432,11 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 					thicketExtra.refresh();
 				}
 			}
+		}
+		else if (checker.compare(this.getClass(), "Sets alt sister tool as window's current tool", null, commandName, "setAltSisterAsCurrentTool")) {
+			if (thicketExtra != null)
+				((MesquiteWindow)containerOfModule()).setCurrentTool(thicketExtra.altSisterTool);
+			return null;
 		}
 		/*	else if (checker.compare(this.getClass(), "Sets whether to layer over the tree.", "[true or false]", commandName, "showOnTop")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
@@ -487,7 +527,7 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 
 }
 /* ======================================================================== */
-class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClient, RepaintListener   {
+class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Commandable, ArcToolsClient, RepaintListener   {
 	Thicket module;
 	ArcToolManager atManager;
 
@@ -519,6 +559,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		int drawnRoot;
 		int[] highlightedTipsInSpeciesTree;
 		int[] blueDistance;
+		boolean[] yellowLine;
 		int left, top, right, bottom;
 		int[] originalFromLocalSpeciesNodes;
 
@@ -534,6 +575,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			rp.originalFromLocalSpeciesNodes = IntegerArray.clone(originalFromLocalSpeciesNodes);
 			rp.drawnRoot = drawnRoot;
 			rp.speciesTree = cloneCompact(speciesTree);
+			rp.yellowLine = Bits.clone(yellowLine);
 			rp.left = left;
 			rp.top = top;
 			rp.right = right;
@@ -557,6 +599,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	int numGeneTrees = 0;
 	int[] sisterhood, altSisterhood;
 
+	TreeTool altSisterTool;
 
 	public ThicketExtra (Thicket ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
@@ -573,12 +616,17 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);
+		altSisterTool = new TreeTool(this, "Thicket: Sister Focus", ownerModule.getPath(), "altSister.gif", 1,1,"Set the highlighted sister for Thicket", "This tool designates taxa as a highlighted sister in Thicket.");
+		altSisterTool.setTouchedTaxonCommand(new MesquiteCommand("touchAltSisterTaxon",  this));
+		altSisterTool.setTouchedCommand(new MesquiteCommand("touchAltSisterNode",  this));
+		altSisterTool.setTouchedFieldCommand(new MesquiteCommand("touchAltSisterOff",  this));
+		((MesquiteWindow)ownerModule.containerOfModule()).addTool(altSisterTool);
 		treeDisplay.addRepaintListener(this);
 		previousOrientation = treeDisplay.getOrientation();
 		// treeDisplay.errRepaints = true;
 	}
 	public void changed(NameReference whatChangedNR, boolean live) {
-		if (whatChangedNR.equals(ArcUtils.highlightTipsNR)){
+		if (whatChangedNR.equals(ArcUtils.highlightTipsNR) || whatChangedNR.equals(altSisterNR)){
 			repaintsRequested=0;
 			resetRememberedTree();
 			if (module.redrawAutomatically)
@@ -748,6 +796,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		return (estJVMallocNeededMatinta-0.6); //0.6 G
 	}
 
+long startCalcTime;
 	void doCalcs(boolean andDraw){
 		calculationsStale = true;
 		if (module.suppressed || !module.fileReadFinished)
@@ -780,6 +829,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		//	long memoryNeededPerThreadForReroot = estimatedMemoryPerThread(numTaxa);
 		//	long memoryNeededPerThreadForTrees = estimatedMemoryPerTree(numTaxa, numGeneTrees);
 
+		startCalcTime = System.currentTimeMillis();
 
 		numCalculatedSoFar = 0;
 		if (treeShown>=0){
@@ -795,7 +845,10 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			MesquiteTree gT = (MesquiteTree)module.extraTreeSource.getTree(taxa, treeShown);
 			//MesquiteTree geneTree = new MesquiteTree(taxa);
 			//geneTree.setToClone(gT); //clone gene tree because we don't want to change it
-
+			if (gT == null){
+				module.discreetAlert("No gene tree is available");
+				return;
+			}
 			MesquiteTree geneTree = cloneCompact(gT);
 			SogaUtil sogaUtil = new SogaUtil();
 			boolean[][] speciesCladeMembership = new boolean[speciesTree.getNumNodeSpaces()][speciesTree.getTaxa().getNumTaxa()];
@@ -835,7 +888,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				if (gBExtraNeeded>1)
 					module.logln("\nEstimated memory needed: " + MesquiteDouble.toString4(gBExtraNeeded) + " GB; available: " + MesquiteDouble.toString4(gBExtraAvailable) + "\n");
 				if (numGeneTrees>100)
-					module.log("Calculating fit of trees into primary tree ");
+					module.logln("Calculating fit of trees into primary tree");
 				SogaUtil sogaUtil = new SogaUtil();
 
 				for (int ig = 0; ig< numGeneTrees; ig++){
@@ -861,7 +914,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 
 
 						geneTrees.addElement(geneTree);
-						if (numGeneTrees>100 && ig != 0) {
+						if (System.currentTimeMillis()-startCalcTime>5000 && numGeneTrees>100 && ig != 0) {
 							if ((ig+1) % 100 == 0)
 								module.log(" " + (ig+1));
 							else if ((ig+1)  % 10 == 0)
@@ -887,8 +940,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 						return;
 				}
 				if (numGeneTrees>100){
-					module.log("Calculating fit of trees into primary tree ");
-					module.log("on " + module.numThreads + " threads ");
+					module.logln("Calculating fit of trees into primary tree on " + module.numThreads + " threads ");
 				}
 				ThicketCalcThread[] threads = new ThicketCalcThread[module.numThreads];
 				numCalculatedSoFar = 0;
@@ -940,7 +992,6 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		public ThicketCalcThread(TreeVector trees, int first, int last, MesquiteTree speciesTree){
 			this.first = first; this.last = last;
 			this.speciesTree = speciesTree.cloneTree();
-			//Debugg.errln("speciesTreeINCALCTHAD " + ((MesquiteTree)speciesTree).writeTreeWithNodeNumbers());
 
 			speciesCladeMembership = new boolean[speciesTree.getNumNodeSpaces()][speciesTree.getTaxa().getNumTaxa()];
 			cladeMembership(speciesTree, speciesTree.getRoot(), speciesCladeMembership);
@@ -948,7 +999,6 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		}
 		MesquiteTimer[] timers = MesquiteTimer.makeTimers(8);
 		public void run(){
-			//Debugg.errln("Calculating thread with trees " + first + " to " + last + " [" + hashCode() + "]");
 			Taxa taxa = speciesTree.getTaxa();
 			SogaUtil sogaUtil = new SogaUtil();
 			timers[7].start();
@@ -997,7 +1047,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 					timers[6].start();
 
 					geneTrees.addElement(geneTree);
-					if (last-first>100 && ig != 0) {
+					if (System.currentTimeMillis()-startCalcTime>5000 && last-first>100 && ig != 0) {
 						if ((localRecordOfNumCalc+1) % 100 == 0)
 							module.log(" " + (localRecordOfNumCalc+1));
 						else if ((localRecordOfNumCalc+1)  % 10 == 0)
@@ -1105,10 +1155,8 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			rp.gx[i] = MesquiteDouble.unassigned;
 			rp.gy[i] = MesquiteDouble.unassigned;
 		}	
-		if (rp.blueDistance == null){
-			rp.blueDistance = new int[numNodeSpacesG];
-		}
-		IntegerArray.zeroArray(rp.blueDistance);
+		rp.blueDistance = IntegerArray.resetArrayAtLeast(rp.blueDistance, numNodeSpacesG);
+		rp.yellowLine = Bits.resetArrayAtLeast(rp.yellowLine, numNodeSpacesG);
 	}
 
 	/*.................................................................................................................*/
@@ -1253,10 +1301,18 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 						xNode = rpkg.right -offset;
 					}
 				}
-				GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 				Color c = g.getColor();
+				g.setColor(colorSister);
+				GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 				g.setColor(Color.black);
 				GraphicsUtil.drawOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size, 0.4F);
+				if (altSisterhood[taxon]>0){
+					size = maxSisterSpot*altSisterhood[taxon]/maxSisterhood;
+					g.setColor(colorAltSister);
+					GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
+					g.setColor(Color.black);
+					GraphicsUtil.drawOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size, 0.4F);
+				}
 				g.setColor(c);
 			}
 		}
@@ -1290,6 +1346,8 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				rpkg.blueDistance[node] = 0;
 			else
 				rpkg.blueDistance[node] = -1;
+			if (ArcUtils.isDesignatedNode(speciesTree, speciesTree.nodeOfTaxonNumber(geneTree.taxonNumberOfNode(node)), altSisterNR))
+				rpkg.yellowLine[node]= true;
 		}
 		else {
 
@@ -1297,10 +1355,18 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			int lastFound = 0;
 			int toBlue = -1;
 			boolean allDaughtersBlue = true;
+			boolean anyBlue = false;
+			boolean anyYellow = false;
 			for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
 				findRepresentingNode(geneTree,d, speciesTree, drawnSpeciesRoot, rpkg);
-				if (rpkg.blueDistance[d] != 0)
+				if (rpkg.blueDistance[d] != 0){ //the daughter isn't blue
 					allDaughtersBlue = false;
+				}
+				if (rpkg.blueDistance[d] != -1)
+					anyBlue = true;
+				if (rpkg.yellowLine[d])
+					anyYellow = true;
+
 				if (rpkg.blueDistance[d]>-1){ //there is a daughter that has a blue descendant!
 					int upD = rpkg.blueDistance[d] +1;
 					if (toBlue == -1) //this is the first daughter found with blue, so use its
@@ -1316,6 +1382,9 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				rpkg.blueDistance[node] = 0;
 			else
 				rpkg.blueDistance[node] = toBlue;
+			if (anyYellow && !anyBlue){
+				rpkg.yellowLine[node] = true;
+			}
 			if (numFound == 0)
 				rpkg.representingNodes[node] = 0;
 			else if (numFound == 1)
@@ -1326,21 +1395,32 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		}
 	}
 
-	boolean inSister(MesquiteTree geneTree, int node, RenderingPackage rpkg, int mode){
+	//0 = not in sister group of blue clade; 1 = in regular sister;  2 = in alt sister
+	int inSister(MesquiteTree geneTree, int node, RenderingPackage rpkg, int mode){
 		boolean inSister = false;
+		boolean isYellow = false;
 		if (mode == -1 || mode == 1 || mode == 3){ //don't bother to look if green mode or blue mode
+			if (rpkg.yellowLine[node])
+				isYellow = true;
 			int mother = geneTree.motherOfNode(node);
 			while (mother != geneTree.getRoot()){
-				if (rpkg.blueDistance[mother] >=0){
+				if (rpkg.blueDistance[mother] >=0){ //the mother has blue there or above
 					if (rpkg.blueDistance[mother] == 1)
 						inSister = true;
 					if (rpkg.blueDistance[mother] == 0) Debugg.errln("should happen! Nonblue daughter has blue ancestor of distance 0");
 					break;
 				}
+				if (rpkg.yellowLine[mother])
+					isYellow = true;
 				mother = geneTree.motherOfNode(mother);
 			}
 		}
-		return inSister;
+		if (inSister){
+			if (isYellow)
+				return 2;
+			return 1;
+		}
+		return 0;
 	}
 	//Draws gene tree. If mode is -1, draws everything; mode 0, draws green. Mode 1, just blue and magenta, mode 2, just blue, mode 3, just magenta
 	void drawGeneTree(MesquiteTree geneTree,int node, Graphics2D g, MesquiteTree speciesTree,  RenderingPackage rpkg, int mode) {
@@ -1379,22 +1459,14 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 								//A node in a pure blue clade will have a distance of 0. If there is no blue in its clade, its distance with be -1.
 								//Here we go in the daughter's ancestry to find the first blueDistance that is 0 or above.
 								//If it finds that an ancestor has pure blue clade distance of 1, then the daughter will get a colour magenta. 
-								/*boolean inSister = false;
-								if (mode == -1 || mode == 1 || mode == 3){ //don't bother to look if green mode or blue mode
-									int mother = node;
-									while (mother != geneTree.getRoot()){
-										if (rpkg.blueDistance[mother] >=0){
-											if (rpkg.blueDistance[mother] == 1)
-												inSister = true;
-											if (rpkg.blueDistance[mother] == 0) Debugg.errln("should happen! Nonblue daughter has blue ancestor of distance 0");
-											break;
-										}
-										mother = geneTree.motherOfNode(mother);
-									}
-								}*/
-								if (inSister(geneTree, d, rpkg, mode)){// In sister to blue. Draw MAGENTA by default
+
+								int sh = inSister(geneTree, d, rpkg, mode);
+								if (sh >0){// In sister to blue. Draw MAGENTA by default
 									Color c = g.getColor();
+									if (sh == 1)
 									g.setColor(colorSister);
+									else
+										g.setColor(colorAltSisterDarker);
 									drawBranch(g, rpkg.gx[node], rpkg.gy[node], rpkg.gx[rD], rpkg.gy[rD], focalThickness);
 									g.setColor(c);
 								}
@@ -1409,8 +1481,12 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		else if (rpkg.highlightedTipsInSpeciesTree != null){  //terminal node; just count for sisterhoods
 			int rNode = rpkg.representingNodes[node];
 			if (!highlightedLineage(geneTree, rNode, speciesTree, rpkg)){
-				if (inSister(geneTree, node, rpkg, mode)){// In sister to blue. Draw MAGENTA by default
+				int sh = inSister(geneTree, node, rpkg, mode);
+				if (sh >0){// In sister to blue. Draw MAGENTA by default
 					sisterhood[geneTree.taxonNumberOfNode(node)]++;
+					if (sh > 1)
+						altSisterhood[geneTree.taxonNumberOfNode(node)]++;
+
 				}
 			}
 
@@ -1521,12 +1597,14 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	}
 
 	/*....##############################################################################....*/
-	Color colorNeutral, colorHighlighted, colorSister, colorNeutralSoft;
+	Color colorNeutral, colorHighlighted, colorSister, colorAltSister, colorNeutralSoft, colorAltSisterDarker;
 
 	void placeAndDrawGeneTree(Taxa taxa, MesquiteTree speciesTree, int drawnSpeciesRoot, MesquiteTree geneTree, Graphics g, boolean singleTree, RenderingPackage rpkg){
 		colorNeutral = ColorDistribution.getStandardColor(module.whichColorNeutral);
 		colorHighlighted = ColorDistribution.getStandardColor(module.whichColorHighlighted);
 		colorSister = ColorDistribution.getStandardColor(module.whichColorSister);
+		colorAltSister = ColorDistribution.getStandardColor(module.whichColorAltSister);
+		colorAltSisterDarker = ColorDistribution.darker(colorAltSister, 0.7);
 		colorNeutralSoft = ColorDistribution.brighter(colorNeutral, 0.3);
 
 		//then using current tip places, do simply draw down diagonal tree
@@ -1645,7 +1723,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			else if (numGeneTrees >500)
 				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite03);  //005
 			else if (numGeneTrees >100)
-				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite03);  //03  good for 400
+				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite05);  //03  good for 400
 			else if (numGeneTrees >20)
 				ColorDistribution.setComposite(g, ColorDistribution.alphaComposite1);  
 			else
@@ -1698,13 +1776,12 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot,geneTree, g, false, rpkg);
 					numGeneTreesDrawn ++;
 				}
-				int maxSisterhood = IntegerArray.maximum(sisterhood);
-				if (maxSisterhood>0) {
-					Color cc = g.getColor();
-					g.setColor(colorSister);
-					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g,  rpkg);
-					g.setColor(cc);
+				if (module.showSisterhoodSpots){
+					int maxSisterhood = IntegerArray.maximum(sisterhood);
+					if (maxSisterhood>0)
+						drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g,  rpkg);
 				}
+
 			}
 		}
 
@@ -1722,6 +1799,11 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	int previousOrientation = -120;
 	RenderingPackage lastRendered = null;
 	boolean thicketImageIsReady(){
+		if (oldDrawnRoot != treeDisplay.getTreeDrawing().getDrawnRoot()){
+		Debugg.errln("change in drawnRoot");
+			thicketImage = null;
+			return false;
+		}
 		if (thicketImage == null)
 			return false;
 		if (lastRendered == null)
@@ -1730,6 +1812,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 
 	}
 	/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+	long startRender;
 	void renderThicket(){
 		if (module.userStarting){
 			treeDisplay.accumulateRequestsFromExtras(rememberedCleanedSpeciesTree);
@@ -1739,9 +1822,9 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		thicketImage = null;
 		if (!module.renderOffscreen || calculationsStale)
 			return;
-		Debugg.errln(" @@@@@@ RENDERING THICKET @@@@@");
+		//Debugg.errln(" @@@@@@ RENDERING THICKET @@@@@");
 		//	Debugg.errStackTrace();
-		long startRender = System.currentTimeMillis();
+		startRender = System.currentTimeMillis();
 		/**/
 		Taxa taxa = rememberedCleanedSpeciesTree.getTaxa();
 		int drawnRoot = treeDisplay.getTreeDrawing().getDrawnRoot();
@@ -1817,10 +1900,10 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				}
 				numGeneTreesDrawn ++;
 			}
-			int maxSisterhood = IntegerArray.maximum(sisterhood);
-			if (maxSisterhood>0){
-				g2d.setColor(colorSister);
-				drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g2d,  rpkg);
+			if (module.showSisterhoodSpots){
+				int maxSisterhood = IntegerArray.maximum(sisterhood);
+				if (maxSisterhood>0)
+					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g2d,  rpkg);
 			}
 			g2d.dispose();
 			thicketImage =  bufferedImage;
@@ -1829,7 +1912,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		else { // multithreaded #########################################################
 			int numPerThread = geneTrees.size()/numThreads;
 			if (geneTrees.size()>100){
-				module.log("Rendering thicket on " + numThreads + " threads");
+				module.logln("Rendering thicket on " + numThreads + " threads");
 			}
 			ThicketRenderThread[] threads = new ThicketRenderThread[numThreads];
 			BufferedImage[] threadImages = new BufferedImage[numThreads];
@@ -1873,11 +1956,10 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			for (int thread = 0; thread < numThreads; thread++){
 				gThicket.drawImage(threadImages[thread], 0, 0, null);
 			}
-			int maxSisterhood = IntegerArray.maximum(sisterhood);
-			Debugg.errln(" maxSisterhood " + maxSisterhood);
-			if (maxSisterhood>0) {
-				gThicket.setColor(colorSister);
-				drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, gThicket,  rpkg);
+			if (module.showSisterhoodSpots){
+				int maxSisterhood = IntegerArray.maximum(sisterhood);
+				if (maxSisterhood>0) 
+					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, gThicket,  rpkg);
 			}
 			gThicket.dispose();
 			if (System.currentTimeMillis()-startRender>100000)
@@ -1887,6 +1969,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 
 
 		long totalTime = System.currentTimeMillis() - startRender;
+		if (totalTime>5000)
 		module.logln("Rendered " + numGeneTreesDrawn  + " in " + (totalTime/1000.0) + " seconds");
 		previousOrientation = treeDisplay.getOrientation();
 		/* *
@@ -1947,7 +2030,7 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				if (memoryUsedAtTheMoment > maxMemoryUsed)
 					maxMemoryUsed = memoryUsedAtTheMoment;
 				 */
-				if (last-first>100 && ig != 0) {
+				if (System.currentTimeMillis() - startRender>5000 && last-first>100 && ig != 0) {
 					if ((numGeneTreesDrawn+1) % 100 == 0)
 						module.log(" " + (numGeneTreesDrawn+1));
 					else if ((numGeneTreesDrawn+1)  % 10 == 0)
@@ -2003,6 +2086,21 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 	}
 	/*.....#####################################################...*/
 	/*....##############################################################################....*/
+	public   void drawUnderTree(Tree tree, int node, Graphics g) {
+		if (tree.withinCollapsedClade(node))
+			return;
+
+		if (ArcUtils.isDesignatedNode((MesquiteTree)tree, node, altSisterNR)){
+			ArcUtils.spotAtNode(treeDisplay, node, Color.yellow, g, 0.7, 0, ColorDistribution.darkGreen, 1.5F);
+		}
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) 
+			drawUnderTree(tree, d, g);
+
+	}
+	public void printUnderTree(Tree tree, int drawnRoot, Graphics g) {
+		drawUnderTree(tree, drawnRoot, g);
+	}
+
 	int countDraws = 0;
 	long startTime = 0;
 	int oldDrawnRoot = 0;
@@ -2020,17 +2118,14 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 		}
 		startTime = System.currentTimeMillis();
 
-		Debugg.errln("drawnOnTree " + ((MesquiteTree)tree).writeTreeByNodeNumbers());
 
 
 		int result = drawOnTreeInner(tree, drawnRoot, g, false);
 		long directDrawTime = System.currentTimeMillis() - startTime;
-		//Debugg.errln("### direct " + directDrawTime);
 
 		/*	if (result <0)
 			Debugg.errln("draw result " + result);
 		else */ if (result == 1 && thicketImageIsReady()){
-			//	Debugg.errln("!!!! from thicketImage " + thicketImage.hashCode());
 			g.setClip(null);
 			RenderingPackage rpkg = new RenderingPackage();
 			setBounds(rpkg, true);
@@ -2130,7 +2225,6 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			return;
 		}
 		CommandRecord.tick("Drawing");
-		//	Debugg.errln("~~~~~ Refresh " + refreshCount++ + " repaintsRequested " + repaintsRequested + " " + Thread.currentThread());
 		resetLegend();
 		treeDisplay.repaint();
 	}
@@ -2147,8 +2241,6 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 				}
 			}
 			module.userStarting = false;
-
-			//Debugg.errln("repaint request queued " + repaintsRequested);
 		}
 	}
 	public int requestMuteTree(){
@@ -2195,6 +2287,11 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			refresh();
 		}
 	}
+	MesquiteTree displayTree(){
+		return (MesquiteTree)treeDisplay.getTree();
+	}
+	NameReference altSisterNR = NameReference.getNameReference("altSisterThicket");
+	MesquiteInteger pos = new MesquiteInteger(0);
 	boolean commandInQueue = false;
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Renders the thicket", "[on or off]", commandName, "render")) {
@@ -2203,9 +2300,53 @@ class ThicketExtra extends TreeDisplayExtra implements Commandable, ArcToolsClie
 			repaintsRequested = 0;
 			treeDisplay.repaint();
 		}
+		else if (checker.compare(this.getClass(), "Alt sister in Thicket", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchAltSisterTaxon")) {
+			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (MesquiteInteger.isCombinable(taxonFound)){
+				int branchFound = displayTree().nodeOfTaxonNumber(taxonFound);
+				int already = ArcUtils.findSingleDesignatedNode(displayTree(), altSisterNR);
+				if (already <=0){
+					if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR))
+						ArcUtils.deDesignateAll(displayTree(), altSisterNR);
+
+					ArcUtils.designateNode(displayTree(), branchFound, true, altSisterNR);
+				}
+				else {
+					ArcUtils.designateNode(displayTree(), already, false, altSisterNR);
+					if (already != branchFound)
+						ArcUtils.designateNode(displayTree(), branchFound, true, altSisterNR);
+
+				}
+				changed(altSisterNR, false);
+			}
+		}
+		else if (checker.compare(this.getClass(), "Alt sister in Thicket", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchAltSisterNode")) {
+			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
+			if (MesquiteInteger.isCombinable(branchFound) && displayTree().nodeIsTerminal(branchFound)){
+				int already = ArcUtils.findSingleDesignatedNode(displayTree(), altSisterNR);
+				if (already <=0){
+					if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR))
+						ArcUtils.deDesignateAll(displayTree(), altSisterNR);
+
+					ArcUtils.designateNode(displayTree(), branchFound, true, altSisterNR);
+				}
+				else {
+					ArcUtils.designateNode(displayTree(), already, false, altSisterNR);
+					if (already != branchFound)
+						ArcUtils.designateNode(displayTree(), branchFound, true, altSisterNR);
+
+				}
+				changed(altSisterNR, false);
+			}
+		}
+		else if (checker.compare(this.getClass(), "Alt sister in Thicket, off", "[node number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchAltSisterOff")) {
+			if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR)){
+				ArcUtils.deDesignateAll(displayTree(), altSisterNR);
+				changed(altSisterNR, false);
+			}
+		}
 		return null;
 	}
-
 }
 
 class ThSogaLegend extends SogaLegend {
@@ -2222,7 +2363,7 @@ class ThSogaLegend extends SogaLegend {
 	}
 	public int drawDisplayTools(Graphics g, int left, int y, int incX){
 		left = super.drawDisplayTools(g, left, y, incX);
-			g.drawImage(altSisterGif, left+=incX, y, this);
+		g.drawImage(altSisterGif, left+=incX, y, this);
 		return left;
 	}
 

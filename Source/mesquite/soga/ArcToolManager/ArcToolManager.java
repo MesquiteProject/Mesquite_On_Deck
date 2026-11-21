@@ -178,6 +178,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		highlightTool = new TreeTool(this, "Introgression Survey: Designate highlighted", ownerModule.getPath(), "highlight.gif", 1,1,"Set highlighted taxa for introgression signal survey", "This tool designates taxa or nodes as highlighted for introgression signal survey. ");
 		highlightTool.setTouchedTaxonCommand(new MesquiteCommand("touchHighlightTaxon",  this));
 		highlightTool.setTouchedCommand(new MesquiteCommand("touchHighlightNode",  this));
+		highlightTool.setTouchedFieldCommand(new MesquiteCommand("touchHighlightField",  this));
 	}
 	/*-----------------------------------------*/
 	boolean anyFocalRespondLive(){
@@ -505,22 +506,22 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 					notifyDesignationChange(lockedNR);
 				}
 				else {
-				int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
-				int y= MesquiteInteger.fromString(arguments, pos);
-				MesquitePopup popup = new MesquitePopup(treeDisplay);
-				if (displayTree().nodeIsInternal(branchFound))
-					popup.addItem("Nodes in clade:", (MesquiteCommand)null, null);
-				popup.addItem("Add to locked", new MesquiteCommand("addCladeToLocked", this), Integer.toString(branchFound));
-				popup.addItem("Remove from locked", new MesquiteCommand("removeCladeAsLocked", this),  Integer.toString(branchFound));
-				popup.addItem("-",  MesquiteCommand.nullCommand, null);
-				if (displayTree().nodeIsInternal(branchFound))
-				popup.addItem("Nodes outside of clade:", (MesquiteCommand)null, null);
-				else
-					popup.addItem("Nodes other than this one:", (MesquiteCommand)null, null);
-				
-				popup.addItem("Add to locked", new MesquiteCommand("addUnCladeToLocked", this), Integer.toString(branchFound));
-				popup.addItem("Remove from locked", new MesquiteCommand("removeUnCladeAsLocked", this),  Integer.toString(branchFound));
-				popup.showPopup(x, y);
+					int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
+					int y= MesquiteInteger.fromString(arguments, pos);
+					MesquitePopup popup = new MesquitePopup(treeDisplay);
+					if (displayTree().nodeIsInternal(branchFound))
+						popup.addItem("Nodes in clade:", (MesquiteCommand)null, null);
+					popup.addItem("Add to locked", new MesquiteCommand("addCladeToLocked", this), Integer.toString(branchFound));
+					popup.addItem("Remove from locked", new MesquiteCommand("removeCladeAsLocked", this),  Integer.toString(branchFound));
+					popup.addItem("-",  MesquiteCommand.nullCommand, null);
+					if (displayTree().nodeIsInternal(branchFound))
+						popup.addItem("Nodes outside of clade:", (MesquiteCommand)null, null);
+					else
+						popup.addItem("Nodes other than this one:", (MesquiteCommand)null, null);
+
+					popup.addItem("Add to locked", new MesquiteCommand("addUnCladeToLocked", this), Integer.toString(branchFound));
+					popup.addItem("Remove from locked", new MesquiteCommand("removeUnCladeAsLocked", this),  Integer.toString(branchFound));
+					popup.showPopup(x, y);
 				}
 			}
 		}
@@ -634,7 +635,14 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		else if (checker.compare(this.getClass(), "Highlighted in introgression survey", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "touchHighlightTaxon")) {
 			int taxonFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			if (MesquiteInteger.isCombinable(taxonFound)){
-				ArcUtils.flipDesignationNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), highlightNR);
+				boolean shift = (arguments.contains("shift"));
+				if (shift)
+					ArcUtils.flipDesignationNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), highlightNR);
+				else {
+					boolean currentTouched = ArcUtils.isDesignatedNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), highlightNR);
+					ArcUtils.deDesignateAll(displayTree(), highlightNR);
+					ArcUtils.designateNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), !currentTouched, highlightNR);
+				}
 				notifyDesignationChange(highlightNR);
 			}
 		}
@@ -642,21 +650,39 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			int branchFound= MesquiteInteger.fromFirstToken(arguments, pos);
 			int x= MesquiteInteger.fromString(arguments, pos); //getting x and y from arguments
 			int y= MesquiteInteger.fromString(arguments, pos);
-			
+
 			if (MesquiteInteger.isCombinable(branchFound)){
-				MesquitePopup popup = new MesquitePopup(treeDisplay);
-				if (displayTree().nodeIsInternal(branchFound))
-					popup.addItem("Taxa in clade:", (MesquiteCommand)null, null);
-				popup.addItem("Add to highlighted", new MesquiteCommand("addCladeToHighlighted", this), Integer.toString(branchFound));
-				popup.addItem("Remove from highlighted", new MesquiteCommand("removeCladeAsHighlighted", this),  Integer.toString(branchFound));
-				popup.addItem("-",  MesquiteCommand.nullCommand, null);
-				if (displayTree().nodeIsInternal(branchFound))
-				popup.addItem("Taxa outside of clade:", (MesquiteCommand)null, null);
-				else
-					popup.addItem("Taxa other than this one:", (MesquiteCommand)null, null);
-				popup.addItem("Add to highlighted", new MesquiteCommand("addUnCladeToHighlighted", this), Integer.toString(branchFound));
-				popup.addItem("Remove from highlighted", new MesquiteCommand("removeUnCladeAsHighlighted", this),  Integer.toString(branchFound));
-				popup.showPopup(x, y);
+				if (displayTree().nodeIsTerminal(branchFound)){
+					int taxonFound = displayTree().taxonNumberOfNode(branchFound);
+					boolean shift = (arguments.contains("shift"));
+					if (shift)
+						ArcUtils.flipDesignationNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), highlightNR);
+					else {
+						ArcUtils.deDesignateAll(displayTree(), highlightNR);
+						ArcUtils.designateNode(displayTree(), displayTree().nodeOfTaxonNumber(taxonFound), true, highlightNR);
+					}
+				}
+				else {
+					MesquitePopup popup = new MesquitePopup(treeDisplay);
+					if (displayTree().nodeIsInternal(branchFound))
+						popup.addItem("Taxa in clade:", (MesquiteCommand)null, null);
+					popup.addItem("Add to highlighted", new MesquiteCommand("addCladeToHighlighted", this), Integer.toString(branchFound));
+					popup.addItem("Remove from highlighted", new MesquiteCommand("removeCladeAsHighlighted", this),  Integer.toString(branchFound));
+					popup.addItem("-",  MesquiteCommand.nullCommand, null);
+					if (displayTree().nodeIsInternal(branchFound))
+						popup.addItem("Taxa outside of clade:", (MesquiteCommand)null, null);
+					else
+						popup.addItem("Taxa other than this one:", (MesquiteCommand)null, null);
+					popup.addItem("Add to highlighted", new MesquiteCommand("addUnCladeToHighlighted", this), Integer.toString(branchFound));
+					popup.addItem("Remove from highlighted", new MesquiteCommand("removeUnCladeAsHighlighted", this),  Integer.toString(branchFound));
+					popup.showPopup(x, y);
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Touch field with highlight tool in introgression survey", "[x coordinate touched][y coordinate touch][modifiers]", commandName, "touchHighlightField")) {
+			if (ArcUtils.anyDesignatedNodes(displayTree(), highlightNR)){
+				ArcUtils.deDesignateAll(displayTree(), highlightNR);
+				notifyDesignationChange(highlightNR);
 			}
 		}
 		else if (checker.compare(this.getClass(), "Adds taxa in clade among those highlighted", "[node number]", commandName, "addCladeToHighlighted")) {
@@ -925,7 +951,7 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 	}
 	void cursorExit(Tree tree){
 		if (!anyFocalRespondLive())
-		return;
+			return;
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool == focusNodeTool){
 			if (!usingTempFocusNode)
@@ -944,11 +970,11 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 			notifyDesignationChange(focalCladeNR, true);
 		}
 	}
-	
+
 	boolean usingTempFocusNode = false;
 	boolean usingTempFocusClade = false;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
-		
+
 		cursorEnter(tree, N);
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
