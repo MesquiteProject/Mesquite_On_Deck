@@ -480,6 +480,11 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		if (fileReadFinished) suppressed = false;
 		return thicketExtra;
 	}
+	public void addPausables(Vector pausables) {
+	if (thicketExtra != null)
+	pausables.addElement(thicketExtra);
+	}
+
 	/*.................................................................................................................*/
 	public void endJob() {
 		if (thicketExtra != null)
@@ -488,6 +493,8 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 	}
 	/* ................................................................................................................. */
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
+		if (employee == extraTreeSource && (notification == null ||  notification.getCode() != MesquiteListener.SELECTION_CHANGED)){  //unless just showing selected!
+		Debugg.errln("notification " + notification);
 		if (thicketExtra != null) {
 			if (calculateAutomatically.getValue()){
 				thicketExtra.doCalcs(redrawAutomatically);
@@ -500,6 +507,7 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 				Debugg.errln("EPC STALE");
 				thicketExtra.refresh();
 			}
+		}
 		}
 	}
 
@@ -526,9 +534,10 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		return getPath() + "index.html";
 	}
 
+
 }
 /* ======================================================================== */
-class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Commandable, ArcToolsClient, RepaintListener   {
+class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Commandable, ArcToolsClient, RepaintListener, Pausable   {
 	Thicket module;
 	ArcToolManager atManager;
 
@@ -649,6 +658,21 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		}
 		ignoreSetTree = true;
 
+	}
+	boolean paused = false;
+	public void pause() {
+		paused = true;
+		
+	}
+
+	public void unpause() {
+		paused = false;
+		repaintsRequested=0;
+		refresh();
+	}
+
+	public boolean isPaused() {
+		return paused;
 	}
 	public boolean focalRespondsLive(){ return false; }
 	public boolean usesOutgroups(){ return false; }
@@ -802,7 +826,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	long startCalcTime;
 	void doCalcs(boolean andDraw){
 		calculationsStale = true;
-		if (module.suppressed || !module.fileReadFinished)
+		if (module.suppressed || !module.fileReadFinished || paused)
 			return;
 		thicketImage = null;
 		//Debugg.printStackTrace("=====================");
@@ -891,7 +915,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				if (gBExtraNeeded>1)
 					module.logln("\nEstimated memory needed: " + MesquiteDouble.toString4(gBExtraNeeded) + " GB; available: " + MesquiteDouble.toString4(gBExtraAvailable) + "\n");
 				if (numGeneTrees>100)
-					module.logln("Calculating fit of trees into primary tree");
+					module.logln("Calculating fit of trees into primary tree on one thread");
 				SogaUtil sogaUtil = new SogaUtil();
 
 				for (int ig = 0; ig< numGeneTrees; ig++){
@@ -917,6 +941,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 
 						geneTrees.addElement(geneTree);
+						//Debugg.errln("System.currentTimeMillis()-startCalcTime " + (System.currentTimeMillis()-startCalcTime) + " numGeneTrees " +numGeneTrees + " ig ");
 						if (System.currentTimeMillis()-startCalcTime>5000 && numGeneTrees>100 && ig != 0) {
 							if ((ig+1) % 100 == 0)
 								module.log(" " + (ig+1));
@@ -976,6 +1001,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					module.logln(" ");
 			} //multi threaded
 		}  // multiple trees
+		//Debugg.errln("System.currentTimeMillis()-startCalcTime " + (System.currentTimeMillis()-startCalcTime) + " numGeneTrees " +numGeneTrees);
+		//if (System.currentTimeMillis()-startCalcTime>10000) {
+			module.logln("Thicket calculations completed in "+ MesquiteTimer.getDayHoursMinutesSecondsFromMilliseconds(System.currentTimeMillis() - startCalcTime));
+		//}
 
 		pleaseRender = true;
 		commandedToDraw = andDraw;
@@ -1836,10 +1865,12 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			module.userStarting = false;
 		}
 		thicketImage = null;
-		if (!module.renderOffscreen || calculationsStale)
+		if (!module.renderOffscreen || calculationsStale || paused)
 			return;
+			
+		
 		//Debugg.errln(" @@@@@@ RENDERING THICKET @@@@@");
-		//	Debugg.errStackTrace();
+		//Debugg.errStackTrace();
 		startRender = System.currentTimeMillis();
 		/**/
 		Taxa taxa = rememberedCleanedSpeciesTree.getTaxa();
@@ -1896,6 +1927,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 		altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
 		countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
+		int totalDrawn = 0;
 
 		if (numThreads <=1){  //single thread; just render
 			BufferedImage bufferedImage = gc.createCompatibleImage(rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, Transparency.TRANSLUCENT);
@@ -1928,6 +1960,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				if (maxRatio>0)
 					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, g2d,  rpkg);
 			}
+			totalDrawn = numGeneTreesDrawn;
 			g2d.dispose();
 			thicketImage =  bufferedImage;
 			/* ------------------- */	
@@ -1969,6 +2002,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				}
 				done = !anyContinuing;
 			}
+			totalDrawn = 0;
+			for (int thread = 0; thread < numThreads; thread++)
+				totalDrawn += threads[thread].localNumTreesDrawn;
+	
 			BufferedImage tempThicket = gc.createCompatibleImage(rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, Transparency.TRANSLUCENT);
 			Graphics2D gThicket = tempThicket.createGraphics();
 			// Optional: configure quality rendering hints
@@ -1998,8 +2035,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 
 		long totalTime = System.currentTimeMillis() - startRender;
-		if (totalTime>5000)
-			module.logln("Rendered " + numGeneTreesDrawn  + " in " + (totalTime/1000.0) + " seconds");
+		//if (totalTime>1000)
+			module.logln("Rendered " + totalDrawn  + " trees in " + MesquiteDouble.toString4(totalTime/1000.0) + " seconds");
 		previousOrientation = treeDisplay.getOrientation();
 		/* *
 		BufferedImage bufferedImage2 = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
@@ -2022,6 +2059,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		RenderingPackage rpkg;
 		int first, last;
 		boolean done = false;
+		int localNumTreesDrawn = 0;
 		public ThicketRenderThread(BufferedImage bufferedImage, Composite composite, RenderingPackage rpkg, int first, int last){
 			super();
 			this.bufferedImage = bufferedImage;
@@ -2046,13 +2084,14 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			g2d.clearRect(0, 0, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top);
 
 			//do not reset sisterhood  & altSisterhood because shared by all threads
-
+			localNumTreesDrawn = 0;
 			for (int ig = first; ig<=last; ig++){
 				MesquiteTree geneTree = (MesquiteTree)geneTrees.elementAt(ig);
 				if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 					MesquiteWindow.tickClock("Drawing thicket, tree " + (ig+1), true);
 					//	Debugg.errln("" + rpkg.drawnRoot);
 					placeAndDrawGeneTree(rpkg.speciesTree.getTaxa(), rpkg.speciesTree, rpkg.drawnRoot,geneTree, g2d, false, rpkg);
+					localNumTreesDrawn++;
 				}
 				numGeneTreesDrawn ++;
 				/*long memoryUsedAtTheMoment = MesquiteTrunk.getMemoryUsed();
@@ -2108,6 +2147,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			if (verboseOnBailout) Debugg.errln("bypass " + where + " drawOnTree ~~~~~  " + countDraws + " treeShown " + treeShown + " commandedToDraw " + commandedToDraw + " module.redrawAutomatically " + module.redrawAutomatically);
 			return -5;
 		}
+		if (paused)
+		return -6;
 		return 0;
 	}
 	/*.....#####################################################...*/
@@ -2398,9 +2439,9 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			if (!calculationsStale && countOfTipInTree != null && taxon < countOfTipInTree.length){
 				s += "— in " + countOfTipInTree[taxon] + " trees\n";
 				if (ArcUtils.anyDesignatedNodes(displayTree(), ArcUtils.highlightTipsNR))
-					s += "— in sister to highlighted in " + sisterhood[taxon] + " trees\n";
+					s += "— in " + sisterhood[taxon] + " trees is in sister to highlighted\n";
 				if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR))
-					s += "— in marked sister in " + altSisterhood[taxon] + " trees\n";
+					s += "— in " + altSisterhood[taxon] + " trees is in marked sister \n";
 			}
 			legend.setScrollText(s);
 			cursorInTaxon = tree.taxonNumberOfNode(N);
