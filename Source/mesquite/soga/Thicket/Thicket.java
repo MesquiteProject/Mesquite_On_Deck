@@ -50,6 +50,7 @@ import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteImage;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquitePopup;
+import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.QueryDialogs;
 import mesquite.lib.ui.RadioButtons;
@@ -543,6 +544,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 	TreeDisplayRequests borders = new TreeDisplayRequests(0,0,0,0, 0, 0);
 	boolean naiveFieldWidth = true;
+	TreeTool altSisterTool;
 
 	int treeShown = -1;  //set to 0 to start with single tree
 	MesquiteTree originalTree;
@@ -591,15 +593,16 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	//MesquiteTree speciesTree;
 	 */
 
-
+	//================================================================================
 	//shared by all threads
 	Vector geneTrees = new Vector();
 	int numGeneTreesDrawn = 0;
 	float rootDaughterThickness, focalThickness, outerThickness;
 	int numGeneTrees = 0;
 	int[] sisterhood, altSisterhood;
+	int[] countOfTipInTree;
+	//================================================================================
 
-	TreeTool altSisterTool;
 
 	public ThicketExtra (Thicket ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
@@ -608,7 +611,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		atManager = (ArcToolManager)ownerModule.findNearestColleagueWithDuty(ArcToolManager.class);
 		if (atManager != null)
 			atManager.registerToListen(this);
-		legend = new ThSogaLegend(treeDisplay, module, this, 250, 80, 32);
+		legend = new ThSogaLegend(treeDisplay, module, this, 320, 80, 86);
 		legend.setTitleText("Thicket");
 		legend.setQueryURL(module.getURLString());
 
@@ -796,7 +799,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		return (estJVMallocNeededMatinta-0.6); //0.6 G
 	}
 
-long startCalcTime;
+	long startCalcTime;
 	void doCalcs(boolean andDraw){
 		calculationsStale = true;
 		if (module.suppressed || !module.fileReadFinished)
@@ -1278,12 +1281,14 @@ long startCalcTime;
 
 	/*.................................................................................................................*/
 	double maxSisterSpot = 10;
-	void drawSisterhoodSpots(MesquiteTree speciesTree,  int node, int[] sisterhood, int maxSisterhood, Graphics g, RenderingPackage rpkg) {
+	void drawSisterhoodSpots(MesquiteTree speciesTree,  int node, int[] sisterhood, double maxSisterhoodRatio, int maxCountOfTipInTree, Graphics g, RenderingPackage rpkg) {
 		if (speciesTree.nodeIsTerminal(node)){
 			int taxon = speciesTree.taxonNumberOfNode(node);
 			maxSisterSpot = 30;
 			if (sisterhood[taxon]>0){
-				double size = maxSisterSpot*sisterhood[taxon]/maxSisterhood;
+
+				double size = maxSisterSpot*((1.0*sisterhood[taxon]/countOfTipInTree[taxon])/maxSisterhoodRatio);
+				//Debugg.errln("sisterhood " + sisterhood[taxon] + " count " + countOfTipInTree[taxon] + " size " + size);
 				double xNode = treeDisplay.getTreeDrawing().x[rpkg.originalFromLocalSpeciesNodes[node]];
 				double yNode = treeDisplay.getTreeDrawing().y[rpkg.originalFromLocalSpeciesNodes[node]];
 				if (!module.showOnTop && (treeDisplay.isUpDownRightLeft())){
@@ -1301,24 +1306,27 @@ long startCalcTime;
 						xNode = rpkg.right -offset;
 					}
 				}
+				Composite composite = ColorDistribution.getComposite(g);
+				ColorDistribution.setTransparentGraphics(g, (float)(countOfTipInTree[taxon]*1.0/maxCountOfTipInTree));
 				Color c = g.getColor();
 				g.setColor(colorSister);
 				GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 				g.setColor(Color.black);
 				GraphicsUtil.drawOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size, 0.4F);
 				if (altSisterhood[taxon]>0){
-					size = maxSisterSpot*altSisterhood[taxon]/maxSisterhood;
+					size = maxSisterSpot*((1.0*altSisterhood[taxon]/countOfTipInTree[taxon])/maxSisterhoodRatio);
 					g.setColor(colorAltSister);
 					GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 					g.setColor(Color.black);
 					GraphicsUtil.drawOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size, 0.4F);
 				}
 				g.setColor(c);
+				ColorDistribution.setComposite(g, composite);
 			}
 		}
 		else {
 			for (int d = speciesTree.firstDaughterOfNode(node); speciesTree.nodeExists(d); d = speciesTree.nextSisterOfNode(d))
-				drawSisterhoodSpots(speciesTree,d,sisterhood, maxSisterhood, g, rpkg);
+				drawSisterhoodSpots(speciesTree,d,sisterhood, maxSisterhoodRatio, maxCountOfTipInTree, g, rpkg);
 		}
 	}
 	/*.................................................................................................................*/
@@ -1338,7 +1346,8 @@ long startCalcTime;
 	//returns last node with multiple descendants in species tree, or terminal present
 	void findRepresentingNode(MesquiteTree geneTree,int node, MesquiteTree speciesTree,  int drawnSpeciesRoot, RenderingPackage rpkg) {
 		if (geneTree.nodeIsTerminal(node)){
-			if (speciesTree.taxonInClade(drawnSpeciesRoot, geneTree.taxonNumberOfNode(node)))
+			int taxon = geneTree.taxonNumberOfNode(node);
+			if (speciesTree.taxonInClade(drawnSpeciesRoot, taxon))
 				rpkg.representingNodes[node] = node;
 			else 
 				rpkg.representingNodes[node] = 0;
@@ -1346,8 +1355,9 @@ long startCalcTime;
 				rpkg.blueDistance[node] = 0;
 			else
 				rpkg.blueDistance[node] = -1;
-			if (ArcUtils.isDesignatedNode(speciesTree, speciesTree.nodeOfTaxonNumber(geneTree.taxonNumberOfNode(node)), altSisterNR))
+			if (ArcUtils.isDesignatedNode(speciesTree, speciesTree.nodeOfTaxonNumber(taxon), altSisterNR))
 				rpkg.yellowLine[node]= true;
+			countOfTipInTree[taxon]++;
 		}
 		else {
 
@@ -1464,7 +1474,7 @@ long startCalcTime;
 								if (sh >0){// In sister to blue. Draw MAGENTA by default
 									Color c = g.getColor();
 									if (sh == 1)
-									g.setColor(colorSister);
+										g.setColor(colorSister);
 									else
 										g.setColor(colorAltSisterDarker);
 									drawBranch(g, rpkg.gx[node], rpkg.gy[node], rpkg.gx[rD], rpkg.gy[rD], focalThickness);
@@ -1614,10 +1624,8 @@ long startCalcTime;
 			Debugg.errln("NO PROXIMITIES #################");
 		}
 		else {
-			if (rpkg.representingNodes == null || rpkg.representingNodes.length< geneTree.getNumNodeSpaces())
-				rpkg.representingNodes = new int[geneTree.getNumNodeSpaces()];
-			else
-				IntegerArray.zeroArray(rpkg.representingNodes);
+			rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());
+
 			findRepresentingNode(geneTree, geneTree.getRoot(), speciesTree, drawnSpeciesRoot, rpkg);
 
 			nodeLocsGeneTreeWithoutLengths(geneTree, geneTree.getRoot(), speciesTree, drawnSpeciesRoot, proximities, treeDisplay.getTreeDrawing(), rpkg);
@@ -1742,12 +1750,13 @@ long startCalcTime;
 			if (treeShown<geneTrees.size()){
 				sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 				altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
+				countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
 				MesquiteTree geneTree = (MesquiteTree)geneTrees.elementAt(treeShown);
 				placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot, geneTree, g, true, rpkg);
 
 			}
 		}
-		else {
+		else { //thicketImage is ready (checked in bailoutCondition) OR we are drawing directly
 			if (module.renderOffscreen){
 				Composite ccomp = ColorDistribution.getComposite(g);
 				Graphics2D g2d = (Graphics2D)g;
@@ -1763,9 +1772,10 @@ long startCalcTime;
 				g.drawImage(thicketImage, rpkg.left, rpkg.top, treeDisplay);
 				((Graphics2D)g).setComposite(ccomp);
 			}
-			else {
+			else { //Draw directly
 				sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 				altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
+				countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
 				int numToDraw = MesquiteInteger.minimum(numGeneTrees, geneTrees.size());
 				for (int ig = 0; ig< numToDraw; ig++){
 					bail = bailoutCondition('.');
@@ -1777,9 +1787,15 @@ long startCalcTime;
 					numGeneTreesDrawn ++;
 				}
 				if (module.showSisterhoodSpots){
-					int maxSisterhood = IntegerArray.maximum(sisterhood);
-					if (maxSisterhood>0)
-						drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g,  rpkg);
+					//int maxSisterhood = IntegerArray.maximum(sisterhood);
+					int maxCount = IntegerArray.maximum(countOfTipInTree);
+					double maxRatio = 0;
+					for (int i=0; i<sisterhood.length; i++){
+						if (countOfTipInTree[i]>0 && (1.0*sisterhood[i])/countOfTipInTree[i]>maxRatio)
+							maxRatio = (1.0*sisterhood[i])/countOfTipInTree[i];
+					}
+					if (maxRatio>0)
+						drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, g,  rpkg);
 				}
 
 			}
@@ -1800,7 +1816,7 @@ long startCalcTime;
 	RenderingPackage lastRendered = null;
 	boolean thicketImageIsReady(){
 		if (oldDrawnRoot != treeDisplay.getTreeDrawing().getDrawnRoot()){
-		Debugg.errln("change in drawnRoot");
+			Debugg.errln("change in drawnRoot");
 			thicketImage = null;
 			return false;
 		}
@@ -1879,6 +1895,7 @@ long startCalcTime;
 		numGeneTreesDrawn = 0;
 		sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 		altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
+		countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
 
 		if (numThreads <=1){  //single thread; just render
 			BufferedImage bufferedImage = gc.createCompatibleImage(rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, Transparency.TRANSLUCENT);
@@ -1901,9 +1918,15 @@ long startCalcTime;
 				numGeneTreesDrawn ++;
 			}
 			if (module.showSisterhoodSpots){
-				int maxSisterhood = IntegerArray.maximum(sisterhood);
-				if (maxSisterhood>0)
-					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, g2d,  rpkg);
+				//int maxSisterhood = IntegerArray.maximum(sisterhood);
+				int maxCount = IntegerArray.maximum(countOfTipInTree);
+				double maxRatio = 0;
+				for (int i=0; i<sisterhood.length; i++){
+					if (countOfTipInTree[i]>0 && (1.0*sisterhood[i])/countOfTipInTree[i]>maxRatio)
+						maxRatio = (1.0*sisterhood[i])/countOfTipInTree[i];
+				}
+				if (maxRatio>0)
+					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, g2d,  rpkg);
 			}
 			g2d.dispose();
 			thicketImage =  bufferedImage;
@@ -1957,9 +1980,15 @@ long startCalcTime;
 				gThicket.drawImage(threadImages[thread], 0, 0, null);
 			}
 			if (module.showSisterhoodSpots){
-				int maxSisterhood = IntegerArray.maximum(sisterhood);
-				if (maxSisterhood>0) 
-					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxSisterhood, gThicket,  rpkg);
+				//int maxSisterhood = IntegerArray.maximum(sisterhood);
+				int maxCount = IntegerArray.maximum(countOfTipInTree);
+				double maxRatio = 0;
+				for (int i=0; i<sisterhood.length; i++){
+					if (countOfTipInTree[i]>0 && (1.0*sisterhood[i])/countOfTipInTree[i]>maxRatio)
+						maxRatio = (1.0*sisterhood[i])/countOfTipInTree[i];
+				}
+				if (maxRatio>0)
+					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, gThicket,  rpkg);
 			}
 			gThicket.dispose();
 			if (System.currentTimeMillis()-startRender>100000)
@@ -1970,7 +1999,7 @@ long startCalcTime;
 
 		long totalTime = System.currentTimeMillis() - startRender;
 		if (totalTime>5000)
-		module.logln("Rendered " + numGeneTreesDrawn  + " in " + (totalTime/1000.0) + " seconds");
+			module.logln("Rendered " + numGeneTreesDrawn  + " in " + (totalTime/1000.0) + " seconds");
 		previousOrientation = treeDisplay.getOrientation();
 		/* *
 		BufferedImage bufferedImage2 = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
@@ -2347,6 +2376,54 @@ long startCalcTime;
 		}
 		return null;
 	}
+
+	int cursorInTaxon = 0;
+	void cursorEnter(Tree tree, int N){
+		if (tree.nodeIsTerminal(N)){
+			int taxon = tree.taxonNumberOfNode(N);
+			Taxa taxa = tree.getTaxa();
+			String s = taxa.getTaxonName(taxon)+ "\n";
+			if (!calculationsStale && countOfTipInTree != null && taxon < countOfTipInTree.length){
+				s += "— in " + countOfTipInTree[taxon] + " trees\n";
+				if (ArcUtils.anyDesignatedNodes(displayTree(), ArcUtils.highlightTipsNR))
+					s += "— in sister to highlighted in " + sisterhood[taxon] + " trees\n";
+				if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR))
+					s += "— in marked sister in " + altSisterhood[taxon] + " trees\n";
+			}
+			legend.setScrollText(s);
+			cursorInTaxon = tree.taxonNumberOfNode(N);
+			legend.checkSize();
+			legend.repaint();
+		}
+		else cursorExit(tree);
+	}
+	void cursorExit(Tree tree){
+		if (cursorInTaxon == 0)
+			return;
+		legend.setScrollText("");
+		cursorInTaxon = 0;
+		legend.checkSize();
+		legend.repaint();
+	}
+	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
+		cursorEnter(tree, N);
+	}
+	public void cursorExitBranch(Tree tree, int N, Graphics g) {
+		cursorExit(tree);
+	}
+	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
+	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
+		cursorExit(tree);
+	}
+	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
+	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
+		cursorEnter(tree, tree.nodeOfTaxonNumber(M));
+	}
+	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
+	public void cursorExitTaxon(Tree tree, int M, Graphics g){
+		cursorExit(tree);
+	}
+
 }
 
 class ThSogaLegend extends SogaLegend {
