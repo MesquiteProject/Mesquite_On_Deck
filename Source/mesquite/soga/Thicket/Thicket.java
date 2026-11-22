@@ -2172,8 +2172,20 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 		boolean wasPR = commandedToDraw;
 		commandedToDraw = true;
-		drawOnTreeInner(tree, node, g, true);
-		commandedToDraw = wasPR;
+		int result = drawOnTreeInner(tree, node, g, true);
+		if (result == 1 && thicketImageIsReady()){
+			g.setClip(null);
+			RenderingPackage rpkg = new RenderingPackage();
+			setBounds(rpkg, true);
+			Composite composite = ColorDistribution.getComposite(g);
+			((Graphics2D)g).setComposite(AlphaComposite.SrcOver); 
+			((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			((Graphics2D)g).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			((Graphics2D)g).setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+			g.drawImage(thicketImage, rpkg.left, rpkg.top, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, treeDisplay);
+			ColorDistribution.setComposite(g, composite);		
+		}
+				commandedToDraw = wasPR;
 	}
 	/*.....#####################################################...*/
 	void ooooooooENDDRAWINGooooooooooooooooooo(){
