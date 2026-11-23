@@ -829,6 +829,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		if (module.suppressed || !module.fileReadFinished || paused)
 			return;
 		thicketImage = null;
+		numGeneTreesDrawn = 0;
 		//Debugg.printStackTrace("=====================");
 
 		MesquiteWindow.tickClock("Calculating thicket");
@@ -1834,7 +1835,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		ColorDistribution.setComposite(g, composite);
 		g.setColor(c);
 
-		legendMessage = "Trees placed on primary tree by approximate matches of clade composition, NOT based on evolutionary theory.";
+		legendMessage = "Trees placed by approximate matches of clade composition with primary tree , NOT based on evolutionary theory.";
 		if (numGeneTreesDrawn>0)
 			legendMessage += "\n" + numGeneTreesDrawn + " trees drawn";
 		return 0;
@@ -1847,12 +1848,15 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		if (oldDrawnRoot != treeDisplay.getTreeDrawing().getDrawnRoot()){
 			Debugg.errln("change in drawnRoot");
 			thicketImage = null;
+			numGeneTreesDrawn = 0;
 			return false;
 		}
 		if (thicketImage == null)
 			return false;
-		if (lastRendered == null)
+		if (lastRendered == null) {
+			numGeneTreesDrawn = 0;
 			return false;
+		}
 		return (rpkgBigEnough(lastRendered));
 
 	}
@@ -1865,6 +1869,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			module.userStarting = false;
 		}
 		thicketImage = null;
+		numGeneTreesDrawn = 0;
 		if (!module.renderOffscreen || calculationsStale || paused)
 			return;
 			
@@ -2038,6 +2043,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		//if (totalTime>1000)
 			module.logln("Rendered " + totalDrawn  + " trees in " + MesquiteDouble.toString4(totalTime/1000.0) + " seconds");
 		previousOrientation = treeDisplay.getOrientation();
+		numGeneTreesDrawn = totalDrawn;
 		/* *
 		BufferedImage bufferedImage2 = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g2d2 = bufferedImage2.createGraphics();
@@ -2453,7 +2459,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	void cursorExit(Tree tree){
 		if (cursorInTaxon == 0)
 			return;
-		legend.setScrollText("");
+		if (numGeneTreesDrawn > 0)
+			legend.setScrollText("Thicket drawn has " + numGeneTreesDrawn + " trees.");
+		else 
+			legend.setScrollText("");
 		cursorInTaxon = 0;
 		legend.checkSize();
 		legend.repaint();
