@@ -47,6 +47,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeDisplay;
 import mesquite.lib.tree.TreeDisplayExtra;
+import mesquite.lib.tree.TreeDisplayLateExtra;
 import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
@@ -302,7 +303,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 
 
 /* ======================================================================== */
-class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
+class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra, Commandable  {
 	ConcordanceAnalysis module;
 	Color colorConcordant = Color.black;
 	Color colorLeft = new Color(0.7F, 1.0F, 0.0F);
@@ -542,6 +543,16 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	}
 	/*.................................................................................................................*/
 	/*.................................................................................................................*/
+	void drawPlate(Graphics g, int node, double x, double y, double dia, double edgeComp){
+		int total = IntegerArray.maximum(module.pieSizes);
+		if (total<=0)
+			return;
+		Color c = g.getColor();
+		g.setColor(treeDisplay.getBackground());
+		g.fillOval((int)(x-dia/2+edgeComp), (int)(y-dia/2+edgeComp), (int)dia, (int)dia);
+		
+		g.setColor(c);
+	}
 	void drawPie(Graphics g, int node, ColorDistribution pie, int whichPie, int layer, double x, double y, double dia, double startAngle, double edgeComp){
 		int total = IntegerArray.maximum(module.pieSizes);
 		if (total<=0)
@@ -596,7 +607,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 			return;
 		TreeDrawing drawing = treeDisplay.getTreeDrawing();
 
-		if (branchHighlighted == node){
+		if (branchHighlighted == node && showArcs){
 			drawArcs( tree,  node,  g);
 		}
 		if (branchHighlighted <=0 || branchHighlighted == node){
@@ -621,9 +632,11 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 			ColorDistribution pie2 = getPie(node, pieSequence[2], pieCount);
 			if (pieCount.getValue() == 0)
 				return;
+			drawPlate(g, node, x, y, dia, edgeComp);
 			drawPie(g, node, pie0, pieSequence[0], 0, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie1, pieSequence[1], 1, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie2, pieSequence[2], 2, x, y, dia, startAngle, edgeComp);
+
 
 		}
 	}
@@ -633,8 +646,9 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		if (module.iqtResults ==null || module.a3Results == null)
 			return;
 
+		g.setPaintMode();
+		g.setClip(null);
 		resetPieSequence();
-
 		drawOnTreeRec(tree, node, g);
 	}
 	/*.................................................................................................................*/
@@ -682,13 +696,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 		module.doCalcs(tree);
 	}
 	/*.................................................................................................................*/
-
+	boolean showArcs = false;
 	boolean usingTempFocusNode = false;
 	int branchHighlighted = 0;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
-			details += "\n\nArcs show site discordance factors";
+			if (showArcs) details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}
@@ -709,7 +723,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
-			details += "\n\nArcs show site discordance factors";
+			if (showArcs)details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}
@@ -727,7 +741,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements Commandable  {
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = textAtNode(tree, branchHighlighted);
-			details += "\n\nArcs show site discordance factors";
+			if (showArcs)details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}

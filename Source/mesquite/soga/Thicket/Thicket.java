@@ -82,6 +82,9 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 	int whichColorAltSister = 7;
 	MesquiteMenuItemSpec selectedOnlyMenuItem;
 	MesquiteBoolean selectedTreesOnly;
+	boolean reselectWithChangeInYellow = false;
+	int selectionCriterion = -1;
+
 	// ##########  Control over recalculation and repainting #############
 	boolean suppressed = false;
 	boolean fileReadFinished = true;
@@ -253,14 +256,17 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 				+"If that sister clade contains a tip marked with a yellow spot, then the tree is said to have \"yellow in sister to blue\"."
 				+ "\n\nExploring such trees might help you diagnose alternative relationships of the blue tips.");
 
-		RadioButtons rb = dialog.addRadioButtons(new String[] { "Select trees with yellow in sister to blue", "Select trees with yellow NOT in sister to blue)", 
+		RadioButtons rb = dialog.addRadioButtons(new String[] { "Select trees with yellow in sister to blue", "Select trees with yellow NOT in sister to blue)", "Deselect all trees", 
 		"Select matrices linked to trees with yellow in sister to blue"}, 0);
+
+		Checkbox cb = dialog.addCheckBox("Update selection if Yellow Spot changes", reselectWithChangeInYellow);
 		dialog.addHorizontalLine(1);
 		dialog.addBlankLine();
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
+			reselectWithChangeInYellow = cb.getState();
+			selectionCriterion = rb.getValue();
 			thicketExtra.selectOrGroup(rb.getValue());
-
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
@@ -319,8 +325,11 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		temp.addLine("proximityEmphasis " + proximityEmphasis);
 		temp.addLine("hideUnhighlighted " + hideUnhighlighted);
 		temp.addLine("showSisterhoodSpots " + showSisterhoodSpots);
+		temp.addLine("reselectWithChangeInYellow " + reselectWithChangeInYellow);
+
 		//& temp.addLine("calculateAutomatically " + calculateAutomatically.getValue());
 		temp.addLine("selectedTreesOnly " + selectedTreesOnly.toOffOnString());
+		temp.addLine("selectionCriterion " + selectionCriterion);
 		if (thicketExtra != null && ((MesquiteWindow)containerOfModule()).getCurrentTool() == thicketExtra.altSisterTool)
 			temp.addLine("setAltSisterAsCurrentTool");
 		//&& temp.addLine("redrawAutomatically " + redrawAutomatically);
@@ -389,6 +398,17 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 					thicketExtra.refresh();
 				}
 			}		}
+		else if (checker.compare(this.getClass(), "Sets whether to show spots for the frequency of sisterhood", "[true or false]", commandName, "reselectWithChangeInYellow")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(parser.getFirstToken(arguments));
+			if (temp != reselectWithChangeInYellow) {
+				reselectWithChangeInYellow = temp;
+				if (reselectWithChangeInYellow)
+					thicketExtra.updateSelection(selectionCriterion, false);
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}		}
 		else if (checker.compare(this.getClass(), "Explains the visualization", null, commandName, "explain")) {
 			showWebPage(getURLString(),  false);
 		}
@@ -452,6 +472,17 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 			int s = MesquiteInteger.fromString(parser.getFirstToken(arguments));
 			if (MesquiteInteger.isCombinable(s)) {
 				whichColorHighlighted = s;
+				if (!MesquiteThread.isScripting()) {
+					thicketExtra.commandedToDraw = true;
+					thicketExtra.refresh();
+				}
+			}
+		}
+		else if (checker.compare(this.getClass(), "Sets which color to use for highlighted lineages.", "[integer]", commandName, "selectionCriterion")) {
+			parser.setString(arguments);
+			int s = MesquiteInteger.fromString(parser);
+			if (MesquiteInteger.isCombinable(s)) {
+				selectionCriterion = s;
 				if (!MesquiteThread.isScripting()) {
 					thicketExtra.commandedToDraw = true;
 					thicketExtra.refresh();
@@ -569,8 +600,10 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 					thicketExtra.refresh();
 				}
 			}
-			else if (selectedTreesOnly.getValue()){
+			else if (selectedTreesOnly.getValue() && !thicketExtra.imUpdatingSelection){
 				Debugg.errln("selection change");
+				if (reselectWithChangeInYellow)
+					thicketExtra.updateSelection(selectionCriterion, false);
 				thicketExtra.doCalcs(redrawAutomatically);
 				thicketExtra.thicketImage = null;
 				thicketExtra.refresh();
@@ -680,7 +713,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	float rootDaughterThickness, focalThickness, outerThickness;
 	int originalNumGeneTrees = 0;
 	int[] sisterhood, altSisterhood;
-	int[] countOfTipInTree;
+	int[] countOfTreesWithTip;
 	boolean[] treeHasYellowInSister;  //based on original sequence of trees, even if only some shown for selection
 	boolean[] treesDrawn;  //drawn trees
 	//================================================================================
@@ -714,8 +747,20 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		if (whatChangedNR.equals(ArcUtils.highlightTipsNR) || whatChangedNR.equals(altSisterNR)){
 			repaintsRequested=0;
 			resetRememberedTree();
-			if (module.redrawAutomatically)
-				renderThicket();
+
+			if (module.redrawAutomatically){
+				if (module.reselectWithChangeInYellow){
+					Debugg.errln("spots changed, about to update selection");
+					deselectAll(module.selectionCriterion);
+					renderThicket();
+
+					updateSelection(module.selectionCriterion, false);
+					renderThicket();
+				}
+				else
+					renderThicket();
+
+			}
 		}
 		if (live){
 			return;
@@ -931,6 +976,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	}
 	/* -------------------------- */
 	long startCalcTime;
+	int nextAnnouncedNumCalculated = 100;
+	int nextPeriodNumCalculated = 10;
 
 	void doCalcs(boolean andDraw){
 		calculationsStale = true;
@@ -939,7 +986,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		thicketImage = null;
 		numGeneTreesDrawn = 0;
 		//Debugg.printStackTrace("=====================");
-
+		nextAnnouncedNumCalculated = 100;
+		nextPeriodNumCalculated = 10;
 		MesquiteWindow.tickClock("Calculating thicket");
 		MesquiteTree tree = rememberedCleanedSpeciesTree;
 		Taxa taxa = tree.getTaxa();
@@ -1191,11 +1239,16 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					timers[6].start();
 
 					modifiedTreeVector.replaceElementAt(geneTree, ig, false);
-					if (System.currentTimeMillis()-startCalcTime>5000 && last-first>100 && ig != 0) {
-						if ((localRecordOfNumCalc+1) % 100 == 0)
-							module.log(" " + (localRecordOfNumCalc+1));
-						else if ((localRecordOfNumCalc+1)  % 10 == 0)
+					if (System.currentTimeMillis()-startCalcTime>5000 && ig != 0) {
+						//						module.logln(" " + (localRecordOfNumCalc+1) + " " + nextAnnouncedNumCalculated);
+						if ((localRecordOfNumCalc+1) > nextAnnouncedNumCalculated){
+							module.log(" " + (nextAnnouncedNumCalculated));
+							nextAnnouncedNumCalculated += 100;
+						}
+						else if ((localRecordOfNumCalc+1) > nextPeriodNumCalculated){
 							module.log(".");
+							nextPeriodNumCalculated += 10;
+						}
 					}
 					timers[6].end();
 				}
@@ -1428,7 +1481,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			maxSisterSpot = 30;
 			if (sisterhood[taxon]>0){
 
-				double size = maxSisterSpot*((1.0*sisterhood[taxon]/countOfTipInTree[taxon])/maxSisterhoodRatio);
+				double size = maxSisterSpot*((1.0*sisterhood[taxon]/countOfTreesWithTip[taxon])/maxSisterhoodRatio);
 				//Debugg.errln("sisterhood " + sisterhood[taxon] + " count " + countOfTipInTree[taxon] + " size " + size);
 				double xNode = treeDisplay.getTreeDrawing().x[rpkg.originalFromLocalSpeciesNodes[node]];
 				double yNode = treeDisplay.getTreeDrawing().y[rpkg.originalFromLocalSpeciesNodes[node]];
@@ -1448,14 +1501,14 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					}
 				}
 				Composite composite = ColorDistribution.getComposite(g);
-				ColorDistribution.setTransparentGraphics(g, (float)(countOfTipInTree[taxon]*1.0/maxCountOfTipInTree));
+				ColorDistribution.setTransparentGraphics(g, (float)(countOfTreesWithTip[taxon]*1.0/maxCountOfTipInTree));
 				Color c = g.getColor();
 				g.setColor(colorSister);
 				GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 				g.setColor(Color.black);
 				GraphicsUtil.drawOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size, 0.4F);
 				if (altSisterhood[taxon]>0){
-					size = maxSisterSpot*((1.0*altSisterhood[taxon]/countOfTipInTree[taxon])/maxSisterhoodRatio);
+					size = maxSisterSpot*((1.0*altSisterhood[taxon]/countOfTreesWithTip[taxon])/maxSisterhoodRatio);
 					g.setColor(colorAltSister);
 					GraphicsUtil.fillOval(g, (int)(xNode-size/2.0), (int)(yNode-size/2.0), size, size);
 					g.setColor(Color.black);
@@ -1498,7 +1551,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				rpkg.blueDistance[node] = -1;
 			if (ArcUtils.isDesignatedNode(speciesTree, speciesTree.nodeOfTaxonNumber(taxon), altSisterNR))
 				rpkg.yellowLine[node]= true;
-			countOfTipInTree[taxon]++;
+			countOfTreesWithTip[taxon]++;
 		}
 		else {
 
@@ -1604,7 +1657,6 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 								}
 							}
 							else {
-
 								//To highlight sister groups to blue clades.
 								//blueDistance stores at each node the number of nodes below a pure blue clade. 
 								//A node in a pure blue clade will have a distance of 0. If there is no blue in its clade, its distance with be -1.
@@ -1646,7 +1698,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		}
 	}
 
-	/*.................................................................................................................*/
+/*.................................................................................................................*/
 
 
 
@@ -1734,7 +1786,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		}
 	}
 
-	void speciesTip(MesquiteTree speciesTree, Graphics g, boolean singleTree, RenderingPackage rpkg){
+	/*
+	 * void speciesTip(MesquiteTree speciesTree, Graphics g, boolean singleTree, RenderingPackage rpkg){
 		if (treeDisplay.isUp()){
 			int newTipsPos = rpkg.bottom;
 		}
@@ -1747,6 +1800,17 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		else if ( treeDisplay.isLeft()){
 			int newTipsPos = rpkg.right;
 		}
+	}
+	 */
+
+	/*.................................................................................................................*/
+
+/*	void groupTrees(Taxa taxa, MesquiteTree speciesTree, int drawnSpeciesRoot, MesquiteTree geneTree, RenderingPackage rpkg){
+		rpkg.hasYellowInSister = false;
+		//then using current tip places, do simply draw down diagonal tree
+		resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
+		findRepresentingNode(geneTree, geneTree.getRoot(), speciesTree, drawnSpeciesRoot, rpkg);
+		//paintYellowBlue(geneTree, geneTree.getRoot(), speciesTree, drawnSpeciesRoot, rpkg);
 	}
 
 	/*....##############################################################################....*/
@@ -1764,7 +1828,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
 		Double2DArray proximities = (Double2DArray)geneTree.getAttachment("Proximities");
 		if (proximities == null){
-			Debugg.errln("NO PROXIMITIES #################");
+			if (geneTree.countTaxaInCommon(speciesTree)>=3) Debugg.errln("NO PROXIMITIES ############ " + geneTree.writeTreeByNodeNumbers());
 		}
 		else {
 			rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());
@@ -1792,8 +1856,35 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, -1);
 				}
 			}
+			boolean separateYellow = isYellowInSister(geneTree, geneTree.getRoot(), speciesTree, rpkg);
+			if (separateYellow != rpkg.hasYellowInSister)
+				Debugg.errln("yellow clash -- rpkg.hasYellowInSister " + rpkg.hasYellowInSister  + " separateYellow " + separateYellow + " " + geneTree.getName());
 		}
 
+	}
+	/*....##############################################################################....*/
+	/*....#############################  FILTERING  ######################################....*/
+	/*....##############################################################################....*/
+	//Does the tree have the yellow spot in the sister?
+	boolean isYellowInSister(MesquiteTree geneTree,int node, MesquiteTree speciesTree,  RenderingPackage rpkg) {
+		if (geneTree.nodeIsInternal(node)){
+			for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
+				boolean yes = isYellowInSister(geneTree,d, speciesTree, rpkg);
+				if (yes)
+					return true;
+				if (rpkg.representingNodes[node] == node && rpkg.representingNodes[d]>0) {
+					int rD = rpkg.representingNodes[d];
+					if (rpkg.highlightedTipsInSpeciesTree !=null){
+						if (!highlightedLineage(geneTree, rD, speciesTree, rpkg)){
+							int sh = inSister(geneTree, d, rpkg, -1);
+							if (sh >1)// In yellow sister to blue
+								return true;
+						}
+					}
+				}
+			}
+		}
+		return false;
 	}
 	/*....##############################################################################....*/
 	/*....##############################################################################....*/
@@ -1803,10 +1894,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	//geneTree.setToClone(gT); //clone gene tree because we don't want to change it
 	int getNumGeneTreesToDraw(){
 		int numGeneTreesToDraw = 0;
-		boolean anySelected = originalTreeVector.anySelected();
+		boolean useSelection = originalTreeVector.anySelected() && module.selectedTreesOnly.getValue();
 		for (int i = 0; i< modifiedTreeVector.size(); i++){
 			Tree geneTreeModified = (Tree)modifiedTreeVector.elementAt(i);
-			if ((!anySelected || originalTreeVector.isSelected(i)) && geneTreeModified.numberOfTerminalsInClade(geneTreeModified.getRoot())>=3)
+			if ((!useSelection || originalTreeVector.isSelected(i)) && geneTreeModified.numberOfTerminalsInClade(geneTreeModified.getRoot())>=3)
 				numGeneTreesToDraw++;
 		}
 		return numGeneTreesToDraw;
@@ -1906,7 +1997,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			if (treeShown<numGeneTreesToDraw){
 				sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 				altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
-				countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
+				countOfTreesWithTip = IntegerArray.resetArrayAtLeast(countOfTreesWithTip, taxa.getNumTaxa());
 				MesquiteTree geneTree = (MesquiteTree)modifiedTreeVector.elementAt(getShownOriginalNumber(treeShown));
 				placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot, geneTree, g, true, rpkg);
 			}
@@ -2057,7 +2148,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		numGeneTreesDrawn = 0;
 		sisterhood = IntegerArray.resetArrayAtLeast(sisterhood, taxa.getNumTaxa());
 		altSisterhood = IntegerArray.resetArrayAtLeast(altSisterhood, taxa.getNumTaxa());
-		countOfTipInTree = IntegerArray.resetArrayAtLeast(countOfTipInTree, taxa.getNumTaxa());
+		countOfTreesWithTip = IntegerArray.resetArrayAtLeast(countOfTreesWithTip, taxa.getNumTaxa());
 		treeHasYellowInSister = Bits.resetArrayAtLeast(treeHasYellowInSister, originalNumGeneTrees);
 		int totalDrawn = 0;
 
@@ -2074,10 +2165,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			g2d.setBackground(new Color(0, true));
 			g2d.clearRect(0, 0, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top);
 			Bits.allFalse(treesDrawn);
-			boolean anySelected = originalTreeVector.anySelected();
+			boolean useSelection = originalTreeVector.anySelected() && module.selectedTreesOnly.getValue();
 			for (int ig = 0; ig< modifiedTreeVector.size(); ig++){
 				MesquiteTree geneTree = (MesquiteTree)modifiedTreeVector.elementAt(ig);
-				if ((!anySelected || originalTreeVector.isSelected(ig)) && geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
+				if ((!useSelection || originalTreeVector.isSelected(ig)) && geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 					MesquiteWindow.tickClock("Drawing thicket, tree " + (ig+1), true);
 					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot,geneTree, g2d, false, rpkg);
 					treesDrawn[ig] = true;		}
@@ -2085,11 +2176,11 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			}
 			if (module.showSisterhoodSpots){
 				//int maxSisterhood = IntegerArray.maximum(sisterhood);
-				int maxCount = IntegerArray.maximum(countOfTipInTree);
+				int maxCount = IntegerArray.maximum(countOfTreesWithTip);
 				double maxRatio = 0;
 				for (int i=0; i<sisterhood.length; i++){
-					if (countOfTipInTree[i]>0 && (1.0*sisterhood[i])/countOfTipInTree[i]>maxRatio)
-						maxRatio = (1.0*sisterhood[i])/countOfTipInTree[i];
+					if (countOfTreesWithTip[i]>0 && (1.0*sisterhood[i])/countOfTreesWithTip[i]>maxRatio)
+						maxRatio = (1.0*sisterhood[i])/countOfTreesWithTip[i];
 				}
 				if (maxRatio>0)
 					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, g2d,  rpkg);
@@ -2153,11 +2244,11 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			}
 			if (module.showSisterhoodSpots){
 				//int maxSisterhood = IntegerArray.maximum(sisterhood);
-				int maxCount = IntegerArray.maximum(countOfTipInTree);
+				int maxCount = IntegerArray.maximum(countOfTreesWithTip);
 				double maxRatio = 0;
 				for (int i=0; i<sisterhood.length; i++){
-					if (countOfTipInTree[i]>0 && (1.0*sisterhood[i])/countOfTipInTree[i]>maxRatio)
-						maxRatio = (1.0*sisterhood[i])/countOfTipInTree[i];
+					if (countOfTreesWithTip[i]>0 && (1.0*sisterhood[i])/countOfTreesWithTip[i]>maxRatio)
+						maxRatio = (1.0*sisterhood[i])/countOfTreesWithTip[i];
 				}
 				if (maxRatio>0)
 					drawSisterhoodSpots(speciesTree, speciesTree.getRoot(), sisterhood, maxRatio, maxCount, gThicket,  rpkg);
@@ -2167,7 +2258,6 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				MesquiteMessage.beep();
 			thicketImage = tempThicket;
 		}//#########################################################  multithreaded 
-
 
 		long totalTime = System.currentTimeMillis() - startRender;
 		//if (totalTime>1000)
@@ -2186,6 +2276,11 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		g2d2.dispose(); 
 		return bufferedImage2;
 		/**/
+		if (pleaseUpdateSelection){
+			updateSelection(module.selectionCriterion, true);
+			pleaseUpdateSelection = false;
+			treeDisplay.repaint();
+		}
 	}
 	int numRenderedSoFar = 0;
 
@@ -2221,18 +2316,18 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 			//do not reset sisterhood  & altSisterhood because shared by all threads
 			localNumTreesDrawn = 0;
-			boolean anySelected = originalTreeVector.anySelected();
+			boolean useSelection = originalTreeVector.anySelected() && module.selectedTreesOnly.getValue();
 			for (int ig = first; ig<=last; ig++){
 				MesquiteTree geneTree = (MesquiteTree)modifiedTreeVector.elementAt(ig);
-				if ((!anySelected || originalTreeVector.isSelected(ig)) && geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
+				if ((!useSelection || originalTreeVector.isSelected(ig)) && geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 					MesquiteWindow.tickClock("Drawing thicket, tree " + (ig+1), true);
-					//	Debugg.errln("" + rpkg.drawnRoot);
 					placeAndDrawGeneTree(rpkg.speciesTree.getTaxa(), rpkg.speciesTree, rpkg.drawnRoot,geneTree, g2d, false, rpkg);
 					treeHasYellowInSister[ig] = rpkg.hasYellowInSister;
 					localNumTreesDrawn++;
 					treesDrawn[ig] = true;		
-				
+
 				}
+
 				numGeneTreesDrawn ++;
 				/*long memoryUsedAtTheMoment = MesquiteTrunk.getMemoryUsed();
 				if (memoryUsedAtTheMoment > maxMemoryUsed)
@@ -2428,31 +2523,75 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		return ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR) && ArcUtils.anyDesignatedNodes(displayTree(), ArcUtils.highlightTipsNR);
 	}
 
-	//0 select trees with yellow in sister; 1 select trees with yellow not in sister; 2 select matrices linked to trees with yellow in sister
-	void selectOrGroup(int choice){
+	boolean imUpdatingSelection = false;
+	boolean pleaseUpdateSelection = false;
+	void deselectAll(int choice){
+		if (choice<0)
+			return;
 		TreeVector tv = module.getTreeVector(displayTree().getTaxa());
 		if (choice == 0){
-			for (int i = 0; i<tv.size(); i++)
+			tv.deselectAll();
+		}
+		else if (choice == 1){
+			tv.deselectAll();
+		}
+		else if (choice == 2){
+			tv.deselectAll();
+		}
+		else if (choice == 3){
+			ListableVector datas = module.getProject().getCharacterMatrices();
+			datas.deselectAll();
+		}
+	}
+	void updateSelection(int choice, boolean fromRender){
+		Debugg.errln("updateSelection " + choice + " " + module.reselectWithChangeInYellow + " imUpdatingSelection " + imUpdatingSelection + " fromRender " + fromRender);
+		if (choice<0 && imUpdatingSelection)
+			return;
+		Debugg.errln("   updateSelection +++ " + choice );
+		TreeVector tv = module.getTreeVector(displayTree().getTaxa());
+		imUpdatingSelection = true;
+		if (choice == 0){
+			tv.deselectAll();
+			for (int i = 0; i<tv.size(); i++) {
 				tv.setSelected(i, treeHasYellowInSister[i]);
+			}
 			tv.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 
 		}
 		else if (choice == 1){
+			tv.deselectAll();
 			for (int i = 0; i<tv.size(); i++)
 				tv.setSelected(i, !treeHasYellowInSister[i]);
 			tv.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 		}
 		else if (choice == 2){
+			tv.deselectAll();
+			tv.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
+		}
+		else if (choice == 3){
 			boolean anyChanged = false;
 			ListableVector datas = module.getProject().getCharacterMatrices();
 			for (int i = 0; i<tv.size(); i++){
 				MesquiteTree tree = (MesquiteTree)tv.getTree(i);
 
 				mesquite.lib.characters.CharacterData data = tree.findLinkedMatrix(module.getProject());
-				datas.setSelected(datas.indexOf(data), !treeHasYellowInSister[i]);
+				if (data != null){
+					if (!anyChanged)
+						datas.deselectAll();
+
+					datas.setSelected(datas.indexOf(data), !treeHasYellowInSister[i]);
+					anyChanged = true;
+				}
 			}
 			datas.notifyListeners(this, new Notification(MesquiteListener.SELECTION_CHANGED));
 		}
+		imUpdatingSelection = false;
+	}
+
+	//0 select trees with yellow in sister; 1 select trees with yellow not in sister; 2 select matrices linked to trees with yellow in sister
+	void selectOrGroup(int choice){
+		updateSelection(choice, false);
+
 	}
 
 	/*.................................................................................................................*/
@@ -2468,6 +2607,9 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			atManager.deregisterToListen(this);
 		if (treeDisplay != null)
 			treeDisplay.removeRepaintListener(this);
+		if (ownerModule != null && ownerModule.containerOfModule() instanceof MesquiteWindow) {
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(altSisterTool);
+		}
 		removePanelPlease(legend);
 		super.turnOff();
 	}
@@ -2608,8 +2750,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 			int taxon = tree.taxonNumberOfNode(N);
 			Taxa taxa = tree.getTaxa();
 			String s = taxa.getTaxonName(taxon)+ "\n";
-			if (!calculationsStale && countOfTipInTree != null && taxon < countOfTipInTree.length){
-				s += "— in " + countOfTipInTree[taxon] + " trees\n";
+			if (!calculationsStale && countOfTreesWithTip != null && taxon < countOfTreesWithTip.length){
+				s += "— in " + countOfTreesWithTip[taxon] + " trees\n";
 				if (ArcUtils.anyDesignatedNodes(displayTree(), ArcUtils.highlightTipsNR))
 					s += "— in " + sisterhood[taxon] + " trees is in sister to highlighted\n";
 				if (ArcUtils.anyDesignatedNodes(displayTree(), altSisterNR))

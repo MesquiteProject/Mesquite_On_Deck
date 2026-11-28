@@ -781,11 +781,6 @@ return legendMessage;
 		highestArcToOtherNode.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		highestToOtherPolarity.resetSize(myTree.getNumNodeSpaces(), myTree.getNumNodeSpaces());
 		resultsShown = false;
-	if (!calculationPending && !calculationsStale){
-		legend.setScrollText(getDefaultScrollText());
-		resetLegend(true, false);
-	}
-		
 		double edgeWidth = treeDisplay.getTreeDrawing().getEdgeWidth();
 
 		boolean drawSomething = !calculationPending && !calculationsStale && signalArcs != null;
@@ -869,7 +864,7 @@ return legendMessage;
 					}
 					legend.setScrollText(arcR.getOrdinalMessage(ordinalShown));
 					g.setColor(cc);
-					resetLegend(false, false);
+					//resetLegend(false, false);
 				}
 
 			}
@@ -1032,8 +1027,11 @@ return legendMessage;
 				}
 
 				g.setColor(cc);
-				resetLegend(false, false);
+				//resetLegend(false, false);
 			}
+		}
+		else {
+			resetLegendDefaultScrollText();
 		}
 	}
 	/* ................................................................................................................. */
@@ -1179,9 +1177,20 @@ return legendMessage;
 	// we know calculations are pending or stale becuase of calculationPending or calculationsState
 	// basicLegendMessage tells us what is the calculations.
 	 * */
+	
+	boolean atScrollDefault = false;
+	protected void resetLegendDefaultScrollText(){
+		if (!calculationPending && !calculationsStale && !atScrollDefault){
+			legend.setScrollText(getDefaultScrollText());
+			resetLegend(true, false);
+			atScrollDefault = true;
+		}
+	
+	}
 	protected void resetLegend(boolean force, boolean repaintTreeDisplay){
 		prepareLegendIntro();
 		
+		MesquiteMessage.printStackTrace();
 		if (calculationPending){
 	
 			legend.setLegendBackground(ColorDistribution.veryLightYellow);
@@ -1199,9 +1208,12 @@ return legendMessage;
 			legend.setLegendBackground(Color.white);
 		}
 
+		atScrollDefault = false;  // will get set to true if is scroll text being set to default
+		if (force){
 		legend.checkSize();
 		legend.adjustLocation();
-		legend.repaint();
+			legend.repaint();
+		}
 		if (repaintTreeDisplay)
 			treeDisplay.repaint();
 	}
