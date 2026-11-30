@@ -22,12 +22,22 @@ import mesquite.lib.IntegerArray;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.Short2DArray;
 import mesquite.lib.ShortArray;
+import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.ui.ColorDistribution;
 
 /*====================================*/
 public class SogaUtil {
+	
+	public static MesquiteTree cloneCompact(Tree tree){
+		Taxa taxa = tree.getTaxa();
+		MesquiteTree cloneTree = new MesquiteTree(taxa, taxa.getNumTaxa(), taxa.getNumTaxa()*2 + 10 , taxa.getVersionNumber());
+		cloneTree.readTree(tree.writeTree());
+		cloneTree.setName(tree.getName());
+		return cloneTree;
+	}
+
 	/*======================================================*/
 	/* This section reroots a base tree to match a target tree so as to minimize the sum of mrca clade sizes of taxon pairs.
 	 * If, in the base rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Bik, and in the target rooted tree it's Tik
