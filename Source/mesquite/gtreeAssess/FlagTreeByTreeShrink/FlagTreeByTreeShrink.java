@@ -47,11 +47,17 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	static int kValueDEFAULT = 0;
 	static int kScalingADEFAULT =5;
 	static int kScalingBDEFAULT = 2;
-	static int modeDEFAULT = 0;
+	static int modeAUTO=0;
+	static int modePERSPECIES=1;
+	static int modeALLGENES=2;
+	static int modePERGENE=3;
+	static int modeDEFAULT = modeAUTO;
 	static int bOptionDEFAULT = 5;
 	static boolean centroidRerootDEFAULT = false;
 	static boolean useSelectedTaxaAsExceptionsDEFAULT = false;
 	static String additionalOptionsDEFAULT = "";
+
+	
 
 	double alpha = alphaDEFAULT;
 	int kValue = kValueDEFAULT;
@@ -198,6 +204,11 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			centroidRerootBox.setState(centroidRerootDEFAULT);
 			useSelectedTaxaAsExceptionsBox.setState(useSelectedTaxaAsExceptionsDEFAULT);
 			additionalOptionsField.setText("");
+		} else	if (e.getActionCommand().equalsIgnoreCase("setToAlternativeDefaults")) {
+			modeChoice.select(modeALLGENES);
+		//	kValueField.setValue(20);   //WAYNECHECK:  instead of 20 here set this to just less than half the number of taxa.  e.g., if 19 taxa, set it to 9, if 20 set to 9.  
+			// Would have to have a global variable in here that contains that number, but queryOptions is called in startJob, and there we don't know what the TreeVector is yet.  
+			bOptionField.setValue(30);
 		} 
 	}
 
@@ -242,8 +253,12 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		additionalOptionsField = dialog.addTextField("Additional options: ", additionalOptions, 20);
 		dialog.addNewDialogPanel();
 		Button useDefaultsButton = null;
-		useDefaultsButton = dialog.addAListenedButton("Set to Defaults", null, this);
+		useDefaultsButton = dialog.addAListenedButton("Set to TreeShrink Defaults", null, this);
 		useDefaultsButton.setActionCommand("setToDefaults");
+		
+		Button useAlternativeDefaultsButton = null;
+		useAlternativeDefaultsButton = dialog.addAListenedButton("Set to Alternative Defaults", null, this);
+		useAlternativeDefaultsButton.setActionCommand("setToAlternativeDefaults");
 
 		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
@@ -391,6 +406,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	Bits[] flaggedTerminals;
 	TreeVector treesUsed;
 	long treesVersion;
+	
 	int whichTree(Tree target, TreeVector trees){
 		for (int i = 0; i< trees.size(); i++){
 			MesquiteTree treeI = (MesquiteTree)trees.elementAt(i);
@@ -629,12 +645,19 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	}
 
 	/*.................................................................................................................*/
+	int getNumTaxa(TreeVector trees) {
+		if (trees == null)
+			return 0;
+		Taxa taxa = trees.getTaxa();
+		return taxa.getNumTaxa();
+
+	}
+	/*.................................................................................................................*/
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
 	Bits[] getSequencesToRemoveFromTreeShrinkRun(TreeVector trees, String treeShrinkPath, MesquiteBoolean userAborted){
 		if (trees == null)
 			return null;
-		Taxa taxa = trees.getTaxa();
-		int numTaxa = taxa.getNumTaxa();
+		int numTaxa = getNumTaxa(trees);
 
 
 		String output = runTreeShrink(trees, treeShrinkPath, userAborted);
