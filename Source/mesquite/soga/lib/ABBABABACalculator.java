@@ -32,7 +32,7 @@ public abstract class ABBABABACalculator extends MesquiteModule  {
 		return "ABBA BABA Calculator";
 	}
 	public String[] getDefaultModule() {
-		return new String[] {"#ABBABABAByGeneTrees", "#ABBABABAByNumGenesSNPs"};
+		return new String[] {"#ABBABABAByGeneTrees", "#ABBABABAByNumGenesSNPs", "#ABBABABAByNumPartsSNPs"};
 	}
 
 	//Are M and N supported as together versus O and P?

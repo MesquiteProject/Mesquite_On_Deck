@@ -35,14 +35,17 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 	}
 	
  	public String getName() {
- 		return "Clump Trees by whether Marked Yellow is In Sister Group";
+ 		return "Whether Marked Yellow is In Sister To Blue";
    	 }
  	public String getExplanation() {
- 		return "Divides trees into two clumps, selected versus not selected";
+ 		return "Divides trees into two clumps, "
+ 				+ "the first clump showing trees in which the yellow marked tip is in the "
+ 				+"sister clade to the blue-marked lineage, "
+ 				+"the second in which the yellow tip is not in the sister clade";
    	 }
  
  	public String getNameForMenuItem() {
- 		return "Yellow in Sister to Blue Lineage vs. Not";
+ 		return "Whether Marked Yellow is In Sister To Blue";
    	 }
 	void resetNodeLocStorage(int numNodeSpacesG, ThicketRenderingPackage rp){
 		rp.blueDistance = IntegerArray.resetArrayAtLeast(rp.blueDistance, numNodeSpacesG);
@@ -54,7 +57,7 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 			clumps = new TreeClumps();
 		clumps.reset(geneTrees.size(), speciesTree.getTaxa().getNumTaxa());
 		ThicketRenderingPackage rpkg = new ThicketRenderingPackage();
-		rpkg.blueAncestryTipsInSpeciesTree = ArcUtils.findDesignatedNodes((MesquiteTree)speciesTree, ArcUtils.highlightTipsNR);
+		rpkg.blueAncestryTipsInSpeciesTree = ArcUtils.findDesignatedNodes((MesquiteTree)speciesTree, ThicketRenderingPackage.blueAncestryNR);
 		rpkg.speciesTree = speciesTree;
 		rpkg.originalFromLocalSpeciesNodes = TreeUtil.getNodeCorrespondenceWithOther(speciesTree, originalSpeciesTree);
 		rpkg.drawnRoot = speciesTree.getRoot();
@@ -71,6 +74,10 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 			}
 			else clumps.assignments[ig] = -2; //too small
 		}
+		clumps.labels[0] = "Trees with yellow marked tip in sister clade of blue lineage";
+		clumps.labels[1] = "Trees with yellow marked tip NOT in sister clade of blue lineage";
+		clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees with yellow marked tip in sister to ancestral lineage of blue marked tips";
+		clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees with yellow marked tip NOT in sister to ancestral lineage of blue marked tips";
 		return clumps;
 	}
 

@@ -93,7 +93,7 @@ public class ABBABABASurvey extends TreeWindowAssistantISGA implements Partition
 	MesquiteCommand calculateCommand;
 	int lastTouched = 0;
 	boolean okToReuse = true;
-	boolean saveAllQuartets = true; //have UI toggle
+	boolean saveAllQuartets = false; //have UI toggle
 	//OPTIONS
 	int numThreads = 1;
 	double binomialThreshold = 0.001;

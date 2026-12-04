@@ -23,21 +23,17 @@ import java.awt.Choice;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Random;
-import java.util.zip.CRC32;
 
-import mesquite.gtreeAssess.lib.*;
+import mesquite.gtreeAssess.lib.TreeFlagger;
+import mesquite.gtreeAssess.lib.TreeFlaggerTips;
+import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.*;
-import mesquite.lib.duties.DependsOnlyOnTreeForm;
-import mesquite.lib.duties.TreeSource;
-import mesquite.lib.duties.TreeSourceDefinite;
 import mesquite.lib.taxa.Taxa;
-import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.MesquiteTree;
-import mesquite.lib.tree.TreeUtil;
+import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
-import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
 
@@ -47,6 +43,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	static int kValueDEFAULT = 0;
 	static int kScalingADEFAULT =5;
 	static int kScalingBDEFAULT = 2;
+	static boolean useKJustLessThanHalfDEFAULT = false;
 	static int modeAUTO=0;
 	static int modePERSPECIES=1;
 	static int modeALLGENES=2;
@@ -57,10 +54,11 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	static boolean useSelectedTaxaAsExceptionsDEFAULT = false;
 	static String additionalOptionsDEFAULT = "";
 
-	
+
 
 	double alpha = alphaDEFAULT;
 	int kValue = kValueDEFAULT;
+	boolean useKJustLessThanHalf = useKJustLessThanHalfDEFAULT;
 	int kScalingA =kScalingADEFAULT;
 	int kScalingB = kScalingBDEFAULT;
 	int mode = modeDEFAULT;
@@ -87,17 +85,19 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	}
 	public String explainFlag(){
 		String params = " -q \"" + MesquiteDouble.toString4(alpha) + "\"";
-		if (kValue>0)
-			params += " -k \"" + kValue + "\"";;
-			if (bOption>0)
-				params += " -b " + bOption;
-			params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
-			if (centroidReroot)
-				params +=  " -c";
+		if (useKJustLessThanHalf)
+			params += " -k \"<set dynamically to just less than half number of taxa>\"";
+		else if (kValue>0)
+			params += " -k \"" + kValue + "\"";
+		if (bOption>0)
+			params += " -b " + bOption;
+		params +=  " -s  \"" + kScalingA +","+kScalingB+"\"";
+		if (centroidReroot)
+			params +=  " -c";
 
-			if (StringUtil.notEmpty(additionalOptions))
-				params+=" " + additionalOptions;
-			return "TreeShrink (" + params + ")";
+		if (StringUtil.notEmpty(additionalOptions))
+			params+=" " + additionalOptions;
+		return "TreeShrink (" + params + ")";
 	}
 
 	/*.................................................................................................................*/
@@ -110,6 +110,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		StringUtil.appendXMLTag(buffer, 2, "kScalingB", kScalingB);  
 		StringUtil.appendXMLTag(buffer, 2, "mode", mode);  
 		StringUtil.appendXMLTag(buffer, 2, "bOption", bOption);  
+		StringUtil.appendXMLTag(buffer, 2, "useKJustLessThanHalf", useKJustLessThanHalf);  
 		StringUtil.appendXMLTag(buffer, 2, "centroidReroot", centroidReroot);  
 		StringUtil.appendXMLTag(buffer, 2, "useSelectedTaxaAsExceptions", useSelectedTaxaAsExceptions);  
 		StringUtil.appendXMLTag(buffer, 2, "additionalOptions", additionalOptions);  
@@ -126,6 +127,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		temp.addLine("kValue " + kValue);
 		temp.addLine("bOption " + bOption);
 		temp.addLine("centroidReroot " + centroidReroot);
+		temp.addLine("useKJustLessThanHalf " + useKJustLessThanHalf);
 		temp.addLine("useSelectedTaxaAsExceptions " + useSelectedTaxaAsExceptions);
 		temp.addLine("additionalOptions " + additionalOptions);
 		return temp;
@@ -151,6 +153,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		}
 		if ("centroidReroot".equalsIgnoreCase(tag)){
 			centroidReroot = MesquiteBoolean.fromTrueFalseString(content);
+		}
+		if ("useKJustLessThanHalf".equalsIgnoreCase(tag)){
+			useKJustLessThanHalf = MesquiteBoolean.fromTrueFalseString(content);
 		}
 		if ("useSelectedTaxaAsExceptions".equalsIgnoreCase(tag)){
 			useSelectedTaxaAsExceptions = MesquiteBoolean.fromTrueFalseString(content);
@@ -185,6 +190,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	Choice modeChoice = null;
 	DoubleField alphaField = null;
 	IntegerField kValueField = null;
+	Checkbox kHalfCB = null;
 	IntegerField kValueAField = null;
 	IntegerField kValueBField = null;
 	IntegerField bOptionField = null;
@@ -202,13 +208,15 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 			kValueBField.setValue(kScalingBDEFAULT);
 			bOptionField.setValue(bOptionDEFAULT);
 			centroidRerootBox.setState(centroidRerootDEFAULT);
+			kHalfCB.setState(useKJustLessThanHalfDEFAULT);
 			useSelectedTaxaAsExceptionsBox.setState(useSelectedTaxaAsExceptionsDEFAULT);
 			additionalOptionsField.setText("");
 		} else	if (e.getActionCommand().equalsIgnoreCase("setToAlternativeDefaults")) {
 			modeChoice.select(modeALLGENES);
-		//	kValueField.setValue(20);   //WAYNECHECK:  instead of 20 here set this to just less than half the number of taxa.  e.g., if 19 taxa, set it to 9, if 20 set to 9.  
+			//	kValueField.setValue(20);   //WAYNECHECK:  instead of 20 here set this to just less than half the number of taxa.  e.g., if 19 taxa, set it to 9, if 20 set to 9.  
 			// Would have to have a global variable in here that contains that number, but queryOptions is called in startJob, and there we don't know what the TreeVector is yet.  
 			bOptionField.setValue(30);
+			kHalfCB.setState(true);
 		} 
 	}
 
@@ -237,6 +245,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 
 		dialog.addHorizontalLine(1);
 		kValueField = dialog.addIntegerField("k: ", kValue, 4, 0,  MesquiteInteger.infinite);
+		kHalfCB = dialog.addCheckBox("Use k = just below half number of taxa", useKJustLessThanHalf);
 		//SingleLineTextField kScalingField = dialog.addTextField("kScaling (-s option) (enter as \"a, b\"): ", kScaling, 12);
 		dialog.addLabelSmallText("Set k to 0 to use kScaling calculation instead.");
 		dialog.addLabel("kScaling (-s option).");
@@ -252,13 +261,15 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		useSelectedTaxaAsExceptionsBox = dialog.addCheckBox("do not flag any selected taxon (exceptions option)",useSelectedTaxaAsExceptions );
 		additionalOptionsField = dialog.addTextField("Additional options: ", additionalOptions, 20);
 		dialog.addNewDialogPanel();
-		Button useDefaultsButton = null;
-		useDefaultsButton = dialog.addAListenedButton("Set to TreeShrink Defaults", null, this);
-		useDefaultsButton.setActionCommand("setToDefaults");
 		
 		Button useAlternativeDefaultsButton = null;
 		useAlternativeDefaultsButton = dialog.addAListenedButton("Set to Alternative Defaults", null, this);
 		useAlternativeDefaultsButton.setActionCommand("setToAlternativeDefaults");
+
+		Button useDefaultsButton = null;
+		useDefaultsButton = dialog.addAListenedButton("Set to TreeShrink Defaults", null, this);
+		useDefaultsButton.setActionCommand("setToDefaults");
+
 
 		dialog.addLabelSmallText("Mesquite requires TreeShrink version 1.4.0 or higher.");
 
@@ -282,6 +293,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 				bOption=bTemp;
 			mode = modeChoice.getSelectedIndex();
 			centroidReroot = centroidRerootBox.getState();
+			useKJustLessThanHalf = kHalfCB.getState();
 			useSelectedTaxaAsExceptions = useSelectedTaxaAsExceptionsBox.getState();
 			recalculationNeeded = true;   // this provokes a recalculation
 			additionalOptions = additionalOptionsField.getText();
@@ -322,6 +334,13 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		else if (checker.compare(this.getClass(), "Sets centroid reroot boolean.", "[true false]", commandName, "centroidReroot")) {
 			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
 			centroidReroot = temp;
+			recalculationNeeded = true;
+			if (!MesquiteThread.isScripting())
+				parametersChanged();
+		}
+		else if (checker.compare(this.getClass(), "Sets useKJustLessThanHalf boolean.", "[true false]", commandName, "useKJustLessThanHalf")) {
+			boolean temp = MesquiteBoolean.fromTrueFalseString(arguments);
+			useKJustLessThanHalf = temp;
 			recalculationNeeded = true;
 			if (!MesquiteThread.isScripting())
 				parametersChanged();
@@ -400,13 +419,13 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		parametersChanged();
 	}
 	 */
-	 
-	 
+
+
 
 	Bits[] flaggedTerminals;
 	TreeVector treesUsed;
 	long treesVersion;
-	
+
 	int whichTree(Tree target, TreeVector trees){
 		for (int i = 0; i< trees.size(); i++){
 			MesquiteTree treeI = (MesquiteTree)trees.elementAt(i);
@@ -459,13 +478,13 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		if (recalc) {
 			if (currentChecksum == 0 && checkChecksum ) //hadn't been calculated
 				previousChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
-			
+
 			flaggedTerminals = getSequencesToRemoveFromTreeShrinkRun(context,  null, userAborted);
 			if (userAborted.getValue())
 				return null;
 		}
-		
-		
+
+
 		treesUsed = context;
 		treesVersion = context.getVersionNumber();
 		if (flaggedTerminals == null){
@@ -534,8 +553,10 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	String getTreeShrinkOptions(TreeVector trees, String outputFilePrefix) {
 		String treeShrinkOptions = "-t "+ treeFileName + " -O \"" + outputFilePrefix +  "\" -q \"" + MesquiteDouble.toString(alpha)+"\"";
 		treeShrinkOptions +=  getModeOption();
-		if (kValue>0)
-			treeShrinkOptions +=  " -k  \"" + kValue+"\"";
+		if (useKJustLessThanHalf)
+			treeShrinkOptions +=  " -k  \"" + getKValue(trees)+"\"";
+		else if (kValue>0)
+			treeShrinkOptions +=  " -k  \"" + kValue+"\""; //DAVIDCHECK: should getKValue be used here?
 		else 			
 			treeShrinkOptions +=  " -s  \"" + kScalingA + "," + kScalingB+"\"";
 		//		treeShrinkOptions +=  " -b  \"" + bOption+"\"";
@@ -557,7 +578,12 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 	int getKValue (TreeVector trees) {
 		//k=min(n/a,b*sqrt(n))
 		int n = trees.getTaxa().getNumTaxa();
-		if (kScalingA==0) {  // TODO: give warning
+		if (useKJustLessThanHalf){
+			if (n/2*2 == n)
+				return n/2 -1;
+			return (int)(n/2);
+		}
+		else if (kScalingA==0) {  // TODO: give warning  DAVIDCHECK: I think I had cases where n/2 for even, i.e. equal halves, did weird things. Maybe better as above?
 			return (int)(n/2);
 		}
 		int na = Math.floorDiv(n,kScalingA);
@@ -580,7 +606,9 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		//			String treeShrinkOptions = "-t "+ treeFileName + " -q \"" + MesquiteDouble.toString(alpha)+"\"";
 		String treeShrinkOptions = getTreeShrinkOptions(trees, outputFilePrefix);
 		logln("Running TreeShrink with the following command:  run_treeshrink.py " + treeShrinkOptions);
-		if (kValue<=0)
+		if (useKJustLessThanHalf)
+			logln("k is calculated has just less than half the number of taxa, i.e. k = " + getKValue(trees));
+		else if (kValue<=0)
 			logln("k is calculated using kScaling; calculated k value = " + getKValue(trees));
 
 
@@ -613,6 +641,8 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		success = scriptRunner.executeInShell(true);
 		if (success)
 			success = scriptRunner.monitorAndCleanUpShell(progressIndicator);
+		else
+			showSupportDirectory();
 
 		if (progressIndicator.isAborted())
 			userAborted.setValue(true);

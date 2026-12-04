@@ -15,6 +15,7 @@ package mesquite.soga.lib;
 
 import mesquite.lib.IntegerArray;
 import mesquite.lib.ShortArray;
+import mesquite.lib.StringArray;
 
 /* ======================================================================== */
 /** A class for clumps of trees in Thicket **/
@@ -22,6 +23,7 @@ public class TreeClumps {
 	
 		public short[] assignments;
 		public int[] notableSisterTaxon;
+		public String[] labels, explanation;
 
 		public int getHighestClumpValue(){
 			if (assignments == null)
@@ -46,6 +48,8 @@ public class TreeClumps {
 			ShortArray.assignAll(assignments, (short)-1);
 			notableSisterTaxon = IntegerArray.resetArrayAtLeast(notableSisterTaxon, numTaxa);
 			IntegerArray.assignAll(notableSisterTaxon, -1);
+			labels = StringArray.resetArrayAtLeast(labels, numGeneTrees);
+			explanation = StringArray.resetArrayAtLeast(explanation, numGeneTrees);
 		}
 
 		public boolean anyClumps() {

@@ -1190,7 +1190,6 @@ return legendMessage;
 	protected void resetLegend(boolean force, boolean repaintTreeDisplay){
 		prepareLegendIntro();
 		
-		MesquiteMessage.printStackTrace();
 		if (calculationPending){
 	
 			legend.setLegendBackground(ColorDistribution.veryLightYellow);

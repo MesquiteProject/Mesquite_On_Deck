@@ -31,7 +31,7 @@ public class ClumpTreesSelected extends TreeClumper  {
 	}
 	
  	public String getName() {
- 		return "Clump Trees by Selected/Not";
+ 		return "Trees Selected versus Not";
    	 }
  	public String getExplanation() {
  		return "Divides trees into two clumps, selected versus not selected";
@@ -56,6 +56,10 @@ public class ClumpTreesSelected extends TreeClumper  {
 			else
 				clumps.assignments[ig] = -2; //too small
 		}
+		clumps.labels[0] = "Selected trees";
+		clumps.labels[1] = "Unselected trees";
+		clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees that are currently selected (see List of Trees window)";
+		clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees that are NOT currently selected (see List of Trees window)";
 		return clumps;
 	}
 

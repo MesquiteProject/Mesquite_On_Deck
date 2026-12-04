@@ -352,6 +352,7 @@ public class SogaLegend extends TreeDisplayLegend {
 		else{
 			scrollText.setText(s);
 			scrollText.setCaretPosition(0);
+			scrollText.repaint();
 		}
 		checkSize();
 	}
@@ -372,8 +373,6 @@ public class SogaLegend extends TreeDisplayLegend {
 				s += "\nOrange triangle filters display to results concerning that clade.";
 			if (atc.permitFocalNode() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.focalNodeNR))
 				s += "\nOrange spot filters diplay to results concerning that node.";
-			if (atc.usesHighlights() && ArcUtils.anyDesignatedNodes(tree, ArcUtils.highlightTipsNR))
-				s += "\nCyan spots show tips highlighted in the display.";
 		}
 		nodesSetText.setString(s);
 		nodesSetText.setWidth(legendWidth-leftBuffer -rightBuffer);

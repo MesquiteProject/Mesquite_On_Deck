@@ -44,7 +44,6 @@ public class ArcUtils {
 	public static NameReference hiddenNR= NameReference.getNameReference("IntrTestHid");
 	public static NameReference focalCladeNR= NameReference.getNameReference("IntrTestFocClade");
 	public static NameReference focalNodeNR= NameReference.getNameReference("IntrTestFocNode");
-	public static NameReference highlightTipsNR= NameReference.getNameReference("IntrTestHiLtNode");
 	public static NameReference lockedNR= NameReference.getNameReference("IntrTestLocked");
 	/*.................................................................................................................*/
 
@@ -81,6 +80,17 @@ public class ArcUtils {
 		designateNode(tree, node, !emphasized, nr);
 	}
 
+	public static boolean anyDesignatedRecInSpeciesTree(MesquiteTree geneTree, int node, MesquiteTree speciesTree, NameReference nr){
+		if (geneTree.nodeIsTerminal(node)){
+			int speciesNode = speciesTree.nodeOfTaxonNumber(geneTree.taxonNumberOfNode(node));
+			return isDesignatedNode(speciesTree, speciesNode, nr);
+		}
+		for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
+			if (anyDesignatedRecInSpeciesTree(geneTree, d, speciesTree, nr))
+				return true;
+		}
+		return false;
+	}
 	public static boolean anyDesignatedRec(MesquiteTree tree, int node, NameReference nr){
 		if (isDesignatedNode(tree, node, nr))
 			return true;
@@ -198,6 +208,36 @@ public class ArcUtils {
 			return findFirstDesignatedRec(tree, tree.getRoot(), nr);
 		return -1;
 	}
+	
+	public static int mrcaDesignated(MesquiteTree tree, int node, NameReference nr){
+		if (isDesignatedNode(tree, node, nr))
+			return node;
+		if (false && node == 4)
+			Debugg.errln(">>> node4 " + node);
+		if (node == 2)
+			Debugg.errln(">>> node2 " + node);
+		int numDDesig = 0;
+		int dDesig = -1;
+		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
+			int md = mrcaDesignated(tree, d, nr);
+			if (md>=0){ //there is a designation, therefore remember dDesig as candidate and count
+				numDDesig++;
+				dDesig = md;
+				if (false && node == 4)
+					Debugg.errln(">>>4 " + dDesig + " " + numDDesig);
+				if (node == 2)
+					Debugg.errln(">>>2 " + dDesig + " " + numDDesig);
+			}
+		}
+		if (false && node == 4)
+			Debugg.errln(">>>4!!! " + dDesig + " " + numDDesig);
+		if (node == 2)
+			Debugg.errln(">>>2!!! " + dDesig + " " + numDDesig);
+		if (numDDesig>1)
+			return node;
+		return dDesig;
+	}
+
 	public static void deDesignateAll(MesquiteTree tree, NameReference nr){
 		Bits b = tree.getAssociatedBits(nr);
 		if (b != null)

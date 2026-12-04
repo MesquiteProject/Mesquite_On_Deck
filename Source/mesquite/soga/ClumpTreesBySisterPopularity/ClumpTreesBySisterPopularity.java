@@ -71,16 +71,17 @@ public class ClumpTreesBySisterPopularity extends TreeClumper  {
 	NameReference popularSisterNR = NameReference.getNameReference("popularSisterThicket");
 	
 	public TreeClumps findClumps(TreeClumps clumps, ListableVector geneTrees, TreeVector originalTreeVector, MesquiteTree originalSpeciesTree, MesquiteTree speciesTree){
-		Debugg.errln("findClumpsMostPopularSisters ============");
 		if (clumps == null)
 			clumps = new TreeClumps();
-		clumps.reset(geneTrees.size(),speciesTree.getTaxa().getNumTaxa());
+		Taxa taxa = speciesTree.getTaxa();
+		clumps.reset(geneTrees.size(),taxa.getNumTaxa());
 		ThicketRenderingPackage rpkg = new ThicketRenderingPackage();
-		rpkg.blueAncestryTipsInSpeciesTree = ArcUtils.findDesignatedNodes((MesquiteTree)speciesTree, ArcUtils.highlightTipsNR);
+		rpkg.blueAncestryTipsInSpeciesTree = ArcUtils.findDesignatedNodes((MesquiteTree)speciesTree, ThicketRenderingPackage.blueAncestryNR);
+		Debugg.errln("rpkg.blueAncestryTipsInSpeciesTree " + IntegerArray.toString(rpkg.blueAncestryTipsInSpeciesTree));
 		rpkg.speciesTree = speciesTree;
 		rpkg.originalFromLocalSpeciesNodes = TreeUtil.getNodeCorrespondenceWithOther(speciesTree, originalSpeciesTree);
 		rpkg.drawnRoot = speciesTree.getRoot();
-		int[] sisterPopularity = new int[speciesTree.getTaxa().getNumTaxa()];
+		int[] sisterPopularity = new int[taxa.getNumTaxa()];
 		int atLeast3 = 0;
 		//first, get count of number of trees with at least 3
 		for (int ig = 0; ig< geneTrees.size(); ig++){
@@ -94,11 +95,14 @@ public class ClumpTreesBySisterPopularity extends TreeClumper  {
 		//loop for popularity
 		short iClump = 0;
 		int oldNumInAnyClump = 0;
-		while (iClump == 0 || (clumps.numInAnyClump() > oldNumInAnyClump)){
+		int highestClumpAssigned = -1;
+		boolean done = false;
+		while (!done && (iClump == 0 || (clumps.numInAnyClump() > oldNumInAnyClump))){
 			oldNumInAnyClump = clumps.numInAnyClump();
-			Debugg.errln("iClump " + iClump + " in any " + clumps.numInAnyClump() + " " + atLeast3);
 			IntegerArray.zeroArray(sisterPopularity);
+			boolean clumpMemberFound = false;
 
+			
 			//first, count sisterhood in all tips in all gene trees
 			for (int ig = 0; ig< geneTrees.size(); ig++){
 				MesquiteTree geneTree = (MesquiteTree)geneTrees.elementAt(ig);
@@ -106,31 +110,52 @@ public class ClumpTreesBySisterPopularity extends TreeClumper  {
 					resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
 					rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());
 					ThicketRenderingPackage.findRepresentingNodeAndMarkBlueYellow(geneTree, geneTree.getRoot(), speciesTree, speciesTree.getRoot(), null, rpkg, ThicketRenderingPackage.altSisterNR);
+					//Debugg.errln("representingNodes " + IntegerArray.toString(rpkg.representingNodes));
 					countMoons(geneTree, geneTree.getRoot(), speciesTree, rpkg, sisterPopularity);
 				}
 			}
 			int bestSister = IntegerArray.indexOfMaximum(sisterPopularity);
 			clumps.notableSisterTaxon[iClump] = bestSister;
-			Debugg.errln("bestsister taxn" + bestSister + " node " + speciesTree.nodeOfTaxonNumber(bestSister));
 			speciesTree.setAssociatedBit(popularSisterNR, speciesTree.nodeOfTaxonNumber(bestSister), true);
-
 			//second, find tip with greatest sisterhood, designate as marked yellow, then find clump of trees
 			for (int ig = 0; ig< geneTrees.size(); ig++){
 				MesquiteTree geneTree = (MesquiteTree)geneTrees.elementAt(ig);
 				if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3 && clumps.assignments[ig]<0){
 					resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
-					rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());
-					ThicketRenderingPackage.findRepresentingNodeAndMarkBlueYellow(geneTree, geneTree.getRoot(), speciesTree, speciesTree.getRoot(), null, rpkg, popularSisterNR);
-					if (ThicketRenderingPackage.isYellowInSister(geneTree, geneTree.getRoot(), speciesTree, rpkg))
+					rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());  ThicketRenderingPackage.findRepresentingNodeAndMarkBlueYellow(geneTree, geneTree.getRoot(), speciesTree, speciesTree.getRoot(), null, rpkg, popularSisterNR);
+					if (ThicketRenderingPackage.isYellowInSister(geneTree, geneTree.getRoot(), speciesTree, rpkg)){
 						clumps.assignments[ig] = iClump;
+						if (iClump>highestClumpAssigned) {
+							highestClumpAssigned = iClump;
+						}
+						clumpMemberFound = true;
+					}
 				}
 			//	else clumps.assignments[ig] = -2; //too small
 			}
 			speciesTree.setAssociatedBit(popularSisterNR, bestSister, false);
-			Debugg.errln("inAny " + clumps.numInAnyClump() + " >=3 " + clumps.numWithAtLeast3() + " atLeast3 " +  atLeast3 +"  vclump0  " + clumps.numInClump((short)0) + " clump1 " + clumps.numInClump((short)1) );
-			iClump++;
+			if (iClump == 0){
+				clumps.labels[0] = "Trees with MOST popular taxon placed in sister to blue ancestral lineage";
+				clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees including the taxon (" +taxa.getTaxonName(bestSister) +") most commonly seen (in " + sisterPopularity[bestSister] + " trees) in the sister to the ancestral lineage of blue marked tips";
+			}
+			else {
+				clumps.labels[iClump] = "Trees with " + MesquiteInteger.toStringOrdinal(iClump+1, false) + " most popular taxon placed in sister to blue ancestral lineage";
+				clumps.explanation[iClump] = "" + clumps.numInClump((short)iClump) + " trees including the taxon (" +taxa.getTaxonName(bestSister) +") " + MesquiteInteger.toStringOrdinal(iClump+1, false) + "° commonly seen (in " + sisterPopularity[bestSister] + " trees) in the sister to the ancestral lineage of blue marked tips";
+			}
+			if (clumpMemberFound)
+				iClump++;
+			else done = true;
 		}
-		//	}
+		//second, find tip with greatest sisterhood, designate as marked yellow, then find clump of trees
+		for (int ig = 0; ig< geneTrees.size(); ig++){
+			
+			if (clumps.assignments[ig]==-1){
+					clumps.assignments[ig] = iClump;
+					clumps.labels[iClump] = "Unplaced trees";
+					clumps.explanation[iClump] = "" + clumps.numInClump((short)iClump) + " trees not placed in any clump";
+			}
+		//	else clumps.assignments[ig] = -2; //too small
+		}
 		return clumps;
 	}
   	
