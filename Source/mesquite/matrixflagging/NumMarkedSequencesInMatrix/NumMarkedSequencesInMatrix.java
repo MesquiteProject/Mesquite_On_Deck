@@ -22,7 +22,6 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 	public void initialize(MCharactersDistribution data) {
 	} 
 
-	NameReference markedNR = NameReference.getNameReference("marked");
 	public void calculateNumber(MCharactersDistribution data, MesquiteNumber result, MesquiteString resultString) {
 		if (result == null || data == null)
 			return;
@@ -39,7 +38,7 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 		}
 		int count = 0;
 		for (int it = 0; it<data.getNumTaxa(); it++){
-			if (tInfo.getAssociatedBit(markedNR, it))
+			if (tInfo.getAssociatedBit(Associable.markedNR, it))
 				count++;
 		}
 

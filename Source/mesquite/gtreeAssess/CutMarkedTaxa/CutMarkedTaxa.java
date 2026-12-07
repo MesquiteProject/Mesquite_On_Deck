@@ -15,6 +15,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 
 package mesquite.gtreeAssess.CutMarkedTaxa;
 
+import mesquite.lib.Associable;
 import mesquite.lib.Bits;
 import mesquite.lib.Listened;
 import mesquite.lib.MesquiteListener;
@@ -50,7 +51,6 @@ public class CutMarkedTaxa extends TreeAltererMult {
 	public boolean requestPrimaryChoice(){
 		return false;  
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 	boolean[] tipsToCut;
 	/*-----------------------------------------*/
 	void findMarkedTipsInClade(MesquiteTree tree,  int node, boolean[] tipsToCut) {
@@ -58,7 +58,7 @@ public class CutMarkedTaxa extends TreeAltererMult {
 			findMarkedTipsInClade(tree, d, tipsToCut);
 		}
 		if (tree.nodeIsTerminal(node)){
-			if (tree.getAssociatedBit(markedNR, node)){
+			if (tree.getAssociatedBit(Associable.markedNR, node)){
 				tipsToCut[node] = true;
 			}
 

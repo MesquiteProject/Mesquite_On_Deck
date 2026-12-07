@@ -187,9 +187,15 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	ASTRAL3ConcordanceResult[] a3Results;
 	public void setTree(Tree tree) {
 	}
-
+	boolean warnedPolytomy = false;
 	void doCalcs(Tree tree){
 		speciesTree = tree;
+		if (speciesTree.nodeIsPolytomous(speciesTree.getRoot())){
+			discreetAlert(warnedPolytomy || MesquiteThread.isScripting(), "The concordance analysis cannot be done because the primary tree has a polytomy (multifurcation) at the root.");
+			warnedPolytomy = true;
+			return;
+		}
+			
 		taxa = speciesTree.getTaxa();
 		if (suppressed )
 			return;

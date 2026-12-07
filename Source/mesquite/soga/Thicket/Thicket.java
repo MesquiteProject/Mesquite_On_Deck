@@ -198,28 +198,33 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		ExtensibleDialog dialog = new ExtensibleDialog(containerOfModule(),  "Thicket display",buttonPressed); 
 		IntegerField threadsField = null;
 		Checkbox[] cbr = null;
-		if (startup){
-			dialog.addLargeOrSmallTextLabel("Thicket shows the diversity of trees in a tree block by overlaying them on top of one another. See link below for documentation.");
+	//	if (startup){
+			dialog.addLargeOrSmallTextLabel("Thicket shows the diversity of trees in a tree block by overlaying them on top of one another. See link below for documentation."
+					+"\n\nUse Blue Ancestry Tool to designate taxa for whom to highlight ancestry and sister lineages."
+					+" Use Yellow Sister Tool to mark taxa to distinguish when in sister group to blue taxa.");
 			//& cbr = dialog.addCheckboxRow( new String[] {"Recalculate automatically", "Redraw automatically", "Render offscreen"},  new boolean[] {calculateAutomatically.getValue(), redrawAutomatically, renderOffscreen});
 			//& threadsField = dialog.addIntegerField("If rendered offscreen, number of parallel calculations (threads)", numThreads, 4, 1, 256);
 
-			dialog.addHorizontalLine(1);
-		}
+			//dialog.addHorizontalLine(1);
+	//	}
 		dialog.setHelpURL(null, getPath() + "index.html");
 
-		//	Checkbox onTopCB = dialog.addCheckBox("Layer over primary tree", showOnTop);
+		/*
+		(Checkbox onTopCB = dialog.addCheckBox("Layer over primary tree", showOnTop);
 		DoubleField proxEmphDF = dialog.addDoubleField("Proximity emphasis (default 2.0)", proximityEmphasis, 4, 0.01, 10);
 		dialog.addHorizontalLine(1);
+		*/
 		dialog.addLabel("Line style:", Label.LEFT);
 		RadioButtons rb = dialog.addRadioButtons(new String[] { "Choose line style automatically", "Use curved lines (best if branch lengths)", "Use straight lines" }, lineStyle);
 		dialog.addHorizontalLine(1);
 		String[] colorNames = ColorDistribution.standardColorNames.getStrings();
 		//gray 2, lightGray 3, 14 blue , 16 magenta
 		dialog.addLabel("Color:", Label.LEFT);
-		Choice colorsNeutral = dialog.addPopUpMenu("                    of neutral lineages", colorNames, whichColorNeutral);
+		Choice colorsNeutral = dialog.addPopUpMenu("                 of neutral lineages", colorNames, whichColorNeutral);
 		Choice colorAncestral = dialog.addPopUpMenu("             of ancestral lineages", colorNames, whichColorAncestry);
 		Choice colorsSister = dialog.addPopUpMenu("             of sister to ancestral", colorNames, whichColorSister);
 		Choice colorsAltSister = dialog.addPopUpMenu("of marked sister to ancestral", colorNames, whichColorAltSister);
+		dialog.addLabel("(Defaults: Gray, Blue, Magenta, Yellow)", Label.RIGHT);
 		dialog.addBlankLine();
 		dialog.addHorizontalLine(1);
 		dialog.addLabel("If there are taxa marked blue to follow ancestry:", Label.LEFT);
@@ -238,7 +243,7 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
 			lineStyle = rb.getValue();
-			proximityEmphasis = proxEmphDF.getValue();
+			//proximityEmphasis = proxEmphDF.getValue();
 			hideUnhighlighted = highlightCBs[1].getState();
 			showSisterhoodSpots.setValue(highlightCBs[0].getState());
 			whichColorNeutral = colorsNeutral.getSelectedIndex();
@@ -773,11 +778,11 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		resetLegend();
 		addPanelPlease(legend);
 		legend.setVisible(true);
-		blueAncestryTool = new TreeTool(this, "Thicket: Designate tips for blue ancestry", ownerModule.getPath(), "blueAncestry.gif", 1,1,"Set blue ancstry taxa for Thicket", "This tool designates taxa whose ancestry to follow in blue, in Thicket. ");
+		blueAncestryTool = new TreeTool(this, "Thicket: Designate tips for blue ancestry", ownerModule.getPath(), "blueAncestry.gif", 1,1,"Blue Ancestry for Thicket", "This tool designates taxa whose ancestry to follow in blue, in Thicket. ");
 		blueAncestryTool.setTouchedTaxonCommand(new MesquiteCommand("touchBlueAncestryTaxon",  this));
 		blueAncestryTool.setTouchedCommand(new MesquiteCommand("touchBlueAncestryNode",  this));
 		blueAncestryTool.setTouchedFieldCommand(new MesquiteCommand("touchBlueAncestryField",  this));
-		altSisterTool = new TreeTool(this, "Thicket: Sister Focus", ownerModule.getPath(), "altSister.gif", 1,1,"Set the marked sister for Thicket", "This tool designates taxa as a marked sister in Thicket.");
+		altSisterTool = new TreeTool(this, "Thicket: Sister Focus", ownerModule.getPath(), "altSister.gif", 1,1,"Yellow (Marked) Sister for Thicket", "This tool designates taxa as a marked sister in Thicket.");
 		altSisterTool.setTouchedTaxonCommand(new MesquiteCommand("touchAltSisterTaxon",  this));
 		altSisterTool.setTouchedCommand(new MesquiteCommand("touchAltSisterNode",  this));
 		altSisterTool.setTouchedFieldCommand(new MesquiteCommand("touchAltSisterOff",  this));

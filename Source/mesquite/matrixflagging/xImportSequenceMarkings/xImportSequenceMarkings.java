@@ -49,7 +49,6 @@ public class xImportSequenceMarkings extends CharMatricesListUtilitySecondary {
 	public boolean requestPrimaryChoice(){
 		return false;  
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
 	public boolean operateOnDatas(ListableVector datas, MesquiteTable table){
@@ -90,7 +89,7 @@ public class xImportSequenceMarkings extends CharMatricesListUtilitySecondary {
 					int it = data.getTaxa().whichTaxonNumber(name);
 					if (it>=0){
 						Associable taxInfo = data.getTaxaInfo(true);
-						taxInfo.setAssociatedBit(markedNR, it, true);
+						taxInfo.setAssociatedBit(Associable.markedNR, it, true);
 						logln("Sequence for taxon " + name + " in matrix " + data.getName() + " marked.");
 						int whichData = allDatasInProject.indexOf(data);
 						if (whichData>=0)

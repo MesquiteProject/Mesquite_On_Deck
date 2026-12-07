@@ -42,7 +42,6 @@ public class MarkSequences extends DataAlterer  implements AltererMetadata {
    	}
    	
 	
-	NameReference markedNR = NameReference.getNameReference("marked");
 	/*.................................................................................................................*/
    	/** Called to alter data in those cells selected in table*/
    	public int alterData(CharacterData data, MesquiteTable table,  UndoReference undoReference){
@@ -51,7 +50,7 @@ public class MarkSequences extends DataAlterer  implements AltererMetadata {
 		Associable taxInfo = data.getTaxaInfo(true);
 			for (int it=0; it<taxa.getNumTaxa(); it++) {
 				if (taxa.getSelected(it)) {
-					taxInfo.setAssociatedBit(markedNR, it, true);
+					taxInfo.setAssociatedBit(Associable.markedNR, it, true);
 					changed = true;
 				}
 		}

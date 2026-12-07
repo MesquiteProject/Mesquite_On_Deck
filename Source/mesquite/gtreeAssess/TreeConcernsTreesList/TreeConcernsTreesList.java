@@ -242,7 +242,16 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		((ListWindow)listModule.getModuleWindow()).pleaseUpdate();
 	}
 	String cloudColor = "#ff0000";
+	long previousChecksum = 0;
 	public void setTableAndTreeBlock(MesquiteTable table, TreeVector trees){
+		
+		if (trees == treesBlock){
+			long currentChecksum = trees.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+			if (currentChecksum == previousChecksum)
+				return;
+			previousChecksum = currentChecksum;
+		}
+		
 		treesBlock = trees;
 
 		if (okToCalc() && !MesquiteThread.isScripting())
@@ -359,8 +368,6 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 		flagName += "." + suffix;
 		MesquiteNumber mn = new MesquiteNumber();
 		MesquiteString expl = new MesquiteString();
-		
-
 		for (int ic=0; ic<numTrees; ic++) {
 			CommandRecord.tick("Assessing concerning branches; examining tree " + ic);
 			MesquiteTree tree = (MesquiteTree)treesBlock.getTree(ic);

@@ -51,12 +51,11 @@ public class MarkTipsOfMarkedSequences extends TreeAltererMult {
 	public boolean requestPrimaryChoice(){
 		return false;  
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 	/*-----------------------------------------*/
 	boolean markTips(MesquiteTree tree,  int node, Bits bits) {
 		if (tree.nodeIsTerminal(node)){
 			if (bits.isBitOn(tree.taxonNumberOfNode(node)))
-					tree.setAssociatedBit(markedNR, node, true);
+					tree.setAssociatedBit(Associable.markedNR, node, true);
 		}
 		boolean found = false;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
@@ -78,7 +77,7 @@ public class MarkTipsOfMarkedSequences extends TreeAltererMult {
 		Associable tInfo = data.getTaxaInfo(false);
 		if (tInfo == null)
 			return false;
-		Bits bits = tInfo.getAssociatedBits(markedNR);
+		Bits bits = tInfo.getAssociatedBits(Associable.markedNR);
 		if (bits == null)
 			return false;
 		

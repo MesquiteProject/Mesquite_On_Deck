@@ -16,6 +16,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.gtreeAssess.NumMarkedTaxaInTree;
 
 
+import mesquite.lib.Associable;
 import mesquite.lib.Bits;
 import mesquite.lib.MesquiteNumber;
 import mesquite.lib.MesquiteString;
@@ -51,7 +52,6 @@ public class NumMarkedTaxaInTree extends NumberForTree {
 			count += countMarkedTips(tree, d, bits);
 		return count;
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 
 	/*.................................................................................................................*/
 	public void calculateNumber(Tree tree, MesquiteNumber result, MesquiteString resultString) {
@@ -59,7 +59,7 @@ public class NumMarkedTaxaInTree extends NumberForTree {
 			return;
 		clearResultAndLastResult(result);
 		MesquiteTree mTree = (MesquiteTree)tree;
-		Bits bits = mTree.getAssociatedBits(markedNR);
+		Bits bits = mTree.getAssociatedBits(Associable.markedNR);
 		if (bits == null){
 			result.setValue(0);
 		}

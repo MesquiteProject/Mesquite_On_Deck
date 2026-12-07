@@ -599,7 +599,6 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		Random rng  = new Random(System.currentTimeMillis());
 		String outputFilePrefix = "output" + MesquiteTrunk.getUniqueIDBase() + Math.abs(rng.nextInt());
 		String outputFilePath = directoryPath + MesquiteFile.fileSeparator + "trees_treeshrink" + MesquiteFile.fileSeparator + outputFilePrefix+".txt";
-
 		boolean success = false;
 		ProgressIndicator progressIndicator = new ProgressIndicator(getProject(), "Python script in progress");
 		progressIndicator.start();

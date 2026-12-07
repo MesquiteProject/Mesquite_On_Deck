@@ -45,7 +45,6 @@ public class xExportMarkedSequences extends CharMatricesListUtilitySecondary {
 	public boolean requestPrimaryChoice(){
 		return false;  
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 
 	/** Called to operate on the data in all cells.  Returns true if data altered*/
 	public boolean operateOnDatas(ListableVector datas, MesquiteTable table){
@@ -58,7 +57,7 @@ public class xExportMarkedSequences extends CharMatricesListUtilitySecondary {
 			Taxa taxa = data.getTaxa();
 			Associable taxInfo = data.getTaxaInfo(false);
 			if (taxInfo != null){
-				Bits bits = taxInfo.getAssociatedBits(markedNR);
+				Bits bits = taxInfo.getAssociatedBits(Associable.markedNR);
 				if (bits != null){
 					for (int it=0; it<taxa.getNumTaxa(); it++) {
 						if (bits.isBitOn(it)) {

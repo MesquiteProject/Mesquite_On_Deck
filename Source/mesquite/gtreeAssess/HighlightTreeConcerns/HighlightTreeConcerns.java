@@ -352,7 +352,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null){
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				Color color = currentColor;
-				if (tree.getAssociatedBit(markedNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
+				if (tree.getAssociatedBit(Associable.markedNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
 					color = ColorDistribution.darker(color, 0.4);
 				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
 			}
@@ -446,7 +446,6 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		}
 
 	}
-	NameReference markedNR = NameReference.getNameReference("marked");
 
 	/*.................................................................................................................*/
 	Object deleteFlagged(boolean deleteSequences, boolean markTips, boolean notify) {
@@ -459,7 +458,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 					if (deleteSequences && data != null)
 						data.setToInapplicable(it);  
 					if (markTips)
-						originalTree.setAssociatedBit(markedNR, originalTree.nodeOfTaxonNumber(it), true);
+						originalTree.setAssociatedBit(Associable.markedNR, originalTree.nodeOfTaxonNumber(it), true);
 					//originalTree.deleteClade(originalTree.nodeOfTaxonNumber(it), true);  
 				}
 			treeDisplay.repaint();

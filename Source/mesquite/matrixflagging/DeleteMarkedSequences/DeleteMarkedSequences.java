@@ -45,7 +45,6 @@ public class DeleteMarkedSequences extends MolecularDataAlterer  implements Data
 	}
 
 
-	NameReference markedNR = NameReference.getNameReference("marked");
 	/*.................................................................................................................*/
 	/** Called to alter data in those cells selected in table*/
 	public int alterData(CharacterData data, MesquiteTable table,  UndoReference undoReference){
@@ -53,7 +52,7 @@ public class DeleteMarkedSequences extends MolecularDataAlterer  implements Data
 		Taxa taxa = data.getTaxa();
 		Associable taxInfo = data.getTaxaInfo(false);
 		if (taxInfo != null){
-			Bits bits = taxInfo.getAssociatedBits(markedNR);
+			Bits bits = taxInfo.getAssociatedBits(Associable.markedNR);
 			if (bits != null){
 				for (int it=0; it<taxa.getNumTaxa(); it++) {
 					if (bits.isBitOn(it)) {
