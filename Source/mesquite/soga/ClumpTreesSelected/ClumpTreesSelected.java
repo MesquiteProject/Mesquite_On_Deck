@@ -58,6 +58,8 @@ public class ClumpTreesSelected extends TreeClumper  {
 		}
 		clumps.labels[0] = "Selected trees";
 		clumps.labels[1] = "Unselected trees";
+		clumps.colors[0] = Color.lightGray;
+		clumps.colors[1] = Color.white;
 		clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees that are currently selected (see List of Trees window)";
 		clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees that are NOT currently selected (see List of Trees window)";
 		return clumps;

@@ -22,6 +22,7 @@ import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.ColorDistribution;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.ThicketRenderingPackage;
 import mesquite.soga.lib.TreeClumper;
@@ -52,7 +53,7 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
-		temp.addLine("setValusisterCutoffeTask " + sisterCutoff); 
+		temp.addLine("sisterCutoff " + sisterCutoff); 
 		return temp;
 	}
 
@@ -191,7 +192,11 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 				}
 				else clumps.assignments[ig] = -2; //too small
 			}
+			clumps.groupLabels[0] = "Mostly same sister to blue";
 			clumps.labels[0] = "Mostly same sister clade to blue lineage";
+			clumps.groupLabels[1] = "Different sister to blue";
+			clumps.colors[0] = ColorDistribution.veryLightBlue;
+			clumps.colors[1] = Color.white;
 			clumps.labels[1] = "Different sister clade to lineage";
 			clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees with yellow marked tip in sister to ancestral lineage of blue marked tips";
 			clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees with yellow marked tip NOT in sister to ancestral lineage of blue marked tips";

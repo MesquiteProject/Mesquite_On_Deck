@@ -13,6 +13,8 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 */
 package mesquite.soga.lib;
 
+import java.awt.Color;
+
 import mesquite.lib.IntegerArray;
 import mesquite.lib.ShortArray;
 import mesquite.lib.StringArray;
@@ -23,7 +25,8 @@ public class TreeClumps {
 	
 		public short[] assignments;
 		public int[] notableSisterTaxon;
-		public String[] labels, explanation;
+		public String[] labels, explanation, groupLabels;
+		public Color[] colors;
 
 		public int getHighestClumpValue(){
 			if (assignments == null)
@@ -49,7 +52,9 @@ public class TreeClumps {
 			notableSisterTaxon = IntegerArray.resetArrayAtLeast(notableSisterTaxon, numTaxa);
 			IntegerArray.assignAll(notableSisterTaxon, -1);
 			labels = StringArray.resetArrayAtLeast(labels, numGeneTrees);
+			groupLabels = StringArray.resetArrayAtLeast(groupLabels, numGeneTrees);
 			explanation = StringArray.resetArrayAtLeast(explanation, numGeneTrees);
+			colors = new Color[numGeneTrees];
 		}
 
 		public boolean anyClumps() {
@@ -69,6 +74,19 @@ public class TreeClumps {
 				if (assignments[i] >= 0)
 					count++;
 			return count;
+		}
+		public String toString(){
+			if (numInAnyClump() == 0)
+				return "Clumps: none";
+			String s = "Clumps:";
+			int highest = getHighestClumpValue();
+			for (int i = 0; i<=highest; i++){
+				int num = numInClump((short)i);
+				if (num>0)
+					s += " [" + i + ": " + num + "]";
+
+			}
+			return s;
 		}
 	
 

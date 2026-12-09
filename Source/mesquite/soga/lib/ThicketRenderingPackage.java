@@ -121,7 +121,7 @@ public class ThicketRenderingPackage {
 		}
 		return false;
 	}
-	public static void findRepresentingNodeAndMarkBlueYellow(MesquiteTree geneTree,int node, MesquiteTree speciesTree,  int drawnSpeciesRoot, int[] numTreesWithTip, ThicketRenderingPackage rpkg, NameReference yellowNR) {
+	public static void findRepresentingNodeAndMarkBlueYellow(MesquiteTree geneTree,int node, MesquiteTree speciesTree,  int drawnSpeciesRoot, /*int[] numTreesWithTip, */ThicketRenderingPackage rpkg, NameReference yellowNR) {
 		if (geneTree.nodeIsTerminal(node)){
 			int taxon = geneTree.taxonNumberOfNode(node);
 			if (speciesTree.taxonInClade(drawnSpeciesRoot, taxon))
@@ -134,8 +134,8 @@ public class ThicketRenderingPackage {
 				rpkg.blueDistance[node] = -1;
 			if (ArcUtils.isDesignatedNode(speciesTree, speciesTree.nodeOfTaxonNumber(taxon), yellowNR))
 				rpkg.yellowLine[node]= true;
-			if (numTreesWithTip != null && taxon < numTreesWithTip.length)
-				numTreesWithTip[taxon]++;
+		//	if (numTreesWithTip != null && taxon < numTreesWithTip.length)
+		//		numTreesWithTip[taxon]++;
 		}
 		else {
 
@@ -146,7 +146,7 @@ public class ThicketRenderingPackage {
 			boolean anyBlue = false;
 			boolean anyYellow = false;
 			for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
-				findRepresentingNodeAndMarkBlueYellow(geneTree,d, speciesTree, drawnSpeciesRoot, numTreesWithTip, rpkg, yellowNR);
+				findRepresentingNodeAndMarkBlueYellow(geneTree,d, speciesTree, drawnSpeciesRoot, /*numTreesWithTip,*/ rpkg, yellowNR);
 				if (rpkg.blueDistance[d] != 0){ //the daughter isn't blue
 					allDaughtersBlue = false;
 				}

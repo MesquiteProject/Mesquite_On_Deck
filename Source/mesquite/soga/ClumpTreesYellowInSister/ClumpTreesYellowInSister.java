@@ -66,7 +66,7 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 			if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 				resetNodeLocStorage(geneTree.getNumNodeSpaces(), rpkg);
 				rpkg.representingNodes = IntegerArray.resetArrayAtLeast(rpkg.representingNodes, geneTree.getNumNodeSpaces());
-				ThicketRenderingPackage.findRepresentingNodeAndMarkBlueYellow(geneTree, geneTree.getRoot(), speciesTree, speciesTree.getRoot(), null, rpkg, ThicketRenderingPackage.altSisterNR);
+				ThicketRenderingPackage.findRepresentingNodeAndMarkBlueYellow(geneTree, geneTree.getRoot(), speciesTree, speciesTree.getRoot(), /*null,*/ rpkg, ThicketRenderingPackage.altSisterNR);
 				if (ThicketRenderingPackage.isYellowInSister(geneTree, geneTree.getRoot(), speciesTree, rpkg))
 					clumps.assignments[ig] = 0;
 				else 
@@ -76,6 +76,10 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 		}
 		clumps.labels[0] = "Trees with yellow marked tip in sister clade of blue lineage";
 		clumps.labels[1] = "Trees with yellow marked tip NOT in sister clade of blue lineage";
+		clumps.colors[0] = Color.yellow;
+		clumps.colors[1] = Color.lightGray;
+		clumps.groupLabels[0] = "Yellow in sister to blue";
+		clumps.groupLabels[1] = "Yellow not in sister to blue";
 		clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees with yellow marked tip in sister to ancestral lineage of blue marked tips";
 		clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees with yellow marked tip NOT in sister to ancestral lineage of blue marked tips";
 		return clumps;

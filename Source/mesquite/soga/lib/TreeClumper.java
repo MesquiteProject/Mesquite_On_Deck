@@ -31,7 +31,9 @@ public abstract class TreeClumper extends MesquiteModule  {
  	public String getDutyName() {
  		return "Tree Clumper";
    	 }
- 
+ 	public String[] getDefaultModule() {
+ 		return new String[] {"#ClumpTreesDifferentSister", "#ClumpTreesYellowInSister", "#ClumpTreesBySisterPopularity"};
+ 	}
  	
 	public abstract TreeClumps findClumps(TreeClumps clumps, ListableVector geneTrees, TreeVector originalTreeVector, MesquiteTree originalSpeciesTree, MesquiteTree speciesTree);
   	
