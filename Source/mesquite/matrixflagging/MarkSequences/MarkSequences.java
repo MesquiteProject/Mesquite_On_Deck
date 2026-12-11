@@ -82,16 +82,16 @@ public class MarkSequences extends DataAlterer  implements AltererMetadata {
      	}
   	/*.................................................................................................................*/
     	 public String getNameForMenuItem() {
-		return "Mark Selected Sequences";
+		return "Strikeout Mark Selected Sequences";
    	 }
 	/*.................................................................................................................*/
     	 public String getName() {
-    			return "Mark Selected Sequences";
+    			return "Strikeout Mark Selected Sequences";
    	 }
 	/*.................................................................................................................*/
  	/** returns an explanation of what the module does.*/
  	public String getExplanation() {
- 		return "Marks selected sequences, for example to later delete them using the menu item in List of Character Matrices>Utilities>." ;
+ 		return "Strikeout marks selected sequences, for example to later delete them using the menu item in List of Character Matrices>Utilities>." ;
    	 }
    	 
 }

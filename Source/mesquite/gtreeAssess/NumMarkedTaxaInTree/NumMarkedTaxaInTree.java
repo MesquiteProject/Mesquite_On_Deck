@@ -67,7 +67,7 @@ public class NumMarkedTaxaInTree extends NumberForTree {
 			result.setValue(countMarkedTips(tree, tree.getRoot(), bits));
 		}
 		if (resultString!=null)
-			resultString.setValue("Number of marked tips in tree: "+ result.toString());
+			resultString.setValue("Number of strikeout-marked tips in tree: "+ result.toString());
 		saveLastResult(result);
 		saveLastResultString(resultString);
 	}
@@ -93,14 +93,14 @@ public class NumMarkedTaxaInTree extends NumberForTree {
 	}
 	/*.................................................................................................................*/
 	public String getVeryShortName() {
-		return "Num. Marked Tips";
+		return "Num. Strikeout Tips";
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Number of Marked Tips in Tree";
+		return "Number of Strikeout-Marked Tips in Tree";
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Counts the number of marked tips in the tree.";
+		return "Counts the number of strikeout-marked tips in the tree.";
 	}
 }

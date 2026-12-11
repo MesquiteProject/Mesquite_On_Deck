@@ -93,12 +93,12 @@ public class CutMarkedTaxa extends TreeAltererMult {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Cut Marked Tips from Tree";
+		return "Cut Strikeout-Marked Tips from Tree";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Cuts the marked tips from the tree." ;
+		return "Cuts the strikeout-marked tips from the tree." ;
 	}
 }
 

@@ -33,7 +33,7 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 		if (tInfo == null){
 			result.setValue(0); 
 			if (resultString!=null)
-			resultString.setValue("Number of marked sequences: 0");
+			resultString.setValue("Number of strikeout-marked sequences: 0");
 			return;
 		}
 		int count = 0;
@@ -48,7 +48,7 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 			result.setValue(0); 
 
 		if (resultString!=null) {
-			resultString.setValue("Number of marked sequences: " + result.toString());
+			resultString.setValue("Number of strikeout-marked sequences: " + result.toString());
 		}
 		saveLastResult(result);
 		saveLastResultString(resultString);
@@ -64,14 +64,14 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 	}
 
 	public String getName() {
-		return "Number of Marked Sequences In Matrix";
+		return "Number of Strikeout-Marked Sequences In Matrix";
 	} 
 	public String getVeryShortName() {
-		return "Num. Marked Seq.";
+		return "Num. Strikeout Seq.";
 	} 
 
 	public String getExplanation(){
-		return "Counts the number of sequences in the matrix marked with the flag \"marked\", e.g., as part of a paralogy-filtering process, for later deletion.";
+		return "Counts the number of sequences in the matrix marked with the flag \"strikeout\", e.g., as part of a paralogy-filtering process, for later deletion.";
 	} 
 
 } 

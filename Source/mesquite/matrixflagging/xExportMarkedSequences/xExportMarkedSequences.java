@@ -89,16 +89,16 @@ public class xExportMarkedSequences extends CharMatricesListUtilitySecondary {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Export List of Marked Sequences";
+		return "Export List of Strikeout-Marked Sequences";
 	}
 	/*.................................................................................................................*/
 	public String getNameForMenuItem() {
-		return "Export List of Marked Sequences...";
+		return "Export List of Strikeout-Marked Sequences...";
 	}
 
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Exports a list of marked sequences, e.g. to import into another project.";
+		return "Exports a list of strikeout-marked sequences, e.g. to import into another project.";
 	}
 }
 

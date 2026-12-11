@@ -94,16 +94,16 @@ public class DeleteMarkedSequences extends MolecularDataAlterer  implements Data
 	}
 	/*.................................................................................................................*/
 	public String getNameForMenuItem() {
-		return "Delete Marked Sequences";
+		return "Delete Strikeout-Marked Sequences";
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Delete Marked Sequences";
+		return "Delete Strikeout-Marked Sequences";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Deletes marked sequences. Sequences can be marked using the menu item Alter>Metadata>Mark Selected Sequences or elsewhere, e.g. right clicking on branch of gene tree in the Multi-tree window." ;
+		return "Deletes strikeout-marked sequences. Sequences can be marked using the menu item Alter>Metadata>Mark Selected Sequences or elsewhere, e.g. right clicking on branch of gene tree in the Multi-tree window." ;
 	}
 
 }

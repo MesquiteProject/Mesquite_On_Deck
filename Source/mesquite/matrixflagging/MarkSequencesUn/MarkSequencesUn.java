@@ -82,16 +82,16 @@ public class MarkSequencesUn extends DataAlterer  implements AltererMetadata {
      	}
   	/*.................................................................................................................*/
     	 public String getNameForMenuItem() {
-		return "Unmark Selected Sequences";
+		return "Strikeout Unmark Selected Sequences";
    	 }
 	/*.................................................................................................................*/
     	 public String getName() {
-    			return "Unmark Selected Sequences";
+    			return "Strikeout Unmark Selected Sequences";
    	 }
 	/*.................................................................................................................*/
  	/** returns an explanation of what the module does.*/
  	public String getExplanation() {
- 		return "Unmarks selected sequences." ;
+ 		return "Removes strikeout mark from selected sequences." ;
    	 }
    	 
 }

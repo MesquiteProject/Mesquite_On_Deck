@@ -117,16 +117,16 @@ public class xImportSequenceMarkings extends CharMatricesListUtilitySecondary {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Import List of Marked Sequences";
+		return "Import List of Strikeout-Marked Sequences";
 	}
 	/*.................................................................................................................*/
 	public String getNameForMenuItem() {
-		return "Import List of Marked Sequences...";
+		return "Import List of Strikeout-Marked Sequences...";
 	}
 
 	/*.................................................................................................................*/
 	public String getExplanation() {
-		return "Import a list of marked sequences, e.g. to use to delete sequences.";
+		return "Import a list of strikeout-marked sequences, e.g. to use to delete sequences.";
 	}
 }
 
