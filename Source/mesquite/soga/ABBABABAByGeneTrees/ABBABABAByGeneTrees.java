@@ -141,7 +141,7 @@ public class ABBABABAByGeneTrees extends ABBABABACalculator {
 	} 	 
 
 	//instruct calculator to select or deselect items that support 0 = focalC and B together (ABBA), 1 = C and A (BABA), 2 = C and D (BBAA).
-	// select 0 - deselect, 1 select 2 toggle
+	// select argument = 0 - deselect, 1 select 2 toggle
 	public int selectSupporting(Taxa taxa,  int focalA, int focalB, int focalC, int focalD, int selectPattern, int select){ //0 deselect, 1 select,2 toggle
 		Selectionable selectionable = treeSourceTask.getSelectionable();
 		if (selectionable == null )

@@ -38,7 +38,7 @@ public class NumMarkedSequencesInMatrix extends NumberForMatrix {
 		}
 		int count = 0;
 		for (int it = 0; it<data.getNumTaxa(); it++){
-			if (tInfo.getAssociatedBit(Associable.markedNR, it))
+			if (tInfo.getAssociatedBit(Associable.strikeoutNR, it))
 				count++;
 		}
 

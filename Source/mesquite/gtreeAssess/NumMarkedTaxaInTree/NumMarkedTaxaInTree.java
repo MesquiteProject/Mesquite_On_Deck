@@ -59,7 +59,7 @@ public class NumMarkedTaxaInTree extends NumberForTree {
 			return;
 		clearResultAndLastResult(result);
 		MesquiteTree mTree = (MesquiteTree)tree;
-		Bits bits = mTree.getAssociatedBits(Associable.markedNR);
+		Bits bits = mTree.getAssociatedBits(Associable.strikeoutNR);
 		if (bits == null){
 			result.setValue(0);
 		}

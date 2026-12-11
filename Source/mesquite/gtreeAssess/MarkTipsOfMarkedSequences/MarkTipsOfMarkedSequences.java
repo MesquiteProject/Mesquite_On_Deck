@@ -55,7 +55,7 @@ public class MarkTipsOfMarkedSequences extends TreeAltererMult {
 	boolean markTips(MesquiteTree tree,  int node, Bits bits) {
 		if (tree.nodeIsTerminal(node)){
 			if (bits.isBitOn(tree.taxonNumberOfNode(node)))
-					tree.setAssociatedBit(Associable.markedNR, node, true);
+					tree.setAssociatedBit(Associable.strikeoutNR, node, true);
 		}
 		boolean found = false;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)) {
@@ -77,7 +77,7 @@ public class MarkTipsOfMarkedSequences extends TreeAltererMult {
 		Associable tInfo = data.getTaxaInfo(false);
 		if (tInfo == null)
 			return false;
-		Bits bits = tInfo.getAssociatedBits(Associable.markedNR);
+		Bits bits = tInfo.getAssociatedBits(Associable.strikeoutNR);
 		if (bits == null)
 			return false;
 		
@@ -93,12 +93,12 @@ public class MarkTipsOfMarkedSequences extends TreeAltererMult {
 	}
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Mark Tips of Marked Sequences";
+		return "Strikeout Mark Tips of Strikeout-Marked Sequences";
 	}
 	/*.................................................................................................................*/
 	/** returns an explanation of what the module does.*/
 	public String getExplanation() {
-		return "Marks tips of the tree if their linked sequences are marked." ;
+		return "Strikeout marks tips of the tree if their linked sequences are stikeout-marked." ;
 	}
 }
 

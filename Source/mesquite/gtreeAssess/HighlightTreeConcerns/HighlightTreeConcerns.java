@@ -352,7 +352,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null){
 			if (tree.nodeIsTerminal(node) && treeFlags.isTaxonFlagOn(tree.taxonNumberOfNode(node))){
 				Color color = currentColor;
-				if (tree.getAssociatedBit(Associable.markedNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
+				if (tree.getAssociatedBit(Associable.strikeoutNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
 					color = ColorDistribution.darker(color, 0.4);
 				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
 			}
@@ -439,7 +439,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			}
 			if (treeFlags.anyTaxonFlagsSet()) {
 				popup.addItem("Select Flagged Tips", module, new MesquiteCommand("selectFlaggedTips", this), null);
-				popup.addItem("Delete Flagged Sequences and Mark Tips", module, new MesquiteCommand("deleteFlaggedSequencesAndTips", this), null);
+				popup.addItem("Delete Flagged Sequences and Strikeout Mark Tips", module, new MesquiteCommand("deleteFlaggedSequencesAndTips", this), null);
 			}
 			if (treeFlags.anyBranchFlagsSet())
 				popup.addItem("Select Taxa in Flagged Clades", module, new MesquiteCommand("selectFlaggedClades", this), null);
@@ -458,7 +458,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 					if (deleteSequences && data != null)
 						data.setToInapplicable(it);  
 					if (markTips)
-						originalTree.setAssociatedBit(Associable.markedNR, originalTree.nodeOfTaxonNumber(it), true);
+						originalTree.setAssociatedBit(Associable.strikeoutNR, originalTree.nodeOfTaxonNumber(it), true);
 					//originalTree.deleteClade(originalTree.nodeOfTaxonNumber(it), true);  
 				}
 			treeDisplay.repaint();

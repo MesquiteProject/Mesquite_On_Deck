@@ -7,12 +7,34 @@
 
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
-<h3>Thicket</h3>
-This visualization shows the diversity of trees in a tree block by overlaying them on top of one another, in relation to the current tree in the tree window. Its primary purpose is to give you a sense of agreement or disagreement among the trees.  It is not a reconstruction of gene flow, though it might help you see some possibilities.
+<h3>Thicket: Exploring the morphology of introgression</h3>
+This visualization shows the diversity of trees in a tree block by overlaying them on top of one another, in relation to the current tree in the tree window. Its primary purpose is to give you a sense of agreement or disagreement among the trees.  It is not a reconstruction of gene flow, and it doesn't provide statistical tests. Nonetheless, it can help you see patterns that may inform you about introgression or incomplete lineage sorting, the same way morphology or natural history observations can provide an understanding of relationships or process before formal measurements or analyses are done. In this sense, Thicket allows you to explore the morphology of introgression.
 <p>
-In the description below, the current tree in the window will be called the "primary tree", and the trees of the tree block the "secondary trees". It can be used to examine gene trees (the secondary trees) in the context of a species tree (the primary tree). Currently, however, the visualization works only when the primary tree and secondary trees use the same block of taxa. Thus, it can work if there is one gene copy per species tip in the species tree. Currently, it does not work if there are two levels of taxa, one block for species and one block for genes, connected to one another via a Taxa Association/
+In the description below, the current tree in the window will be called the "primary tree", and the trees of the tree block the "secondary trees". Thicket can be used to examine gene trees (the secondary trees) in the context of a species tree (the primary tree), although it could also be used to examine bootstrap trees.</p>
+<hr>
+<h4>Tools &nbsp; <img src="blueAncestry.gif"> <img src="altSister.gif"></h4>
+Because the basic thicket drawing is often a tangled mess that is difficult to interpret, features are provided to help you explore subsets of gene trees or ancestry of particular taxa. Key for doing this are the two tools:
+<ul>
+<li><img src="blueAncestry.gif" width = "24">&nbsp;&nbsp;Blue Ancestry Tool — This tool highlights tips or clades with a light blue spot, after which the lines of ancestry of those tips are drawn in a special color (by default, blue). . .</li> 
+<li><img src="altSister.gif" width = "24">&nbsp;&nbsp;Yellow (Marked) Sister Tool — This, whicn touched on a taxon other than the ones highlighted by the Blue Ancestry Tool, asks </li> 
+</ul>
+</p>
+<hr>
+<h4>Clumps: dividing the thicket to explore subsets of trees</h4>
+<p>xxxxx
+</p>
+<hr>
+<h4>Examining individual trees</h4>
+<p>xxxxx
+</p>
+<hr>
+<h4>Limits</h4>
+<p>Currently the visualization works only when the primary tree and secondary trees use the same block of taxa. Thus, it can work if there is one gene copy per species tip in the species tree. It does not yet work if there are two levels of taxa, one block for species and one block for genes, connected to one another via a Taxa Association.
 </p>
 
+
+<hr>
+<h4>Method used to draw thicket</h4>
 <p>If the secondary trees were drawn down without care, the visualization could be an uninterpretable tangle, given that the secondary trees might be arbitrarily and differently rooted (especially if they are gene trees) and they might have their branches rotated differently. Generally, we would want two secondary trees that share a matching clade to both place it similarly. If the secondary trees are not exactly alike, and their clade compositions are approximately the same, we would want the clades that almost match to be in almost the same places in the drawing. In other words, the trees must be in some sense adjusted to fit into the primary tree, without changing their unrooted topology. This adjustment involves three steps:
 <ol>
 <li><strong>The secondary trees are rerooted</strong> to approximate the rooting of the primary tree. This is done with a simple algorithm (TPCSS, Taxon Pair Clade Sizes Sum) that reroots the secondary tree to match the primary tree so as to minimize the sum over all pairs of taxa of the clade sizes of the pair's MRCA. If, in the secondary rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Sik, and in the primary rooted tree it's Pik, then the TPCSS (taxon pair clade size sum) metric is the sum for all pairs i and k of abs(Sik - Pik). The node(s) in the secondary tree that minimize the STPCS, when the secondary tree is rerooted there, are considered best rootings. In Tree Thicket, the first such node found is used; their may be ties, but they are not used.</li>

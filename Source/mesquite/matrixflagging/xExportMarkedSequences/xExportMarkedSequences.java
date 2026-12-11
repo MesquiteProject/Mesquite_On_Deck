@@ -57,7 +57,7 @@ public class xExportMarkedSequences extends CharMatricesListUtilitySecondary {
 			Taxa taxa = data.getTaxa();
 			Associable taxInfo = data.getTaxaInfo(false);
 			if (taxInfo != null){
-				Bits bits = taxInfo.getAssociatedBits(Associable.markedNR);
+				Bits bits = taxInfo.getAssociatedBits(Associable.strikeoutNR);
 				if (bits != null){
 					for (int it=0; it<taxa.getNumTaxa(); it++) {
 						if (bits.isBitOn(it)) {

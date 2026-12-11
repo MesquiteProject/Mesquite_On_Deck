@@ -35,7 +35,7 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
 	}
 	
  	public String getName() {
- 		return "Whether Marked Yellow is In Sister To Blue";
+ 		return "Marked Yellow is In Sister To Blue versus Not";
    	 }
  	public String getExplanation() {
  		return "Divides trees into two clumps, "

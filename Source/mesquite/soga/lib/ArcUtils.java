@@ -212,10 +212,6 @@ public class ArcUtils {
 	public static int mrcaDesignated(MesquiteTree tree, int node, NameReference nr){
 		if (isDesignatedNode(tree, node, nr))
 			return node;
-		if (false && node == 4)
-			Debugg.errln(">>> node4 " + node);
-		if (node == 2)
-			Debugg.errln(">>> node2 " + node);
 		int numDDesig = 0;
 		int dDesig = -1;
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d)){
@@ -223,16 +219,8 @@ public class ArcUtils {
 			if (md>=0){ //there is a designation, therefore remember dDesig as candidate and count
 				numDDesig++;
 				dDesig = md;
-				if (false && node == 4)
-					Debugg.errln(">>>4 " + dDesig + " " + numDDesig);
-				if (node == 2)
-					Debugg.errln(">>>2 " + dDesig + " " + numDDesig);
 			}
 		}
-		if (false && node == 4)
-			Debugg.errln(">>>4!!! " + dDesig + " " + numDDesig);
-		if (node == 2)
-			Debugg.errln(">>>2!!! " + dDesig + " " + numDDesig);
 		if (numDDesig>1)
 			return node;
 		return dDesig;

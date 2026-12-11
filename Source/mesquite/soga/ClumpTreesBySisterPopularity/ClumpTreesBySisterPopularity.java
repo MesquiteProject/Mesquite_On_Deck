@@ -34,10 +34,10 @@ public class ClumpTreesBySisterPopularity extends TreeClumper  {
 	}
 	
  	public String getName() {
- 		return "Clump by Sisterhood Popularity";
+ 		return "Most Popular Sisterhoods";
    	 }
  	public String getExplanation() {
- 		return "Divides trees sequentially into clumps by popularity of various other taxa to be in the blue lineages sisterhood";
+ 		return "Divides trees sequentially into clumps by popularity of various other taxa to be in the sister clade to the blue lineages.";
    	 }
  
  	public String getNameForMenuItem() {

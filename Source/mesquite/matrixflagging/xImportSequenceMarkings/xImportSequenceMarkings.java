@@ -89,7 +89,7 @@ public class xImportSequenceMarkings extends CharMatricesListUtilitySecondary {
 					int it = data.getTaxa().whichTaxonNumber(name);
 					if (it>=0){
 						Associable taxInfo = data.getTaxaInfo(true);
-						taxInfo.setAssociatedBit(Associable.markedNR, it, true);
+						taxInfo.setAssociatedBit(Associable.strikeoutNR, it, true);
 						logln("Sequence for taxon " + name + " in matrix " + data.getName() + " marked.");
 						int whichData = allDatasInProject.indexOf(data);
 						if (whichData>=0)

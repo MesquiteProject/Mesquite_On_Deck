@@ -32,6 +32,13 @@ import mesquite.soga.lib.TreeClumps;
 /* ======================================================================== */
 /** This  class is for modules to find clumps of trees for Thicket */
 public class ClumpTreesDifferentSister extends TreeClumper  {
+
+	/* @@@@@@@@@@@@@@ */
+	public boolean loadModule(){
+		return false;
+	}
+	/* @@@@@@@@@@@@@@ */
+
 	double sisterCutoff = 1.0;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		addMenuItem("For clumping, cutoff for sister clade match...", new MesquiteCommand("sisterCutoff", this)); 
@@ -48,8 +55,8 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 	public String getNameForMenuItem() {
 		return "Same Sister to Blue Lineage versus Not";
 	}
-	
-	
+
+
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
@@ -123,7 +130,7 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 				uppassMatches[node][NEG] +=  uppassMatches[mother][NEG];
 			}
 		}
-		Debugg.errln("up at " + node + " pos " + uppassMatches[node][POS] + " neg " + uppassMatches[node][NEG]);
+		//	Debugg.errln("up at " + node + " pos " + uppassMatches[node][POS] + " neg " + uppassMatches[node][NEG]);
 		for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
 			upPass(geneTree, d, downpassMatches, uppassMatches);
 		}
@@ -137,7 +144,7 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 			if (ArcUtils.anyDesignatedRecInSpeciesTree(geneTree, geneTree.motherOfNode(node), speciesTree, ThicketRenderingPackage.blueAncestryNR))
 				minMismatch.setMeIfIAmMoreThan(mismatch);
 		}
-		Debugg.errln("  final in " + node + "= " + mismatch + " dNeg " + downpassMatches[node][NEG] +  " uPos " + uppassMatches[node][POS] + " " + minMismatch);
+		//	Debugg.errln("  final in " + node + "= " + mismatch + " dNeg " + downpassMatches[node][NEG] +  " uPos " + uppassMatches[node][POS] + " " + minMismatch);
 		for (int d = geneTree.firstDaughterOfNode(node); geneTree.nodeExists(d); d = geneTree.nextSisterOfNode(d)){
 			finalPass(geneTree, d, speciesTree, downpassMatches, uppassMatches, minMismatch);
 		}

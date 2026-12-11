@@ -58,7 +58,7 @@ public class CutMarkedTaxa extends TreeAltererMult {
 			findMarkedTipsInClade(tree, d, tipsToCut);
 		}
 		if (tree.nodeIsTerminal(node)){
-			if (tree.getAssociatedBit(Associable.markedNR, node)){
+			if (tree.getAssociatedBit(Associable.strikeoutNR, node)){
 				tipsToCut[node] = true;
 			}
 

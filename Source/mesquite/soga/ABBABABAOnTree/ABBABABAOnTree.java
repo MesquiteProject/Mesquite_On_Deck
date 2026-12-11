@@ -79,14 +79,16 @@ public class ABBABABAOnTree extends TreeWindowAssistantISGA implements Partition
 		if (numModulesAvailable(ABBABABACalculator.class)>1) {
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Calculator for Alternative Patterns", ctC, ABBABABACalculator.class);
 			mss.setSelected(calcTaskName);
+			addMenuSeparator();
 		}
+		addMenuItem( "Close ABBA-BABA", makeCommand("closeAB", this));
+		addMenuSeparator();
 		MesquiteMenuItemSpec mmis = addMenuItem( "Clear Focal Taxa", makeCommand("clearFocus", this));
 		mmis.setShortcut(KeyEvent.VK_8); 
 		addMenuItem( "Select/Deselect ABBA (Green)", makeCommand("selectABBA", this));
 		addMenuItem( "Select/Deselect BABA (Blue)", makeCommand("selectBABA", this));
 		addMenuItem( "Select/Deselect BBAA (Gray)", makeCommand("selectBBAA", this));
-		addMenuItem( "Send to GhostParser", makeCommand("sendToGhostParser", this));
-		addMenuItem( "Close ABBA-BABA", makeCommand("closeAB", this));
+	//	addMenuItem( "Send to GhostParser", makeCommand("sendToGhostParser", this));
 		addMenuSeparator();
 		return true;
 	}
@@ -304,7 +306,7 @@ class ABBABABAOperator extends TreeDisplayDrawnExtra implements Commandable  {
 	}
 	void togglePattern(int pattern){
 		if (pairFound != 0 && tripleFound != 0){
-			int selectResult = abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 0);
+			int selectResult = abbababaModule.calculatorTask.selectSupporting(myTree.getTaxa(),  focalA, focalB, focalC, focalD, pattern, 2);
 			if (selectResult == -1)
 				abbababaModule.discreetAlert("Sorry, this calculator doesn't select the concordant or discordant signals");
 

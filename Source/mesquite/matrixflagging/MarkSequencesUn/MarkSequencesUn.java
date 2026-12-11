@@ -50,7 +50,7 @@ public class MarkSequencesUn extends DataAlterer  implements AltererMetadata {
 		Associable taxInfo = data.getTaxaInfo(true);
 			for (int it=0; it<taxa.getNumTaxa(); it++) {
 				if (taxa.getSelected(it)) {
-					taxInfo.setAssociatedBit(Associable.markedNR, it, false);
+					taxInfo.setAssociatedBit(Associable.strikeoutNR, it, false);
 					changed = true;
 				}
 		}

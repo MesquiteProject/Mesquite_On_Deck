@@ -36,14 +36,17 @@ public class ClumpTreesByCladesIncludingBlue extends TreeClumper  {
 	}
 
 	public String getName() {
-		return "Clump by Match of Including Clades";
+		return "Matches Species Clades that Include Blue";
 	}
 	public String getExplanation() {
-		return "Divides trees sequentially into clumps by whether the blue's sister clade, the ";
+		return "Divides trees clumps by whether the clade including blue matches that in the primary tree."
+		+" The first clump shows trees that match in the clade of sister plus blue. "
+		+" The second clump shows trees that match in the next more inclusive clade, and so on."
+		+ " Matches can be approximate, i.e. a certain proportion of mismatches of taxa is allowed.";
 	}
 
 	public String getNameForMenuItem() {
-		return "Match of Including Clades";
+		return "Matches Species Clades that Include Blue";
 	}
 
 	/*.................................................................................................................*/
