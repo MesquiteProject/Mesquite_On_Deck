@@ -56,8 +56,9 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	static String black = "#000000";
 	static String red = "#ff0000";
 	static String yellow = "#ffff00";
-	static String green = "#00ff00";
-	static String cyan = "#00ffff";
+	static String green = "#00bb00";
+	static String bluegreen = "#099999";
+	static String cyan = "#00cdcd";
 	static String blue = "#0000ff";
 	String cloudColor = cyan;
 	int offset = 0;
