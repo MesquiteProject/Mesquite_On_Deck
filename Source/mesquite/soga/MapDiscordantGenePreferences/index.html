@@ -6,7 +6,7 @@
 </head>
 
 <body>
-<h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
+<div style="text-align: center;"><h3>Soga: A package for exploring species trees and genes or gene trees</h3></div><hr>	
 <h2> Map Discordant Gene Preferences </h2>
 This is a non-statistical visualization to explore signals of introgression. The current tree in the window is assumed to be the species tree or concatenated-matrix tree. Discord between individual gene loci and the species tree is measured by moving a branch on the species tree, and assessing whether a gene locus (or its gene tree) would prefer that alternative tree over the current tree. If so, then that gene is counted as preferring the branch move.<p>The logic connecting branch moves and introgression is as follows. If introgression were the reason that the gene's descent matches the alternative tree better, then the suggested flow of introgression would be the reverse of the branch move. Thus, if 500 genes prefer a branch move of node 12 onto node 5, that could be explained by introgression from node 5 to node 12. There are no statistical tests done, and thus the output uses only the weak word &quot;hint&quot; to describe the result.
 <p>The calculations assume that the gene trees or matrices and the species tree use the same taxa block. That is, this is not designed for use with truly nested species/gene situation, i.e., it does not work when there are separate taxa blocks for species and genes linked via a Taxa Association. 
