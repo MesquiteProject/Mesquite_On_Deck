@@ -56,11 +56,11 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	static String black = "#000000";
 	static String red = "#ff0000";
 	static String yellow = "#ffff00";
-	static String green = "#00bb00";
+	static String green = "#08bb11"; //or previous, 00bb00?
 	static String bluegreen = "#099999";
 	static String cyan = "#00cdcd";
 	static String blue = "#0000ff";
-	String cloudColor = cyan;
+	String cloudColor = green;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
 	MesquiteMenuItemSpec mmis, colorNameMenuItem;
@@ -335,7 +335,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		if (treeFlags != null){
 			if (treeFlags.isBranchFlagOn(node)) {
 				double adjMultiplier = module.multiplier*0.8;
-				DrawTreeUtil.drawBranchCloud(treeDisplay, tree, node, g, currentColor, adjMultiplier);
+				DrawTreeUtil.drawBranchCloud(treeDisplay, tree, node, g, currentColor, adjMultiplier, ColorDistribution.mediumRamp); //strong, medium, or soft?
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -359,7 +359,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 				Color color = currentColor;
 				if (tree.getAssociatedBit(Associable.strikeoutNR, node))  //WAYNECHECK:  do we have a generic way of indicating a marked node?
 					color = ColorDistribution.darker(color, 0.4);
-				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier);
+				DrawTreeUtil.drawTipCloud(treeDisplay, tree, node, g, color, module.multiplier, ColorDistribution.mediumRamp); //strong, medium, or soft?
 			}
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
@@ -372,7 +372,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 
 		if (MesquiteTree.OK(tree)) {
 			if (treeFlags != null && treeFlags.getTreeFlag()){
-				DrawTreeUtil.drawTreeCloud(treeDisplay, (MesquiteTree)tree, g, currentColor, module.multiplier);
+				DrawTreeUtil.drawTreeCloud(treeDisplay, (MesquiteTree)tree, g, currentColor, module.multiplier, ColorDistribution.softRamp); //strong, medium, or soft?
 			}
 			drawTipCloudsRec(treeDisplay, (MesquiteTree)tree, g, drawnRoot);  
 		}
