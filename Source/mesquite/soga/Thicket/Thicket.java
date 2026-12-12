@@ -61,13 +61,11 @@ import mesquite.lib.ui.QueryDialogs;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.lib.ui.RepaintListener;
 import mesquite.soga.ArcToolManager.ArcToolManager;
-import mesquite.soga.lib.AdjustTreeToMatchTree;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.ThicketRenderingPackage;
 import mesquite.soga.lib.TreeClumper;
 import mesquite.soga.lib.TreeClumps;
-import mesquite.soga.lib.RerootTreeToMatchTree;
 import mesquite.soga.lib.SogaLegend;
 import mesquite.soga.lib.SogaUtil;
 
@@ -2025,7 +2023,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	}
 
 	boolean showingClumps(){
-		return module.showClumps.getValue() && ArcUtils.anyDesignatedRec(displayTree(), treeDisplay.getTreeDrawing().getDrawnRoot(), ThicketRenderingPackage.blueAncestryNR);
+		return module.showClumps.getValue(); // && ArcUtils.anyDesignatedRec(displayTree(), treeDisplay.getTreeDrawing().getDrawnRoot(), ThicketRenderingPackage.blueAncestryNR);
 
 	}
 

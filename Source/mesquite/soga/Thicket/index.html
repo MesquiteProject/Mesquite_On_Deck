@@ -8,38 +8,112 @@
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
 <h3>Thicket: Exploring the morphology of introgression</h3>
-This visualization shows the diversity of trees in a tree block by overlaying them on top of one another, in relation to the current tree in the tree window. Its primary purpose is to give you a sense of agreement or disagreement among the trees.  It is not a reconstruction of gene flow, and it doesn't provide statistical tests. Nonetheless, it can help you see patterns that may inform you about introgression or incomplete lineage sorting, the same way morphology or natural history observations can provide an understanding of relationships or process before formal measurements or analyses are done. In this sense, Thicket allows you to explore the morphology of introgression.
-<p>
-In the description below, the current tree in the window will be called the "primary tree", and the trees of the tree block the "secondary trees". Thicket can be used to examine gene trees (the secondary trees) in the context of a species tree (the primary tree), although it could also be used to examine bootstrap trees.</p>
+This visualization shows the diversity of trees in a tree block by overlaying them on top of one another, in relation to the current tree in the tree window. Its primary purpose is to give you a sense of agreement or disagreement among the trees.  It is not a reconstruction of gene flow, and it doesn't provide statistical tests. Nonetheless, it can help you see patterns that may inform you about introgression or incomplete lineage sorting, the same way morphology or natural history observations can provide an understanding of relationships or process before formal measurements or analyses are done. In this sense, Thicket allows you to explore the morphology of introgression.<p>
+<div style="text-align: center;"><img src="H_VCCR_gray.jpeg" width="60%"></div>
+
+</p><p>
+In the description below, the current tree in the window will be called the "species tree", and the trees of the tree block the "gene trees", to match what we expect to be the commonest use. However, it can be used to examine any set of trees as related to a primary tree, e.g. the tree in the tree window could be the maximum likelihood tree, and the trees in the thicket could be bootstrap trees.</p>
+<p>Thicket can be turned on by going to a Tree window, and selecting Analysis:Tree>Thicket.<p>
 <hr>
+<h4>Limits</h4>
+<p>Currently the visualization works only when the primary tree and secondary trees use the <strong>same block of taxa</strong>. Thus, it can work if there is one gene copy per species tip in the species tree. It does not yet work if there are two levels of taxa, one block for species and one block for genes, connected to one another via a Taxa Association.
+</p>
+<p>
+<strong>Memory limits</strong> may prevent use of thicket if you have more than a few hundred taxa, depending on the memory available in your computer, and the amount of memory you have given to Mesquite (see startingMesquiteAndMemoryAllocation.txt in the Mesquite_Folder). The memory requirements rise, very approximately, linearly with the number of gene trees and cubically with the number of taxa. This means that you should easily be able to work with a few thousand trees of 100 taxa, but to work with 500 taxa you may need to allocate a lot of memory, and 1000 taxa is unlikely to be feasible.
+</p>
+
+
+<hr><h4>Examining individual gene trees</h4>
+To examine individual gene trees, choose the mean item Thicket>Show Individual Trees. You can then scroll through gene trees using the Next Tree and Previous Tree menu items (command/control right square bracket and left square bracket).
+<p><div style="text-align: center;"><img src="H_VCCR_single.jpeg" width="60%"></div></p><hr>
 <h4>Tools &nbsp; <img src="blueAncestry.gif"> <img src="altSister.gif"></h4>
 Because the basic thicket drawing is often a tangled mess that is difficult to interpret, features are provided to help you explore subsets of gene trees or ancestry of particular taxa. Key for doing this are the two tools:
 <ul>
-<li><img src="blueAncestry.gif" width = "24">&nbsp;&nbsp;Blue Ancestry Tool — This tool highlights tips or clades with a light blue spot, after which the lines of ancestry of those tips are drawn in a special color (by default, blue). . .</li> 
-<li><img src="altSister.gif" width = "24">&nbsp;&nbsp;Yellow (Marked) Sister Tool — This, whicn touched on a taxon other than the ones highlighted by the Blue Ancestry Tool, asks </li> 
+<li><img src="blueAncestry.gif" width = "24">&nbsp;&nbsp;Blue Ancestry Tool — This tool highlights tips or clades with a light blue spot, after which the lines of ancestry of those tips are drawn in a special color (by default, blue). Here the taxon Habronattus_clypeatus_PineryCynRdAZ has been touched on. The blue lines show its ancestry among the gene trees.
+<p><div style="text-align: center;"><img src="Hclypeatus_blue.jpeg" width="60%"></div></p>
+<p>
+In addition to the blue ancestry, the Thicket also shows which lineages are in the sister group among the gene trees by coloring them magenta (by default). Notice that above, the sister group of Habronattus_clypeatus_PineryCynRdAZ is almost always the three other samples in its species group, two other Habronattus clypeatus and one H. dossenus. The magenta half circles show the reflect the total number of times that that taxon is in the sister group to the blue. For instance, in the following gene tree, H. clypeatus Rustler Park and H. dossenus are in the sister group to the PineryCyn specimen, and hence colored magenta, but H. clypeatus MONTF-Billings is not.
+<div style="text-align: center;"><img src="Hclypeatus_single_sisterA.jpeg" width="60%"> </div></p>
+
+<p>In the following image we have touched on Habronattus roberti to explore its ancestry and sisters. <div style="text-align: center;"><img src="Hroberti_blue.jpeg" width="60%"> </div></p>
+<p>Here, for instance, is one of the gene trees. <div style="text-align: center;"><img src="Hroberti_blue_singleA.jpeg" width="60%"> </div></p>
+
+<p>This gene tree's relationships match the species tree, because it shows all of the taxa from H. calcaratus through H. anepsius as belonging  to the sister group of H. roberti. Although many gene trees do now show such a clean pattern, but nonetheless we might expect that those taxa would be equally likely to be in the sister group of H. roberti in any given gene tree. However, it's not that simple here. Notice that by the size of the magenta half circles that there is an excess of gene trees putting H. clypeatus and H. dossenus in the sister group, but not others such as H. calcaratus and H. coecatus.</p>
+<p>Here, looking at individual gene trees, we see one in which the sister to H. roberti is H. clypeatus and H. dossenus. <div style="text-align: center;"><img src="Hroberti_blue_singleIntro.jpeg" width="60%"> </div></p>
+
+<p>Such gene trees, if they appear in excess, could indicate introgression between H. roberti and the clypeatus group. Indeed, Leduc-Robert and Maddison (2018) found a signal of introgression between the clypeatus group and roberti, using SNPs and the ABBA-BABA test and a different data set. Here, with a very different approach, a similar signal is seen. We will explore this further using the Yellow (Marked) sister tool and Clumps.
+</p>
+</li> 
+<li><img src="altSister.gif" width = "24">&nbsp;&nbsp;Yellow (Marked) Sister Tool — This tool focuses on the sisterhood status of one taxon in particular. It is useful only when a different taxon has already been markred by the Blue Ancestry Tool. Then, when the Yellow Sister Tool is touched on a different taxon, the gene trees are found that have the yellow taxon within the sister group to the blue lineage. Within those trees, the sister group is coloured yellow, and a new yellow half circle appears, which counts the number of gene trees in which that taxon is in a yellow sister clade (i.e., a sister clade that contains the yellow marked taxon.<p><div style="text-align: center;"><img src="Hroberti_yellow_base.jpeg" width="60%"> </div></p>
+<p>For instance, here is one of the gene trees:<div style="text-align: center;"><img src="Hroberti_yellow_single.jpeg" width="60%"> </div>
+</p>
+<p>In the above gene tree, the sister clade to H. roberti is colored yellow instead of magenta because it includes the yellow-marked taxon H. calcaratus. You can think of the yellow spot as like paint that changes the magenta to yellow. In contrast, this other gene tree shows the sister group as magenta, because it doesn't include the yellow-marked taxon:
+<div style="text-align: center;"><img src="Hroberti_yellow_singleNotIn.jpeg" width="60%"> </div>
+</p>
+<p>You can see from the thicket 3 images above that the half circle of H. calcaratus is entirely yellow. This is logically necessary, because H. calcaratus is placed within the sister to H. roberti in all of the gene trees that place it within the sister! However, the gene trees that place it in the sister may or may not place H. jucundus in the sister as well, although most do, because H. jucundus's half circle has only a bit of magenta showing. That magenta arc represents the gene trees that put H. jucundus in the sister to H. roberti but not H. calcaratus as well. You can see by the thick magenta arcs at H. clypeatus or dossenus that the gene trees that place H. calcaratus in the sister to H. roberti often <strong>do not</strong> place H. clypeatus or dossenus in the sister. We will use the Clumps feature to explore this more, below.
+</p>
+
+</li> 
 </ul>
 </p>
 <hr>
 <h4>Clumps: dividing the thicket to explore subsets of trees</h4>
-<p>xxxxx
+<p>If you could, you would likely want to divide the trees in the Thicket into separate clumps representing different processes of descent. For instance, you might want to divide the gene trees into two clumps, those that followed the a special path of descent due to introgression from one taxon into another, and those that didn't. It would be similar to principle components analysis, separating the multidimensional variation into orthogonal axes explaining different proportions of variation. For gene trees, this isn't easy.
+</p>
+<p>When trees are separated into clumps, you can scroll from one clump to another using the menu items (command/control right arrow and left arrow). Also, you can record the clumping using Store Clumps as Tree Groups. (Tree groups are visible in the List of Trees window, by selecting Column>Group Membership (Trees).)
+</p>
+<p>Thicket has several ways to clump trees, using the Show Separate Tree Clumps menu item. The different methods are:
+<ul>
+<li><strong>Marked Yellow is In Sister to Blue versus Not</strong> — This clumping method can be used only when a taxon has been marked with the Blue Ancestry Tool and another has been marked with the Yellow (Marked) Sister Tool. It divides the trees into two clumps. The first clump shows all of the trees that put the marked yellow taxon within the sister group to the blue marked taxon:
+<p>
+<div style="text-align: center;"><img src="Hroberti_yellow_clump1withYellow.jpeg" width="60%"> </div>
+</p>
+<p>The second clump shows all of the trees that don't put the marked yellow taxon in the sister:
+<div style="text-align: center;"><img src="Hroberti_yellow_clump2withoutyellow.jpeg" width="60%"> </div>
+</p>
+<p>The second clump, the trees that don't put H. calcaratus in the sister to H. roberti, might have put H. coecatus group as the sister as often as putting the H. clypeatus group as sister. However, notice that they overwhelmingly have the clypeatus group as the sister, by the intensity of the magenta. These are presumably mostly the genes that introgressed between the clypeatus group and H. roberti, discussed above. If you look to the legend as you scroll between the two clumps, you will see that there are 2529 such genes that put H. roberti with the clypeatus group but not H. calcaratus — inconsistent with the species tree! There are only 715 genes that are consistent with the species tree in having H. calcaratus within the sister clade to H. roberti. (Yes, it makes one wonder about the species tree.)</p>
+</li>
+<li><strong>Most Popular Sisterhoods</strong> — This clumping method can be used only when a taxon has been marked with the Blue Ancestry Tool. It divides into a series of clumps based on the popularity of different taxa as being within the sister clade of the blue taxon. In the following thicket, Habronattus icenoglei has been marked as blue. Notice that the broad extent of magenta lineages shows that many taxa find themselves within the sister group of H. icenoglei, even the apparently distantly related species in the americanus-tarsalis clade (the ones from H. aestus to H. mustaciata). Howver, the taxa most often occurring within the sister to H. icenoglei are the clade from H. roberti to H. anepsius (by the size of the magenta half circles).
+<p>
+<div style="text-align: center;"><img src="Hicenoglei_blue.jpeg" width="60%"> </div>
+</p>
+<p>
+After the Clumps are turned on, the Most Popular Sisterhoods method finds that the biggest magenta half circle (i.e., the taxon with most occurrences within the sister group to blue) is that of H. calcaratus agricola. Therefore, all of the trees with H. calcaratus in the sister to H. icenogeli (1006 trees) are separated from the rest to make the first clump, shown here:
+<div style="text-align: center;"><img src="Hicenoglei_mostPopular1.jpeg" width="60%"> </div>
+</p>
+<p>Interestingly, many of the trees in the first clump do not include H. oregonensis and the H. hallani group. Exploring that is for another day.
+</p>
+<p>After pulling out the first clump, the remaining trees are examined to see what is the most popular taxon among those trees to place in the sister to H. icenoglei. Surprisingly, is not in a near-cousin lineage, but H. ophrys, in the more distance americanus-tarsalis clade. These are the 473 trees in this clump:
+<div style="text-align: center;"><img src="Hicenogeli_mostPopular2.jpeg" width="60%"> </div>
+</p>
+<p>From there, the next most popular sister, H. oregonensis, has 336 gene trees in its clump:
+<div style="text-align: center;"><img src="Hicenoglei_mostPopular3.jpeg" width="60%"> </div>
+</p>
+<p>There are other less and less popular sisters defining the remaining clumps.</p>
+</li>
+<li><strong>Trees Selected versus Not</strong> — This clumping method simply divides the trees into two clumps, those that are selected (for instance, the rows in the List of Trees window) and those that are not. This gives you the power to define your own method to clump. We will give an example to show its flexibility.
+<p>In the List of Trees window, trees can be selected by various means using the Magic Wand tool. You could, for instance, show a column with a number for each tree, and then select all those trees with a number higher than a certain value. You could then show in Thicket those trees with a high value, and those trees with a low value.
+</p>
+<p>However, we will start at the List of Character Matrices window. Our goal is to have two clumps, those gene trees based on more sequence data, and those based on less. In the List of Character Matrices window, we chose Column>Number for Matrix>Average Sequence Length in Matrix. Then, we went to the Magic Wand Tool, clicked on it until the menu appears, and chose Specify and Use Target Value. There we indicated 900 as our cutoff, equal or greater, for the Average Sequence Length In Matrix column. All of the matrices with values at least 900 are selected.</p>
+<p>Next, we selected Utilities>Select Trees Linked to Selected Matrices. Going to the List of Trees window for the block of gene trees, we can see that those trees that came from the more data-rich matrices were selected. Now we can turn on the clumping!
+</p>
+<p>When we turn on the clumping using Trees Selected versus Not, we see the first clump of 480 trees that came from matrices with at least 900:
+<div style="text-align: center;"><img src="Hicenoglei_atLeast900ASL.jpeg" width="60%"> </div>
+</p><p>And here is the clump of remaining trees, coming from matrices with less data:
+<div style="text-align: center;"><img src="Hicenoglei_lessThan900ASL.jpeg" width="60%"> </div>
+</p><p>There's not a strong pattern there, but it appears that the more data-rich thicket is somewhat cleaner.</p>
+<p>
+</p></li>
+</ul>
 </p>
 <hr>
-<h4>Examining individual trees</h4>
-<p>xxxxx
-</p>
-<hr>
-<h4>Limits</h4>
-<p>Currently the visualization works only when the primary tree and secondary trees use the same block of taxa. Thus, it can work if there is one gene copy per species tip in the species tree. It does not yet work if there are two levels of taxa, one block for species and one block for genes, connected to one another via a Taxa Association.
-</p>
 
-
-<hr>
 <h4>Method used to draw thicket</h4>
 <p>If the secondary trees were drawn down without care, the visualization could be an uninterpretable tangle, given that the secondary trees might be arbitrarily and differently rooted (especially if they are gene trees) and they might have their branches rotated differently. Generally, we would want two secondary trees that share a matching clade to both place it similarly. If the secondary trees are not exactly alike, and their clade compositions are approximately the same, we would want the clades that almost match to be in almost the same places in the drawing. In other words, the trees must be in some sense adjusted to fit into the primary tree, without changing their unrooted topology. This adjustment involves three steps:
 <ol>
-<li><strong>The secondary trees are rerooted</strong> to approximate the rooting of the primary tree. This is done with a simple algorithm (TPCSS, Taxon Pair Clade Sizes Sum) that reroots the secondary tree to match the primary tree so as to minimize the sum over all pairs of taxa of the clade sizes of the pair's MRCA. If, in the secondary rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Sik, and in the primary rooted tree it's Pik, then the TPCSS (taxon pair clade size sum) metric is the sum for all pairs i and k of abs(Sik - Pik). The node(s) in the secondary tree that minimize the STPCS, when the secondary tree is rerooted there, are considered best rootings. In Tree Thicket, the first such node found is used; their may be ties, but they are not used.</li>
-<li><strong>The clades in each secondary tree are rotated</strong> to approximate the sequence of terminal taxa in the primary tree. This is done with a simple recursive method that clade by clade rotates nodes to improve the match of the sequence of terminal taxa in the clade, repeated until the score no longer improves or 100 attempts have been made (see TreeUtil.rotateToMatch(). </li>
-<li><strong>The clades in the secondary tree are placed to be close to similar clades in the primary tree.</strong> A clade that doesn't match exactly with one in the primary tree is placed near the clades in the primary tree it has some overlap with, but as a weighted average to emphasize the most similar clades. Details: A secondary tree is first trimmed to exclude any taxa that are not in the primary tree. Proximity (similarity) between two clades (one in the secondary and one in the primary tree) is measured by ((# taxa in intersection)/(#taxa in union))^2. The location of a secondary tree node, if scaled to the same rectangle as the species tree, is determined as follows. If the secondary (e.g., gene) clade matches overlap 1.0 with a species clade, its MRCA is given x, y exactly as primary (e.g., species) clade MRCA. Otherwise, both the x and y coordinates are taken from the weighted average of the x and y coordinates of clades in the primary tree, weighted by proximity. The proximity is the squared proportion of overlap in order to emphasize the more similar clades more heavily. If there is an exact match of clades, a slight random jiggle is added to x and y to be able to see more clearly how many lines there are.</li>
+<li><strong>The secondary trees are rerooted</strong> to approximate the rooting of the primary tree. This is done with a simple algorithm (TPCSS, Taxon Pair Clade Sizes Sum) that reroots the secondary tree to match the primary tree so as to minimize the sum over all pairs of taxa of the clade sizes of the pair's MRCA. If, in the secondary rooted tree, the size of the clade of the MRCA of a taxon pair i and k has size Sik, and in the primary rooted tree it's Pik, then the TPCSS metric is the sum for all pairs i and k of abs(Sik - Pik). The node(s) in the secondary tree that minimize the STPCS, when the secondary tree is rerooted there, are considered best rootings. In Tree Thicket, the first such node found is used; there may be ties, but only the first found is used. (See SogaUtil.sogaUtil.rerootToMatchByTPCSS().)</li>
+<li><strong>The clades in each secondary tree are rotated</strong> to approximate the sequence of terminal taxa in the primary tree. This is done with a simple recursive method that clade by clade rotates nodes to improve the match of the sequence of terminal taxa in the clade, repeated until the score no longer improves or 100 attempts have been made (see TreeUtil.rotateToMatch()). </li>
+<li><strong>The clades in the secondary tree are placed to be close to similar clades in the primary tree.</strong> A clade that doesn't match exactly with one in the primary tree is placed near the clades in the primary tree it has some overlap with, but as a weighted average to emphasize the most similar clades. Details: A secondary tree is first trimmed to exclude any taxa that are not in the primary tree. Proximity (similarity) between two clades (one in the secondary and one in the primary tree) is measured by ((# taxa in intersection)/(#taxa in union))^2 [DOUBLE CHECK].<p>The location of a secondary tree node, if scaled to the same rectangle as the species tree, is determined as follows. If the secondary (e.g., gene) clade matches exactly (overlap 1.0) a species clade, its MRCA is given the graphical coordinates x, y exactly as for the primary (e.g., species) clade MRCA. Otherwise, both the x and y coordinates are taken from the weighted average of the x and y coordinates of clades in the primary tree, weighted by proximity. The proximity is the squared proportion of overlap in order to emphasize the more similar clades more heavily.  If an node in the gene tree is placed deeper than its immediate ancestral node, as can happen with inexact clade matches and the graphical calculations, the two nodes are pushed apart, and the tree reexamined, continuing to push nodes causing upside down branches apart until the mother is deeper than the daughter, or 100 iterations are reached. If there is an exact match of clades, a slight random jiggle is added to x and y to be able to see more clearly how many lines there are.</li>
 </ol>
 </p>
 </body>

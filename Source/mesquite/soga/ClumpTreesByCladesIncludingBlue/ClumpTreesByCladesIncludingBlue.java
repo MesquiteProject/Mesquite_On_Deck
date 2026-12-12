@@ -29,6 +29,11 @@ import mesquite.soga.lib.TreeClumps;
 /* ======================================================================== */
 /** This  class is for modules to find clumps of trees for Thicket */
 public class ClumpTreesByCladesIncludingBlue extends TreeClumper  {
+	/* @@@@@@@@@@@@@@@ */
+public boolean loadModule(){
+return false;
+}
+/* @@@@@@@@@@@@@@@ */
 	double matchCutoff = 1.0;
 	public boolean startJob(String arguments, Object condition, boolean hiredByName) {
 		addMenuItem("For clumping, cutoff for including clades match...", new MesquiteCommand("matchCutoff", this)); 

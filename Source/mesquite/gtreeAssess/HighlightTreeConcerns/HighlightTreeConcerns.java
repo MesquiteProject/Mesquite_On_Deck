@@ -57,8 +57,9 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 	static String red = "#ff0000";
 	static String yellow = "#ffff00";
 	static String green = "#00ff00";
+	static String cyan = "#00ffff";
 	static String blue = "#0000ff";
-	String cloudColor = blue;
+	String cloudColor = cyan;
 	int offset = 0;
 	TreeVectorHolder treeVectorHolder;
 	MesquiteMenuItemSpec mmis, colorNameMenuItem;
@@ -88,6 +89,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		addItemToSubmenu(concernMenu, mss, "Red", new MesquiteCommand("cloudColor", StringUtil.tokenize(red), this));
 		addItemToSubmenu(concernMenu, mss, "Yellow", new MesquiteCommand("cloudColor", StringUtil.tokenize(yellow), this));
 		addItemToSubmenu(concernMenu, mss, "Green", new MesquiteCommand("cloudColor", StringUtil.tokenize(green), this));
+		addItemToSubmenu(concernMenu, mss, "Cyan", new MesquiteCommand("cloudColor", StringUtil.tokenize(cyan), this));
 		addItemToSubmenu(concernMenu, mss, "Blue", new MesquiteCommand("cloudColor", StringUtil.tokenize(blue), this));
 		addItemToSubmenu(concernMenu, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
 		colorNameMenuItem = addMenuItem("Current color: " + colorName(cloudColor), null);
@@ -113,6 +115,8 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			return "Yellow";
 		else if (code.equals(green))
 			return "Green";
+		else if (code.equals(cyan))
+			return "Cyan";
 		else if (code.equals(blue))
 			return "Blue";
 		else
@@ -421,6 +425,8 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 			return "Yellow";
 		if (HighlightTreeConcerns.green.equals(currentColorHex))
 			return "Green";
+		if (HighlightTreeConcerns.cyan.equals(currentColorHex))
+			return "Cyan";
 		if (HighlightTreeConcerns.blue.equals(currentColorHex))
 			return "Blue";
 		return "?";
