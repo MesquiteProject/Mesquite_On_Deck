@@ -50,7 +50,12 @@ public class BPPRunner extends MesquiteModule {
 		if (!StringUtil.blank(alternativeManualPath))
 			StringUtil.appendXMLTag(buffer, 2, "alternativeManualPath", alternativeManualPath);  
 		StringUtil.appendXMLTag(buffer, 2, "useBuiltInIfAvailable", useBuiltInIfAvailable);  
-		return super.preparePreferencesForXML()+buffer.toString();
+		String s = super.preparePreferencesForXML();
+		if (StringUtil.notEmpty(s))
+			return s+buffer.toString();
+		else 
+			return buffer.toString();
+
 	}
 	AppChooser appChooser;
 	/*.................................................................................................................*/
