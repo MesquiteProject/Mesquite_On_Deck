@@ -13,7 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 
  */
 
-package mesquite.gtreeAssess.NumMarkedTaxaInTree;
+package mesquite.secateur.NumMarkedTaxaInTree;
 
 
 import mesquite.lib.Associable;

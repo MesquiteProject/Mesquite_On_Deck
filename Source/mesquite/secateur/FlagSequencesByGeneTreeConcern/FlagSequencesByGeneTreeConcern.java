@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.FlagSequencesByGeneTreeConcern;
+package mesquite.secateur.FlagSequencesByGeneTreeConcern;
 /*~~  */
 
 
@@ -19,11 +19,6 @@ package mesquite.gtreeAssess.FlagSequencesByGeneTreeConcern;
 
 import java.awt.Checkbox;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
-import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
-import mesquite.gtreeAssess.lib.TreeFlaggerTips;
-import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
-import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteBoolean;
@@ -45,6 +40,11 @@ import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.RadioButtons;
+import mesquite.secateur.lib.TreeFlagger;
+import mesquite.secateur.lib.TreeFlaggerBranches;
+import mesquite.secateur.lib.TreeFlaggerTips;
+import mesquite.secateur.lib.TreeFlaggerWhole;
+import mesquite.secateur.lib.TreeFlags;
 
 /* ======================================================================== */
 public class FlagSequencesByGeneTreeConcern extends MatrixFlaggerForTrimming  {

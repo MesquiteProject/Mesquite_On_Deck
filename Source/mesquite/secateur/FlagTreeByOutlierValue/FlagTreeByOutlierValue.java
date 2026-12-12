@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.FlagTreeByOutlierValue;
+package mesquite.secateur.FlagTreeByOutlierValue;
 /*~~  */
 
 
@@ -21,10 +21,6 @@ import java.awt.Checkbox;
 import java.util.Vector;
 import java.util.zip.CRC32;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
-import mesquite.gtreeAssess.lib.TreeFlaggerBranches;
-import mesquite.gtreeAssess.lib.TreeFlaggerWhole;
-import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Bits;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.CommandRecord;
@@ -55,6 +51,10 @@ import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ListDialog;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
+import mesquite.secateur.lib.TreeFlagger;
+import mesquite.secateur.lib.TreeFlaggerBranches;
+import mesquite.secateur.lib.TreeFlaggerWhole;
+import mesquite.secateur.lib.TreeFlags;
 
 /* ======================================================================== */
 public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWhole {

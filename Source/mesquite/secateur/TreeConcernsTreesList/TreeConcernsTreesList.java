@@ -11,14 +11,12 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.TreeConcernsTreesList;
+package mesquite.secateur.TreeConcernsTreesList;
 /*~~  */
 
 import java.awt.Color;
 import java.util.Vector;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
-import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.Associable;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.CommandRecord;
@@ -55,6 +53,8 @@ import mesquite.lib.ui.MesquiteSubmenuSpec;
 import mesquite.lists.lib.ListModule;
 import mesquite.lists.lib.ListWindow;
 import mesquite.lists.lib.TreeListAssistant;
+import mesquite.secateur.lib.TreeFlagger;
+import mesquite.secateur.lib.TreeFlags;
 
 /* ======================================================================== */
 public class TreeConcernsTreesList extends TreeListAssistant implements MesquiteListener, Pausable {

@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.TaxonBoxesValues;
+package mesquite.secateur.TaxonBoxesValues;
 
 import java.awt.Color;
 import java.awt.Graphics;

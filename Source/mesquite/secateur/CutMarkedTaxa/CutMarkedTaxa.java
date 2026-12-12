@@ -13,7 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 
 
-package mesquite.gtreeAssess.CutMarkedTaxa;
+package mesquite.secateur.CutMarkedTaxa;
 
 import mesquite.lib.Associable;
 import mesquite.lib.Bits;

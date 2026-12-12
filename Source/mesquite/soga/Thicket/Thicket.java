@@ -37,7 +37,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 import java.awt.GraphicsConfiguration;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
 import mesquite.lib.*;
 import mesquite.lib.duties.TreeDisplayAssistantA;
 import mesquite.lib.duties.TreeSource;
@@ -60,6 +59,7 @@ import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.QueryDialogs;
 import mesquite.lib.ui.RadioButtons;
 import mesquite.lib.ui.RepaintListener;
+import mesquite.secateur.lib.TreeFlagger;
 import mesquite.soga.ArcToolManager.ArcToolManager;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;

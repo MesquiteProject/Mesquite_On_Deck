@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.FlagTreeByTreeShrink;
+package mesquite.secateur.FlagTreeByTreeShrink;
 /*~~  */
 
 
@@ -24,9 +24,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Random;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
-import mesquite.gtreeAssess.lib.TreeFlaggerTips;
-import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.*;
 import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
@@ -36,6 +33,9 @@ import mesquite.lib.ui.DoubleField;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.lib.ui.SingleLineTextField;
+import mesquite.secateur.lib.TreeFlagger;
+import mesquite.secateur.lib.TreeFlaggerTips;
+import mesquite.secateur.lib.TreeFlags;
 
 /* ======================================================================== */
 public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener, ProcessWatcher, TreeFlaggerTips {

@@ -11,7 +11,7 @@ Mesquite's web site is http://mesquiteproject.org
 This source code and its compiled class files are free and modifiable under the terms of 
 GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
-package mesquite.gtreeAssess.HighlightTreeConcerns;
+package mesquite.secateur.HighlightTreeConcerns;
 /*~~  */
 
 import java.util.*;
@@ -20,8 +20,6 @@ import javax.swing.plaf.basic.BasicGraphicsUtils;
 
 import java.awt.*;
 
-import mesquite.gtreeAssess.lib.TreeFlagger;
-import mesquite.gtreeAssess.lib.TreeFlags;
 import mesquite.lib.*;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.*;
@@ -42,6 +40,8 @@ import mesquite.lib.ui.MesquiteMenuItemSpec;
 import mesquite.lib.ui.MesquiteMenuSpec;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteSubmenuSpec;
+import mesquite.secateur.lib.TreeFlagger;
+import mesquite.secateur.lib.TreeFlags;
 import mesquite.soga.lib.SogaUtil;
 import mesquite.trees.lib.DrawTreeUtil;
 

@@ -13,7 +13,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
  */
 
 
-package mesquite.gtreeAssess.MarkTipsOfMarkedSequences;
+package mesquite.secateur.MarkTipsOfMarkedSequences;
 
 import mesquite.lib.Associable;
 import mesquite.lib.Bits;
