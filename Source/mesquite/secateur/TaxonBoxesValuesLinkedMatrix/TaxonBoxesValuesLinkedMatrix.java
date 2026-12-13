@@ -14,6 +14,7 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.secateur.TaxonBoxesValuesLinkedMatrix;
 
 import java.awt.Color;
+
 import java.awt.Graphics;
 import java.util.Enumeration;
 import java.util.Vector;
@@ -60,6 +61,7 @@ import mesquite.lib.ui.MesquiteTool;
 
 /* ======================================================================== */
 public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA implements LegendHolder {
+	boolean legendShow = false;
 	public String getName() {
 		return "Taxon Values with Linked Matrix";
 	}
@@ -99,7 +101,9 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Value for Taxa", nfntC, NumberForTaxonAndMatrix.class);
 			mss.setSelected(numberTaskName);
 		}
-		addMenuItem( "Close Taxon Values", makeCommand("closeTrace",  this));
+	//	addMenuItem( "Toggle Legend", makeCommand("toggleLegend",  this));
+		addMenuSeparator();
+		addMenuItem( "Close Taxon Values with Linked Matrix", makeCommand("closeTrace",  this));
 		addMenuSeparator();
 		infoMenuItem = addMenuItem("Value: " + numberTask.getName(), null);
 		return true;
@@ -111,7 +115,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 
 
 	public boolean showLegend(){
-		return true;
+		return legendShow;
 	}
 	public int getInitialOffsetX(){
 		return initialOffsetX;
@@ -137,7 +141,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 	}
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		ValuesForTaxaWMatrixOperator newTrace = new ValuesForTaxaWMatrixOperator(this, treeDisplay);
+		ValuesForTaxaWMatrixOperator newTrace = new ValuesForTaxaWMatrixOperator(this, treeDisplay, traces.size() == 0);
 		traces.addElement(newTrace);
 		return newTrace;
 	}
@@ -146,6 +150,8 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 		Snapshot temp = new Snapshot();
 		temp.addLine("suppress");
 		temp.addLine("setNumForTaxa", numberTask);
+	//	if (!legendShow)
+	//		temp.addLine("toggleLegend");
 		if(traces != null){
 			ValuesForTaxaWMatrixOperator tco = (ValuesForTaxaWMatrixOperator)traces.elementAt(0);
 			if (tco!=null && tco.vLegend!=null) {
@@ -175,6 +181,13 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 			return numberTask;
 		}
 
+		else if (checker.compare(this.getClass(), "Changes whether legend shown or not", null, commandName, "toggleLegend")) {
+		//	legendShow = !legendShow;
+			if (!MesquiteThread.isScripting()){
+				recalculateAllTraceOperators();
+			parametersChanged();
+			}
+		}
 		else if (checker.compare(this.getClass(), "Suppresses calculations", null, commandName, "suppress")) {
 			suppress = true;
 		}
@@ -302,12 +315,14 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 	static Color lilac;
 	int boxSize = 10;
 	TreeDrawing oldTreeDrawing = null;
+	boolean firstTreeDisplay = false;
 	static {
 		lilac = new Color(210, 170, 255);
 	}
-	public ValuesForTaxaWMatrixOperator (TaxonBoxesValuesLinkedMatrix ownerModule, TreeDisplay treeDisplay) {
+	public ValuesForTaxaWMatrixOperator (TaxonBoxesValuesLinkedMatrix ownerModule, TreeDisplay treeDisplay, boolean firstTreeDisplay) {
 		super(ownerModule, treeDisplay);
 		vModule = ownerModule;
+		this.firstTreeDisplay = firstTreeDisplay;
 		if (treeDisplay != null) {
 			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
 			treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
@@ -381,8 +396,21 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 				vModule.logln("No linked matrix found for Taxon Values display");
 			}
 			holding = false;
+			if (vModule.showLegend() && vLegend==null && firstTreeDisplay) {
+				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
+				addPanelPlease(vLegend);
+			}
+			else if (!vModule.showLegend() && vLegend != null){
+				removePanelPlease(vLegend);
+				vLegend = null;
+			}
+			
+			
+			
 			treeDisplay.pleaseUpdate(false);
 			if (vLegend!=null) {
+				ColorRecord[] boxes = getLegendColors();
+				vLegend.setColorRecords(boxes);
 				vLegend.offHold();
 				vLegend.repaint();
 			}
@@ -473,11 +501,11 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 				treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
 				oldTreeDrawing = treeDisplay.getTreeDrawing();
 			}
-			if (vModule.showLegend() && vLegend==null) {
+			/*if (vModule.showLegend() && vLegend==null) {
 				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
 				addPanelPlease(vLegend);
 				toShow = true;
-			}
+			}*/
 			//decorator or vLegend being set to null; MUST PROTECT
 			try {
 				if (vModule.numberTask!=null && vLegend != null) {

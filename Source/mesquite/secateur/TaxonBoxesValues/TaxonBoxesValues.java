@@ -64,6 +64,7 @@ import mesquite.lib.ui.MesquiteTool;
 
 /* ======================================================================== */
 public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHolder {
+boolean legendShow = true;
 	public String getName() {
 		return "Taxon Values";
 	}
@@ -102,6 +103,8 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Value for Taxa", nfntC, NumberForTaxon.class);
 			mss.setSelected(numberTaskName);
 		}
+	//	addMenuItem( "Toggle Legend", makeCommand("toggleLegend",  this));
+		addMenuSeparator();
 		addMenuItem( "Close Taxon Values", makeCommand("closeTrace",  this));
 		addMenuSeparator();
 		return true;
@@ -113,7 +116,7 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 
 
 	public boolean showLegend(){
-		return true;
+		return legendShow;
 	}
 	public int getInitialOffsetX(){
 		return initialOffsetX;
@@ -137,9 +140,11 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 	public  Class getHireSubchoice(){
 		return NumberForTaxon.class;
 	}
+	
+	
 	/*.................................................................................................................*/
 	public   TreeDisplayExtra createTreeDisplayExtra(TreeDisplay treeDisplay) {
-		ValuesForTaxaOperator newTrace = new ValuesForTaxaOperator(this, treeDisplay);
+		ValuesForTaxaOperator newTrace = new ValuesForTaxaOperator(this, treeDisplay, traces.size() == 0);
 		traces.addElement(newTrace);
 		return newTrace;
 	}
@@ -148,6 +153,8 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 		Snapshot temp = new Snapshot();
 		temp.addLine("suppress");
 		temp.addLine("setNumForTaxa", numberTask);
+		if (!legendShow)
+			temp.addLine("toggleLegend");
 		if(traces != null){
 			ValuesForTaxaOperator tco = (ValuesForTaxaOperator)traces.elementAt(0);
 			if (tco!=null && tco.vLegend!=null) {
@@ -181,6 +188,13 @@ public class TaxonBoxesValues extends TreeDisplayAssistantMA implements LegendHo
 			suppress = false;
 			recalculateAllTraceOperators();
 			parametersChanged();
+		}
+		else if (checker.compare(this.getClass(), "Changes whether legend shown or not", null, commandName, "toggleLegend")) {
+		//	legendShow = !legendShow;
+			if (!MesquiteThread.isScripting()){
+				recalculateAllTraceOperators();
+			parametersChanged();
+			}
 		}
 		else if (checker.compare(this.getClass(), "Sets initial horizontal offset of legend from home position", "[offset in pixels]", commandName, "setInitialOffsetX")) {
 			MesquiteInteger pos = new MesquiteInteger();
@@ -302,13 +316,15 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 	int representsCategoricalStates = 0;
 	static Color lilac;
 	int boxSize = 10;
+	boolean firstTreeDisplay = false;
 	TreeDrawing oldTreeDrawing = null;
 	static {
 		lilac = new Color(210, 170, 255);
 	}
-	public ValuesForTaxaOperator (TaxonBoxesValues ownerModule, TreeDisplay treeDisplay) {
+	public ValuesForTaxaOperator (TaxonBoxesValues ownerModule, TreeDisplay treeDisplay, boolean firstTreeDisplay) {
 		super(ownerModule, treeDisplay);
 		vModule = ownerModule;
+		this.firstTreeDisplay = firstTreeDisplay;
 		if (treeDisplay != null) {
 			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
 			treeDisplay.getTreeDrawing().incrementEnableTerminalBoxes();
@@ -370,7 +386,7 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 					max.setMeIfIAmLessThan(num);
 				}
 				else{
-					categStates = categStates | num.getLongValue();
+					categStates = categStates | num.getLongValue();  //Debugg.println what is this?
 					representsCategoricalStates = num.representsCategoricalState();
 				};
 				numArray.setValue(it, num);
@@ -381,11 +397,15 @@ class ValuesForTaxaOperator extends TreeDisplayDrawnExtra  implements TreeDispla
 
 
 			holding = false;
-			treeDisplay.pleaseUpdate(false);
-			if (vModule.showLegend() && vLegend==null) {
+			if (vModule.showLegend() && vLegend==null && firstTreeDisplay) {
 				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
 				addPanelPlease(vLegend);
 			}
+			else if (!vModule.showLegend() && vLegend != null){
+				removePanelPlease(vLegend);
+				vLegend = null;
+			}
+			treeDisplay.pleaseUpdate(false);
 			if (vLegend!=null) {
 				ColorRecord[] boxes = getLegendColors();
 				vLegend.setColorRecords(boxes);
