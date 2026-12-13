@@ -61,7 +61,7 @@ import mesquite.lib.ui.MesquiteTool;
 
 /* ======================================================================== */
 public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA implements LegendHolder {
-	boolean legendShow = false;
+	boolean legendShow = true;
 	public String getName() {
 		return "Taxon Values with Linked Matrix";
 	}
@@ -101,7 +101,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 			MesquiteSubmenuSpec mss = addSubmenu(null, "Value for Taxa", nfntC, NumberForTaxonAndMatrix.class);
 			mss.setSelected(numberTaskName);
 		}
-	//	addMenuItem( "Toggle Legend", makeCommand("toggleLegend",  this));
+		addMenuItem( "Toggle Legend", makeCommand("toggleLegend",  this));
 		addMenuSeparator();
 		addMenuItem( "Close Taxon Values with Linked Matrix", makeCommand("closeTrace",  this));
 		addMenuSeparator();
@@ -150,8 +150,8 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 		Snapshot temp = new Snapshot();
 		temp.addLine("suppress");
 		temp.addLine("setNumForTaxa", numberTask);
-	//	if (!legendShow)
-	//		temp.addLine("toggleLegend");
+		if (!legendShow)
+			temp.addLine("toggleLegend");
 		if(traces != null){
 			ValuesForTaxaWMatrixOperator tco = (ValuesForTaxaWMatrixOperator)traces.elementAt(0);
 			if (tco!=null && tco.vLegend!=null) {
@@ -170,7 +170,6 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 				numberTask= temp;
 				numberTask.setHiringCommand(nfntC);
 				numberTaskName.setValue(numberTask.getName());
-				Debugg.errln("oops" + numberTask.getName());
 				infoMenuItem.setName("Value: " + numberTask.getName());
 				resetContainingMenuBar();
 				resetAllTraceOperators();
@@ -182,10 +181,10 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 		}
 
 		else if (checker.compare(this.getClass(), "Changes whether legend shown or not", null, commandName, "toggleLegend")) {
-		//	legendShow = !legendShow;
+			legendShow = !legendShow;
 			if (!MesquiteThread.isScripting()){
 				recalculateAllTraceOperators();
-			parametersChanged();
+				parametersChanged();
 			}
 		}
 		else if (checker.compare(this.getClass(), "Suppresses calculations", null, commandName, "suppress")) {
@@ -250,7 +249,6 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 				ValuesForTaxaWMatrixOperator tCO = (ValuesForTaxaWMatrixOperator)obj;
 				if (tCO.treeDisplay!=null)
 					tCO.treeDisplay.pleaseUpdate(false);
-				//tCO.traceLegend.characterScroll.setMaximumValue(characterSourceTask.getNumberOfCharacters());
 				if (tCO.vLegend!=null)
 					tCO.vLegend.repaint();
 			}
@@ -266,11 +264,15 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 			if (obj instanceof ValuesForTaxaWMatrixOperator) {
 				ValuesForTaxaWMatrixOperator tCO = (ValuesForTaxaWMatrixOperator)obj;
 				tCO.doCalculations();
-				//tCO.traceLegend.characterScroll.setCurrentValue(currentChar);
 			}
 		}
 	}
-
+	public TDLegendWithColors getMainLegend(){
+		if (traces == null || traces.size() ==0)
+		return null;
+		ValuesForTaxaWMatrixOperator extra = (ValuesForTaxaWMatrixOperator)traces.elementAt(0);
+		return extra.vLegend;
+	}
 
 	/*.................................................................................................................*/
 	public void endJob() {
@@ -307,7 +309,7 @@ public class TaxonBoxesValuesLinkedMatrix extends TreeDisplayAssistantMA impleme
 
 class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements TreeDisplayExtraMW{
 	private MesquiteTree myTree;
-	TaxonBoxesValuesLinkedMatrix vModule;
+	TaxonBoxesValuesLinkedMatrix module;
 	public TDLegendWithColors vLegend;
 	private boolean holding = false;
 	NumberArray numArray;
@@ -321,7 +323,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 	}
 	public ValuesForTaxaWMatrixOperator (TaxonBoxesValuesLinkedMatrix ownerModule, TreeDisplay treeDisplay, boolean firstTreeDisplay) {
 		super(ownerModule, treeDisplay);
-		vModule = ownerModule;
+		module = ownerModule;
 		this.firstTreeDisplay = firstTreeDisplay;
 		if (treeDisplay != null) {
 			treeDisplay.setMinimumTaxonNameDistanceFromTip(12, -1);
@@ -334,9 +336,9 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 
 		myTree = (MesquiteTree)tree;
 
-		if (vModule.isInStartup() && MesquiteThread.isScripting()) //don't do the calculations if starting in script, because numForNodeTasks will be reset anyways
+		if (module.isInStartup() && MesquiteThread.isScripting()) //don't do the calculations if starting in script, because numForNodeTasks will be reset anyways
 			return;
-		if (vModule.numberTask!=null) {
+		if (module.numberTask!=null) {
 
 			doCalculations();
 		}
@@ -361,11 +363,11 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 			//System.out.println("tree null in Values for Taxa with Matrix calculations");
 		}
 		else {
-			CharacterData data = myTree.findLinkedMatrix(vModule.getProject());
-			
+			CharacterData data = myTree.findLinkedMatrix(module.getProject());
+
 			if (vLegend!=null) {
 				vLegend.onHold();
-				vLegend.setTitle(vModule.numberTask.getName());
+				vLegend.setTitle(module.numberTask.getName());
 			}
 			Taxa taxa = myTree.getTaxa();
 			int numTaxa = taxa.getNumTaxa();
@@ -383,7 +385,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 				for (int it = 0; it<numTaxa; it++) {
 					if (myTree.taxonInTree(it)){
 						num.deassignAllValues();
-						vModule.numberTask.calculateNumber(taxa.getTaxon(it), matrix, num, null);
+						module.numberTask.calculateNumber(taxa.getTaxon(it), matrix, num, null);
 						min.setMeIfIAmMoreThan(num);
 						max.setMeIfIAmLessThan(num);
 						numArray.setValue(it, num);
@@ -393,24 +395,34 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 				maxValue = max.getDoubleValue();			
 			}
 			else {
-				vModule.logln("No linked matrix found for Taxon Values display");
+				module.logln("No linked matrix found for Taxon Values display");
 			}
 			holding = false;
-			if (vModule.showLegend() && vLegend==null && firstTreeDisplay) {
-				vLegend = new TDLegendWithColors(vModule, treeDisplay, new ParamString(this), vModule.numberTask.getName(), Color.black);
+			if (module.showLegend() && vLegend==null && firstTreeDisplay) {
+				vLegend = new TDLegendWithColors(module, treeDisplay, new ParamString(this), module.numberTask.getName(), Color.black);
+				if (module.traces.size()>1)
+					vLegend.setSuppressSpecsBox(true);
+				vLegend.setMessage("Hover over taxon to see value");
 				addPanelPlease(vLegend);
 			}
-			else if (!vModule.showLegend() && vLegend != null){
+			else if (!module.showLegend() && vLegend != null){
 				removePanelPlease(vLegend);
 				vLegend = null;
 			}
-			
-			
-			
+
+
+
 			treeDisplay.pleaseUpdate(false);
 			if (vLegend!=null) {
-				ColorRecord[] boxes = getLegendColors();
-				vLegend.setColorRecords(boxes);
+				if (module.traces.size()==1){
+					vLegend.setSuppressSpecsBox(false);
+					ColorRecord[] boxes = getLegendColors();
+					vLegend.setColorRecords(boxes);
+				}
+				else {
+					vLegend.setSuppressSpecsBox(true);
+				vLegend.setColorRecords(null);
+				}
 				vLegend.offHold();
 				vLegend.repaint();
 			}
@@ -425,30 +437,38 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 			return " [" + resultString + "]";
 	}
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
-		if (vLegend!=null)
-			vLegend.setMessage(textAtNode(tree, N));
+		if (module.getMainLegend()!=null)
+			module.getMainLegend().setMessage(textAtNode(tree, N));
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
-		if (vLegend!=null)
-			vLegend.setMessage("");
+		if (module.getMainLegend()!=null)
+			module.getMainLegend().setMessage("");
 	}
 
 	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
-		int it = treeDisplay.getTreeDrawing().findTerminalBox(tree, x, y, boxSize);
-		if (it>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", numArray.toString(it) + " — " +  vModule.numberTask.getNameAndParameters() + " in " + tree.getTaxa().getTaxonName(it) );
+		int M = treeDisplay.getTreeDrawing().findTerminalBox(tree, x, y, boxSize);
+		if (M>=0 && numArray != null){
+			String s = numArray.toString(M) + " — " +  module.numberTask.getName() + " in " + tree.getTaxa().getTaxonName(M);
+			module.containerOfModule().setAnnotation("", s );
+			
+			if (module.getMainLegend()!=null)
+				module.getMainLegend().setMessage(s);
+		}
 	}
 	/**to inform TreeDisplayExtra that cursor has just entered name of terminal taxon M*/
 	public void cursorEnterTaxon(Tree tree, int M, Graphics g){
 		if (M>=0 && numArray != null){
-			vModule.containerOfModule().setAnnotation("", numArray.toString(M) + " — " +  vModule.numberTask.getNameAndParameters()  + " in " + tree.getTaxa().getTaxonName(M));
+			String s = numArray.toString(M) + " — " +  module.numberTask.getName() + " in " + tree.getTaxa().getTaxonName(M);
+			module.containerOfModule().setAnnotation("", s );
+			if (module.getMainLegend()!=null)
+				module.getMainLegend().setMessage(s);
 		}
 	}
 	/**to inform TreeDisplayExtra that cursor has just exited name of terminal taxon M*/
 	public void cursorExitTaxon(Tree tree, int M, Graphics g){
 		if (M>=0 && numArray != null)
-			vModule.containerOfModule().setAnnotation("", "");
+			module.containerOfModule().setAnnotation("", "");
 	}
 
 	/**return a text version of information at node*/
@@ -464,29 +484,29 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 		}
 	}
 
-	ColorRecord[] legend;
+	ColorRecord[] legendColors;
 
 	public ColorRecord[] getLegendColors(){
-		if (legend == null) 
-			legend = new ColorRecord[11];
+		if (legendColors == null) 
+			legendColors = new ColorRecord[11];
 		if (minValue >= maxValue) {
 			return null;
 		}
 		double interval = (maxValue-minValue)/10;
 		for (int i = 0; i< 10; i++){
 			double startInterval = interval*i + minValue;
-			legend[i] = new ColorRecord(MesquiteColorTable.getBlueScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
+			legendColors[i] = new ColorRecord(MesquiteColorTable.getBlueScale(startInterval, minValue, maxValue, false), MesquiteDouble.toString(startInterval));
 		}
-		legend[10] = new ColorRecord(MesquiteColorTable.getBlueScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
-		return legend;
+		legendColors[10] = new ColorRecord(MesquiteColorTable.getBlueScale(maxValue, minValue, maxValue, false), MesquiteDouble.toString(maxValue));
+		return legendColors;
 	}
 
 	/**return a text version of any legends or other explanatory information*/
 	public String textForLegend(){
-		return "Values for taxa: "  + vModule.numberTask.getNameAndParameters();
+		return "Values for taxa: "  + module.numberTask.getName();
 	}
 	public String getNote(){
-		return vModule.numberTask.getNameAndParameters();
+		return module.numberTask.getNameAndParameters();
 	}
 
 	//	treeDisplay.getTreeDrawing().fillTerminalBoxWithColors(tree,  N, colors, g);
@@ -508,7 +528,7 @@ class ValuesForTaxaWMatrixOperator extends TreeDisplayDrawnExtra implements Tree
 			}*/
 			//decorator or vLegend being set to null; MUST PROTECT
 			try {
-				if (vModule.numberTask!=null && vLegend != null) {
+				if (module.numberTask!=null && vLegend != null) {
 					//vLegend.setValues(numArray);
 					vLegend.adjustLocation();
 					//vLegend.setColorRecords(decorator.getLegendColorRecords());
