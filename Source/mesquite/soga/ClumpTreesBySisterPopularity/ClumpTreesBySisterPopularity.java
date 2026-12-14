@@ -44,6 +44,10 @@ public class ClumpTreesBySisterPopularity extends TreeClumper  {
  		return "Most Popular Sisterhoods";
    	 }
 	
+	/*.................................................................................................................*/
+	public boolean sensitiveToTreeSelection(){
+		return false;
+	}
 
 	void countMoons(MesquiteTree geneTree,int node, MesquiteTree speciesTree,  ThicketRenderingPackage rpkg, int[] sisterPopularity) {
 		if (rpkg.blueAncestryTipsInSpeciesTree==null)

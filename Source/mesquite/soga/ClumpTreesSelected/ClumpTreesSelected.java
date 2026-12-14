@@ -41,6 +41,10 @@ public class ClumpTreesSelected extends TreeClumper  {
  		return "Trees Selected vs. Not";
    	 }
 	
+	/*.................................................................................................................*/
+	public boolean sensitiveToTreeSelection(){
+		return true;
+	}
 	public TreeClumps findClumps(TreeClumps clumps, ListableVector geneTrees, TreeVector originalTreeVector, MesquiteTree originalSpeciesTree, MesquiteTree speciesTree){
 		if (clumps == null)
 			clumps = new TreeClumps();

@@ -53,6 +53,10 @@ return false;
 	public String getNameForMenuItem() {
 		return "Matches Species Clades that Include Blue";
 	}
+	/*.................................................................................................................*/
+	public boolean sensitiveToTreeSelection(){
+		return false;
+	}
 
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {

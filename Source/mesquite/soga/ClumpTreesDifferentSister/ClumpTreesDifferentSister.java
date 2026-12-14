@@ -56,6 +56,10 @@ public class ClumpTreesDifferentSister extends TreeClumper  {
 		return "Same Sister to Blue Lineage versus Not";
 	}
 
+	/*.................................................................................................................*/
+	public boolean sensitiveToTreeSelection(){
+		return false;
+	}
 
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 

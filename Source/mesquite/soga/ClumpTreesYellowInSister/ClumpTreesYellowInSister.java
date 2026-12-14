@@ -47,6 +47,10 @@ public class ClumpTreesYellowInSister extends TreeClumper  {
  	public String getNameForMenuItem() {
  		return "Whether Marked Yellow is In Sister To Blue";
    	 }
+	/*.................................................................................................................*/
+	public boolean sensitiveToTreeSelection(){
+		return false;
+	}
 	void resetNodeLocStorage(int numNodeSpacesG, ThicketRenderingPackage rp){
 		rp.blueDistance = IntegerArray.resetArrayAtLeast(rp.blueDistance, numNodeSpacesG);
 		rp.yellowLine = Bits.resetArrayAtLeast(rp.yellowLine, numNodeSpacesG);

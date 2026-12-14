@@ -36,6 +36,8 @@ public abstract class TreeClumper extends MesquiteModule  {
  	}
  	
 	public abstract TreeClumps findClumps(TreeClumps clumps, ListableVector geneTrees, TreeVector originalTreeVector, MesquiteTree originalSpeciesTree, MesquiteTree speciesTree);
+	
+	public abstract boolean sensitiveToTreeSelection();
   	
 }
 
