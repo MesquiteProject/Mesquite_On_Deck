@@ -95,6 +95,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		addItemToSubmenu(concernMenu, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
 		colorNameMenuItem = addMenuItem("Current color: " + colorName(cloudColor), null);
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
+		addMenuItem("Next Tree with Concerns", makeCommand("nextConcern", this));
 		treeVectorHolder = findVectorHolder();
 		addMenuSeparator();
 		String fN = "";
