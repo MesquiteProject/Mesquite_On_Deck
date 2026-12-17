@@ -34,6 +34,7 @@ import mesquite.lib.tree.TreeDisplayExtraMW;
 import mesquite.lib.tree.TreeDisplayRequests;
 import mesquite.lib.tree.TreeDrawing;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.tree.TreeWindowWShowTree;
 import mesquite.lib.ui.ColorDistribution;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MesquiteMenuItemSpec;
@@ -224,6 +225,29 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			for (int i = 0; i< extras.size(); i++) {
 				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				clouds.reflag();
+			}
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Finds the next tree that is concerning and asks tree window to show it", "[]", commandName, "nextConcern")) {
+			TreeVectorHolder mbTW = (TreeVectorHolder)findEmployerWithDuty(TreeVectorHolder.class);
+		if (mbTW != null && mbTW instanceof TreeWindowWShowTree){
+				TreeWindowWShowTree tWWST = (TreeWindowWShowTree)mbTW;
+				TreeVector tv = mbTW.getCurrentTreeVector(tWWST.getTaxa());
+				int highestTree = tWWST.getLastTreeShown();
+				Debugg.errln("nextConcern " + highestTree);
+				if (highestTree>= tWWST.getNumTreesShowable())
+					return null;
+				TreeFlags treeFlags = null;
+				int found = -1;
+				for (int i = highestTree+1; i< tv.size(); i++) {
+					treeFlags = flaggerTask.flagTree((MesquiteTree)tv.getTree(i), tv, treeFlags, null);
+					if (treeFlags.anyFlagsSet()){
+						tWWST.showTree(i);
+							return null;
+						
+					}
+				}
+				return null;
 			}
 			return null;
 		}
@@ -542,7 +566,13 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		myTree = (MesquiteTree)tree;
 		reflag();
 	}
-
+int whichTree(TreeVector tv){
+	if (tv == null)
+		return -1;
+	int w = tv.indexOf(myTree);
+	Debugg.errln("  wt " + w);
+	return w;
+}
 	public   void reflag() {
 		if (myTree == null)
 			return;
