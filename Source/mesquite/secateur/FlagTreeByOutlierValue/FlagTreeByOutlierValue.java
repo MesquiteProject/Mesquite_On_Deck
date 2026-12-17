@@ -249,7 +249,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 		long currentTreeFormsChecksum = 0;
 
 		if (!recalc && numberTask instanceof DependsOnlyOnTreeForm){
-				currentTreeFormsChecksum = context.getTreeFormsChecksum(true);  //false for error checking; true for speed once confident
+				currentTreeFormsChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0);  //false for error checking; true for speed once confident
 				if (currentTreeFormsChecksum != previousTreeFormsChecksum)
 					recalc = true;
 				previousTreeFormsChecksum = currentTreeFormsChecksum;
@@ -258,7 +258,7 @@ public class FlagTreeByOutlierValue extends TreeFlagger implements TreeFlaggerWh
 		treesBlock = context;
 		if (recalc) {
 			if (currentTreeFormsChecksum == 0 && checkChecksum && numberTask instanceof DependsOnlyOnTreeForm){ //hadn't been calculated
-				previousTreeFormsChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+				previousTreeFormsChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0); //false for error checking; true for speed once confident
 			}
 			doCalcs();
 		}

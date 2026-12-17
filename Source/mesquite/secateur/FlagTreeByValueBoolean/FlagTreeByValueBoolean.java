@@ -260,7 +260,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger implements TreeFlaggerWh
 		long currentChecksum = 0;
 		
 		if (!recalc && booleanTask instanceof DependsOnlyOnTreeForm){
-			currentChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+			currentChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0); //false for error checking; true for speed once confident
 			if (currentChecksum != previousChecksum)
 				recalc = true;
 			previousChecksum = currentChecksum;
@@ -268,7 +268,7 @@ public class FlagTreeByValueBoolean extends TreeFlagger implements TreeFlaggerWh
 		treesBlock = context;
 		if (recalc) {
 			if (currentChecksum == 0 && checkChecksum && booleanTask instanceof DependsOnlyOnTreeForm) //hadn't been calculated
-				previousChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+				previousChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0);//false for error checking; true for speed once confident
 			
 			doCalcs();
 		}

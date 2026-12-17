@@ -544,7 +544,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		long currentTreesChecksum = 0;
 		long currentMatricesChecksum = 0;
 		if (!recalc){
-			currentTreesChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+			currentTreesChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0); //false for error checking; true for speed once confident
 
 			if (currentTreesChecksum != previousTreesChecksum)
 				recalc = true;
@@ -561,7 +561,7 @@ public class FlagTreeByPhyloPyPruner extends TreeFlagger implements  ActionListe
 		if (recalc) {
 			//Debugg.printStackTrace();
 			if (currentTreesChecksum == 0) //hadn't been calculated
-				previousTreesChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+				previousTreesChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0);//false for error checking; true for speed once confident
 			if (currentMatricesChecksum == 0) //hadn't been calculated
 				previousMatricesChecksum = getChecksumOfLinkedMatrices(context);
 

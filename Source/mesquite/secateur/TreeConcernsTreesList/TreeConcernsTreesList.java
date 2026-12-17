@@ -244,7 +244,6 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	String cloudColor = "#ff0000";
 	long previousChecksum = 0;
 	public void setTableAndTreeBlock(MesquiteTable table, TreeVector trees){
-		
 		if (trees == treesBlock){
 			long currentChecksum = trees.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
 			if (currentChecksum == previousChecksum)
@@ -312,7 +311,7 @@ public class TreeConcernsTreesList extends TreeListAssistant implements Mesquite
 	/*.................................................................................................................*/
 	public void employeeParametersChanged(MesquiteModule employee, MesquiteModule source, Notification notification) {
 		if (okToCalc()){
-			outputInvalid();
+		outputInvalid();
 			doCalcs(false);
 			parametersChanged(notification);
 		}

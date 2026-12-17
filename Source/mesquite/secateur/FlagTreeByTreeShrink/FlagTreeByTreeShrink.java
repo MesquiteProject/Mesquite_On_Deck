@@ -469,7 +469,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 		boolean recalc = flaggedTerminals == null || recalculationNeeded || treesUsed == null || context != treesUsed;
 		long currentChecksum = 0;
 		if (!recalc && checkChecksum){
-			currentChecksum = context.getTreeFormsChecksum(true); //false for error checking; true for speed once confident
+			currentChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0); //false for error checking; true for speed once confident
 			if (currentChecksum != previousChecksum)
 				recalc = true;
 			previousChecksum = currentChecksum;
@@ -477,7 +477,7 @@ public class FlagTreeByTreeShrink extends TreeFlagger implements ActionListener,
 
 		if (recalc) {
 			if (currentChecksum == 0 && checkChecksum ) //hadn't been calculated
-				previousChecksum = context.getTreeFormsChecksum(true);//false for error checking; true for speed once confident
+				previousChecksum = context.getTreeFormsChecksum(context.indexOf(tree) != 0);//false for error checking; true for speed once confident
 
 			flaggedTerminals = getSequencesToRemoveFromTreeShrinkRun(context,  null, userAborted);
 			if (userAborted.getValue())
