@@ -6,14 +6,13 @@
 		</attributes>
 	</classpathentry>
 	<classpathentry excluding="jloda/" kind="src" path="Source"/>
+	<classpathentry kind="src" path="Resources"/>
 	<classpathentry kind="lib" path="/MesquiteCore/Resources/jars/jsch-2.27.2.jar"/>
 	<classpathentry kind="lib" path="/MesquiteCore/Resources/jars/commons-math3-3.6.1.jar">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="lib" path="Resources/jloda-core-1.0.0-SNAPSHOT.jar"/>
-	<classpathentry kind="lib" path="Resources/jloda-phylogeny-1.0.0-SNAPSHOT.jar"/>
 	<classpathentry combineaccessrules="false" kind="src" path="/MesquiteCore"/>
 	<classpathentry combineaccessrules="false" kind="src" path="/Mesquite-Zephyr"/>
 	<classpathentry kind="output" path="Mesquite_Folder"/>

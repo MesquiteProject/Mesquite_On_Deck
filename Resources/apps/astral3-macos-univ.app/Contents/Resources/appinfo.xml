@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mesquite>
+  <externalCommunication version="1">
+    <appinfo>
+      <appname>ASTRAL3</appname>
+      <compiledas>macos.univ</compiledas>
+      <path>Contents/Resources/astral.jar</path>
+      <version>5.7.1</version>
+      <URL>https://github.com/smirarab/ASTRAL/tree/master</URL>
+      <licenseURL>
+      https://www.apache.org/licenses/LICENSE-2.0
+      </licenseURL>
+    </appinfo>
+  </externalCommunication>
+</mesquite>

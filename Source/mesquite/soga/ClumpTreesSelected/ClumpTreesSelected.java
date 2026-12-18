@@ -19,6 +19,7 @@ import mesquite.lib.taxa.Taxa;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeVector;
+import mesquite.lib.ui.ColorDistribution;
 import mesquite.soga.lib.TreeClumper;
 import mesquite.soga.lib.TreeClumps;
 
@@ -62,8 +63,8 @@ public class ClumpTreesSelected extends TreeClumper  {
 		}
 		clumps.labels[0] = "Selected trees";
 		clumps.labels[1] = "Unselected trees";
-		clumps.colors[0] = Color.lightGray;
-		clumps.colors[1] = Color.white;
+		clumps.colors[0] = ColorDistribution.lightBlue;
+		clumps.colors[1] = Color.lightGray;
 		clumps.explanation[0] = "" + clumps.numInClump((short)0) + " trees that are currently selected (see List of Trees window)";
 		clumps.explanation[1] = "" + clumps.numInClump((short)1) + " trees that are NOT currently selected (see List of Trees window)";
 		return clumps;

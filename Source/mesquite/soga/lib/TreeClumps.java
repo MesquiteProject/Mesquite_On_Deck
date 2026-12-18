@@ -16,14 +16,13 @@ package mesquite.soga.lib;
 import java.awt.Color;
 
 import mesquite.lib.IntegerArray;
-import mesquite.lib.ShortArray;
 import mesquite.lib.StringArray;
 
 /* ======================================================================== */
 /** A class for clumps of trees in Thicket **/
 public class TreeClumps {
 	
-		public short[] assignments;
+		public int[] assignments;
 		public int[] notableSisterTaxon;
 		public String[] labels, explanation, groupLabels;
 		public Color[] colors;
@@ -31,10 +30,24 @@ public class TreeClumps {
 		public int getHighestClumpValue(){
 			if (assignments == null)
 				return 0;
-			short max = -1;
+			int max = -1;
 			for (int i =0; i<assignments.length; i++)
 				if (assignments[i]>max)
 					max = assignments[i];
+			return max;
+		}
+		public int getNumberInCommonestClump(){
+			int highest = getHighestClumpValue();
+			int[] counts = new int[highest+1];
+			for (int i =0; i<assignments.length; i++) {
+				int a = assignments[i];
+				if (a>=0)
+					counts[a]++;
+			}
+			int max = -1;
+			for (int i =0; i<counts.length; i++)
+				if (counts[i] >max)
+					max = counts[i];
 			return max;
 		}
 		public int numWithAtLeast3(){
@@ -47,8 +60,8 @@ public class TreeClumps {
 			return count;
 		}
 		public void reset(int numGeneTrees, int numTaxa){
-			assignments = ShortArray.resetArrayAtLeast(assignments, numGeneTrees );
-			ShortArray.assignAll(assignments, (short)-1);
+			assignments = IntegerArray.resetArrayAtLeast(assignments, numGeneTrees );
+			IntegerArray.assignAll(assignments, -1);
 			notableSisterTaxon = IntegerArray.resetArrayAtLeast(notableSisterTaxon, numTaxa);
 			IntegerArray.assignAll(notableSisterTaxon, -1);
 			labels = StringArray.resetArrayAtLeast(labels, numGeneTrees);
@@ -61,7 +74,7 @@ public class TreeClumps {
 			return getHighestClumpValue() == 0;
 		}
 
-		public int numInClump(short clumpNumber){
+		public int numInClump(int clumpNumber){
 			int count = 0;
 			for (int i =0; i<assignments.length; i++)
 				if (assignments[i] == clumpNumber)
@@ -81,7 +94,7 @@ public class TreeClumps {
 			String s = "Clumps:";
 			int highest = getHighestClumpValue();
 			for (int i = 0; i<=highest; i++){
-				int num = numInClump((short)i);
+				int num = numInClump(i);
 				if (num>0)
 					s += " [" + i + ": " + num + "]";
 

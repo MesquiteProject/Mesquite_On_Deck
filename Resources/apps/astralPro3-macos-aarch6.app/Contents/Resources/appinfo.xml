@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mesquite>
+  <externalCommunication version="1">
+    <appinfo>
+      <appname>ASTRAL-Pro3</appname>
+      <compiledas>macos.aarch64</compiledas>
+      <path>Contents/MacOS/astralpro3</path>
+      <version>1.19.4.6</version>
+      <URL>https://github.com/chaoszhang/ASTER</URL>
+      <licenseURL>
+      https://www.gnu.org/licenses/agpl-3.0.en.html#license-text
+      </licenseURL>
+    </appinfo>
+  </externalCommunication>
+</mesquite>

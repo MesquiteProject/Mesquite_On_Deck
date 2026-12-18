@@ -81,7 +81,15 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 	boolean showOnTop = false;  //disabled as can't be turned on
 	double proximityEmphasis = 2.0;
 	boolean hideUnhighlighted = false;
-	//boolean showSisterhoodSpots = true;
+	
+	// --------------COLORING ---------
+	static int noColor = 0;
+	static int ancestorSisterTrackingCoiors = 1;
+	static int clumpColors = 2 ;
+	static int groupColors = 3 ;
+	static int numberColors = 4 ;
+	int colorSource = ancestorSisterTrackingCoiors;
+	
 	int whichColorNeutral = 2;
 	int whichColorAncestry = 14;
 	int whichColorSister = 16;
@@ -129,6 +137,7 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		loadPreferences();
 		extraTreeSource = (TreeSource)hireNamedEmployee(TreeSource.class, "#StoredTrees");
 		treePartitionsManager = (TreeSpecsSetManager)findElementManager(TreePartition.class);
+		treeClumper = (TreeClumper)hireNamedEmployee(TreeClumper.class, "#ClumpTreesSelected");
 		//	rerootTask = (AdjustTreeToMatchTree)hireNamedEmployee(RerootTreeToMatchTree.class, "#RerootToMatchTPCSS");
 		//rotateTask = (AdjustTreeToMatchTree)hireNamedEmployee(AdjustTreeToMatchTree.class, "#SimpleTreeRotateToMatch");
 		if (extraTreeSource == null)
@@ -1574,10 +1583,10 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					int rD = rpkg.representingNodes[d];
 					if (MesquiteDouble.isCombinable(rpkg.gx[node]) && MesquiteDouble.isCombinable(rpkg.gy[node]) && MesquiteDouble.isCombinable(rpkg.gx[rD]) && MesquiteDouble.isCombinable(rpkg.gy[rD])) {
 
-
-						if (rpkg.blueAncestryTipsInSpeciesTree==null)
+						//=========== ALL ONE COLOR ===========
+						if (module.colorSource != Thicket.ancestorSisterTrackingCoiors || rpkg.blueAncestryTipsInSpeciesTree==null) 
 							drawBranch(g, rpkg.gx[node], rpkg.gy[node], rpkg.gx[rD], rpkg.gy[rD], outerThickness);
-						else {
+						else if (module.colorSource == Thicket.ancestorSisterTrackingCoiors) {
 							if (ThicketRenderingPackage.blueAncestralLineage(geneTree, rD, speciesTree, rpkg)){ //d == nodeOfTaxonInGeneTree || geneTree.isAncestor(d, nodeOfTaxonInGeneTree)){
 								if (mode == -1 || mode == 1 || mode == 2){ // ancestral to blue tip. Draw BLUE
 									Color c = g.getColor();
@@ -1613,7 +1622,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				}
 			}
 		}
-		else if (rpkg.blueAncestryTipsInSpeciesTree != null){  //terminal node; just count for sisterhoods
+		else if (module.colorSource == Thicket.ancestorSisterTrackingCoiors){
+			if (rpkg.blueAncestryTipsInSpeciesTree != null){  //terminal node; just count for sisterhoods
 			int rNode = rpkg.representingNodes[node];
 			if (!ThicketRenderingPackage.blueAncestralLineage(geneTree, rNode, speciesTree, rpkg)){
 				int sh = ThicketRenderingPackage.inSister(geneTree, node, rpkg, mode);
@@ -1624,10 +1634,9 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 						allClumpsSisterhood[taxon]++;
 					if (sh > 1)
 						altSisterhood[taxon]++;
-
 				}
 			}
-
+			}
 		}
 	}
 
@@ -1800,7 +1809,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	/*....##############################################################################....*/
 	Color colorNeutral, colorAncestry, colorSister, colorAltSister, colorNeutralSoft, colorAltSisterDarker;
 
-	void placeAndDrawGeneTree(Taxa taxa, MesquiteTree speciesTree, int drawnSpeciesRoot, MesquiteTree geneTree, Graphics g, boolean singleTree, ThicketRenderingPackage rpkg){
+	void placeAndDrawGeneTree(Taxa taxa, MesquiteTree speciesTree, int drawnSpeciesRoot, MesquiteTree geneTree, int iGeneTree, Graphics g, boolean singleTree, ThicketRenderingPackage rpkg){
 		colorNeutral = ColorDistribution.getStandardColor(module.whichColorNeutral);
 		colorAncestry = ColorDistribution.getStandardColor(module.whichColorAncestry);
 		colorSister = ColorDistribution.getStandardColor(module.whichColorSister);
@@ -1833,8 +1842,16 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				}
 			}
 			//Draws gene tree. If mode is -1, draws everything; mode 0, draws green. Mode 1, just blue and magenta, mode 2, just blue, mode 3, just magenta
-			if (rpkg.blueAncestryTipsInSpeciesTree==null){
-				g.setColor(colorNeutral);
+				if (module.colorSource != Thicket.ancestorSisterTrackingCoiors || rpkg.blueAncestryTipsInSpeciesTree==null){
+				if (module.colorSource == Thicket.ancestorSisterTrackingCoiors || module.colorSource == Thicket.noColor || treeClumps == null)
+					g.setColor(colorNeutral);
+				else if (treeClumps != null){
+					int gtAssignedTo = treeClumps.assignments[iGeneTree];
+					if (treeClumps.colors[gtAssignedTo] == null)
+						g.setColor(colorNeutral);
+					else g.setColor(treeClumps.colors[gtAssignedTo]);
+					Debugg.errln("treeClumps.colors[gtAssignedTo] " + treeClumps.colors[gtAssignedTo]);
+				}
 				drawGeneTree(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, -1);
 			}
 			else {
@@ -1935,7 +1952,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				if (geneTree == null)
 					Debugg.errln("gene tree null");
 				else
-					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot, geneTree, g, true, rpkg);
+					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot, geneTree, ig, g, true, rpkg);
 				//	drawTipLocsForDebugging(geneTree, geneTree.getRoot(), (Graphics2D)g, speciesTree, rpkg, -1);
 			}
 		}
@@ -2092,9 +2109,9 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		//Debugg.errln("highest clump " + treeClumps.getHighestClumpValue() + " clumpShown " + clumpShown);
 		int numGeneTreesToDraw = treeClumps.numWithAtLeast3();
 		if (showingClumps())
-			numGeneTreesToDraw = treeClumps.numInClump((short)clumpShown);
+			numGeneTreesToDraw = treeClumps.numInClump(clumpShown);
 		//Debugg.errln("numGeneTreesToDraw " + numGeneTreesToDraw + " clumpShown " + clumpShown + " numInAnyClump " + treeClumps.numInAnyClump() + " getHighestClumpValue " + treeClumps.getHighestClumpValue());
-		//Debugg.errln("treeClumps.numInClump(0) " + treeClumps.numInClump((short)0) + " treeClumps.numInClump(1) " + treeClumps.numInClump((short)1) + " treeClumps.numInClump(2) " + treeClumps.numInClump((short)2) + " treeClumps.numInClump(3) " + treeClumps.numInClump((short)3));
+		//Debugg.errln("treeClumps.numInClump(0) " + treeClumps.numInClump(0) + " treeClumps.numInClump(1) " + treeClumps.numInClump(1) + " treeClumps.numInClump(2) " + treeClumps.numInClump(2) + " treeClumps.numInClump(3) " + treeClumps.numInClump(3));
 		setDefaultScrollText();
 		//=============================================
 
@@ -2150,7 +2167,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				MesquiteTree geneTree = (MesquiteTree)modifiedTreeVector.elementAt(ig);
 				if ((!showingClumps() || treeClumps == null || treeClumps.assignments == null ||ig >= treeClumps.assignments.length  ||  treeClumps.assignments[ig]== clumpShown) && geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 					MesquiteWindow.tickClock("Drawing thicket, tree " + (ig+1), true);
-					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot,geneTree, g2d, false, rpkg);
+					placeAndDrawGeneTree(taxa, speciesTree, newDrawnRoot,geneTree, ig, g2d, false, rpkg);
 					treesDrawn[ig] = true;		}
 				numGeneTreesDrawn ++;
 			}
@@ -2345,7 +2362,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 					MesquiteTree geneTree = (MesquiteTree)modifiedTreeVector.elementAt(ig);
 					if (geneTree.numberOfTerminalsInClade(geneTree.getRoot())>=3){
 						MesquiteWindow.tickClock("Drawing thicket, tree " + (ig+1), true);
-						placeAndDrawGeneTree(rpkg.speciesTree.getTaxa(), rpkg.speciesTree, rpkg.drawnRoot,geneTree, g2d, false, rpkg);
+						placeAndDrawGeneTree(rpkg.speciesTree.getTaxa(), rpkg.speciesTree, rpkg.drawnRoot,geneTree, ig, g2d, false, rpkg);
 						localNumTreesDrawn++;
 						treesDrawn[ig] = true;		
 					}
@@ -2934,8 +2951,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		}
 		int numGeneTreesToDraw = treeClumps.numWithAtLeast3();
 		if (showingClumps()){
-			numGeneTreesToDraw = treeClumps.numInClump((short)clumpShown);
-			String s = "Thicket shows " + treeClumps.numInClump((short)clumpShown) + " trees in clump #" + (clumpShown+1) + ".\n";
+			numGeneTreesToDraw = treeClumps.numInClump(clumpShown);
+			String s = "Thicket shows " + treeClumps.numInClump(clumpShown) + " trees in clump #" + (clumpShown+1) + ".\n";
 			s += treeClumps.labels[clumpShown] + "\n\n";
 			s += "Clump contains just those " + treeClumps.explanation[clumpShown] + ", out of a total of " + treeClumps.numWithAtLeast3() + " trees with at least 3 taxa.";
 			legend.setScrollText(s);
