@@ -146,11 +146,11 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 		makeMenu("Thicket");
 		MesquiteMenuItemSpec mmis = addMenuItem("Calculate & Draw", new MesquiteCommand("calculate", this)); 
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
-		mmis.setShortcut(KeyEvent.VK_R); // all
+		mmis.setShortcut(KeyEvent.VK_R); // recalc and draw
 		mmis.setShortcutNeedsShift(true);
 		redrawCommand = makeCommand("redraw",  this);
 		mmis = addMenuItem( "Redraw Thicket", redrawCommand);
-		mmis.setShortcut(KeyEvent.VK_D); // all
+		mmis.setShortcut(KeyEvent.VK_D); // draw
 		mmis.setShortcutNeedsShift(true);
 		addMenuSeparator( );
 		addMenuItem( "Close Thicket", makeCommand("closeThicket",  this));

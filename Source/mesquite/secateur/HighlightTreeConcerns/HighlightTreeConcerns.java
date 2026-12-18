@@ -19,6 +19,7 @@ import java.util.*;
 import javax.swing.plaf.basic.BasicGraphicsUtils;
 
 import java.awt.*;
+import java.awt.event.KeyEvent;
 
 import mesquite.lib.*;
 import mesquite.lib.characters.CharacterData;
@@ -96,7 +97,12 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		addItemToSubmenu(concernMenu, mss, "Enter Hex Value of Color...", new MesquiteCommand("cloudColor", this));
 		colorNameMenuItem = addMenuItem("Current color: " + colorName(cloudColor), null);
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
-		addMenuItem("Next Tree with Concerns", makeCommand("nextConcern", this));
+		MesquiteMenuItemSpec mmisNP = addMenuItem("Next Tree with Concerns", makeCommand("nextConcern", this));
+		mmisNP.setShortcut(KeyEvent.VK_0); // all
+		//mmis.setShortcutNeedsShift(true);
+		mmisNP = addMenuItem("Previous Tree with Concerns", makeCommand("prevConcern", this));
+		mmisNP.setShortcut(KeyEvent.VK_9); // all
+		//mmis.setShortcutNeedsShift(true);
 		treeVectorHolder = findVectorHolder();
 		addMenuSeparator();
 		String fN = "";
@@ -194,10 +200,10 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 				for (int i = 0; i< extras.size() && !mixedTaxaBlocks; i++) {
 					TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 					if (taxa == null)
-					taxa = clouds.getTreeDisplay().getTaxa();
+						taxa = clouds.getTreeDisplay().getTaxa();
 					else if (taxa != clouds.getTreeDisplay().getTaxa()){
-					mixedTaxaBlocks = true;
-					taxa = null;
+						mixedTaxaBlocks = true;
+						taxa = null;
 					}
 				}
 				if (!MesquiteThread.isScripting()){
@@ -216,10 +222,10 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 			for (int i = 0; i< extras.size() && !mixedTaxaBlocks; i++) {
 				TreeConcernsExtra clouds = (TreeConcernsExtra)extras.elementAt(i);
 				if (taxa == null)
-				taxa = clouds.getTreeDisplay().getTaxa();
+					taxa = clouds.getTreeDisplay().getTaxa();
 				else if (taxa != clouds.getTreeDisplay().getTaxa()){
-				mixedTaxaBlocks = true;
-				taxa = null;
+					mixedTaxaBlocks = true;
+					taxa = null;
 				}
 			}
 			for (int i = 0; i< extras.size(); i++) {
@@ -230,7 +236,7 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		}
 		else if (checker.compare(this.getClass(), "Finds the next tree that is concerning and asks tree window to show it", "[]", commandName, "nextConcern")) {
 			TreeVectorHolder mbTW = (TreeVectorHolder)findEmployerWithDuty(TreeVectorHolder.class);
-		if (mbTW != null && mbTW instanceof TreeWindowWShowTree){
+			if (mbTW != null && mbTW instanceof TreeWindowWShowTree){
 				TreeWindowWShowTree tWWST = (TreeWindowWShowTree)mbTW;
 				TreeVector tv = mbTW.getCurrentTreeVector(tWWST.getTaxa());
 				int highestTree = tWWST.getLastTreeShown();
@@ -243,8 +249,31 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 					treeFlags = flaggerTask.flagTree((MesquiteTree)tv.getTree(i), tv, treeFlags, null);
 					if (treeFlags.anyFlagsSet()){
 						tWWST.showTree(i);
-							return null;
-						
+						return null;
+
+					}
+				}
+				return null;
+			}
+			return null;
+		}
+		else if (checker.compare(this.getClass(), "Finds the next tree that is concerning and asks tree window to show it", "[]", commandName, "prevConcern")) {
+			TreeVectorHolder mbTW = (TreeVectorHolder)findEmployerWithDuty(TreeVectorHolder.class);
+			if (mbTW != null && mbTW instanceof TreeWindowWShowTree){
+				TreeWindowWShowTree tWWST = (TreeWindowWShowTree)mbTW;
+				TreeVector tv = mbTW.getCurrentTreeVector(tWWST.getTaxa());
+				int lowestTree = tWWST.getFirstTreeShown();
+				Debugg.errln("prevConcern " + lowestTree);
+				if (lowestTree<0)
+					return null;
+				TreeFlags treeFlags = null;
+				int found = -1;
+				for (int i = lowestTree-1; i>=0; i--) {
+					treeFlags = flaggerTask.flagTree((MesquiteTree)tv.getTree(i), tv, treeFlags, null);
+					if (treeFlags.anyFlagsSet()){
+						tWWST.showTree(i);
+						return null;
+
 					}
 				}
 				return null;
@@ -499,7 +528,7 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 	}
 	/*.................................................................................................................*/
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
-		 if (checker.compare(this.getClass(), "Select flagged tips", null, commandName, "selectFlaggedTips")) {
+		if (checker.compare(this.getClass(), "Select flagged tips", null, commandName, "selectFlaggedTips")) {
 			if (treeFlags != null && treeFlags.anyTaxonFlagsSet()) {
 				Tree tree = treeDisplay.getTree();
 				Taxa taxa = tree.getTaxa();
@@ -566,13 +595,13 @@ class TreeConcernsExtra extends TreeDisplayDrawnExtra implements TreeDisplayBkgd
 		myTree = (MesquiteTree)tree;
 		reflag();
 	}
-int whichTree(TreeVector tv){
-	if (tv == null)
-		return -1;
-	int w = tv.indexOf(myTree);
-	Debugg.errln("  wt " + w);
-	return w;
-}
+	int whichTree(TreeVector tv){
+		if (tv == null)
+			return -1;
+		int w = tv.indexOf(myTree);
+		Debugg.errln("  wt " + w);
+		return w;
+	}
 	public   void reflag() {
 		if (myTree == null)
 			return;
@@ -583,7 +612,7 @@ int whichTree(TreeVector tv){
 			treeFlags.clear();
 		if (module.flaggerTask != null) {
 			userAborted.setValue(false);
-			
+
 			treeFlags = module.flaggerTask.flagTree(myTree, tv, treeFlags, userAborted);
 			if (userAborted.getValue())
 				module.iQuit();   
