@@ -270,9 +270,8 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 	}
 	/*----------------------------------------------------------------*/
 	void updateLegend(){
-		String s = "Showing: ";
+		String s = "";
 		branchHighlighted = 0;
-		s += "ASTRAL";
 		resetPieSequence();
 		if (myTree != null){
 			if (module.pieSizes[pieSequence[0]]> 0){
@@ -283,7 +282,7 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 				}
 				else if (hasPies(myTree, 0) && hasPies(myTree, 1)) {
 					outer = ", Outer: " + module.statNames[pieSequence[0]];
-					inner = "\nInner: " + module.statNames[pieSequence[1]];
+					inner = "Inner: " + module.statNames[pieSequence[1]];
 
 				}
 				else {
