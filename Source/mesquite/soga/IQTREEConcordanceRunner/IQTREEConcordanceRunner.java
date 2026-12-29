@@ -57,8 +57,10 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		characterSourceTask = (MatrixSourceCoord) hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
 		if (characterSourceTask == null)
 			return sorry(getName() + " couldn't start because no source of matrix was obtained.");
-		if ((StringUtil.blank(iqTreePath) || !MesquiteFile.fileOrDirectoryExists(iqTreePath)) && !queryOptions())
-			return false;
+		if (StringUtil.blank(iqTreePath) || !MesquiteFile.fileOrDirectoryExists(iqTreePath)){
+			if (!queryOptions())
+				return false;
+		}
 		addMenuItem("IQ-TREE Location...", new MesquiteCommand("chooseIQTree", this));
 		return true;
 	}
@@ -73,12 +75,12 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		return "Uses a tree, a block of gene trees, and a concatenated matrix to do an IQ-TREE concordance analysis";
 	}
 	/*.................................................................................................................*/
-//	TreeVector geneTrees = null;
-//	DNAData data = null;
-//	Taxa taxa = null;
-//	Tree speciesTree = null;
-//	boolean singleGeneTreeBlock = false;
-//	boolean singleMatrix = false;
+	//	TreeVector geneTrees = null;
+	//	DNAData data = null;
+	//	Taxa taxa = null;
+	//	Tree speciesTree = null;
+	//	boolean singleGeneTreeBlock = false;
+	//	boolean singleMatrix = false;
 
 
 
@@ -98,7 +100,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 
 		dialog.completeAndShowDialog(true);
 		if (buttonPressed.getValue()==0)  {
-			iqTreePath = StringUtil.protectFilePath(appChooser.getPathToUse());
+			iqTreePath = appChooser.getPathToUse();
+			
 			alternativeManualPath = appChooser.getManualPath(); //for preference writing
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
@@ -107,7 +110,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	
+
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -122,7 +125,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		else if (checker.compare(this.getClass(), "Gets the matrix source task", null, commandName, "getMatrixSource")) {
 			return characterSourceTask;
 		}
-		
+
 		else
 			return super.doCommand(commandName, arguments, checker);
 		return null;
@@ -137,7 +140,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		}
 		return true;
 	}
-	
+
 	/*.................................................................................................................*/
 	public String getParametersText(){
 		return "Using --scf option (parsimony) in IQ-TREE";
@@ -165,9 +168,9 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 			clone.setToClone(geneTree);
 			clone.pruneTaxaNotInCommon((MesquiteTree)speciesTree, false);
 			if (clone.numberOfTerminalsInClade(clone.getRoot())>3){
-			outputBuffer.append(clone.writeTreeByT0Names(true));
-			outputBuffer.append(";");
-			outputBuffer.append(StringUtil.lineEnding());
+				outputBuffer.append(clone.writeTreeByT0Names(true));
+				outputBuffer.append(";");
+				outputBuffer.append(StringUtil.lineEnding());
 			}
 		}
 		//write gene trees to file
@@ -205,22 +208,22 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (progIndicator != null) progIndicator.toFront();
 		//building script
 		String scriptPath = rootDir + "iqtreeScript" + unique + ".bat";
-		
+
 		// ##### COMMANDS ##################
 		// #### iqtree3 -t [file with species tree] --gcf [file with gene trees] -s [file with concatenated matrix] --scf 100 --prefix [output file prefix]
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
-		script += iqTreePath + " -t " + rootDir + speciesTreeFileName +" --gcf " + geneTreeFileName + " -s " + matrixFileName +" --scf 100 --prefix out"+ unique;
+		script +=StringUtil.protectFilePath( iqTreePath) + " -t " + rootDir + speciesTreeFileName +" --gcf " + geneTreeFileName + " -s " + matrixFileName +" --scf 100 --prefix out"+ unique;
 		script +=  " 2> " +unique + "IQTree.log" + "\n";
 		// ############################
 
 		boolean showScript = false;
 		if (showScript){
-		logln("Script used to run IQ-TREE:\n-----------------------------------------------------");
-		logln(script);
-		logln("-----------------------------------------------------");
+			logln("Script used to run IQ-TREE:\n-----------------------------------------------------");
+			logln(script);
+			logln("-----------------------------------------------------");
 		}
 
-		
+
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		//running script
 		log("Sending information to IQ-TREE for concordance analysis");
@@ -281,8 +284,8 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 			if (progIndicator != null) progIndicator.increment();
 		}
 		else {
-		alert("Something went wrong with running IQ-TREE");
-		showSupportDirectory();
+			alert("Something went wrong with running IQ-TREE");
+			showSupportDirectory();
 		}
 		if (dataIsCloned)
 			useData.dispose();
@@ -291,13 +294,13 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 	}
 	private static int findRow(String nodeLabel, String[][] table){
 		if (nodeLabel != null)
-		for (int r = 1; r< table.length; r++){
-			if (table[r] != null && table[r].length>0){
-				String rowLabel = table[r][0];
-				if (nodeLabel.equals(rowLabel))
-					return r;
+			for (int r = 1; r< table.length; r++){
+				if (table[r] != null && table[r].length>0){
+					String rowLabel = table[r][0];
+					if (nodeLabel.equals(rowLabel))
+						return r;
+				}
 			}
-		}
 		return -1;
 	}
 	/*-----------------------------------------*/
@@ -307,7 +310,7 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		if (row>=0){
 			int correspondingNodeInSpeciesTree = nodeCorrespondences[node];
 			results[correspondingNodeInSpeciesTree] = new IQTConcordanceResult(table[row], table[0]);
-			
+
 		}
 		for (int d = importedTree.firstDaughterOfNode(node); importedTree.nodeExists(d); d = importedTree.nextSisterOfNode(d))
 			parseStats(importedTree, d, nodeCorrespondences, table, results);

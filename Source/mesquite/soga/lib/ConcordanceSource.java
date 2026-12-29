@@ -32,7 +32,7 @@ public abstract class ConcordanceSource extends MesquiteModule  {
 	}
 	/*.................................................................................................................*/
 	//returns Object[2], first object an array IQTConcordanceResult[], second object an array A3ConcordanceResult[]
-	public abstract Object[] getConcordanceResults(Tree speciesTree);
+	public abstract Object[] getConcordanceResults(Tree speciesTree, MesquiteString resultString);
 	/*.................................................................................................................*/
 
 	public boolean OKToStampFactors(){

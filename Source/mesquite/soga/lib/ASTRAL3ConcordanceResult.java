@@ -46,6 +46,8 @@ public class ASTRAL3ConcordanceResult {
 		if (results == null)
 			return;
 		stampClade(tree, tree.getRoot(), results);
+		ASTRALLiaison.adjustASTRALAssociated(tree);
+
 	}
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 	public static void retrieveFromClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {

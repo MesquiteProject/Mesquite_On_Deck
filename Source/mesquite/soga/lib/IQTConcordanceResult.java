@@ -14,6 +14,8 @@ GNU Lesser General Public License.  (http://www.gnu.org/copyleft/lesser.html)
 package mesquite.soga.lib;
 
 import mesquite.lib.Debugg;
+import mesquite.lib.DoubleArray;
+import mesquite.lib.LongArray;
 import mesquite.lib.MesquiteDouble;
 import mesquite.lib.MesquiteInteger;
 import mesquite.lib.NameReference;
@@ -119,6 +121,38 @@ public class IQTConcordanceResult {
 		if (results == null)
 			return;
 		stampClade(tree, tree.getRoot(), results);
+		adjustIQTREEAssociated(tree);
+	}
+	static void setDoublesNotBetween(MesquiteTree tree, NameReference nr){
+		DoubleArray d = tree.getAssociatedDoubles(nr);
+		if (d != null){ 
+			d.setBetweenness(false);
+		}
+	}
+	static void setLongsNotBetween(MesquiteTree tree, NameReference nr){
+		LongArray d = tree.getAssociatedLongs(nr);
+		if (d != null){ 
+			d.setBetweenness(false);
+		}
+	}
+	public static void adjustIQTREEAssociated(MesquiteTree tree) {
+		setLongsNotBetween(tree, gCF_NNR);
+		setLongsNotBetween(tree, gDF1_NNR);
+		setLongsNotBetween(tree, gDF2_NNR);
+		setLongsNotBetween(tree, gDFP_NNR);
+		setLongsNotBetween(tree, gNNR);
+		setDoublesNotBetween(tree, gCFNR);
+		setDoublesNotBetween(tree, gDF1NR);
+		setDoublesNotBetween(tree, gDF2NR);
+		setDoublesNotBetween(tree, gDFPNR);
+		setDoublesNotBetween(tree, sCFNR);
+		setDoublesNotBetween(tree, sCF_NNR);
+		setDoublesNotBetween(tree, sDF1NR);
+		setDoublesNotBetween(tree, sDF1_NNR);
+		setDoublesNotBetween(tree, sDF2NR);
+		setDoublesNotBetween(tree, sDF2_NNR);
+		setDoublesNotBetween(tree, sNNR);
+		tree.stampRootIfNodeOrientedProperties();
 	}
 
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
@@ -152,7 +186,85 @@ public class IQTConcordanceResult {
 		retrieveFromClade(tree, tree.getRoot(), results);
 		return results;
 	}
+	public static boolean anyUpsideDown(MesquiteTree tree) {
+		if (tree == null)
+			return false;
+		if (tree.hasTreeBeenRerootedSinceStamped())
+			return true;
 
+		if (tree.isPropertyUpsideDown(sNNR))
+			return true;
+		if (tree.isPropertyUpsideDown(sDF2_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(sDF2NR))
+			return true;
+		if (tree.isPropertyUpsideDown(sDF1_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(sDF1NR))
+			return true;
+		if (tree.isPropertyUpsideDown(sCF_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(sCFNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDFPNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDF2NR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDF1NR))
+			return true;
+		if (tree.isPropertyUpsideDown(gCFNR))
+			return true;
+		
+		if (tree.isPropertyUpsideDown(gNNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDFP_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDF2_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gDF1_NNR))
+			return true;
+		if (tree.isPropertyUpsideDown(gCF_NNR))
+			return true;
+		return false;
+	}
+	public static boolean anyConcordanceInfo(MesquiteTree tree) {
+		if (tree == null)
+			return false;
+		if (tree.getAssociatedDoubles(sNNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sDF2_NNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sDF2NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sDF1_NNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sDF1NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sCF_NNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(sCFNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(gDFPNR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(gDF2NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(gDF1NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(gCFNR) != null)
+			return true;
+		
+		if (tree.getAssociatedLongs(gNNR) != null)
+			return true;
+		if (tree.getAssociatedLongs(gDFP_NNR) != null)
+			return true;
+		if (tree.getAssociatedLongs(gDF2_NNR) != null)
+			return true;
+		if (tree.getAssociatedLongs(gDF1_NNR) != null)
+			return true;
+		if (tree.getAssociatedLongs(gCF_NNR) != null)
+			return true;
+		return false;
+	}
 	boolean breakLines = false;
 
 	public String toString(){

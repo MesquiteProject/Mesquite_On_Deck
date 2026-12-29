@@ -22,6 +22,7 @@ import mesquite.lib.*;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.ui.ExtensibleDialog;
 import mesquite.lib.ui.SingleLineTextField;
+import mesquite.soga.ASTRALDocs.ASTRALDocs;
 import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
@@ -44,14 +45,21 @@ public class ASTRALLiaison {
 	public static NameReference pp1NR =  NameReference.getNameReference("pp1");
 	public static NameReference pp2NR = NameReference.getNameReference("pp2");
 	public static NameReference pp3NR = NameReference.getNameReference("pp3");
-	
+
 	public ASTRALLiaison(MesquiteModule ownerModule, String versionCodeName, String versionPublicName, boolean multiThreaded) {
 		this.ownerModule = ownerModule;
 		this.versionCodeName = versionCodeName;
 		this.versionPublicName = versionPublicName;
 		this.multiThreaded = multiThreaded;
 	}
-	
+
+	public static String getDocsPath(){
+		String URLString = null;
+		MesquiteModuleInfo mmi = MesquiteTrunk.mesquiteModulesInfoVector.findModule(ASTRALDocs.class);
+		if (mmi != null)
+			URLString = mmi.getURLString();
+		return URLString;
+	}
 	public String getASTRALPath() {
 		return astralPath;
 	}
@@ -71,7 +79,7 @@ public class ASTRALLiaison {
 			astralPath =content;
 		else if ("numThreads".equalsIgnoreCase(tag)) 
 			numThreads = MesquiteInteger.fromString(content);
-	
+
 	}
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
@@ -107,11 +115,15 @@ public class ASTRALLiaison {
 		AppChooser appChooser = new AppChooser(versionCodeName, versionPublicName, useBuiltInIfAvailable, alternativeManualPath);
 		appChooser.addToDialog(dialog);
 		dialog.addHorizontalLine(1);
-		
+
 		if (multiThreaded)
 			threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
-		
-		dialog.addLabel("[This is an early draft of ASTRAL communication.]");
+		String URLString = getDocsPath();
+
+		if (!StringUtil.blank(URLString)){
+			dialog.addLabel("Please see link below for ASTRAL details");
+			dialog.setHelpURL(URLString);
+		}
 		if (ownerModule instanceof ASTRALFromGeneTrees)
 			dialog.addLargeOrSmallTextLabel("Arguments: " + ((ASTRALFromGeneTrees) ownerModule).executionArguments("[input_file]", "[output_file]"));
 
@@ -124,13 +136,13 @@ public class ASTRALLiaison {
 			useBuiltInIfAvailable = appChooser.useBuiltInExecutable(); //for preference writing
 			builtinVersion = appChooser.getVersion(); //for informing user; only if built-in
 			if (multiThreaded)
-			numThreads = threadsField.getValue();
+				numThreads = threadsField.getValue();
 			ownerModule.storePreferences();
 		}
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	/*.................................................................................................................*/
+	/*.................................................................................................................*
  	 public String getCommandToShowASTRALDiagnostics (){
   		String extras = "";
   		extras += "getOwnerModule; tell it; ";
@@ -142,14 +154,13 @@ public class ASTRALLiaison {
   		extras += "endTell;";
  		return extras;
 	 }
-	
+
 	/*.................................................................................................................*/
-	NameReference widthNameReference = NameReference.getNameReference("width");  //instead, possibly use drawWMult
-	NameReference 	palenessRef = NameReference.getNameReference("drawPale");
+	/*NameReference widthNameReference = NameReference.getNameReference("width");  //instead, possibly use drawWMult
 	NameReference 	q1Ref = NameReference.getNameReference("q1");
 	NameReference 	q2Ref = NameReference.getNameReference("q2");
 	NameReference 	q3Ref = NameReference.getNameReference("q3");
-	NameReference 	colorRGBNameRef = NameReference.getNameReference("!color");
+	NameReference 	colorRGBNameRef = NameReference.getNameReference("!color"); */
 	Parser parser = new Parser();
 	MesquiteInteger pos = new MesquiteInteger(0);
 
@@ -170,6 +181,7 @@ public class ASTRALLiaison {
 		}
 		return MesquiteDouble.unassigned;
 	}
+	/*
 	void  captureASTRALSupportAtNode(MesquiteTree tree, int node) {
 		if (tree.nodeIsInternal(node)) {
 			String label = tree.getNodeLabel(node);
@@ -212,24 +224,75 @@ public class ASTRALLiaison {
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			captureASTRALSupportAtNode(tree, d);
 	}
-
-	//NOTE: Here, attach info via other tags, e.g. brDrWdMult for branch draw with multiplier, and brDrPaleness
-	public MesquiteTree moveASTRALSupportToAssociated(MesquiteTree tree) {
-/* below is not really needed, but establishes sequence of storage for ? cursor */
-		if (tree.getAssociatedDoubles(q1Ref)==null)
-			tree.makeAssociatedDoubles(q1Ref.getValue());
-		if (tree.getAssociatedDoubles(q2Ref)==null)
-			tree.makeAssociatedDoubles(q2Ref.getValue());
-		if (tree.getAssociatedDoubles(q3Ref)==null)
-			tree.makeAssociatedDoubles(q3Ref.getValue());
-		if (tree.getAssociatedDoubles(palenessRef)==null)
-			tree.makeAssociatedDoubles(palenessRef.getValue());
-
-//		captureASTRALSupportAtNode(tree, tree.getRoot());
-		return tree;
+	 */
+	static void setDoublesNotBetween(MesquiteTree tree, NameReference nr){
+		DoubleArray d = tree.getAssociatedDoubles(nr);
+		if (d != null){ 
+			d.setBetweenness(false);
+		}
 	}
-	
-	
+	public static void adjustASTRALAssociated(MesquiteTree tree) {
+		setDoublesNotBetween(tree, q1NR);
+		setDoublesNotBetween(tree, q2NR);
+		setDoublesNotBetween(tree, q3NR);
+		setDoublesNotBetween(tree, pp1NR);
+		setDoublesNotBetween(tree, pp2NR);
+		setDoublesNotBetween(tree, pp3NR);
+		setDoublesNotBetween(tree, f1NR);
+		setDoublesNotBetween(tree, f2NR);
+		setDoublesNotBetween(tree, f3NR);
+		tree.stampRootIfNodeOrientedProperties();
+	}
+	public static boolean anyASTRALInfo(MesquiteTree tree) {
+		if (tree == null)
+			return false;
+		if (tree.getAssociatedDoubles(q1NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(q2NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(q3NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(pp1NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(pp2NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(pp3NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(f1NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(f2NR) != null)
+			return true;
+		if (tree.getAssociatedDoubles(f3NR) != null)
+			return true;
+		return false;
+	}
+
+	public static boolean anyUpsideDown(MesquiteTree tree) {
+		if (tree == null)
+			return false;
+		if (tree.hasTreeBeenRerootedSinceStamped())
+			return true;
+		if (tree.isPropertyUpsideDown(q1NR))
+			return true;
+		if (tree.isPropertyUpsideDown(q2NR))
+			return true;
+		if (tree.isPropertyUpsideDown(q3NR))
+			return true;
+		if (tree.isPropertyUpsideDown(pp1NR))
+			return true;
+		if (tree.isPropertyUpsideDown(pp2NR))
+			return true;
+		if (tree.isPropertyUpsideDown(pp3NR))
+			return true;
+		if (tree.isPropertyUpsideDown(f1NR))
+			return true;
+		if (tree.isPropertyUpsideDown(f2NR))
+			return true;
+		if (tree.isPropertyUpsideDown(f3NR))
+			return true;
+		return false;
+	}
+
 }
 
 

@@ -19,6 +19,7 @@ import java.util.zip.CRC32;
 
 import mesquite.lib.CommandChecker;
 import mesquite.lib.MesquiteFile;
+import mesquite.lib.MesquiteString;
 import mesquite.lib.Snapshot;
 import mesquite.lib.characters.CharacterData;
 import mesquite.lib.duties.TreeSource;
@@ -85,7 +86,7 @@ public class IQTA3CombinedConcordanceRunner extends ConcordanceSource {
 	long previousFormChecksum = 0;
 	Object[] previousResults;
 	/*.................................................................................................................*/
-	public Object[] getConcordanceResults(Tree speciesTree){  //returns the annotated tree
+	public Object[] getConcordanceResults(Tree speciesTree, MesquiteString resultString){  //returns the annotated tree
 		long checksum = ((MesquiteTree)speciesTree).getFormChecksum();
 		boolean recalc = (previousResults == null) || (checksum != previousFormChecksum);
 		previousFormChecksum = checksum;

@@ -25,6 +25,7 @@ import mesquite.lib.taxa.Taxon;
 import mesquite.lib.tree.MesquiteTree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
+import mesquite.soga.ASTRALDocs.ASTRALDocs;
 
 /* ======================================================================== */
 public abstract class ASTRALFromGeneTrees extends TreeSearcher implements SpeciesTreeGeneTreeAnalysis {  
@@ -46,7 +47,10 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		}
 		return true;
 	}
-	
+	public String getURLString(){
+		return ASTRALLiaison.getDocsPath();
+	}
+
 	public String purposeOfEmployee(MesquiteModule mb){
 		if (mb == treeSourceTask)
 			return "to supply gene trees for ASTRAL";
@@ -138,7 +142,6 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 			return ResultCodes.INPUT_NULL;
 		Taxa speciesTaxa = treeList.getTaxa();
 		Taxa geneTaxa = getGeneTaxa(speciesTaxa);
-		Debugg.errln("&&&&&&&&&& ASTRAL ");
 		treeSourceTask.setPreferredTaxa(geneTaxa);
 		int numGTrees = treeSourceTask.getNumberOfTrees(geneTaxa);
 		if (numGTrees==0)
@@ -163,7 +166,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		String command = executionCommand(liaison.getASTRALPath());
 		command += executionArguments(unique + "genes.tre", unique + "output.tre ");
-		System.err.println("@ASTRAL script: " + command);
+		if (MesquiteTrunk.debugMode) System.err.println("@ASTRAL script: " + command);
 		script +=  command + " 2> " +unique + "Astral.log" + "\n";
 		MesquiteFile.putFileContents(scriptPath, script, false);
 		logln("Sending gene trees to ASTRAL for analysis.");
@@ -186,7 +189,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 				}
 				for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
-						tree = liaison.moveASTRALSupportToAssociated(tree);
+						liaison.adjustASTRALAssociated(tree);
 						treeList.addElement(tree, false);
 					}
 				outputFile.closeReading();

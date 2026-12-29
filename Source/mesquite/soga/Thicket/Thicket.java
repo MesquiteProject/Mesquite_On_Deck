@@ -25,6 +25,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.awt.Label;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.Transparency;
 import java.awt.event.KeyEvent;
 import java.awt.geom.AffineTransform;
@@ -2482,7 +2483,9 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 
 		/*	if (result <0)
 			Debugg.errln("draw result " + result);
-		else */ if (result == 1 && thicketImageIsReady()){
+		else */ 
+		if (result == 1 && thicketImageIsReady()){
+			Shape oldClip = g.getClip();
 			g.setClip(null);
 			ThicketRenderingPackage rpkg = new ThicketRenderingPackage();
 			setBounds(rpkg, true);
@@ -2497,6 +2500,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				offsetY =  -treeDisplay.getEdgeWidth();
 
 			g.drawImage(thicketImage, rpkg.left+offsetX, rpkg.top+offsetY, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, treeDisplay);
+			g.setClip(oldClip);
 		}
 		ColorDistribution.setComposite(g, composite);		
 	}
@@ -2508,6 +2512,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		commandedToDraw = true;
 		int result = drawOnTreeInner(tree, node, g, true);
 		if (result == 1 && thicketImageIsReady()){
+			Shape oldClip = g.getClip();
 			g.setClip(null);
 			ThicketRenderingPackage rpkg = new ThicketRenderingPackage();
 			setBounds(rpkg, true);
@@ -2522,6 +2527,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 				offsetY =  -treeDisplay.getEdgeWidth();
 
 			g.drawImage(thicketImage, rpkg.left+offsetX, rpkg.top+offsetY, rpkg.right-rpkg.left, rpkg.bottom-rpkg.top, treeDisplay);
+			g.setClip(oldClip);
 		}
 		commandedToDraw = wasPR;
 		ColorDistribution.setComposite(g, composite);		

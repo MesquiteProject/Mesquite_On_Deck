@@ -203,6 +203,7 @@ public class SogaLegend extends TreeDisplayLegend {
 			nodesSetText.draw(g,  leftBuffer,topOfTools + 22);	
 			if (queryURL != null)
 				g.drawImage(query, legendWidth-18, 2, this);
+		
 			if (calculateCommand != null)
 				g.drawImage(calculate, legendWidth - 33, 2, this);
 			GraphicsUtil.drawLine(g, 8, titleText.getHeight() + 4, legendWidth -8, titleText.getHeight()+4, 0.25);
@@ -381,6 +382,7 @@ public class SogaLegend extends TreeDisplayLegend {
 
 	public void setQueryURL(String s){
 		queryURL = s;
+		Debugg.errln("queryURL " + queryURL);
 	}
 	public void setCalculateCommand(MesquiteCommand calculateCommand){
 		this.calculateCommand = calculateCommand;

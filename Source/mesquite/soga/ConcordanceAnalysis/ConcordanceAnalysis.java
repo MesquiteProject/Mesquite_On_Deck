@@ -20,6 +20,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.zip.CRC32;
@@ -27,6 +28,7 @@ import java.util.zip.CRC32;
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
 import mesquite.lib.Debugg;
+import mesquite.lib.DoubleArray;
 import mesquite.lib.IntegerArray;
 import mesquite.lib.IntegerField;
 import mesquite.lib.MesquiteCommand;
@@ -36,7 +38,9 @@ import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteLong;
 import mesquite.lib.MesquiteModule;
+import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
+import mesquite.lib.NameReference;
 import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
 import mesquite.lib.duties.TreeSource;
@@ -59,6 +63,7 @@ import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.soga.lib.ConcordanceSource;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
+import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.SogaLegend;
@@ -111,10 +116,10 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 
 	/*.................................................................................................................*/
 	public String getName() {
-		return "Concordance Analysis";
+		return "Concordance Analysis (IQ-TREE & ASTRAL)";
 	}
 	public String getNameForMenuItem() {
-		return "Concordance Analysis...";
+		return "Concordance Analysis (IQ-TREE & ASTRAL)...";
 	}
 	/*.................................................................................................................*/
 	public String getExplanation() {
@@ -185,6 +190,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	boolean singleMatrix = false;
 	IQTConcordanceResult[] iqtResults;
 	ASTRAL3ConcordanceResult[] a3Results;
+	MesquiteString resultString = new MesquiteString();
 	public void setTree(Tree tree) {
 	}
 	boolean warnedPolytomy = false;
@@ -199,7 +205,8 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		taxa = speciesTree.getTaxa();
 		if (suppressed )
 			return;
-		Object[] results = concordanceTask.getConcordanceResults((MesquiteTree)speciesTree);
+		resultString.setValue("");
+		Object[] results = concordanceTask.getConcordanceResults((MesquiteTree)speciesTree, resultString);
 		if (results != null){
 			iqtResults =(IQTConcordanceResult[]) results[0];
 			a3Results =(ASTRAL3ConcordanceResult[]) results[1];
@@ -210,6 +217,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		}
 		operator.update();
 	}
+	
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -381,7 +389,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	public void update(){
 		String s = "Showing: ";
 		branchHighlighted = 0;
-	s += module.concordanceTask.getNameAndParameters();
+		s += module.concordanceTask.getNameAndParameters();
 		resetPieSequence();
 		if (module.pieSizes[pieSequence[0]]> 0){
 			String outer, middle, inner;
@@ -405,6 +413,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		}
 		legend.setShowingText(s);
 		legend.setParamsText(module.getParamsText());
+		if (!module.resultString.isBlank())
+			legend.setScrollText(module.resultString.getValue());
 		legend.repaint();
 		treeDisplay.repaint();
 	}
@@ -659,9 +669,11 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			return;
 
 		g.setPaintMode();
+		Shape oldClip = g.getClip();
 		g.setClip(null);
 		resetPieSequence();
 		drawOnTreeRec(tree, node, g);
+		g.setClip(oldClip);
 	}
 	/*.................................................................................................................*/
 	public void printOnTree(Tree tree, int node, Graphics g) {
@@ -690,10 +702,17 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	/*.................................................................................................................*/
 	/*--------------------------------------------------------------------------------------------------*/
 
+	void setDoublesNotBetween(MesquiteTree tree, NameReference nr){
+		DoubleArray d = tree.getAssociatedDoubles(nr);
+		if (d != null){ 
+			d.setBetweenness(false);
+		}
+	}
 	public void stapleFactors() { 
 		if (myTree != null  && module.concordanceTask.OKToStampFactors()) {
 			IQTConcordanceResult.stampTree(myTree, module.iqtResults);
 			ASTRAL3ConcordanceResult.stampTree(myTree, module.a3Results);
+
 			long checksum = myTree.getFormChecksum();
 			myTree.detachObjectOfName("formChecksumIQTA3");
 			myTree.attach(new MesquiteLong("formChecksumIQTA3", checksum));
@@ -713,18 +732,26 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	int branchHighlighted = 0;
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
-			String details = textAtNode(tree, branchHighlighted);
+			String details = "";
+			
+			if (!module.resultString.isBlank())
+				details += module.resultString.getValue();
+			details += textAtNode(tree, branchHighlighted);		
 			if (showArcs) details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}
-		String details = textAtNode(tree, N);
+		String details = "";
+		
+		if (!module.resultString.isBlank())
+			details += module.resultString.getValue();
+		details += textAtNode(tree, N);		
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool) {
 			legend.setScrollText(details);
 			return;
 		}
-		details += "\n\nArcs show site discordance factors";
+		if (showArcs) details += "\n\nArcs show site discordance factors";
 		legend.setScrollText(details);
 		if (branchHighlighted != N){
 			branchHighlighted = N;
@@ -734,12 +761,18 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	}
 	public void cursorExitBranch(Tree tree, int N, Graphics g) {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
-			String details = textAtNode(tree, branchHighlighted);
+			String details = "";
+			if (!module.resultString.isBlank())
+				details += module.resultString.getValue();
+			details += textAtNode(tree, branchHighlighted);		
 			if (showArcs)details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}
-		legend.setScrollText("");
+		String details = "";
+		if (!module.resultString.isBlank())
+			details += module.resultString.getValue();
+		legend.setScrollText(details);
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;
@@ -752,12 +785,19 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	/**to inform TreeDisplayExtra that cursor has just moved OUTSIDE of taxa or branches*/
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
-			String details = textAtNode(tree, branchHighlighted);
+			String details = "";
+			
+			if (!module.resultString.isBlank())
+				details += module.resultString.getValue();
+			details += textAtNode(tree, branchHighlighted);		
 			if (showArcs)details += "\n\nArcs show site discordance factors";
 			legend.setScrollText(details);
 			return;
 		}
-		legend.setScrollText("");
+		String details = "";
+		if (!module.resultString.isBlank())
+			details += module.resultString.getValue();
+		legend.setScrollText(details);
 		MesquiteTool currentTool = ((MesquiteWindow)ownerModule.containerOfModule()).getCurrentTool();
 		if (currentTool != concordanceTool)
 			return;

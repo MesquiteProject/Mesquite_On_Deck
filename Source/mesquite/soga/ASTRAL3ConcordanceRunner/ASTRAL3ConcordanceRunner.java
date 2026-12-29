@@ -20,6 +20,7 @@ import java.util.Random;
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteFile;
 import mesquite.lib.MesquiteModule;
+import mesquite.lib.MesquiteModuleInfo;
 import mesquite.lib.MesquiteStringBuffer;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.MesquiteTrunk;
@@ -33,7 +34,9 @@ import mesquite.lib.tree.Tree;
 import mesquite.lib.tree.TreeUtil;
 import mesquite.lib.tree.TreeVector;
 import mesquite.lib.ui.ProgressIndicator;
+import mesquite.soga.ASTRALDocs.ASTRALDocs;
 import mesquite.soga.lib.ASTRAL3ConcordanceResult;
+import mesquite.soga.lib.ASTRALFromGeneTrees;
 import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.SpeciesTreeGeneTreeAnalysis;
 
@@ -55,7 +58,9 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 	//	addMenuItem("ASTRAL 3...", new MesquiteCommand("chooseASTRAL", this));
 		return true;
 	}
-
+	public String getURLString(){
+		return ASTRALLiaison.getDocsPath();
+	}
 	public void endJob(){
 		storePreferences();
 		super.endJob();
