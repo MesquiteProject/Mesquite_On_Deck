@@ -37,6 +37,7 @@ import mesquite.lib.MesquiteInteger;
 import mesquite.lib.MesquiteListener;
 import mesquite.lib.MesquiteLong;
 import mesquite.lib.MesquiteModule;
+import mesquite.lib.MesquiteString;
 import mesquite.lib.MesquiteThread;
 import mesquite.lib.Notification;
 import mesquite.lib.Snapshot;
@@ -296,6 +297,11 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 				}
 				s += inner  + outer;
 			}
+		}
+		if (myTree != null){
+			MesquiteString av = (MesquiteString)myTree.getAttachment("ASTRALVersion", MesquiteString.class);
+			if (av != null && !StringUtil.blank(av.getValue()))
+				s += "\nTree from " + av.getValue();
 		}
 		legend.setShowingText(s);
 	}

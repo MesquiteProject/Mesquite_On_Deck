@@ -63,6 +63,11 @@ public class ASTRALLiaison {
 	public String getASTRALPath() {
 		return astralPath;
 	}
+	public String getASTRALVersion(){
+		if (StringUtil.blank(builtinVersion))
+			return versionPublicName;
+		return versionPublicName + " " + builtinVersion;
+	}
 	/*.................................................................................................................*/
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();

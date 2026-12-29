@@ -50,6 +50,9 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	public String getURLString(){
 		return ASTRALLiaison.getDocsPath();
 	}
+	public String getASTRALVersion(){
+		return liaison.getASTRALVersion();
+	}
 
 	public String purposeOfEmployee(MesquiteModule mb){
 		if (mb == treeSourceTask)
@@ -190,6 +193,8 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 				for (int itr = 0; itr<trees.size(); itr++) {
 						MesquiteTree tree = (MesquiteTree)trees.elementAt(itr);
 						liaison.adjustASTRALAssociated(tree);
+						if (!StringUtil.blank(liaison.getASTRALVersion()))
+							tree.attach(new MesquiteString("ASTRALVersion", liaison.getASTRALVersion()));
 						treeList.addElement(tree, false);
 					}
 				outputFile.closeReading();
