@@ -22,9 +22,6 @@ public class ASTRAL3ConcordanceResult {
 	public double q1;
 	public double q2;
 	public double q3;
-	public static NameReference q1NR =  NameReference.getNameReference("q1");
-	public static NameReference q2NR = NameReference.getNameReference("q2");
-	public static NameReference q3NR = NameReference.getNameReference("q3");
 
 	public ASTRAL3ConcordanceResult(){
 	}
@@ -37,9 +34,9 @@ public class ASTRAL3ConcordanceResult {
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 	public static void stampClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {
 		if (node<results.length && results[node]!= null){
-			tree.setAssociatedDouble(q1NR, node, results[node].q1);
-			tree.setAssociatedDouble(q2NR, node, results[node].q2);
-			tree.setAssociatedDouble(q3NR, node, results[node].q3);
+			tree.setAssociatedDouble(ASTRALLiaison.q1NR, node, results[node].q1);
+			tree.setAssociatedDouble(ASTRALLiaison.q2NR, node, results[node].q2);
+			tree.setAssociatedDouble(ASTRALLiaison.q3NR, node, results[node].q3);
 		}
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			stampClade(tree, d, results);
@@ -53,9 +50,9 @@ public class ASTRAL3ConcordanceResult {
 	/* . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .*/
 	public static void retrieveFromClade(MesquiteTree tree, int node, ASTRAL3ConcordanceResult[] results) {
 		results[node] = new ASTRAL3ConcordanceResult();
-			results[node].q1 = tree.getAssociatedDouble(q1NR, node);
-			results[node].q2 = tree.getAssociatedDouble(q2NR, node);
-			results[node].q3 = tree.getAssociatedDouble(q3NR, node);
+			results[node].q1 = tree.getAssociatedDouble(ASTRALLiaison.q1NR, node);
+			results[node].q2 = tree.getAssociatedDouble(ASTRALLiaison.q2NR, node);
+			results[node].q3 = tree.getAssociatedDouble(ASTRALLiaison.q3NR, node);
 	
 		for (int d = tree.firstDaughterOfNode(node); tree.nodeExists(d); d = tree.nextSisterOfNode(d))
 			retrieveFromClade(tree, d, results);

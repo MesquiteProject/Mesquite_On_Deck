@@ -46,7 +46,7 @@ public class ASTRAL3ConcordanceRunner extends MesquiteModule {
 		liaison = new ASTRALLiaison(this, "ASTRAL3", "ASTRAL-III", false);
 		loadPreferences();
 		if (!MesquiteThread.isScripting()) {
-			if (StringUtil.blank(liaison.getASTRALPath()) && !liaison.queryOptions())
+			if ((StringUtil.blank(liaison.getASTRALPath()) || !MesquiteFile.fileOrDirectoryExists(liaison.getASTRALPath())) && !liaison.queryOptions())
 				return false;
 			storePreferences();
 		}

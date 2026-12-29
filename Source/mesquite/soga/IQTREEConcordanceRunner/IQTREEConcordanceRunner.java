@@ -57,10 +57,9 @@ public class IQTREEConcordanceRunner extends MesquiteModule {
 		characterSourceTask = (MatrixSourceCoord) hireNamedEmployee(MatrixSourceCoord.class, "#CharMatrixCoordIndep", DNAState.class);
 		if (characterSourceTask == null)
 			return sorry(getName() + " couldn't start because no source of matrix was obtained.");
-		if (StringUtil.blank(iqTreePath) && !queryOptions())
+		if ((StringUtil.blank(iqTreePath) || !MesquiteFile.fileOrDirectoryExists(iqTreePath)) && !queryOptions())
 			return false;
-			
-		//Debugg.errln add menu item to switch to other copy? addMenuItem("IQ-TREE...", new MesquiteCommand("chooseIQTree", this));
+		addMenuItem("IQ-TREE Location...", new MesquiteCommand("chooseIQTree", this));
 		return true;
 	}
 

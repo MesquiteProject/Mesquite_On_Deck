@@ -113,6 +113,9 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
    /** TreeBlockFillers should override this if they want special commands to be sent to a tree window if a tree window is created after they are used. */
  	 public String getExtraTreeWindowCommands (boolean finalTree, long treeBlockID){
   		String extras = super.getExtraTreeWindowCommands(finalTree, treeBlockID);
+  		extras += "newAssistant  #ASTRALConcordanceDisplayer;";
+ 		
+  		/*
   		extras += "getOwnerModule; tell it; ";
   		extras += "getEmployee #mesquite.trees.BranchPropertyDisplayControl.BranchPropertyDisplayControl; tell It;";
 		extras += "showAssociate q1 2 true; setBooleans q1 2  false false false true false false false true; setNumbers q1 2  10 0 0 4 0 ?;";
@@ -125,6 +128,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
  		extras += "endTell;";
   		extras += "endTell;";
   		extras += "newWindowAssistant  #mesquite.soga.ShowConcordanceFactorsASTRAL.ShowConcordanceFactorsASTRAL;";
+  		*/
 
  		return extras;
 	 }

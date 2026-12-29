@@ -35,6 +35,15 @@ public class ASTRALLiaison {
 	String versionCodeName;
 	String versionPublicName;
 	public int numThreads = 1;
+	public static NameReference q1NR =  NameReference.getNameReference("q1");
+	public static NameReference q2NR = NameReference.getNameReference("q2");
+	public static NameReference q3NR = NameReference.getNameReference("q3");
+	public static NameReference f1NR =  NameReference.getNameReference("f1");
+	public static NameReference f2NR = NameReference.getNameReference("f2");
+	public static NameReference f3NR = NameReference.getNameReference("f3");
+	public static NameReference pp1NR =  NameReference.getNameReference("pp1");
+	public static NameReference pp2NR = NameReference.getNameReference("pp2");
+	public static NameReference pp3NR = NameReference.getNameReference("pp3");
 	
 	public ASTRALLiaison(MesquiteModule ownerModule, String versionCodeName, String versionPublicName, boolean multiThreaded) {
 		this.ownerModule = ownerModule;

@@ -314,6 +314,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	Color colorConcordant = Color.black;
 	Color colorLeft = new Color(0.7F, 1.0F, 0.0F);
 	Color colorRight = new Color(0.1F, 0.8F, 1.0F);
+	Color colorLeftASTRAL = new Color(1.0F, 0.2F, 0.0F); //new Color(0.7F, 1.0F, 0.0F);
+	Color colorRightASTRAL = new Color(1.0F, 0.8F, 0.1F); //new Color(0.1F, 0.8F, 1.0F);
 	TreeTool concordanceTool;
 	MesquiteTree myTree;
 	SogaLegend legend;
@@ -494,6 +496,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		double  left = 0;
 		double right = 0;
 		double nothing = 0;
+		Color cLeft = colorLeft;
+		Color cRight = colorRight;
 		if (whatToShow == module.SITES){
 			if (module.iqtResults == null ||  node>= module.iqtResults.length ||  module.iqtResults[node] == null)
 				return null;
@@ -516,6 +520,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			concordant = module.a3Results[node].q1;
 			left = module.a3Results[node].q3;
 			right = module.a3Results[node].q2;
+			cLeft = colorLeftASTRAL;
+			cRight = colorRightASTRAL;
 			nothing = 1.0 - (concordant+left+right);
 		}
 		ColorDistribution pie = new ColorDistribution();
@@ -526,22 +532,22 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		else if (nothing>0){
 			pie.setColor(0, Color.white);
 			pie.setWeight(0, nothing/2);
-			pie.setColor(1, colorLeft);
+			pie.setColor(1, cLeft);
 			pie.setWeight(1, left);
 			pie.setColor(2, Color.black);
 			pie.setWeight(2, concordant);
-			pie.setColor(3, colorRight);
+			pie.setColor(3, cRight);
 			pie.setWeight(3, right);
 			pie.setColor(4, Color.white);
 			pie.setWeight(4, nothing/2);
 			pieCount.increment();
 		}
 		else  {
-			pie.setColor(0, colorLeft);
+			pie.setColor(0, cLeft);
 			pie.setWeight(0, left);
 			pie.setColor(1, Color.black);
 			pie.setWeight(1, concordant);
-			pie.setColor(2, colorRight);
+			pie.setColor(2, cRight);
 			pie.setWeight(2, right);
 			pieCount.increment();
 		}
