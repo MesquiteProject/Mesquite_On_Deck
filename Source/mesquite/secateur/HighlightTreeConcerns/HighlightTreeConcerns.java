@@ -99,10 +99,8 @@ public class HighlightTreeConcerns extends TreeDisplayAssistantMA {
 		//	addMenuItem("Size of Clouds...", makeCommand("cloudSize", this));
 		MesquiteMenuItemSpec mmisNP = addMenuItem("Next Tree with Concerns", makeCommand("nextConcern", this));
 		mmisNP.setShortcut(KeyEvent.VK_0); // all
-		//mmis.setShortcutNeedsShift(true);
 		mmisNP = addMenuItem("Previous Tree with Concerns", makeCommand("prevConcern", this));
 		mmisNP.setShortcut(KeyEvent.VK_9); // all
-		//mmis.setShortcutNeedsShift(true);
 		treeVectorHolder = findVectorHolder();
 		addMenuSeparator();
 		String fN = "";
