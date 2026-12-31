@@ -86,7 +86,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 	String[] statNames = new String[]{"genes", "sites", "quartets"};
 	int preferredSpotSize = SpotSizeDEFAULT;
 	MesquiteMenuItemSpec stampMenuItem;
-	
+
 	/*
 	 * TO DO
 	 * Have stamp record the topology checksum of the tree (rotation-polarized), so Attached source returns nulls if no longer applies
@@ -101,7 +101,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 			return sorry(getName() + " couldn't start.");
 		}
 		makeMenu("Concordance_Analysis");
-	//	addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
+		//	addMenuItem( "Calculate", makeCommand("calculate",  this)); //MOVES
 		addMenuItem("Documentation...", new MesquiteCommand("explain", this));
 		addMenuItem( "Source of Concordance Factors...", makeCommand("setConcordanceTask",  this));
 		addMenuItem( "-", null);
@@ -201,7 +201,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 			warnedPolytomy = true;
 			return;
 		}
-			
+
 		taxa = speciesTree.getTaxa();
 		if (suppressed )
 			return;
@@ -217,7 +217,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		}
 		operator.update();
 	}
-	
+
 	/* ................................................................................................................. */
 	public Snapshot getSnapshot(MesquiteFile file) {
 		Snapshot temp = new Snapshot();
@@ -227,7 +227,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 		temp.addLine("setGENESDiam " + pieSizes[GENES]); 
 		temp.addLine("setQUARTETDiam " + pieSizes[QUARTET]); 
 		temp.addLine("desuppress"); 
-		
+
 		return temp;
 	}
 	boolean suppressed = true;
@@ -284,8 +284,8 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 				concordanceTask = temp;
 				stampMenuItem.setEnabled(concordanceTask.OKToStampFactors());
 				mesquite.lib.MesquiteTrunk.resetMenuItemEnabling();
-			if (!MesquiteThread.isScripting())
-				operator.update();
+				if (!MesquiteThread.isScripting())
+					operator.update();
 				parametersChanged();
 				return concordanceTask;
 			}
@@ -353,7 +353,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){
 		return new CASogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
 	}
-	*/
+	 */
 	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Focus for concordance analysis", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleNode")) {
@@ -572,7 +572,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		Color c = g.getColor();
 		g.setColor(treeDisplay.getBackground());
 		g.fillOval((int)(x-dia/2+edgeComp), (int)(y-dia/2+edgeComp), (int)dia, (int)dia);
-		
+
 		g.setColor(c);
 	}
 	void drawPie(Graphics g, int node, ColorDistribution pie, int whichPie, int layer, double x, double y, double dia, double startAngle, double edgeComp){
@@ -616,7 +616,99 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		GraphicsUtil.drawOval(g, x-dia/2+edgeComp-cTh, y-dia/2+edgeComp-cTh, dia+cTh+cTh, dia+cTh+cTh, cTh*2F);
 		g.setColor(c);
 	}
+	/*
+	 * 			if (module.iqtResults == null ||  node>= module.iqtResults.length ||  module.iqtResults[node] == null)
+				return null;
+			concordant = module.iqtResults[node].sCF;
+			left = module.iqtResults[node].sDF1;
+			right = module.iqtResults[node].sDF2;
+	 */
 
+	public void drawExplanationLabels(Graphics g, Tree tree, int node){
+		TreeDrawing drawing = treeDisplay.getTreeDrawing();
+
+		double x = drawing.x[node];
+		double y = drawing.y[node];
+		double dia = module.preferredSpotSize;
+		int buff = 4;
+		int rectEdge = 2;
+		int T = GraphicsUtil.stringHeight(g, "Qy")+buff*2;
+		if (treeDisplay.isRight() || treeDisplay.isLeft()) 
+			T *= 1.5;
+
+		Color c = g.getColor();
+		double xTitle = 0, yTitle = 0, xN = 0, xqC=0, xqL=0, xqR=0, yN = 0, yqC=0, yqL=0, yqR=0; int centerXN=0, centerXqC=0, centerXqL=0, centerXqR=0 , centerYqC=1, centerYqL=1, centerYqR=1, centerYN=1;
+		if (module.iqtResults != null && node< module.iqtResults.length &&  module.iqtResults[node] != null){
+			IQTConcordanceResult iqtR = module.iqtResults[node];
+			if (treeDisplay.isUp()) {
+				xTitle = x; yTitle = y-dia/2 - T*2; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4; centerYqC= 2; xqL = x-buff; centerXqL = 2; yqL = y-dia/2-buff; centerYqL = 3; xqR = x+buff*2 ; centerXqR = 0; yqR = y-dia/2-buff; centerYqR = centerYqL; xN = x; yN = yqC+T; centerXN = 1; centerYN = 2;//NOT ready
+			}
+			else if (treeDisplay.isDown()) {
+				xTitle = x; yTitle = y+dia/2 + T*2; xqC = x; centerXqC = 1; yqC = y-dia/2 -buff - 4; centerYqC= 3; xqL = x-buff; centerXqL = 2; yqL = y+dia/2+buff; centerYqL = 2; xqR = x+buff*2; centerXqR = 0; yqR = y+dia/2+buff; centerYqR = centerYqL; xN = x; yN = yqC-T; centerXN = 1;centerYN = 3;//NOT ready
+			}
+			else if (treeDisplay.isRight()) {
+				xTitle = x; yTitle = y-dia/2 - T*2; xqC = x - dia/2 - buff; centerXqC = 2; yqC = y; xqL = x + dia/2+buff; centerXqL = 0; yqL = y-T; xqR = x + dia/2+buff; centerXqR = 0; yqR = y+T; xN = x; yN = y+dia/2+buff + T; centerXN = 1;//ready
+			}
+			else if (treeDisplay.isLeft()) {
+				xTitle = x; yTitle = y-dia/2 - T*2; xqC = x + dia/2 + buff*3; centerXqC = 0; yqC = y; xqL = x -dia/2-buff; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff; centerXqR = 2; yqR = y+T; xN = x; yN = y+dia/2+buff + T; centerXN = 1;//ready
+			}
+			g.setColor(Color.black);
+			GraphicsUtil.drawCircleAtCenter(g, x, y, dia/2 +T*3, 0.5F);
+			GraphicsUtil.drawCircleAtCenter(g, x, y, dia/2 +T*6, 0.5F);
+			GraphicsUtil.drawCircleAtCenter(g, x, y, dia/2 +T*9, 0.5F);
+
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "IQ-TREE Sites", xTitle, yTitle, 1, centerYN, rectEdge, Color.white, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "sDF1 = " + MesquiteDouble.toString4(iqtR.sDF1), xqL, yqL, centerXqL, centerYqL, rectEdge, colorLeft, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "sDF2 = " + MesquiteDouble.toString4(iqtR.sDF2),  xqR, yqR, centerXqR, centerYqR, rectEdge, colorRight, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "sN = " + MesquiteDouble.toString4(iqtR.sN), xN, yN, centerXN, centerYN, rectEdge, ColorDistribution.veryLightGray, 0.96F, true);
+			g.setColor(Color.white);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "sCF = " + MesquiteDouble.toString4(iqtR.sCF), xqC, yqC, centerXqC, centerYqC, rectEdge, Color.black, 0.96F, true);
+			if (treeDisplay.isUp()) {
+				xTitle = x; yTitle = y-dia/2 - T*5; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4 + T*3; centerYqC= 2; xqL = x - dia/2 - T*3; centerXqL = 2; yqL = y+buff; centerYqL = 3; xqR = x+dia/2 +buff+T*3; centerXqR = 0; yqR = y+buff; centerYqR = centerYqL; xN = x; yN = yqC + T; centerXN = 1; centerYN = 2;//NOT ready
+			}
+			else if (treeDisplay.isDown()) {
+				xTitle = x; yTitle = y+dia/2 + T*5; xqC = x; centerXqC = 1; yqC = y-dia/2 -buff - 4-T*3; centerYqC= 3; xqL = x - dia/2- T*3; centerXqL = 2; yqL = y-buff; centerYqL = 2; xqR = x + dia/2 + buff +T*3; centerXqR = 0; yqR = y-buff; centerYqR = centerYqL; xN = x; yN = yqC - T; centerXN = 1;centerYN = 3;//NOT ready
+			}
+			else if (treeDisplay.isRight()) {
+				xTitle = x; yTitle = y-dia/2 - T*5; xqC = x - dia/2 - buff-T*3; centerXqC = 2; yqC = y; xqL = x - dia/2-buff-T*3; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff-T*3; centerXqR = 2; yqR = y+T; xN = x; yN = y+dia/2+buff + T*4; centerXN = 1;//ready
+			}
+			else if (treeDisplay.isLeft()) {
+				xTitle = x; yTitle = y-dia/2 - T*5; xqC = x + dia/2 + buff+T*3; centerXqC = 0; yqC = y; xqL = x +dia/2+buff+T*3; centerXqL = 0; yqL = y-T; xqR = x +dia/2+buff+T*3; centerXqR = 0; yqR = y+T; xN = x; yN = y+dia/2+buff + T*4; centerXN = 1;//ready
+			}
+			g.setColor(Color.black);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "IQ-TREE Genes", xTitle, yTitle, 1, centerYN, rectEdge, Color.white, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "gDF1 = " + MesquiteDouble.toString4(iqtR.gDF1), xqL, yqL, centerXqL, centerYqL, rectEdge, colorLeft, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "gDF2 = " + MesquiteDouble.toString4(iqtR.gDF2),  xqR, yqR, centerXqR, centerYqR, rectEdge, colorRight, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "gN = " + MesquiteDouble.toString4(iqtR.gN), xN, yN, centerXN, centerYN, rectEdge, ColorDistribution.veryLightGray, 0.96F, true);
+			g.setColor(Color.white);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "gCF = " + MesquiteDouble.toString4(iqtR.gCF), xqC, yqC, centerXqC, centerYqC, rectEdge, Color.black, 0.96F, true);
+		}
+
+
+		if (module.a3Results != null && node< module.a3Results.length &&  module.a3Results[node] != null){
+			ASTRAL3ConcordanceResult a3R = module.a3Results[node];
+			if (treeDisplay.isUp()) {
+				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4+T*6; centerYqC= 2; xqL = x-buff; centerXqL = 2; yqL = y-dia/2-buff-T*6; centerYqL = 3; xqR = x+buff*2 ; centerXqR = 0; yqR = y-dia/2-buff-T*6; centerYqR = centerYqL; xN = x; yN = yqR-T*6; centerXN = 1; centerYN = 3;//NOT ready
+			}
+			else if (treeDisplay.isDown()) {
+				xTitle = x; yTitle = y+dia/2 + T*8; xqC = x; centerXqC = 1; yqC = y-dia/2 -buff - 4-T*6; centerYqC= 3; xqL = x-buff; centerXqL = 2; yqL = y+dia/2+buff+T*6; centerYqL = 2; xqR = x+buff*2; centerXqR = 0; yqR = y+dia/2+buff+T*6; centerYqR = centerYqL; xN = x; yN = yqR+T*6; centerXN = 1;centerYN = 2;//NOT ready
+			}
+			else if (treeDisplay.isRight()) {
+				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x - dia/2 - buff-T*6; centerXqC = 2; yqC = y; xqL = x + dia/2+buff+T*6; centerXqL = 0; yqL = y-T; xqR = x + dia/2+buff+T*6; centerXqR = 0; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
+			}
+			else if (treeDisplay.isLeft()) {
+				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x + dia/2 + buff+T*6; centerXqC = 0; yqC = y; xqL = x -dia/2-buff-T*6; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff-T*6; centerXqR = 2; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
+			}
+			g.setColor(Color.black);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "ASTRAL", xTitle, yTitle, 1, centerYN, rectEdge, Color.white, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "q2 = " + MesquiteDouble.toString4(a3R.q2), xqL, yqL, centerXqL, centerYqL, rectEdge, colorLeftASTRAL, 0.96F, true);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "q3 = " + MesquiteDouble.toString4(a3R.q3),  xqR, yqR, centerXqR, centerYqR, rectEdge, colorRightASTRAL, 0.96F, true);
+			g.setColor(Color.white);
+			GraphicsUtil.drawStringOverTransparentRectangle(g, "q1 = " + MesquiteDouble.toString4(a3R.q1), xqC, yqC, centerXqC, centerYqC, rectEdge, Color.black, 0.96F, true);
+
+		}
+		g.setColor(c);
+	}
 	/*--------------------------------------------------------------------------------------------------*/
 	public void drawOnTreeRec(Tree tree, int node, Graphics g) {
 		if (module.iqtResults ==null || module.a3Results == null)
@@ -658,8 +750,9 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			drawPie(g, node, pie0, pieSequence[0], 0, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie1, pieSequence[1], 1, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie2, pieSequence[2], 2, x, y, dia, startAngle, edgeComp);
-
-
+		}
+		if (branchHighlighted== node){
+			drawExplanationLabels( g,  tree,  node);
 		}
 	}
 
@@ -733,7 +826,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	public void cursorEnterBranch(Tree tree, int N, Graphics g) {
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = "";
-			
+
 			if (!module.resultString.isBlank())
 				details += module.resultString.getValue();
 			details += textAtNode(tree, branchHighlighted);		
@@ -742,7 +835,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			return;
 		}
 		String details = "";
-		
+
 		if (!module.resultString.isBlank())
 			details += module.resultString.getValue();
 		details += textAtNode(tree, N);		
@@ -786,7 +879,7 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	public void cursorMove(Tree tree, int x, int y, Graphics g, int modifiers, MesquiteTool tool){
 		if (!usingTempFocusNode && branchHighlighted>0) {//one is really designated
 			String details = "";
-			
+
 			if (!module.resultString.isBlank())
 				details += module.resultString.getValue();
 			details += textAtNode(tree, branchHighlighted);		
@@ -833,7 +926,7 @@ class CASogaLegend extends SogaLegend {
 	}
 	public int drawDisplayTools(Graphics g, int left, int y, int incX){
 		left = super.drawDisplayTools(g, left, y, incX);
-			g.drawImage(concordanceGIF, left+=incX, y, this);
+		g.drawImage(concordanceGIF, left+=incX, y, this);
 		return left;
 	}
 

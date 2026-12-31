@@ -521,10 +521,10 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 					int vertOffset = GraphicsUtil.stringHeight(g, "Qy")+buff*2;
 					double xf = 0, xq1=0, xq2=0, xq3=0, yf = 0, yq1=0, yq2=0, yq3=0; int centerXf=0, centerXq1=0, centerXq2=0, centerXq3=0 , centerYq1=1, centerYq2=1, centerYq3=1, centerYf=1;
 					if (treeDisplay.isUp()) {
-						xq1 = x; centerXq1 = 1; yq1 = y+dia/2+12; centerYq1= 2; xq2 = x-buff; centerXq2 = 2; yq2 = y-dia/2-buff; centerYq2 = 3; xq3 = x+buff ; centerXq3 = 0; yq3 = y-dia/2-buff; centerYq3 = centerYq2; xf = xq2; yf = yq3-vertOffset; centerXf = 1; centerYf = 3;//NOT ready
+						xq1 = x; centerXq1 = 1; yq1 = y+dia/2+12; centerYq1= 2; xq2 = x-buff; centerXq2 = 2; yq2 = y-dia/2-buff; centerYq2 = 3; xq3 = x+buff ; centerXq3 = 0; yq3 = y-dia/2-buff; centerYq3 = centerYq2; xf = x; yf = yq3-vertOffset; centerXf = 1; centerYf = 3;//NOT ready
 					}
 					else if (treeDisplay.isDown()) {
-						xq1 = x; centerXq1 = 1; yq1 = y-dia/2 -12; centerYq1= 3; xq2 = x-buff; centerXq2 = 2; yq2 = y+dia/2+buff; centerYq2 = 2; xq3 = x+buff; centerXq3 = 0; yq3 = y+dia/2+buff; centerYq3 = centerYq2; xf = xq2; yf = yq3+vertOffset; centerXf = 1;centerYf = 2;//NOT ready
+						xq1 = x; centerXq1 = 1; yq1 = y-dia/2 -12; centerYq1= 3; xq2 = x-buff; centerXq2 = 2; yq2 = y+dia/2+buff; centerYq2 = 2; xq3 = x+buff; centerXq3 = 0; yq3 = y+dia/2+buff; centerYq3 = centerYq2; xf = x; yf = yq3+vertOffset; centerXf = 1;centerYf = 2;//NOT ready
 					}
 					else if (treeDisplay.isRight()) {
 						xq1 = x - dia/2 - buff; centerXq1 = 2; yq1 = y; xq2 = x + dia/2+buff; centerXq2 = 0; yq2 = y-vertOffset; xq3 = x + dia/2+buff; centerXq3 = 0; yq3 = y+vertOffset; xf = xq2; yf = yq1; centerXf = centerXq2;//ready
@@ -532,7 +532,6 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 					else if (treeDisplay.isLeft()) {
 						xq1 = x + dia/2 + buff; centerXq1 = 0; yq1 = y; xq2 = x -dia/2-buff; centerXq2 = 2; yq2 = y-vertOffset; xq3 = x - dia/2-buff; centerXq3 = 2; yq3 = y+vertOffset; xf = xq2; yf = yq1; centerXf = centerXq2;//ready
 					}
-
 					Color c = g.getColor();
 					g.setColor(Color.white);
 					GraphicsUtil.drawStringOverTransparentRectangle(g, "q1 = " + MesquiteDouble.toString4(getQ1(tree, node)), xq1, yq1, centerXq1, centerYq1, 4, Color.black, 0.96F, true);

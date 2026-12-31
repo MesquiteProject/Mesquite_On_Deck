@@ -17,6 +17,10 @@ package mesquite.soga.lib;
 
 
 import java.awt.*;
+import java.awt.event.TextEvent;
+import java.awt.event.TextListener;
+
+import javax.swing.JLabel;
 
 import mesquite.lib.*;
 import mesquite.lib.tree.MesquiteTree;
@@ -26,7 +30,7 @@ import mesquite.soga.ASTRALDocs.ASTRALDocs;
 import mesquite.externalCommunication.lib.AppChooser;
 
 /* ======================================================================== */
-public class ASTRALLiaison {  
+public class ASTRALLiaison implements TextListener, Commandable {  
 	boolean useBuiltInIfAvailable = false;
 	String builtinVersion;
 	String astralPath = ""; 
@@ -51,6 +55,7 @@ public class ASTRALLiaison {
 		this.versionCodeName = versionCodeName;
 		this.versionPublicName = versionPublicName;
 		this.multiThreaded = multiThreaded;
+		ownerModule.addMenuItem("ASTRAL Options...", new MesquiteCommand("queryOptions", this));
 	}
 
 	public static String getDocsPath(){
@@ -63,6 +68,9 @@ public class ASTRALLiaison {
 	public String getASTRALPath() {
 		return astralPath;
 	}
+	
+	/*.................................................................................................................*/
+
 	public String getASTRALVersion(){
 		if (StringUtil.blank(builtinVersion))
 			return versionPublicName;
@@ -72,6 +80,14 @@ public class ASTRALLiaison {
 	public Snapshot getSnapshot(MesquiteFile file) { 
 		Snapshot temp = new Snapshot();
 		return temp;
+	}
+	
+	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
+		if (checker.compare(this.getClass(), "Sets options", "", commandName, "queryOptions")) {
+			if (queryOptions()) {
+			}
+		}
+		return null;
 	}
 	/*.................................................................................................................*/
 	/*.................................................................................................................*/
@@ -109,6 +125,7 @@ public class ASTRALLiaison {
 	SingleLineTextField programPathField =  null;
 	SingleLineTextField manualOptionsField =  null;
 	IntegerField threadsField;
+	Object argumentsLabel;
 	Checkbox ua3 = null;
 	public boolean queryOptions() {
 		if (!ownerModule.okToInteractWithUser(ownerModule.CAN_PROCEED_ANYWAY, "Querying Options")) 
@@ -119,19 +136,25 @@ public class ASTRALLiaison {
 
 		AppChooser appChooser = new AppChooser(versionCodeName, versionPublicName, useBuiltInIfAvailable, alternativeManualPath);
 		appChooser.addToDialog(dialog);
-		dialog.addHorizontalLine(1);
-
-		if (multiThreaded)
-			threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
 		String URLString = getDocsPath();
-
 		if (!StringUtil.blank(URLString)){
 			dialog.addLabel("Please see link below for ASTRAL details");
 			dialog.setHelpURL(URLString);
+	}
+		
+		if (multiThreaded) {
+			dialog.addBlankLine();
+			dialog.addHorizontalLine(1);
+			threadsField = dialog.addIntegerField("Number of threads:", numThreads, 4);
+			TextField threadsText = threadsField.getTextField();
+			threadsText.addTextListener(this);
 		}
-		if (ownerModule instanceof ASTRALFromGeneTrees)
-			dialog.addLargeOrSmallTextLabel("Arguments: " + ((ASTRALFromGeneTrees) ownerModule).executionArguments("[input_file]", "[output_file]"));
-
+	
+		if (ownerModule instanceof ASTRALFromGeneTrees){
+			dialog.addBlankLine();
+			dialog.addHorizontalLine(1);
+			argumentsLabel = dialog.addLargeOrSmallTextLabel("Arguments: " + ((ASTRALFromGeneTrees) ownerModule).executionArguments("[input_file]", "[output_file]"));
+		}
 		dialog.addBlankLine();
 
 		dialog.completeAndShowDialog(true);
@@ -147,7 +170,17 @@ public class ASTRALLiaison {
 		dialog.dispose();
 		return (buttonPressed.getValue()==0);
 	}
-	/*.................................................................................................................*
+	/*.................................................................................................................*/
+	public void textValueChanged(TextEvent e) {
+		/*TextField threadsText = threadsField.getTextField();
+		String s = "Arguments: " + ((ASTRALFromGeneTrees) ownerModule).executionArguments("[input_file]", "[output_file]");
+		Debugg.errln(" " + threadsText.getText());
+		if (argumentsLabel instanceof JLabel){
+			((J
+		}*/
+	}
+
+/*.................................................................................................................*
  	 public String getCommandToShowASTRALDiagnostics (){
   		String extras = "";
   		extras += "getOwnerModule; tell it; ";
@@ -297,6 +330,7 @@ public class ASTRALLiaison {
 			return true;
 		return false;
 	}
+
 
 }
 
