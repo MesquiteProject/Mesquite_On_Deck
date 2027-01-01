@@ -43,11 +43,13 @@ import mesquite.lib.tree.TreeDisplayDrawnExtra;
 import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeTool;
 import mesquite.lib.ui.ColorDistribution;
+import mesquite.lib.ui.MesquiteButton;
 import mesquite.lib.ui.MesquitePopup;
 import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.lib.ui.ProgressIndicator;
 import mesquite.soga.lib.SogaLegend;
+import mesquite.soga.lib.ToolButtonHolder;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 
@@ -78,7 +80,9 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 	public boolean isSubstantive(){
 		return false;
 	}
-
+	public ToolButtonHolder getToolButtonHolder(){
+		return operator;
+	}
 	/*.................................................................................................................*/
 	public String preparePreferencesForXML () {
 		StringBuffer buffer = new StringBuffer(200);
@@ -146,11 +150,12 @@ public class ArcToolManager extends TreeDisplayAssistantI {
 	/*.................................................................................................................*/
 
 }
-class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable   {
+class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdExtra, Commandable, ToolButtonHolder   {
 	ArcToolManager module;
 
 	public TreeTool focusCladeTool, focusNodeTool, outgroupTool, excludeTool, hideTool, lockTool; //, highlightTool;
 	protected NameReference outgroupNR, excludeNR, hiddenNR, focalCladeNR, focalNodeNR, lockedNR; //, highlightNR;
+	Vector toolButtons = new Vector();
 
 	public ArcToolOperator(ArcToolManager ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
@@ -261,26 +266,30 @@ class ArcToolOperator extends TreeDisplayDrawnExtra implements TreeDisplayBkgdEx
 		}
 		return false;
 	}
-
+	
+	public Vector getToolButtons(){
+		return toolButtons;
+	}
+	void addRemoveTool(boolean add, TreeTool tool){
+		if (add)
+			toolButtons.addElement(((MesquiteWindow)ownerModule.containerOfModule()).addTool(tool));
+		else {
+			MesquiteButton button = tool.getButton();
+			toolButtons.removeElement(button);
+			((MesquiteWindow)ownerModule.containerOfModule()).removeTool(tool);
+		}
+	}
 	public void resetTools(){
 		if (ownerModule == null){
 			return;
 		}
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
-			if (anyUseFocalClade()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusCladeTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusCladeTool);
-			if (anyUseFocalNode()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(focusNodeTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(focusNodeTool);
-			if (anyUseOutgroups()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(outgroupTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(outgroupTool);
-			if (anyUseExclude()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(excludeTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(excludeTool);
-			if (anyUseHidden()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(hideTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(hideTool);
-			if (anyUseLock()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(lockTool);
-			else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(lockTool);
-			//if (anyUseHighlights()) ((MesquiteWindow)ownerModule.containerOfModule()).addTool(highlightTool);
-			//else ((MesquiteWindow)ownerModule.containerOfModule()).removeTool(highlightTool);
+			addRemoveTool(anyUseFocalClade(),focusCladeTool);
+			addRemoveTool(anyUseFocalNode(),focusNodeTool);
+			addRemoveTool (anyUseOutgroups(),outgroupTool);
+			addRemoveTool (anyUseExclude(),excludeTool);
+			addRemoveTool (anyUseHidden(),hideTool);
+			addRemoveTool (anyUseLock(),lockTool);
 		}
 
 		if (module.clients.size() == 0) {

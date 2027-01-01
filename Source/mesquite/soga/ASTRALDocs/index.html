@@ -8,11 +8,28 @@
 <body>
 <h3>Soga: A package for exploring species trees and genes or gene trees</h3><hr>	
 <h2>ASTRAL-III and ASTRAL-IV use in Mesquite</h2>
-The Soga package supplies utilities to use ASTRAL via Mesquite. 
-When using these functions for published work, please cite ASTRAL and the version you used. 
-The version can be seen ...
+<p>The Soga package supplies utilities to use ASTRAL via Mesquite. ASTRAL-III and ASTRAL-IV are bundled with Mesquite, in the apps folder of Mesquite_Folder. If you want, you can use other copies of ASTRAL that you have installed on your computer. You can indicate which copy to use via the dialog box that appears when you call for an ASTRAL calculation or that is available via an ASTRAL Location or ASTRAL Options menu item.
+</p>
+<p>Available functions using ASTRAL or ASTRAL results are in these menus:
+<ul><li><strong>Analysis &gt; Tree Inference &gt; Species Tree / Gene Tree Methods></strong><p>The following menu items infer a phylogeny using a set of gene trees.
+<ul>
+<li><strong>ASTRAL-III Tree from Gene Trees</strong> — Infers the phylogeny for the taxa using ASTRAL III's coalescent-based criterion. This effectively treats each taxon as if it were a species, even though they may actually be individual specimens.</li>
+<li><strong>ASTRAL-IV Tree (1 Gene Copy/Species)</strong> — Infers the phylogeny for the taxa using ASTRAL IV's coalescent-based criterion. This effectively treats each taxon as if it were a species, even though they may actually be individual specimens.</li>
+<li><strong>ASTRAL-IV Species Tree (Mult. Gene Copies/Species)</strong> — This does a bi-level analysis, with specimens and species separated into two taxa blocks. It thus permits there to be multiple specimens to be assigned to each species, and then infers the species phylogeny using a collection of gene trees (i.e. trees of the specimens) in a single tree block. For this inference, Mesquite will first ask you for which taxa block are you inferring the tree, to which you respond by indicating the taxa block that are to be treated as the species.</li>
+</ul>
+<p></li>
+<li>Tree><strong>Display ASTRAL Concordances Attached to Tree</strong> — If a tree was inferred by ASTRAL from within Mesquite, it will have the concordance details (-u 2 argument) embedded in the tree. You can see them by opening a tree window with that tree, and choosing Tree>Display ASTRAL Concordances Attached to Tree.
 <p>
-If a tree was inferred by ASTRAL from within Mesquite, it will have the concordance details (-u 2 argument) embedded in the tree. You can see them by opening a tree window with that tree, and choosing Tree>Display ASTRAL Concordances Attached to Tree.
+</li>
+<li>Analysis:Tree &gt; Species Tree - Gene Tree Analyses &gt; <strong>Concordance Analysis (IQ-TREE & ASTRAL)</strong>
+</li>
+</ul>
+
+<hr>
+<h4>Citation</h4>When using these functions for published work, <strong>please cite ASTRAL and the version you used</strong>. 
+Mesquite will tell you the version of ASTRAL used if you are using one of the built-in copies in the apps folder of Mesquite_Folder. If you used ASTRAL to infer trees, the ASTRAL version is indicated in the annotation stored for the tree block (e.g. when you hover over the tree block in the project panel at the left of Mesquite's window).
+If you are looking at concordance factors using "Display ASTRAL Concordances Attached to Tree" or "Concordance Analysis (IQ-TREE & ASTRAL)", the version of ASTRAL is indicated in the legend of the display.
+<p>
 <hr>
 
 </body>

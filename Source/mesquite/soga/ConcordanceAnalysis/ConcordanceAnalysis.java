@@ -23,6 +23,7 @@ import java.awt.Image;
 import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Vector;
 import java.util.zip.CRC32;
 
 import mesquite.lib.CommandChecker;
@@ -67,6 +68,7 @@ import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.ArcOperator;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.SogaLegend;
+import mesquite.soga.lib.ToolButtonHolder;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.IQTConcordanceResult;
 
@@ -317,7 +319,7 @@ public class ConcordanceAnalysis extends TreeWindowAssistantSGA implements Actio
 
 
 /* ======================================================================== */
-class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra, Commandable  {
+class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra, Commandable, ToolButtonHolder  {
 	ConcordanceAnalysis module;
 	Color colorConcordant = Color.black;
 	Color colorLeft = new Color(0.7F, 1.0F, 0.0F);
@@ -327,6 +329,13 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	TreeTool concordanceTool;
 	MesquiteTree myTree;
 	SogaLegend legend;
+	Vector toolButtons = new Vector();
+	/*----------------------------------------------------------------*
+	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){
+		return new CASogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
+	}
+	 */
+	MesquiteInteger pos = new MesquiteInteger();
 	public ConcordanceExtra (ConcordanceAnalysis ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
@@ -334,10 +343,10 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		concordanceTool.setTouchedCommand(new MesquiteCommand("toggleNode",  this));
 		concordanceTool.setTouchedFieldCommand(new MesquiteCommand("offNode",  this));
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(concordanceTool);
+			toolButtons.addElement(((MesquiteWindow)ownerModule.containerOfModule()).addTool(concordanceTool));
 			if (!MesquiteThread.isScripting())
 				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(concordanceTool);
-
+	
 		}
 		legend = new CASogaLegend(treeDisplay, module, this, 350, 400, 100);
 		legend.setLocation(50, 50);
@@ -349,12 +358,9 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 		legend.setVisible(true);	
 		update();
 	}
-	/*----------------------------------------------------------------*
-	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){
-		return new CASogaLegend(treeDisplay, ownerModule, this, legendWidth, legendHeight, scrollTextHeight);
+	public Vector getToolButtons(){
+		return toolButtons;
 	}
-	 */
-	MesquiteInteger pos = new MesquiteInteger();
 	public Object doCommand(String commandName, String arguments, CommandChecker checker) {
 		if (checker.compare(this.getClass(), "Focus for concordance analysis", "[taxon number][x coordinate touched][y coordinate touch][modifiers]", commandName, "toggleNode")) {
 			int nodeFound= MesquiteInteger.fromFirstToken(arguments, pos);
@@ -652,6 +658,8 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			else if (treeDisplay.isLeft()) {
 				xTitle = x; yTitle = y-dia/2 - T*2; xqC = x + dia/2 + buff*3; centerXqC = 0; yqC = y; xqL = x -dia/2-buff; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff; centerXqR = 2; yqR = y+T; xN = x; yN = y+dia/2+buff + T; centerXN = 1;//ready
 			}
+			g.setColor(Color.white);
+			GraphicsUtil.fillCircleAtCenter(g, x, y, dia/2 +T*9, 0.8F);
 			g.setColor(Color.black);
 			GraphicsUtil.drawCircleAtCenter(g, x, y, dia/2 +T*3, 0.5F);
 			GraphicsUtil.drawCircleAtCenter(g, x, y, dia/2 +T*6, 0.5F);
@@ -721,6 +729,9 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			return;
 		TreeDrawing drawing = treeDisplay.getTreeDrawing();
 
+		if (branchHighlighted== node){
+			drawExplanationLabels( g,  tree,  node);
+		}
 		if (branchHighlighted == node && showArcs){
 			drawArcs( tree,  node,  g);
 		}
@@ -750,9 +761,6 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			drawPie(g, node, pie0, pieSequence[0], 0, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie1, pieSequence[1], 1, x, y, dia, startAngle, edgeComp);
 			drawPie(g, node, pie2, pieSequence[2], 2, x, y, dia, startAngle, edgeComp);
-		}
-		if (branchHighlighted== node){
-			drawExplanationLabels( g,  tree,  node);
 		}
 	}
 

@@ -65,6 +65,7 @@ import mesquite.soga.ArcToolManager.ArcToolManager;
 import mesquite.soga.lib.ArcToolsClient;
 import mesquite.soga.lib.ArcUtils;
 import mesquite.soga.lib.ThicketRenderingPackage;
+import mesquite.soga.lib.ToolButtonHolder;
 import mesquite.soga.lib.TreeClumper;
 import mesquite.soga.lib.TreeClumps;
 import mesquite.soga.lib.SogaLegend;
@@ -701,7 +702,7 @@ public class Thicket extends TreeDisplayAssistantA { //SHOULD BE ONE TREE ONLY
 
 }
 /* ======================================================================== */
-class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Commandable, ArcToolsClient, RepaintListener, Pausable   {
+class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Commandable, ArcToolsClient, RepaintListener, Pausable, ToolButtonHolder   {
 	Thicket module;
 	ArcToolManager atManager;
 
@@ -727,7 +728,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	MesquiteTree rememberedCleanedSpeciesTree;
 	ThSogaLegend legend;
 	String legendMessage = "";
-
+Vector toolButtons = new Vector();
 
 
 	/*For direct painting
@@ -748,6 +749,7 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	int[] countOfTreesWithTip;
 	TreeClumps treeClumps;  //based on original sequence of trees, even if only some shown for selection
 	boolean[] treesDrawn;  //drawn trees
+	
 	//================================================================================
 
 
@@ -774,8 +776,8 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 		altSisterTool.setTouchedTaxonCommand(new MesquiteCommand("touchAltSisterTaxon",  this));
 		altSisterTool.setTouchedCommand(new MesquiteCommand("touchAltSisterNode",  this));
 		altSisterTool.setTouchedFieldCommand(new MesquiteCommand("touchAltSisterOff",  this));
-		((MesquiteWindow)ownerModule.containerOfModule()).addTool(blueAncestryTool);
-		((MesquiteWindow)ownerModule.containerOfModule()).addTool(altSisterTool);
+		toolButtons.addElement(((MesquiteWindow)ownerModule.containerOfModule()).addTool(blueAncestryTool));
+		toolButtons.addElement(((MesquiteWindow)ownerModule.containerOfModule()).addTool(altSisterTool));
 		treeDisplay.addRepaintListener(this);
 		previousOrientation = treeDisplay.getOrientation();
 		// treeDisplay.errRepaints = true;
@@ -821,6 +823,11 @@ class ThicketExtra extends TreeDisplayExtra implements TreeDisplayBkgdExtra, Com
 	public boolean isPaused() {
 		return paused;
 	}
+	
+	public Vector getToolButtons(){
+		return toolButtons;
+	}
+
 	public boolean focalRespondsLive(){ return false; }
 	public boolean usesOutgroups(){ return false; }
 	public boolean usesExcluded(){ return false; }

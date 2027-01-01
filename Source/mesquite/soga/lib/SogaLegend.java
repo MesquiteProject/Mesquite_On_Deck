@@ -19,6 +19,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Image;
 import java.awt.TextArea;
+import java.util.Vector;
 
 import mesquite.lib.Debugg;
 import mesquite.lib.MesquiteCommand;
@@ -31,6 +32,7 @@ import mesquite.lib.tree.TreeDisplayExtra;
 import mesquite.lib.tree.TreeDisplayLegend;
 import mesquite.lib.ui.GraphicsUtil;
 import mesquite.lib.ui.MQTextArea;
+import mesquite.lib.ui.MesquiteButton;
 import mesquite.lib.ui.MesquiteFrame;
 import mesquite.lib.ui.MesquiteImage;
 import mesquite.lib.ui.MesquiteTool;
@@ -65,6 +67,7 @@ public class SogaLegend extends TreeDisplayLegend {
 		this.ownerModule = ownerModule;
 		this.extra = extra;
 		extraIsArcToolsClient = extra instanceof ArcToolsClient;
+
 		setOffsetX(50);
 		setOffsetY(0);
 		setLayout(null);
@@ -194,8 +197,8 @@ public class SogaLegend extends TreeDisplayLegend {
 		if (diagnose) g.drawRect(2, top, legendWidth,  paramsText.getHeight());
 		if (diagnose) g.setColor(Color.black);
 
-	
-		
+
+
 		if (paint){
 			if (scrollText != null)
 				topOfTools += scrollHeight;
@@ -203,7 +206,7 @@ public class SogaLegend extends TreeDisplayLegend {
 			nodesSetText.draw(g,  leftBuffer,topOfTools + 22);	
 			if (queryURL != null)
 				g.drawImage(query, legendWidth-18, 2, this);
-		
+
 			if (calculateCommand != null)
 				g.drawImage(calculate, legendWidth - 33, 2, this);
 			GraphicsUtil.drawLine(g, 8, titleText.getHeight() + 4, legendWidth -8, titleText.getHeight()+4, 0.25);
@@ -246,86 +249,45 @@ public class SogaLegend extends TreeDisplayLegend {
 		}
 	}
 	public void repaint(){
-	//	Debugg.printStackTrace("repaint " + count++);
-	super.repaint();
+		//	Debugg.printStackTrace("repaint " + count++);
+		super.repaint();
 	}
 
 	int count = 0;
 	public void paint(Graphics g){
 		paintOrPrint(g, true);
-		/*
-		g.drawRect(0, 0, legendWidth-1, legendHeight-1);
-		print(g);
-		if (queryURL != null)
-			g.drawImage(query, legendWidth-18, 2, this);
-		if (calculateCommand != null)
-			g.drawImage(calculate, legendWidth - 33, 2, this);
-		GraphicsUtil.drawLine(g, 8, titleText.getHeight() + 4, legendWidth -8, titleText.getHeight()+4, 0.25);
-		if (usesExtraCalculationsTools() || usesExtraDisplayTools()){
-			if (scrollText == null)
-				g.drawLine(8, topOfTools - 4, legendWidth -8, topOfTools - 4);
-			Font f = g.getFont();
-			int yoffset = 2; int incX = 24;
-			int left = 4;
-			FontMetrics fm = g.getFontMetrics();
-			boolean calcTools = false;
-			if (usesExtraCalculationsTools()) {
-				g.setFont(legendFont);
-				fm = g.getFontMetrics();
-				g.drawString("Tools to affect calculations: ", left,  topOfTools+16);
-				left+= fm.stringWidth("Tools to affect calculations: ")-incX;
-				calcTools = true;
-			}
-			left = drawCalculationsTools(g, left, topOfTools + yoffset, incX);
-
-			if (usesExtraDisplayTools()){
-				g.setFont(legendFont);
-				if (!calcTools)
-					left = 4;
-				else
-					left += incX+8;
-				g.drawString("Tools for display: ", left,  topOfTools+16);
-				fm = g.getFontMetrics();
-				left+= fm.stringWidth("Tools for display: ")-incX;
-			}
-			left = drawDisplayTools(g, left, topOfTools + yoffset, incX);
-
-			g.setFont(f);
-		}*/
 	}
 	public void print(Graphics g){
 		paintOrPrint(g, false);
-		/*boolean diagnose = false;
-		titleText.setWidth(legendWidth-leftBuffer -rightBuffer-18);
-		int top = 2;
-		titleText.draw(g, leftBuffer,top);
-		top += titleText.getHeight();
-		if (diagnose) g.setColor(Color.blue);
-		showingText.setWidth(legendWidth-leftBuffer -rightBuffer);
-		showingText.draw(g,  leftBuffer,top);
-		if (diagnose) g.drawRect(2, top, legendWidth,  showingText.getHeight());
-		top += showingText.getHeight();
-		if (diagnose) g.setColor(Color.red);
-		paramsText.setWidth(legendWidth-leftBuffer -rightBuffer);
-		paramsText.draw(g,  leftBuffer,top);
-		topOfTools = top+ paramsText.getHeight()+16;
-		if (scrollText != null)
-			topOfTools += scrollHeight;
-
-		if (diagnose) g.drawRect(2, top, legendWidth,  paramsText.getHeight());
-		if (diagnose) g.setColor(Color.black);
-
-		nodesSetText.setWidth(legendWidth-leftBuffer -rightBuffer);
-		nodesSetText.draw(g,  leftBuffer,topOfTools + 22);
-		*/
 	}
-
-
+	public Vector getToolButtons(){
+		if (extra instanceof ToolButtonHolder)
+			return ((ToolButtonHolder)extra).getToolButtons();
+		return null;
+	}
 	public void mouseClicked(int modifiers, int x, int y, MesquiteTool tool) {
 		if (!StringUtil.blank(queryURL) && x >legendWidth-19 && y<18)
 			ownerModule.showWebPage(queryURL, false);
 		else if (calculateCommand!= null && x >legendWidth-34 && x < legendWidth-19 && y<18)
 			calculateCommand.doItMainThread(null, null, this);
+	}
+	public void mouseDown(int modifiers, int clickCount, long when,  int x, int y, MesquiteTool tool) {
+		if (y>topOfTools && (usesExtraCalculationsTools() || usesExtraDisplayTools())){
+			Vector toolButtons = getToolButtons();
+			
+			if (toolButtons != null && toolButtons.size()>0){
+				int fs = 6/toolButtons.size();
+				if (fs < 4)
+					fs = 4;
+				int delay = 400/fs/toolButtons.size();
+				
+				for (int i = 0; i<toolButtons.size(); i++){
+					MesquiteButton button = (MesquiteButton)toolButtons.elementAt(i);
+					if (button != null) button.flash(fs, delay);
+				}
+			}
+		}
+		else	super.mouseDown(modifiers, clickCount, when, x, y, tool);
 	}
 
 	public void setTitleText(String s){
@@ -382,7 +344,6 @@ public class SogaLegend extends TreeDisplayLegend {
 
 	public void setQueryURL(String s){
 		queryURL = s;
-		Debugg.errln("queryURL " + queryURL);
 	}
 	public void setCalculateCommand(MesquiteCommand calculateCommand){
 		this.calculateCommand = calculateCommand;

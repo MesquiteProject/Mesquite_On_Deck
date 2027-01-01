@@ -24,6 +24,7 @@ import java.awt.Image;
 import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Vector;
 
 import mesquite.lib.CommandChecker;
 import mesquite.lib.Commandable;
@@ -59,6 +60,7 @@ import mesquite.lib.ui.MesquiteTool;
 import mesquite.lib.ui.MesquiteWindow;
 import mesquite.soga.lib.ASTRALLiaison;
 import mesquite.soga.lib.SogaLegend;
+import mesquite.soga.lib.ToolButtonHolder;
 
 /* ======================================================================== */
 public class ASTRALConcordanceDisplayer extends TreeDisplayAssistantD implements ActionListener {  
@@ -206,7 +208,7 @@ public class ASTRALConcordanceDisplayer extends TreeDisplayAssistantD implements
 
 
 /* ======================================================================== */
-class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra, Commandable  {
+class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra, Commandable, ToolButtonHolder  {
 	ASTRALConcordanceDisplayer module;
 	Color colorConcordant = Color.black;
 	Color colorLeft = new Color(1.0F, 0.2F, 0.0F); //new Color(0.7F, 1.0F, 0.0F);
@@ -214,6 +216,7 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 	TreeTool concordanceTool;
 	MesquiteTree myTree;
 	SogaLegend legend;
+	Vector toolButtons = new Vector();
 	public ASTRALConcordanceExtra (ASTRALConcordanceDisplayer ownerModule, TreeDisplay treeDisplay) {
 		super(ownerModule, treeDisplay);
 		module = ownerModule;
@@ -221,11 +224,12 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 		concordanceTool.setTouchedCommand(new MesquiteCommand("toggleNode",  this));
 		concordanceTool.setTouchedFieldCommand(new MesquiteCommand("offNode",  this));
 		if (ownerModule.containerOfModule() instanceof MesquiteWindow) {
-			((MesquiteWindow)ownerModule.containerOfModule()).addTool(concordanceTool);
+			toolButtons.addElement(((MesquiteWindow)ownerModule.containerOfModule()).addTool(concordanceTool));
 			if (!MesquiteThread.isScripting())
 				((MesquiteWindow)ownerModule.containerOfModule()).setCurrentTool(concordanceTool);
 
 		}
+		
 		legend = new ACASogaLegend(treeDisplay, module, this, 350, 400, 100);
 		legend.setLocation(50, 50);
 		addPanelPlease(legend);
@@ -236,6 +240,9 @@ class ASTRALConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLate
 			legend.setQueryURL(module.getURLString());
 		legend.setVisible(true);	
 		update();
+	}
+	public Vector getToolButtons(){
+		return toolButtons;
 	}
 	/*----------------------------------------------------------------*/
 	MesquiteInteger pos = new MesquiteInteger();

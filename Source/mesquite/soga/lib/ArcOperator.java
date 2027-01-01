@@ -57,7 +57,7 @@ import mesquite.soga.ArcToolManager.ArcToolManager;
 
 /*====================================*/
 
-public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Commandable, ArcToolsClient   {
+public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Commandable, ArcToolsClient, ToolButtonHolder   {
 	protected MesquiteTree myTree;
 
 	protected Vector arcsHighestToLowest = new Vector();
@@ -139,6 +139,15 @@ public abstract class ArcOperator extends TreeDisplayDrawnExtra implements Comma
 		focalCladeNR = ArcUtils.focalCladeNR;
 		focalNodeNR = ArcUtils.focalNodeNR;
 		lockedNR = ArcUtils.lockedNR;
+	}
+	
+	public Vector getToolButtons(){
+		if (atManager == null)
+			return null;
+		ToolButtonHolder tbh = atManager.getToolButtonHolder();
+		if (tbh != null)
+			return tbh.getToolButtons();
+		return null;
 	}
 	//can be overridden if an enhanced version needed
 	public SogaLegend getSogaLegend(TreeDisplay treeDisplay, MesquiteModule ownerModule, ArcOperator operator, int legendWidth, int legendHeight, int scrollTextHeight){

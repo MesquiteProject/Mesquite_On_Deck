@@ -168,6 +168,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 		
 		String script = ShellScriptUtil.getChangeDirectoryCommand(rootDir) + "\n";
 		String command = executionCommand(liaison.getASTRALPath());
+		String commandForAnnotation = executionCommand("") + executionArguments("", "");
 		command += executionArguments(unique + "genes.tre", unique + "output.tre ");
 		if (MesquiteTrunk.debugMode) System.err.println("@ASTRAL script: " + command);
 		script +=  command + " 2> " +unique + "Astral.log" + "\n";
@@ -212,7 +213,7 @@ public abstract class ASTRALFromGeneTrees extends TreeSearcher implements Specie
 	//	showSupportDirectory();
 
 		treeList.setName("Trees from " + getProgramNameForDisplay());
-		treeList.setAnnotation ("Parameters:  ", false);
+		treeList.setAnnotation ("Using " + liaison.getASTRALVersion() + "\nParameters: " + commandForAnnotation + "\nLocation of ASTRAL: " + liaison.getASTRALPath() , false);
 		return ResultCodes.NO_ERROR;
 	}
 	/*.................................................................................................................*/
