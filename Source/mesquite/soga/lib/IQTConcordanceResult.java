@@ -67,7 +67,9 @@ public class IQTConcordanceResult {
 			if (heading.equalsIgnoreCase("sN")) sN= MesquiteDouble.fromString(cell, false, true);
 		}
 	}
-
+public boolean isEmpty(){
+	return (!MesquiteDouble.isCombinable(gCF) || !MesquiteDouble.isCombinable(sCF));
+}
 	static int idCount = 0;
 	int id = -1;
 	public int getID(){

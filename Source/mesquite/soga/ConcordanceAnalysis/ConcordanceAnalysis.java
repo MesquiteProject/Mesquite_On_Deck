@@ -507,7 +507,6 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 	/*----------------------------------------------------------------*/
 
 	ColorDistribution getPie(int node, int whatToShow, MesquiteInteger pieCount){
-		//	Debugg.errln("node " + node + " module.results " + module.results);
 		double concordant = 0;
 		double  left = 0;
 		double right = 0;
@@ -629,7 +628,12 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 			left = module.iqtResults[node].sDF1;
 			right = module.iqtResults[node].sDF2;
 	 */
-
+	boolean hasIQTResults(int node){
+		if (module.iqtResults != null && node< module.iqtResults.length &&  module.iqtResults[node] != null){
+			return !module.iqtResults[node].isEmpty();
+		}
+		return false;
+	}
 	public void drawExplanationLabels(Graphics g, Tree tree, int node){
 		TreeDrawing drawing = treeDisplay.getTreeDrawing();
 
@@ -644,7 +648,12 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 
 		Color c = g.getColor();
 		double xTitle = 0, yTitle = 0, xN = 0, xqC=0, xqL=0, xqR=0, yN = 0, yqC=0, yqL=0, yqR=0; int centerXN=0, centerXqC=0, centerXqL=0, centerXqR=0 , centerYqC=1, centerYqL=1, centerYqR=1, centerYN=1;
-		if (module.iqtResults != null && node< module.iqtResults.length &&  module.iqtResults[node] != null){
+		int astralOrbit = 1;
+		int astralTitleOrbitLR = 0;
+		int astralTitleOrbitUD = 2;
+		if (hasIQTResults(node)){
+			astralOrbit = 6;
+			astralTitleOrbitLR = 2;
 			IQTConcordanceResult iqtR = module.iqtResults[node];
 			if (treeDisplay.isUp()) {
 				xTitle = x; yTitle = y-dia/2 - T*2; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4; centerYqC= 2; xqL = x-buff; centerXqL = 2; yqL = y-dia/2-buff; centerYqL = 3; xqR = x+buff*2 ; centerXqR = 0; yqR = y-dia/2-buff; centerYqR = centerYqL; xN = x; yN = yqC+T; centerXN = 1; centerYN = 2;//NOT ready
@@ -695,17 +704,18 @@ class ConcordanceExtra extends TreeDisplayExtra implements TreeDisplayLateExtra,
 
 		if (module.a3Results != null && node< module.a3Results.length &&  module.a3Results[node] != null){
 			ASTRAL3ConcordanceResult a3R = module.a3Results[node];
+			int aOT = astralOrbit*T;
 			if (treeDisplay.isUp()) {
-				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4+T*6; centerYqC= 2; xqL = x-buff; centerXqL = 2; yqL = y-dia/2-buff-T*6; centerYqL = 3; xqR = x+buff*2 ; centerXqR = 0; yqR = y-dia/2-buff-T*6; centerYqR = centerYqL; xN = x; yN = yqR-T*6; centerXN = 1; centerYN = 3;//NOT ready
+				xTitle = x; yTitle = y-dia/2 - aOT - T*astralTitleOrbitUD; xqC = x; centerXqC = 1; yqC = y+dia/2+buff + 4+aOT; centerYqC= 2; xqL = x-buff; centerXqL = 2; yqL = y-dia/2-buff-aOT; centerYqL = 3; xqR = x+buff*2 ; centerXqR = 0; yqR = y-dia/2-buff-aOT; centerYqR = centerYqL; xN = x; yN = yqR-aOT; centerXN = 1; centerYN = 3;//NOT ready
 			}
 			else if (treeDisplay.isDown()) {
-				xTitle = x; yTitle = y+dia/2 + T*8; xqC = x; centerXqC = 1; yqC = y-dia/2 -buff - 4-T*6; centerYqC= 3; xqL = x-buff; centerXqL = 2; yqL = y+dia/2+buff+T*6; centerYqL = 2; xqR = x+buff*2; centerXqR = 0; yqR = y+dia/2+buff+T*6; centerYqR = centerYqL; xN = x; yN = yqR+T*6; centerXN = 1;centerYN = 2;//NOT ready
+				xTitle = x; yTitle = y+dia/2 + aOT+T*astralTitleOrbitUD; xqC = x; centerXqC = 1; yqC = y-dia/2 -buff - 4-aOT; centerYqC= 3; xqL = x-buff; centerXqL = 2; yqL = y+dia/2+buff+aOT; centerYqL = 2; xqR = x+buff*2; centerXqR = 0; yqR = y+dia/2+buff+aOT; centerYqR = centerYqL; xN = x; yN = yqR+aOT; centerXN = 1;centerYN = 2;//NOT ready
 			}
 			else if (treeDisplay.isRight()) {
-				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x - dia/2 - buff-T*6; centerXqC = 2; yqC = y; xqL = x + dia/2+buff+T*6; centerXqL = 0; yqL = y-T; xqR = x + dia/2+buff+T*6; centerXqR = 0; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
+				xTitle = x; yTitle = y-dia/2 - aOT - T*astralTitleOrbitLR; xqC = x - dia/2 - buff-aOT; centerXqC = 2; yqC = y; xqL = x + dia/2+buff+aOT; centerXqL = 0; yqL = y-T; xqR = x + dia/2+buff+aOT; centerXqR = 0; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
 			}
 			else if (treeDisplay.isLeft()) {
-				xTitle = x; yTitle = y-dia/2 - T*8; xqC = x + dia/2 + buff+T*6; centerXqC = 0; yqC = y; xqL = x -dia/2-buff-T*6; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff-T*6; centerXqR = 2; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
+				xTitle = x; yTitle = y-dia/2 - aOT  - T*astralTitleOrbitLR; xqC = x + dia/2 + buff+aOT; centerXqC = 0; yqC = y; xqL = x -dia/2-buff-aOT; centerXqL = 2; yqL = y-T; xqR = x - dia/2-buff-aOT; centerXqR = 2; yqR = y+T; xN = xqL; yN = yqC; centerXN = centerXqL;//ready
 			}
 			g.setColor(Color.black);
 			GraphicsUtil.drawStringOverTransparentRectangle(g, "ASTRAL", xTitle, yTitle, 1, centerYN, rectEdge, Color.white, 0.96F, true);

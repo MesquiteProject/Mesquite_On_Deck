@@ -248,10 +248,7 @@ public class SogaLegend extends TreeDisplayLegend {
 			printScrollText.draw(g,  leftBuffer,topOfTools);
 		}
 	}
-	public void repaint(){
-		//	Debugg.printStackTrace("repaint " + count++);
-		super.repaint();
-	}
+
 
 	int count = 0;
 	public void paint(Graphics g){
